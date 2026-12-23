@@ -60,7 +60,7 @@ const BRAND_GROUPS: ReadonlyArray<BrandGroupDef> = [
   { label: 'Esso', match: words('esso'), icon: 'esso' },
   { label: 'Shell', match: words('shell'), icon: 'shell' },
   { label: 'BP', match: words('bp') },
-  { label: 'Eni / Agip', match: words('eni|agip'), icon: 'eni' },
+  { label: 'Eni / Agip', match: words('eni(?:live)?|agip'), icon: 'eni' },
   { label: 'Casino', match: words('casino|g[ée]ant') },
   { label: 'Cora', match: words('cora') },
   { label: 'Netto', match: words('netto'), icon: 'netto' },
