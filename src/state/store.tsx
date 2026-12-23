@@ -533,6 +533,14 @@ export type StationsEvent =
       /** Countries that did not answer */
       missing?: StationCountry[];
     }
+  | {
+      /** The nearest stations of a fetch still running, the rest behind them */
+      kind: 'partial';
+      data: Station[];
+      source: DataSourceId;
+      fetchedAt: number;
+      area: StationsArea;
+    }
   | { kind: 'failure'; source: DataSourceId; error: StationsErrorKind }
   | {
       kind: 'superseded';
@@ -577,6 +585,17 @@ export function nextStationsState(prev: StationsState, ev: StationsEvent): Stati
         missing: ev.missing,
         fetchedAt: ev.fetchedAt,
         refreshing: false,
+      };
+    case 'partial':
+      // A standing failure is only cleared by the whole answer
+      return {
+        status: 'ready',
+        ...paintArea(prev, ev),
+        activeSource: ev.source,
+        lastError: prev.lastError,
+        missing: prev.missing,
+        fetchedAt: ev.fetchedAt,
+        refreshing: true,
       };
     case 'failure': {
       // Keep what is on screen — unless it belongs to another source: after a
@@ -1630,6 +1649,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   // nothing to fetch at all — slight map moves re-use the stations already
   // loaded, exactly like the prefetched basemap tiles.
   const stationsReq = useRef(0);
+  const brandSelRef = useRef(brandSel);
+  brandSelRef.current = brandSel;
   // Area whose stations currently sit in memory. Live circle drags update
   // searchPos several times a second — when the zone still fits inside this
   // area with fresh data there is nothing to load at all (no localStorage
@@ -1796,6 +1817,21 @@ export function AppProvider({ children }: { children: ReactNode }) {
           },
           onMissing: (countries) => {
             missing = countries;
+          },
+          onPartial: (stations, partialKm) => {
+            if (reqId !== stationsReq.current) return;
+            // A painted cache already holds more. Otherwise the card names the
+            // cheapest station of the circle: not before the whole circle is
+            // known, nor while a brand filter would hide the brandless rows.
+            if (cached || partialKm < radius || brandSelRef.current.length > 0) return;
+            loadedArea.current = null;
+            dispatchStations({
+              kind: 'partial',
+              data: stations,
+              source: sourceId,
+              fetchedAt: Date.now(),
+              area: { center: searchPos, radiusKm: partialKm },
+            });
           },
         });
         if (reqId !== stationsReq.current) return;

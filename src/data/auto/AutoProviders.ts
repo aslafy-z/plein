@@ -109,6 +109,11 @@ export function capNearest(stations: Station[], center: GeoPoint, cap = NEAR_CAP
     .map(({ st }) => st);
 }
 
+/** How far from `center` the farthest of `stations` is */
+function reachKm(stations: Station[], center: GeoPoint): number {
+  return Math.max(0, ...stations.map((st) => haversineKm(center, st)));
+}
+
 export class AutoStationsProvider implements StationsProvider {
   readonly id = 'auto' as const;
   readonly capabilities: SourceCapabilities = {
@@ -125,28 +130,70 @@ export class AutoStationsProvider implements StationsProvider {
     radiusKm: number,
     opts?: StationsFetchOptions,
   ): Promise<Station[]> {
-    const tasks: SourceTask[] = [];
-    if (frCoversNear(center, radiusKm)) {
-      tasks.push({ country: 'fr', task: this.fr.getStationsNear(center, radiusKm, opts) });
-    }
-    if (esCoversNear(center, radiusKm)) {
-      tasks.push({ country: 'es', task: this.es.getStationsNear(center, radiusKm, opts) });
-    }
-    if (adCoversNear(center, radiusKm)) {
-      tasks.push({ country: 'ad', task: this.ad.getStationsNear(center, radiusKm, opts) });
-    }
-    if (ptCoversNear(center, radiusKm)) {
-      tasks.push({ country: 'pt', task: this.pt.getStationsNear(center, radiusKm, opts) });
-    }
+    const sources = [
+      { country: 'fr', provider: this.fr, covers: frCoversNear },
+      { country: 'es', provider: this.es, covers: esCoversNear },
+      { country: 'ad', provider: this.ad, covers: adCoversNear },
+      { country: 'pt', provider: this.pt, covers: ptCoversNear },
+    ] as const;
+    const asked = sources.filter((source) => source.covers(center, radiusKm));
+
+    // What each source holds so far. The merge is published once all of them
+    // have something: a border zone showing one side only would name its
+    // cheapest station before having seen the other.
+    const shares = asked.map(() => ({ stations: null as Station[] | null, coveredKm: radiusKm }));
+    let landed = 0;
+    const publish = () => {
+      if (!opts?.onPartial || landed === asked.length) return;
+      if (shares.some((share) => share.stations === null)) return;
+      const all = shares.flatMap((share) => share.stations ?? []);
+      const nearest = capNearest(all, center);
+      opts.onPartial(
+        nearest,
+        Math.min(
+          ...shares.map((share) => share.coveredKm),
+          nearest.length < all.length ? reachKm(nearest, center) : radiusKm,
+        ),
+      );
+    };
+    const tasks: SourceTask[] = asked.map(({ country, provider }, i) => {
+      const share = shares[i];
+      let cappedKm = radiusKm;
+      const task = provider.getStationsNear(center, radiusKm, {
+        ...opts,
+        onCapped: (km) => {
+          cappedKm = Math.min(cappedKm, km);
+          opts?.onCapped?.(km);
+        },
+        onPartial: (stations, coveredKm) => {
+          share.stations = stations;
+          share.coveredKm = coveredKm;
+          publish();
+        },
+      });
+      task.then(
+        (stations) => {
+          landed++;
+          share.stations = stations;
+          share.coveredKm = cappedKm;
+          publish();
+        },
+        // Its share stays empty: a merge lacking a country is only shown with
+        // the notice that names it, at the end
+        () => {
+          landed++;
+          share.stations = null;
+        },
+      );
+      return { country, task };
+    });
     const merged = await mergeSettled(tasks, opts?.onMissing);
     const nearest = capNearest(merged, center);
     // The merge's own cut is a cap like a source's: the disc is complete only
     // up to the farthest station kept (a source's own report passes through
     // `opts` untouched, and the caller keeps the smallest).
     if (nearest.length < merged.length) {
-      opts?.onCapped?.(
-        Math.max(0, ...nearest.map((st) => haversineKm(center, { lat: st.lat, lng: st.lng }))),
-      );
+      opts?.onCapped?.(reachKm(nearest, center));
     }
     return nearest;
   }
