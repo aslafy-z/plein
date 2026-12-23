@@ -334,7 +334,14 @@ export default function StationDetail() {
           </ActionPills>
         </div>
       ) : (
-        <div style={{ position: 'relative', height: 160, flexShrink: 0, background: C.mapBg }}>
+        <div
+          style={{
+            position: 'relative',
+            height: 'calc(160px + env(safe-area-inset-top, 0px))',
+            flexShrink: 0,
+            background: C.mapBg,
+          }}
+        >
           <StationMiniMap station={s} />
           <button
             onClick={onViewOnMap}
@@ -361,7 +368,7 @@ export default function StationDetail() {
             style={{
               position: 'absolute',
               left: 14,
-              top: 14,
+              top: 'calc(14px + env(safe-area-inset-top, 0px))',
               width: 40,
               height: 40,
               borderRadius: '50%',
@@ -383,7 +390,7 @@ export default function StationDetail() {
             style={{
               position: 'absolute',
               right: 62,
-              top: 14,
+              top: 'calc(14px + env(safe-area-inset-top, 0px))',
               width: 40,
               height: 40,
               borderRadius: '50%',
@@ -403,7 +410,7 @@ export default function StationDetail() {
             style={{
               position: 'absolute',
               right: 14,
-              top: 14,
+              top: 'calc(14px + env(safe-area-inset-top, 0px))',
               width: 40,
               height: 40,
               borderRadius: '50%',
