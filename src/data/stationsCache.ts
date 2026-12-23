@@ -609,7 +609,7 @@ export function writeStationsCache(
   queueFlush();
 }
 
-// ── Inspection and control (Settings « Data ») ───────────────────────────────
+// ── Inspection and control (Settings « Offline data ») ───────────────────────────────
 
 export async function cacheStats(): Promise<StationsCacheStats> {
   await ready();

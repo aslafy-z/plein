@@ -245,7 +245,7 @@ export function pruneFavoritePrices(keep: ReadonlySet<string>): void {
   });
 }
 
-/** Drops every entry, here and in the store (Settings « Data » clear) */
+/** Drops every entry, here and in the store (Settings « Clear offline data ») */
 export async function clearFavoritePrices(): Promise<void> {
   await ready();
   if (cancelQueued) {
