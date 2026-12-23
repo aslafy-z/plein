@@ -615,7 +615,7 @@
   "settings_brand_tagline": "A fair price at the pump.",
   "settings_vehicle_section": "Vehicle",
   "settings_profile": "Profile",
-  "settings_profile_hint": "switching profile applies {fuel} · {tank} L tank · {consumption} L/100 km",
+  "settings_profile_hint": "switching profile applies {fuel} · {tank} L tank · {consumption} L/100 km",
   "settings_default_fuel": "Default fuel",
   "settings_tank": "Tank",
   "settings_consumption": "Average consumption",
