@@ -10,17 +10,22 @@
 // attribute survives an icon swap — the keyed marker diff stays untouched.
 
 import type L from 'leaflet';
+import { describePin, type PinStation } from './pinHover';
 
-const labels = new WeakMap<L.Marker, string>();
+const labels = new WeakMap<L.Marker, { label: string; station?: PinStation }>();
 
 function apply(marker: L.Marker) {
-  const label = labels.get(marker);
-  if (label != null) marker.getElement()?.setAttribute('aria-label', label);
+  const said = labels.get(marker);
+  const el = marker.getElement();
+  if (!said || !el) return;
+  el.setAttribute('aria-label', said.label);
+  if (said.station) describePin(el, said.station);
 }
 
-/** Name `marker` for assistive tech — now if it is on a map, and on every add. */
-export function setMarkerLabel(marker: L.Marker, label: string): void {
+/** Name `marker` for assistive tech — now if it is on a map, and on every add.
+    With its station, it answers to the mouse too (pinHover). */
+export function setMarkerLabel(marker: L.Marker, label: string, station?: PinStation): void {
   if (!labels.has(marker)) marker.on('add', () => apply(marker));
-  labels.set(marker, label);
+  labels.set(marker, { label, station });
   apply(marker);
 }

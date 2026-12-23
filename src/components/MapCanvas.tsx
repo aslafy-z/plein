@@ -744,11 +744,12 @@ export default function MapCanvas({
       // A pin is a focusable button: name it with the station, not the bare
       // price its bubble shows (and a dot shows nothing at all)
       const label = m.map_pin_label({ name, price: fmtPrice(price) });
+      const station = { id: s.id, name, price: `${fmtPrice(price)} €` };
 
       if (existing) {
         existing.marker.setIcon(icon);
         existing.marker.setZIndexOffset(z);
-        setMarkerLabel(existing.marker, label);
+        setMarkerLabel(existing.marker, label, station);
         existing.sig = sig;
       } else {
         const marker = L.marker([s.lat, s.lng], { zIndexOffset: z, icon });
@@ -763,7 +764,7 @@ export default function MapCanvas({
           if (desktopRef.current && cur.screen !== 'map') cur.openStation(s.id);
           else cur.setFocusStation(s.id);
         });
-        setMarkerLabel(marker, label);
+        setMarkerLabel(marker, label, station);
         marker.addTo(layer);
         markers.set(s.id, { marker, sig });
       }

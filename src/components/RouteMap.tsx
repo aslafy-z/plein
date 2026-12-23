@@ -308,7 +308,11 @@ export default function RouteMap({
         zIndexOffset: focused ? 2000 : recommended ? 1000 : 0,
       });
       marker.on('click', () => app.openStation(st.id));
-      setMarkerLabel(marker, m.map_pin_label({ name: st.name, price: fmtPrice(price) }));
+      setMarkerLabel(marker, m.map_pin_label({ name: st.name, price: fmtPrice(price) }), {
+        id: st.id,
+        name: st.name,
+        price: `${fmtPrice(price)} €`,
+      });
       marker.addTo(layer);
     }
 
@@ -332,7 +336,11 @@ export default function RouteMap({
         zIndexOffset: focused ? 2000 : -400,
       });
       marker.on('click', () => app.openStation(st.id));
-      setMarkerLabel(marker, m.map_pin_label({ name: st.name, price: fmtPrice(price) }));
+      setMarkerLabel(marker, m.map_pin_label({ name: st.name, price: fmtPrice(price) }), {
+        id: st.id,
+        name: st.name,
+        price: `${fmtPrice(price)} €`,
+      });
       marker.addTo(layer);
     }
 
