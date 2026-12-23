@@ -772,6 +772,7 @@ export default function RouteScreen() {
 
   return (
     <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
+      {app.screen !== 'detail' && <h1 className="sr-only">{m.route_setup_title()}</h1>}
       {/* One polite region for the whole pipeline, whole catalog sentences,
           announced once per stage transition. Focus never moves. */}
       <div className="sr-only" role="status" aria-live="polite">

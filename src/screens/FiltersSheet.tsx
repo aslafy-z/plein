@@ -121,7 +121,7 @@ export default function FiltersSheet() {
   const body = (
     <>
       <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-        <span style={{ ...display(20), flex: 1 }}>{m.filters_title()}</span>
+        <h2 style={{ ...display(20), flex: 1, margin: 0 }}>{m.filters_title()}</h2>
         <ActionPills>
           <ActionPill onClick={() => app.resetFilters()} label={m.filters_reset()} />
           {/* A sheet is dismissed by its handle, a dialog by a cross */}
@@ -139,7 +139,7 @@ export default function FiltersSheet() {
       {/* Search radius */}
       <div>
         <div style={{ display: 'flex', alignItems: 'baseline', marginBottom: 8 }}>
-          <span style={{ ...sectionLabel, flex: 1 }}>{m.filters_radius_section()}</span>
+          <h3 style={{ ...sectionLabel, flex: 1, margin: 0 }}>{m.filters_radius_section()}</h3>
           <span style={{ font: mono(700, 15), color: C.ink }}>{m.unit_kilometres({ km: radiusDraft })}</span>
         </div>
         {/* Horizontal slider: its drag must never become the sheet's */}
@@ -341,7 +341,7 @@ export default function FiltersSheet() {
           </>
         ) : (
           <>
-            <div style={{ ...sectionLabel, marginBottom: 6 }}>{m.filters_brands_section()}</div>
+            <h3 style={{ ...sectionLabel, margin: '0 0 6px' }}>{m.filters_brands_section()}</h3>
             <div style={{ fontSize: 12, color: C.mut }}>{m.filters_brands_unknown()}</div>
           </>
         )}
@@ -349,7 +349,7 @@ export default function FiltersSheet() {
 
       {/* Services */}
       <div>
-        <div style={{ ...sectionLabel, marginBottom: 10 }}>{m.filters_services_section()}</div>
+        <h3 style={{ ...sectionLabel, margin: '0 0 10px' }}>{m.filters_services_section()}</h3>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
           {shownTags.map((t) => {
             const on = !!app.serviceTags[t];

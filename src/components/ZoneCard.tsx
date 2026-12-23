@@ -89,9 +89,9 @@ export default function ZoneCard({ handle }: { handle?: ReactNode }) {
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 10 }}>
             {/* The drop of the recommended pin: the card is its legend */}
             {shown.id === reco?.id && <LogoGlyph size={15} color={C.ink} />}
-            <span style={{ ...kicker(), flex: 1 }}>
+            <h2 style={{ ...kicker(), flex: 1, margin: 0 }}>
               {focused ? m.sheet_selected_station() : cardHeading}
-            </span>
+            </h2>
             <ActionPills>
               {focused && (
                 <ActionPill
@@ -131,6 +131,7 @@ export default function ZoneCard({ handle }: { handle?: ReactNode }) {
           </div>
 
           <button
+            data-opens-station={shown.id}
             onClick={() => app.openStation(shown.id)}
             style={{ display: 'flex', alignItems: 'center', gap: 14, width: '100%' }}
           >

@@ -16,12 +16,13 @@
 // What stays with each caller is policy: what picking a place does, what the
 // collapsed state looks like (the map's pill), the extra row action
 // (« Directions › ») and the wording of the empty state.
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { C, kicker } from '../theme';
 import { m } from '../paraglide/messages.js';
 import type { GeocodeCountry, GeocodeResult } from '../data/types';
 import { countriesLabel, placeSublabel } from '../lib/labels';
+import { returnFocus, trapTab } from '../lib/focus';
 import { useIsDesktop, useVisualViewport } from '../lib/layout';
 import { SEARCH_KEY } from '../lib/desktopKeys';
 import { useApp, type SearchTarget } from '../state/store';
@@ -230,6 +231,26 @@ export default function PlaceField(props: PlaceFieldProps) {
     cancelSearch();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, desktop]);
+
+  // The phone panel covers the screen: closing it gives focus back to what
+  // opened it. The map draws that button anew, so it is looked up.
+  const panelRef = useRef<HTMLDivElement>(null);
+  const covering = !desktop && open;
+  useLayoutEffect(() => {
+    if (!covering) return;
+    const opener = document.activeElement;
+    const { searchKey } = props;
+    return () => {
+      // Once the screen under it is drawn
+      requestAnimationFrame(() =>
+        returnFocus(
+          opener,
+          searchKey ? document.querySelector('.search-box-hit[aria-keyshortcuts]') : null,
+        ),
+      );
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [covering]);
 
   // Escape closes — the whole field when it is nav-open state (the map), the
   // suggestions when the field always stays on screen (the route).
@@ -694,6 +715,8 @@ export default function PlaceField(props: PlaceFieldProps) {
       ? createPortal(
           <div
             // It covers everything: a dialog, named after the field it fills
+            ref={panelRef}
+            onKeyDown={(e) => trapTab(e, panelRef.current)}
             role="dialog"
             aria-modal="true"
             aria-label={props.title ?? m.search_open_aria()}

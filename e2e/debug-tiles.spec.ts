@@ -92,7 +92,7 @@ test('the tile layer is back as soon as the map tab is', async ({ page }) => {
   // read is held back a few seconds, so redrawing only from it made the grid
   // blink out on every round trip — it repaints from the last read at once.
   await page.getByRole('button', { name: 'Favorites' }).first().click()
-  await page.getByText('Map', { exact: true }).first().click()
+  await page.getByRole('button', { name: 'Map', exact: true }).click()
   await page.waitForSelector('.leaflet-container')
   await expect
     .poll(() => page.evaluate(CYAN_COVERAGE), { timeout: 2000 })

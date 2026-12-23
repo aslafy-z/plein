@@ -2556,9 +2556,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
-  // Keep <html lang> and the page title in the active language
+  // Keep <html lang> in the active language
   useEffect(() => {
-    syncDocumentLocale(m.app_title());
+    syncDocumentLocale();
   }, [locale]);
 
   /** Pick a theme, or `null` to follow the browser again. colorScheme owns

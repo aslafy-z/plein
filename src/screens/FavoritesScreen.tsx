@@ -96,7 +96,7 @@ export default function FavoritesScreen() {
       >
         {/* Header */}
         <div style={{ display: 'flex', alignItems: 'baseline', gap: 10 }}>
-          <span style={{ ...display(24), flex: 1 }}>{m.favorites_title()}</span>
+          <h1 style={{ ...display(24), flex: 1, margin: 0 }}>{m.favorites_title()}</h1>
           {favs.length > 0 && (
             <span style={{ fontSize: 13, color: C.mut, fontWeight: 600 }}>
               {m.favorites_count({ count: favs.length })}
@@ -471,6 +471,7 @@ function PanelRow({
     <div style={{ display: 'flex', alignItems: 'stretch', ...panelRowStyle(selected) }}>
       <button
         data-station-id={f.id}
+        data-opens-station={f.id}
         data-testid="favorite-row"
         onClick={onOpen}
         title={label}

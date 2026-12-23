@@ -51,7 +51,7 @@ import LocateIcon from '../components/LocateIcon';
 import { APP_VERSION, REPO_URL } from '../lib/appUpdate';
 import { bugReportUrl, environmentLines } from '../lib/issueReport';
 
-const SECTION_LABEL: React.CSSProperties = { ...kicker(), marginBottom: 10 };
+const SECTION_LABEL: React.CSSProperties = { ...kicker(), margin: '0 0 10px' };
 
 /** The mark at the end of a line that opens something. The size is stated: inside
     a button the browser would set its own. */
@@ -642,13 +642,13 @@ export default function Settings() {
               <div style={{ marginBottom: 22 }}>
                 <LogoLockup tile={52} glyph={34} fontSize={26} tagline={m.settings_brand_tagline()} glow />
               </div>
-              <div style={display(24)}>{m.settings_title()}</div>
+              <h1 style={{ ...display(24), margin: 0 }}>{m.settings_title()}</h1>
             </>
           )}
 
           {/* Vehicle */}
           <div style={{ marginTop: 18 }}>
-            <div style={SECTION_LABEL}>{m.settings_vehicle_section()}</div>
+            <h2 style={SECTION_LABEL}>{m.settings_vehicle_section()}</h2>
             <div
               style={{
                 background: C.surface,
@@ -768,7 +768,7 @@ export default function Settings() {
 
           {/* Appearance */}
           <div style={{ marginTop: 18 }}>
-            <div style={SECTION_LABEL}>{m.settings_appearance_section()}</div>
+            <h2 style={SECTION_LABEL}>{m.settings_appearance_section()}</h2>
             <div
               style={{
                 background: C.surface,
@@ -867,7 +867,7 @@ export default function Settings() {
 
           {/* Language */}
           <div style={{ marginTop: 18 }}>
-            <div style={SECTION_LABEL}>{m.settings_language_section()}</div>
+            <h2 style={SECTION_LABEL}>{m.settings_language_section()}</h2>
             <div
               style={{
                 background: C.surface,
@@ -913,7 +913,7 @@ export default function Settings() {
           {/* Routes — desktop only: on mobile « Go there » opens the native GPS app */}
           {!HAS_NATIVE_MAPS && (
           <div style={{ marginTop: 18 }}>
-            <div style={SECTION_LABEL}>{m.settings_routes_section()}</div>
+            <h2 style={SECTION_LABEL}>{m.settings_routes_section()}</h2>
             <div
               style={{
                 background: C.surface,

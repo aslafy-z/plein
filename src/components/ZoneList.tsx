@@ -148,9 +148,9 @@ export default function ZoneList({
           ...(staticBarGestures ? { touchAction: 'none', cursor: 'grab' } : null),
         }}
       >
-        <span data-testid="zone-count" style={{ ...kicker(), whiteSpace: 'nowrap' }}>
+          <h2 data-testid="zone-count" style={{ ...kicker(), whiteSpace: 'nowrap', margin: 0 }}>
           {m.sheet_zone_count_compact({ count: selectVisible(app).length })}
-        </span>
+        </h2>
         <div style={{ display: 'flex', gap: 4 }}>
           {(
             [
@@ -295,6 +295,7 @@ export default function ZoneList({
               // Back on the list, the rows are where they were: no entrance
               className={initialScrollTop == null ? 'list-enter' : undefined}
               data-station-id={s.id}
+              data-opens-station={s.id}
               data-testid="zone-row"
               onClick={() => {
                 onRowPick?.(listRef.current?.scrollTop ?? 0);
