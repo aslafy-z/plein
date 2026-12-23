@@ -52,7 +52,7 @@ test.beforeEach(async ({ page }) => {
 
 test('a closer station wins when the detour eats the savings', async ({ page }) => {
   // The header owns up to it: this is the best choice, not the lowest price…
-  await expect(page.getByText('The best choice near you')).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByText('The best choice in this area')).toBeVisible({ timeout: 15_000 })
   // …and the card crowns the near 1.89 €, not the sticker-cheapest 1.86 €
   await expect(page.getByText('Station · Proche').first()).toBeVisible()
   await expect(page.getByText('1.89 €').first()).toBeVisible()

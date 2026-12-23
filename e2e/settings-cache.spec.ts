@@ -1,4 +1,4 @@
-import { test, expect, gotoMap, openZoneList } from './fixtures'
+import { test, expect, gotoMap, openZoneList, CHEAPEST_HEADING } from './fixtures'
 
 // « Data » must be able to answer "what is this app keeping, and how do I
 // get rid of it". Instrumentation here has to be data rather than console
@@ -34,7 +34,7 @@ test('Settings reports the cached zones and clears them', async ({ page }) => {
   // The map still works: the source is simply queried again. `.first()` —
   // the desktop rail also carries the brand button back to the map.
   await page.getByRole('button', { name: 'Map' }).first().click()
-  await expect(page.getByText('The cheapest near you')).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByText(CHEAPEST_HEADING)).toBeVisible({ timeout: 15_000 })
   await openZoneList(page)
 })
 

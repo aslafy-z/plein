@@ -1,4 +1,4 @@
-import { test, expect, openZoneList } from './fixtures'
+import { test, expect, openZoneList, CHEAPEST_HEADING } from './fixtures'
 import type { Page } from '@playwright/test'
 
 // The zone-delta chip of the collapsed card compares the shown station to
@@ -31,7 +31,7 @@ async function mockStations(page: Page, pins: { price: number; km: number }[]) {
     route.fulfill({ json: { v: 1, labels: [], pois: [] } }),
   )
   await page.goto('/')
-  await expect(page.getByText('The cheapest near you')).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByText(CHEAPEST_HEADING)).toBeVisible({ timeout: 15_000 })
 }
 
 /** Select a zone station by its price. The phone taps its row in the
