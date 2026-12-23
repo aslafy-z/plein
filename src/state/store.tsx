@@ -157,8 +157,15 @@ import {
   planCandidatesFor,
   type MeasuredReach,
 } from './selectors';
+import {
+  historyWrite,
+  navFromPath,
+  navSearchTarget,
+  pathFor,
+  type NavHistoryState,
+} from './navHistory';
 import { useSharedList } from './sharedList';
-import { normalizeStationId, stationCountry, type StationCountry } from '../data/stationIds';
+import { stationCountry, type StationCountry } from '../data/stationIds';
 import { showToast } from '../lib/toast';
 
 export * from './selectors';
@@ -856,99 +863,6 @@ export type StationLookup = { id: string } & (
   | { status: 'found'; station: Station }
 );
 
-// ── URL routing (tabs survive a refresh) ────────────────────────────────────
-function pathFor(screen: Screen, detailId: string | null): string {
-  switch (screen) {
-    case 'favs':
-      return '/favorites';
-    case 'routeSetup':
-      return '/route';
-    // The ribbon owns its own path, so the URL alone can rebuild the right
-    // screen — a « My position » trip carries no departure in its query, and
-    // the query's completeness could not tell the two screens apart.
-    case 'route':
-      return '/route/results';
-    case 'settings':
-      return '/settings';
-    case 'detail':
-      return detailId ? `/station/${encodeURIComponent(detailId)}` : '/';
-    default:
-      return '/';
-  }
-}
-
-export function navFromPath(path: string): { screen: Screen; detailId: string | null } {
-  // /list is the pre-Favorites URL — keep old bookmarks working
-  if (path.startsWith('/favorites') || path.startsWith('/list'))
-    return { screen: 'favs', detailId: null };
-  if (path.startsWith('/route')) {
-    return {
-      screen: path.startsWith('/route/results') ? 'route' : 'routeSetup',
-      detailId: null,
-    };
-  }
-  if (path.startsWith('/settings')) return { screen: 'settings', detailId: null };
-  if (path.startsWith('/station/')) {
-    // Bookmarks predating the `fr-` prefix still carry a bare French id
-    const raw = path.slice('/station/'.length);
-    let decoded = raw;
-    try {
-      decoded = decodeURIComponent(raw);
-    } catch {
-      // A truncated or malformed escape (`%E0`, `abc%`) must not throw during
-      // the AppProvider render — keep the raw segment as the id.
-    }
-    const id = normalizeStationId(decoded);
-    return { screen: 'detail', detailId: id };
-  }
-  return { screen: 'map', detailId: null };
-}
-
-/** What the app stores in `history.state` for each of its own entries */
-export type NavHistoryState = {
-  plein?: boolean;
-  screen?: Screen;
-  detailId?: string | null;
-  /** Where the station page was opened from: what stands beside it */
-  prevScreen?: Screen;
-  mapSheet?: MapSheet | null;
-  whatsNewOpen?: WhatsNewView | null;
-  /** Which search field the entry holds open — entries written before the
-      route shared the search carried a boolean, hence the union */
-  searchOpen?: SearchTarget | boolean | null;
-  /** 0 = the entry the app was opened on (nothing of ours to pop below it) */
-  idx?: number;
-};
-
-/** Search target of a stored entry — legacy booleans mean the map's field */
-export function navSearchTarget(st: NavHistoryState | null): SearchTarget | null {
-  if (!st) return null;
-  if (typeof st.searchOpen === 'string') return st.searchOpen;
-  return st.searchOpen === true ? 'area' : null;
-}
-
-/**
- * Whether moving to `next` swaps one fiche for another. On screen this reads
- * as a swap — the panel changes station in place, the map and the list stay
- * put — so it swaps the history entry too. Stacking one entry per station
- * compared would make ✕ (and Back) walk every fiche read instead of closing
- * the panel.
- */
-export function isFicheSwap(
-  cur: NavHistoryState | null,
-  next: { screen: Screen; detailId: string | null; mapSheet: MapSheet | null },
-): boolean {
-  return (
-    !!cur?.plein &&
-    cur.screen === 'detail' &&
-    next.screen === 'detail' &&
-    (cur.detailId ?? null) !== next.detailId &&
-    // A map sheet owns its own entry (Back closes it) — a fiche swap that
-    // also opens or closes one is not just a swap.
-    (cur.mapSheet ?? null) === next.mapSheet
-  );
-}
-
 const Ctx = createContext<AppStore | null>(null);
 
 // ── Provider component ───────────────────────────────────────────────────────
@@ -1572,21 +1486,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     replaceNavRef.current = false;
     // A pending map-params write must never land on the entry we just moved to
     clearTimeout(urlWrite.current.timer);
-    // Onboarding parks the URL instead of rewriting it to `/`: a refresh in the
-    // middle of the walkthrough must not cost the link the user followed. The
-    // first nav after it replaces this entry (`cameFrom === 'onboarding'`).
-    if (screen === 'onboarding') return;
     const cur = window.history.state as NavHistoryState | null;
-    // Same screen: only the map's own params can differ, and they are worth a
-    // URL update (the address bar stays a link to what is on screen) but never
-    // a history entry.
-    const sameNav =
-      !!cur?.plein &&
-      cur.screen === screen &&
-      (cur.detailId ?? null) === detailId &&
-      (cur.mapSheet ?? null) === mapSheet &&
-      (cur.whatsNewOpen ?? null) === whatsNewOpen &&
-      navSearchTarget(cur) === searchOpen;
     const url = withDebugParam(
       pathFor(screen, detailId) +
         (screen === 'map'
@@ -1598,63 +1498,28 @@ export function AppProvider({ children }: { children: ReactNode }) {
               : ''),
       debugMode,
     );
-    if (sameNav && url === window.location.pathname + window.location.search) return;
-    if (fromPop) {
-      // A pop never stacks an entry, but the one it lands on can carry a stale
-      // query: params changed while an overlay was open (a fuel picked in the
-      // list, a searched place) were written onto the overlay's own entry,
-      // and closing it pops back to the URL from before. Re-sync that entry in
-      // place — same history state, same idx — or a reload would read the old
-      // params back over what is on screen. Only when the popped entry IS the
-      // nav on screen: anything else is not this effect's entry to rewrite.
-      if (sameNav) {
-        urlWrite.current.at = Date.now();
-        window.history.replaceState(cur, '', url);
-      }
-      return;
-    }
-    // Swapping one open search field for another (departure ↔ arrival) reads
-    // as a swap on screen, so it swaps the entry too — Back must close the
-    // search, not walk every field it filled.
-    const searchSwap =
-      !!cur?.plein &&
-      cur.screen === screen &&
-      navSearchTarget(cur) != null &&
-      searchOpen != null &&
-      navSearchTarget(cur) !== searchOpen;
-    // First entry — and leaving onboarding must not be back-navigable
-    const replace =
-      !cur?.plein ||
-      cameFrom === 'onboarding' ||
-      replaceAsked ||
-      sameNav ||
-      searchSwap ||
-      isFicheSwap(cur, { screen, detailId, mapSheet });
-    // How deep the app is in ITS OWN history: entry 0 is the one the app was
-    // opened on, and popping it would leave the app entirely.
-    const idx = replace ? (cur?.plein ? (cur.idx ?? 0) : 0) : (cur?.idx ?? 0) + 1;
-    const state: NavHistoryState = {
-      plein: true,
-      screen,
-      detailId,
-      prevScreen,
-      mapSheet,
-      whatsNewOpen,
-      searchOpen,
-      idx,
-    };
+    const view = { screen, detailId, prevScreen, mapSheet, whatsNewOpen, searchOpen };
+    const next = historyWrite(cur, view, {
+      fromPop,
+      cameFrom,
+      replaceAsked,
+      sameUrl: url === window.location.pathname + window.location.search,
+    });
+    if (!next) return;
     const write = () => {
       urlWrite.current.at = Date.now();
-      if (replace) window.history.replaceState(state, '', url);
-      else window.history.pushState(state, '', url);
+      if (next.kind === 'push') window.history.pushState(next.state, '', url);
+      else window.history.replaceState(next.state, '', url);
     };
-    const wait = sameNav ? MAP_URL_MIN_MS - (Date.now() - urlWrite.current.at) : 0;
+    const wait =
+      next.kind === 'params' ? MAP_URL_MIN_MS - (Date.now() - urlWrite.current.at) : 0;
     if (wait <= 0) write();
     else {
       urlWrite.current.timer = setTimeout(() => {
         // Closing a sheet pops its entry asynchronously: by now the current
         // entry can be the one below, which must not take the sheet's state
-        if (((window.history.state as NavHistoryState | null)?.idx ?? 0) === idx) write();
+        const now = window.history.state as NavHistoryState | null;
+        if ((now?.idx ?? 0) === next.state.idx) write();
       }, wait);
     }
   }, [screen, detailId, prevScreen, mapSheet, whatsNewOpen, searchOpen, mapQuery, routeQuery, detailQuery, debugMode]);
