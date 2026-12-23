@@ -155,6 +155,23 @@ export const noticeStyle = {
   lineHeight: 1.4,
 } as const;
 
+function PinIcon({ color, filled }: { color: string; filled: boolean }) {
+  return (
+    <svg viewBox="0 0 16 16" width={14} height={14} aria-hidden>
+      <path
+        d="M5 1.8h6M6 1.8v4.4L3.8 9.4h8.4L10 6.2V1.8M8 9.4v5"
+        style={{
+          fill: filled ? color : 'none',
+          stroke: color,
+          strokeWidth: 1.5,
+          strokeLinecap: 'round',
+          strokeLinejoin: 'round',
+        }}
+      />
+    </svg>
+  );
+}
+
 export const retryStyle = {
   color: C.accent,
   fontSize: 12.5,
@@ -523,15 +540,19 @@ export default function RouteTimeline() {
           <div style={{ display: 'flex', gap: 10, marginTop: 12, alignItems: 'center' }}>
             <ActionPill onClick={() => app.openInMaps(st)} label={m.ribbon_go_there()} />
             <div style={{ flex: 1 }} />
-            <button
-              className="press"
+            {/* The plan already stops here: what is left to say is that it
+                must, whatever else changes */}
+            <ActionPill
+              tone={inRun ? 'accent' : 'neutral'}
               onClick={() => app.togglePlannedStop(st.id)}
-              title={toggleLabel(st)}
-              aria-label={toggleLabel(st)}
-              style={toggleStyle(st.id, 34)}
-            >
-              {inRun ? '✓' : '+'}
-            </button>
+              icon={<PinIcon color={actionPillInk(inRun ? 'accent' : 'neutral')} filled={inRun} />}
+              label={inRun ? m.ribbon_kept_stop() : m.ribbon_keep_stop()}
+              aria-label={
+                inRun
+                  ? m.ribbon_kept_stop_aria({ station: st.name })
+                  : m.ribbon_keep_stop_aria({ station: st.name })
+              }
+            />
           </div>
         </div>
       </div>
