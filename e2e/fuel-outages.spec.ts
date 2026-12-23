@@ -43,7 +43,12 @@ const dry = (id: string, ville: string, lat: number, lng: number, extra: Rec = {
   ...extra,
 })
 
+// The day the pages with a fixed date are read: the year is not printed, and
+// the shortage is recent enough to be one
+const IN_NOVEMBER = new Date('2026-11-20T12:00:00Z')
+
 test('the fiche says a dry pump is out of stock, not « not sold here »', async ({ page }) => {
+  await page.clock.setFixedTime(IN_NOVEMBER)
   await mockFlux(page, (lat, lng) => [
     // A fixed start, for the date the fiche prints — this one still sells
     // E85, so it never turns dormant however old the outage gets
@@ -65,6 +70,7 @@ test('the fiche says a dry pump is out of stock, not « not sold here »', async
 })
 
 test('a station out of everything for weeks reads as such on its fiche', async ({ page }) => {
+  await page.clock.setFixedTime(IN_NOVEMBER)
   await mockFlux(page, (lat, lng) => [
     dry('31000030', 'Closedville', lat + 0.008, lng, {
       gazole_rupture_debut: '2026-09-18T16:45:17+00:00',

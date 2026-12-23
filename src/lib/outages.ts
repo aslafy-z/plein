@@ -11,12 +11,27 @@ import type { FuelId, FuelOutage, Station } from '../data/types';
 /** A station selling nothing, every outage older than this, is dormant */
 export const DORMANT_MS = 7 * 24 * 3600_000;
 
+/**
+ * Past this, a « temporary » outage is a fuel the station has given up on. In
+ * the French flux, most of the E85, SP95 and LPG outages are older, some by
+ * years.
+ */
+export const GIVEN_UP_MS = 90 * 24 * 3600_000;
+
 type OutageFields = Pick<Station, 'prices' | 'outages'>;
 
-/** The outage of a fuel at a station — null when it is priced or none is known */
-export function fuelOutage(s: OutageFields, fuel: FuelId): FuelOutage | null {
+/** The outage of a fuel at a station — null when it is priced, given up on, or
+    when none is known */
+export function fuelOutage(
+  s: OutageFields,
+  fuel: FuelId,
+  now = Date.now(),
+): FuelOutage | null {
   if (s.prices[fuel] != null) return null;
-  return s.outages?.[fuel] ?? null;
+  const outage = s.outages?.[fuel];
+  if (!outage) return null;
+  const since = sinceMs(outage);
+  return since != null && now - since > GIVEN_UP_MS ? null : outage;
 }
 
 function sinceMs(o: FuelOutage | undefined): number | null {
@@ -45,7 +60,7 @@ export function dormantSince(s: OutageFields, now = Date.now()): number | null {
 
 /** Is this fuel out of stock at a station that is still a live station? */
 export function isLiveOutage(s: OutageFields, fuel: FuelId, now = Date.now()): boolean {
-  return fuelOutage(s, fuel) != null && dormantSince(s, now) == null;
+  return fuelOutage(s, fuel, now) != null && dormantSince(s, now) == null;
 }
 
 /**
