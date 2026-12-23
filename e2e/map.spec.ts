@@ -60,7 +60,7 @@ test('a double click on a fuel stays in the app', async ({ page }) => {
 test('searching a place moves the zone, reset returns to my position', async ({ page }) => {
   await page.getByText('Search a place or a route…').click()
   await page.locator('input[placeholder="Town, address…"]').fill('Marseille')
-  await page.getByText(/see the stations here/).first().click()
+  await page.getByTestId('place-row').first().click()
 
   await expect(page.getByText(/in this area/).first()).toBeVisible({ timeout: 15_000 })
   await expect(page.getByText('Marseille').first()).toBeVisible()

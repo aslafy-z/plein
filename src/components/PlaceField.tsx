@@ -90,8 +90,6 @@ export interface PlaceFieldProps {
   autoFocus?: boolean;
   /** Extra action button per row (the map's « Directions › ») */
   rowAction?: PlaceFieldRowAction;
-  /** Appended to each row's sublabel (map: « see the stations here ») */
-  rowHint?: string;
   /** What an empty query should say under the phone's field */
   emptyHint: string;
 }
@@ -527,6 +525,7 @@ export default function PlaceField(props: PlaceFieldProps) {
             </span>
           )}
           <button
+            data-testid="place-row"
             onClick={() => pick(r)}
             style={{
               flex: 1,
@@ -562,7 +561,6 @@ export default function PlaceField(props: PlaceFieldProps) {
               }}
             >
               {placeSublabel(r)}
-              {props.rowHint ? ` · ${props.rowHint}` : ''}
             </div>
           </button>
           {props.rowAction && (

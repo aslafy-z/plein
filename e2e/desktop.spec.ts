@@ -74,8 +74,19 @@ test('the zone list floats over the map, and a row selects on it', async ({ page
   await page.locator('button[aria-label^="Open the "][aria-label$=" sheet"]').nth(1).click()
   await expect(page.getByText('Services')).toBeVisible()
   await expect(list).toBeVisible()
+  // The rail still says where the reader is
+  await expect(page.getByRole('button', { name: 'Map', exact: true })).toHaveAttribute(
+    'aria-current',
+    'page',
+  )
 
-  await page.getByRole('button', { name: 'Close the station page' }).click()
+  // The cross closes the row of buttons, on the right as on the filters
+  const cross = page.getByRole('button', { name: 'Close the station page' })
+  const crossBox = await cross.boundingBox()
+  const shareBox = await page.getByRole('button', { name: 'Share the station', exact: true }).boundingBox()
+  if (!crossBox || !shareBox) throw new Error('layout not measurable')
+  expect(crossBox.x).toBeGreaterThan(shareBox.x)
+  await cross.click()
   await expect(page.getByText(/The best choice/).first()).toBeVisible()
 })
 

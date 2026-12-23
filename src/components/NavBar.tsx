@@ -84,6 +84,14 @@ export function tabIsActive(tab: TabKey, screen: Screen): boolean {
   return screen === tab || (tab === 'route' && screen === 'routeSetup');
 }
 
+/**
+ * A station page read from the route stays in the route's panel; from anywhere
+ * else a window shows it over the map
+ */
+export function stationPageOnRoute(prevScreen: Screen): boolean {
+  return prevScreen === 'route' || prevScreen === 'routeSetup';
+}
+
 /** Bottom tab bar — the phone arrangement; desktop gets SideNav instead */
 export default function NavBar() {
   const app = useApp();

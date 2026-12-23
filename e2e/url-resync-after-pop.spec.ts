@@ -34,7 +34,7 @@ test('a searched place is still in the URL once the search closes', async ({ pag
 
   await page.getByLabel('Search for a place').click()
   await page.getByPlaceholder('Town, address…').fill('Marseille')
-  await page.getByText(/see the stations here/).first().click()
+  await page.getByTestId('place-row').first().click()
   await expect(page.getByPlaceholder('Town, address…')).toHaveCount(0)
   await expect(page.getByText(/in this area/).first()).toBeVisible({ timeout: 15_000 })
 

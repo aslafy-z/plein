@@ -318,12 +318,6 @@ export default function StationDetail() {
             flexShrink: 0,
           }}
         >
-          <ActionPill
-            tone="neutral"
-            onClick={() => app.back()}
-            aria-label={m.detail_close_aria()}
-            icon={<CrossIcon color={actionPillInk('neutral')} />}
-          />
           <span style={{ flex: 1 }} />
           <ActionPills>
             {/* Share the fiche — native sheet where it exists, clipboard elsewhere */}
@@ -344,6 +338,12 @@ export default function StationDetail() {
                   size={16}
                 />
               }
+            />
+            <ActionPill
+              tone="neutral"
+              onClick={() => app.back()}
+              aria-label={m.detail_close_aria()}
+              icon={<CrossIcon color={actionPillInk('neutral')} />}
             />
           </ActionPills>
         </div>

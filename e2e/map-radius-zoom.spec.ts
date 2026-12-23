@@ -64,7 +64,7 @@ test('searching a place lands on the radius, whatever the stations do there', as
 
   await page.getByText('Search a place or a route…').click()
   await page.locator('input[placeholder="Town, address…"]').fill('Marseille')
-  await page.getByText(/see the stations here/).first().click()
+  await page.getByTestId('place-row').first().click()
   await expect(page.getByText('Marseille').first()).toBeVisible({ timeout: 15_000 })
 
   // Same radius, same viewport → the searched place is framed as wide as home

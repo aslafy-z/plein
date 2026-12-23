@@ -11,7 +11,7 @@ import StationDetail from './screens/StationDetail';
 import FiltersSheet from './screens/FiltersSheet';
 import FuelSheet from './screens/FuelSheet';
 import { ErrorBoundary } from './components/ErrorBoundary';
-import NavBar from './components/NavBar';
+import NavBar, { stationPageOnRoute } from './components/NavBar';
 import SideNav from './components/SideNav';
 import Toast from './components/Toast';
 import FallbackBanner from './components/FallbackBanner';
@@ -37,8 +37,7 @@ export default function App() {
   // A fiche opened from the route belongs to the route: on desktop it stacks
   // inside the route panel, over the corridor map — never a jump to the map
   // tab the reader wasn't on.
-  const detailFromRoute =
-    app.prevScreen === 'route' || app.prevScreen === 'routeSetup';
+  const detailFromRoute = stationPageOnRoute(app.prevScreen);
 
   // A fiche takes the whole phone screen, tab bar included — there is nothing
   // else to look at on 400px. A window keeps the side navigation up: the fiche

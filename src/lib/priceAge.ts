@@ -3,7 +3,7 @@
 // does. Spain stamps its whole file: its prices never look old here.
 import type { FuelId, FuelPrice } from '../data/types';
 
-const DAY_MS = 86_400_000;
+export const DAY_MS = 86_400_000;
 
 /**
  * Days after which a price is `old` (shown with its age, wins nothing over a

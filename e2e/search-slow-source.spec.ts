@@ -46,7 +46,7 @@ test('suggestions do not wait for the slowest source', async ({ page }) => {
 
   // BAN answers at once: its results show without waiting for Spain, well
   // before its 20 s.
-  await expect(page.getByText('see the stations here').first()).toBeVisible({ timeout: 6_000 })
+  await expect(page.getByTestId('place-row').first()).toBeVisible({ timeout: 6_000 })
 
   // …and the spinner still turns, because a source has not concluded: the
   // list may still grow.
