@@ -6,7 +6,10 @@ import { test, expect, openZoneList } from './fixtures'
 // 1.89 € at ~11.8 km (defaults: 6.5 L/100 km, 50 L) → effective 1.937 vs
 // 1.948 €/L — within the 1-ct tie margin, and a tie goes to the NEAREST.
 
-test.use({ seed: { sourceId: 'fr', onboarded: true, radius: 25 } })
+// The drive counts from a position that is known.
+const AT = { lat: 43.6047, lng: 1.4442 }
+
+test.use({ seed: { sourceId: 'fr', onboarded: true, radius: 25, lastPos: AT, lastFix: AT } })
 
 test.beforeEach(async ({ page }) => {
   await page.route('**/proxy/fr/**', async (route) => {
@@ -52,12 +55,12 @@ test.beforeEach(async ({ page }) => {
 
 test('a closer station wins when the detour eats the savings', async ({ page }) => {
   // The header owns up to it: this is the best choice, not the lowest price…
-  await expect(page.getByText('The best choice in this area')).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByText('The best choice near you')).toBeVisible({ timeout: 15_000 })
   // …and the card crowns the near 1.89 €, not the sticker-cheapest 1.86 €
   await expect(page.getByText('Station · Proche').first()).toBeVisible()
   await expect(page.getByText('1.89 €').first()).toBeVisible()
 
-  await expect(page.getByTestId('zone-tag')).toHaveText('+0.03')
+  await expect(page.getByTestId('zone-tag')).toContainText('+0.03')
 
   // The list holds the others: the sticker-cheapest first, at no gap
   await openZoneList(page)
