@@ -1649,7 +1649,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
     };
     const wait = sameNav ? MAP_URL_MIN_MS - (Date.now() - urlWrite.current.at) : 0;
     if (wait <= 0) write();
-    else urlWrite.current.timer = setTimeout(write, wait);
+    else {
+      urlWrite.current.timer = setTimeout(() => {
+        // Closing a sheet pops its entry asynchronously: by now the current
+        // entry can be the one below, which must not take the sheet's state
+        if (((window.history.state as NavHistoryState | null)?.idx ?? 0) === idx) write();
+      }, wait);
+    }
   }, [screen, detailId, mapSheet, whatsNewOpen, searchOpen, mapQuery, routeQuery, detailQuery, debugMode]);
 
   // ── Stations near me (fetch at MAX radius, filter client-side) ─────────────

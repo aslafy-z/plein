@@ -13,26 +13,27 @@ export const FUEL_CHIP_ID = 'fuel-chip';
 const POPOVER_WIDTH = 360;
 const EDGE_PX = 16;
 
-/** Left edge of the popover: the chip's own, kept inside the window */
-function useChipLeft(): number {
-  const [left, setLeft] = useState(EDGE_PX);
+/** The popover hangs under the chip, which wraps to a second line on a narrow
+    window, and stays inside the window */
+function usePlaceUnderChip(): { left: number; top: number; maxHeight: string } {
+  const [place, setPlace] = useState({ left: EDGE_PX, top: 68 });
   useLayoutEffect(() => {
     const measure = () => {
-      const chip = document.getElementById(FUEL_CHIP_ID);
+      const chip = document.getElementById(FUEL_CHIP_ID)?.getBoundingClientRect();
       if (!chip) return;
       const max = window.innerWidth - POPOVER_WIDTH - EDGE_PX;
-      setLeft(Math.max(EDGE_PX, Math.min(chip.getBoundingClientRect().left, max)));
+      setPlace({ left: Math.max(EDGE_PX, Math.min(chip.left, max)), top: chip.bottom + 8 });
     };
     measure();
     window.addEventListener('resize', measure);
     return () => window.removeEventListener('resize', measure);
   }, []);
-  return left;
+  return { ...place, maxHeight: `calc(100% - ${place.top + EDGE_PX}px)` };
 }
 
 export default function FuelSheet() {
   const app = useApp();
-  const left = useChipLeft();
+  const place = usePlaceUnderChip();
   const desktop = useIsDesktop();
   const close = () => app.setMapSheet(null);
   const pick = (fuel: FuelId) => {
@@ -46,7 +47,7 @@ export default function FuelSheet() {
       label={m.fuel_list_title()}
       handleAria={m.filters_close_aria()}
       scrimAria={m.fuel_list_close_overlay_aria()}
-      popover={{ left, width: POPOVER_WIDTH, padding: '18px 22px 8px' }}
+      popover={{ ...place, width: POPOVER_WIDTH, padding: '18px 22px 8px' }}
     >
       <div>
         <div style={{ display: 'flex', alignItems: 'baseline', gap: 12, marginBottom: 6 }}>

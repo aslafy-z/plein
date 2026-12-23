@@ -125,6 +125,7 @@ export default function Onboarding() {
                 style={{
                   minHeight: 48,
                   padding: '4px 6px',
+                  textAlign: 'center',
                   borderRadius: 24,
                   fontSize: 15,
                   fontWeight: 700,
