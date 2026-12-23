@@ -1,4 +1,4 @@
-import { test, expect, gotoMap, openRouteSheet, pickRoutePlace } from './fixtures'
+import { test, expect, gotoMap, openRouteSheet, pickRoutePlace, tripForm } from './fixtures'
 
 // A 20 % departure tank forces a plan on the Toulouse → Bordeaux demo
 // corridor, so the whole flow — plan card, tour, fiche, history — has a
@@ -20,7 +20,7 @@ test('route comparison: map-first shell, tour, station detail and history', asyn
   // ── The route shows the map from the first frame, form floating over it ──
   await page.getByText('Route', { exact: true }).click()
   await expect(page.locator('[aria-label="Map of the route"]')).toBeVisible()
-  const cta = page.getByRole('button', { name: 'Where to?' })
+  const cta = tripForm(page)
   await expect(cta).toBeVisible()
 
   // ── Compute a route: the seeded fix IS Toulouse, so pick a real

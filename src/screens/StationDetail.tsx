@@ -37,6 +37,7 @@ import { brandIconSrc } from '../lib/brandIcons';
 import { addBasemap } from '../lib/tiles';
 import Star from '../components/Star';
 import OldPriceAge from '../components/OldPriceAge';
+import { shareButton } from '../components/ShareCard';
 import ShareIcon from '../components/ShareIcon';
 import CrossIcon from '../components/CrossIcon';
 import ActionPill, { ActionPills, actionPillInk } from '../components/ActionPill';
@@ -315,14 +316,14 @@ export default function StationDetail() {
           style={{
             display: 'flex',
             alignItems: 'center',
-            padding: '12px 16px 0',
+            padding: '16px 16px 0',
             flexShrink: 0,
           }}
         >
           <span style={{ flex: 1 }} />
           <ActionPills>
-            {/* Share the fiche — native sheet where it exists, clipboard elsewhere */}
             <ActionPill
+              {...shareButton('station')}
               onClick={() => app.shareStation(s)}
               aria-label={m.detail_share_aria()}
               icon={<ShareIcon color={actionPillInk('accent')} size={15} />}

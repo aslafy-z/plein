@@ -117,9 +117,10 @@ width, never pointer type: a window gets resized and the layout has to follow.
 | fuel and filters | bottom sheet | popover under the fuel button, over the panel |
 | place search | full screen over the map | dropdown attached under the field |
 | favorites | cards, one column | rows in the floating panel, over a map of them |
+| share | the system's sheet, or the clipboard | link copied, and `ShareCard` with its QR code beside the button |
 | station fiche | full screen, mini-map header | beside the list from 1280 px, under it below that, no mini-map |
 | settings | full screen | in the panel's slot, over the live map |
-| route | map fills the stage; the two endpoint fields split ONE line over its top edge (departure left, destination right); setup chips (avoids toggle in place, the tank chip opens the sheet) under them; form → timeline in a bottom sheet, CTA on its bottom edge | map fills the stage; form → timeline in the floating panel; the endpoint fields split the same one line in the overlay row, on a wider cap of their own |
+| route | map fills the stage; the two endpoint fields split ONE line over its top edge (departure left, destination right); setup chips (avoids toggle in place, the tank chip opens the sheet) under them; form → timeline in a bottom sheet, CTA on its bottom edge | map fills the stage; the panel holds the two endpoint fields, stacked, then the options on one line (the tank sliders behind their chip) or the timeline; the page of a stop beside it |
 
 - **Presentation is shared, never forked.** `ZoneCard`, `ZoneList` and
   `ZoneEmpty` are what the phone sheet and the desktop panel both render; the
@@ -138,7 +139,7 @@ width, never pointer type: a window gets resized and the layout has to follow.
   reader (location refused, source down, forced offline, debug overlay) says so
   in `C.warn` and opens by itself. The licence credits live in « Price source ».
 - On desktop the map runs edge to edge and everything else floats over it in
-  one « glass » language: `glass` and `floatingPanelStyle` in `theme.ts` are
+  one « glass » language: `glass` in `theme.ts` and `StagePanel` are
   the whole vocabulary. `StagePanel` is the panel of MapScreen and of the
   favorites (header, list, station page); RouteRibbon puts its
   timeline in the same slot. Opening `/station/:id` keeps the map mounted and

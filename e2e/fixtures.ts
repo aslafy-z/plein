@@ -237,7 +237,8 @@ export async function pickRoutePlace(
 ) {
   // The input's placeholder and the phone trigger's aria-label are two
   // different catalog keys for the departure (« From » vs « Departure »).
-  const placeholder = field === 'from' ? 'From' : 'Destination'
+  // A window's empty destination asks « Where to? ».
+  const placeholder = field === 'from' ? 'From' : /^(Destination|Where to\?)$/
   const trigger = field === 'from' ? 'Departure' : 'Destination'
   const input = page.getByPlaceholder(placeholder)
   if ((await input.count()) === 0) {
@@ -250,6 +251,23 @@ export async function pickRoutePlace(
     .getByText(pickLabel)
     .first()
     .click({ timeout: 15_000 })
+}
+
+/** The setup form of a trip with no destination: a button asks for one on a
+    phone, the empty field itself in a window. */
+export const tripForm = (page: import('@playwright/test').Page) =>
+  page.getByRole('button', { name: 'Where to?' }).or(page.getByPlaceholder('Where to?'))
+
+/** The trip on screen is this one: its title on a phone, the two ends of its
+    timeline in a window, where the fields are the title */
+export async function expectTrip(
+  page: import('@playwright/test').Page,
+  from: string,
+  to: string,
+  timeout = 30_000,
+) {
+  const says = (page.viewportSize()?.width ?? 0) >= 960 ? [`From · ${from}`, `Arrival · ${to}`] : [`${from} → ${to}`]
+  for (const text of says) await expect(page.getByText(text, { exact: true }).first()).toBeVisible({ timeout })
 }
 
 /** Favorites with none saved: what both arrangements say */
@@ -268,6 +286,15 @@ export async function openRouteSheet(page: import('@playwright/test').Page) {
   await handle.click()
   await expect(handle).toHaveAttribute('aria-expanded', 'true')
   await page.waitForTimeout(400) // the height transition (.3s)
+}
+
+/** The sliders of the tank: in the phone's open sheet, behind the chip that
+    names the level in a window */
+export async function openTripTank(page: import('@playwright/test').Page) {
+  await openRouteSheet(page)
+  const slider = page.getByRole('slider', { name: 'Tank at departure' })
+  if ((await slider.count()) === 0) await page.getByRole('button', { name: /^Tank \d+ %$/ }).click()
+  await expect(slider).toBeVisible()
 }
 
 /** Collapse the route sheet on a phone (the expanded sheet covers the

@@ -4,15 +4,15 @@ import { test, expect } from './fixtures'
 // float over the map's top edge: on a trip running north–south, the end at the
 // top of the map used to be framed BEHIND them. The fit now treats the fields
 // like the panel and the sheet — as a cover — so the trip sits centred in what
-// is left between the fields and the bottom of the visible map. Runs on both
-// arrangements: the fields float over the top edge in each.
+// is left between the fields and the bottom of the visible map. In a window the
+// fields are in the panel, and the whole height is the trip's.
 
 type Page = import('@playwright/test').Page
 
-/** The endpoint markers, told apart by their ring (see endpointHtml) */
+/** The endpoint markers (see endpointHtml) */
 const departurePin = (page: Page) =>
-  page.locator('.leaflet-marker-icon:not(.user-dot) div[style*="--c-accent-deep"]')
-const arrivalPin = (page: Page) => page.locator('.leaflet-marker-icon div[style*="--c-warn-deep"]')
+  page.locator('[data-trip-end="from"]')
+const arrivalPin = (page: Page) => page.locator('[data-trip-end="to"]')
 
 async function centerY(pin: ReturnType<typeof departurePin>) {
   const box = await pin.boundingBox()
@@ -29,7 +29,8 @@ async function visibleSpan(page: Page) {
   // A phone's collapsed sheet covers the bottom edge; its handle is its top
   const handle = page.getByRole('button', { name: /the route details/ })
   const sheetTop = (await handle.count()) ? (await handle.boundingBox())!.y : null
-  return { top: fields!.y + fields!.height, bottom: sheetTop ?? stage!.y + stage!.height }
+  const inPanel = (await page.getByTestId('route-panel').count()) > 0
+  return { top: inPanel ? stage!.y : fields!.y + fields!.height, bottom: sheetTop ?? stage!.y + stage!.height }
 }
 
 // Due north of Toulouse, ~145 km: the trip is a vertical line, so the fit is

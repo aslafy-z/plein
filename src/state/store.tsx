@@ -35,7 +35,7 @@ import {
 } from '../lib/colorScheme';
 import { useDebugMode, withDebugParam } from '../lib/debugMode';
 import { IS_ANDROID, IS_IOS } from '../lib/env';
-import { mapsHandoffUrl } from '../lib/mapsHandoff';
+import { mapsHandoffUrl, tripHandoffUrl } from '../lib/mapsHandoff';
 import {
   isForcedOffline,
   isOffline,
@@ -65,6 +65,7 @@ import {
 } from '../data/types';
 import { getProviders } from '../data/providers';
 import { fuelLabel } from '../lib/labels';
+import { DESKTOP_QUERY } from '../lib/layout';
 import { brandGroup } from '../lib/brandIcons';
 import {
   loadPersisted,
@@ -853,6 +854,9 @@ export interface AppStore {
 
   // maps + toast
   toast: string | null;
+  /** What Share opened in a window, null when closed */
+  shareCard: ShareCard | null;
+  closeShareCard(): void;
   notify(msg: string): void;
   openInMaps(target: Station | RouteStation): void;
   /** Hand the whole trip to Google Maps: departure → `stops` (driving order) → arrival */
@@ -892,6 +896,19 @@ export interface AppStore {
   /** Ids the log had to announce when this session started — the sheet
       still leads with them after opening it stamped them seen */
   whatsNewFresh: ReadonlySet<string>;
+}
+
+/** What a link is about */
+export type ShareKind = 'station' | 'map' | 'trip';
+
+export interface ShareCard {
+  kind: ShareKind;
+  url: string;
+  /** null while the browser has not answered */
+  copied: boolean | null;
+  /** Where it was opened: it closes with the page */
+  screen: Screen;
+  detailId: string | null;
 }
 
 /**
@@ -957,6 +974,8 @@ export type NavHistoryState = {
   plein?: boolean;
   screen?: Screen;
   detailId?: string | null;
+  /** Where the station page was opened from: what stands beside it */
+  prevScreen?: Screen;
   mapSheet?: MapSheet | null;
   whatsNewOpen?: WhatsNewView | null;
   /** Which search field the entry holds open — entries written before the
@@ -1156,6 +1175,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   // Same for the accent: the variables re-color alone, the picker needs state
   const [accent, setAccentState] = useState<Accent>(() => currentAccent());
   const [toast, setToast] = useState<string | null>(null);
+  const [shareCard, setShareCard] = useState<ShareCard | null>(null);
   // Start from the last centered position so the per-area cache hits instantly
   const initialPos = persisted.lastPos ?? DEFAULT_POS;
   // The user's own position is a different thing: only a real fix ever sets
@@ -1488,6 +1508,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       if (st?.plein && st.screen) {
         setScreen(st.screen);
         setDetailId(st.detailId ?? null);
+        setPrevScreen(st.prevScreen ?? 'map');
         setMapSheet(st.mapSheet ?? null);
         setWhatsNewOpen(st.whatsNewOpen ?? null);
         setSearchOpen(navSearchTarget(st));
@@ -1647,6 +1668,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       plein: true,
       screen,
       detailId,
+      prevScreen,
       mapSheet,
       whatsNewOpen,
       searchOpen,
@@ -1666,7 +1688,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         if (((window.history.state as NavHistoryState | null)?.idx ?? 0) === idx) write();
       }, wait);
     }
-  }, [screen, detailId, mapSheet, whatsNewOpen, searchOpen, mapQuery, routeQuery, detailQuery, debugMode]);
+  }, [screen, detailId, prevScreen, mapSheet, whatsNewOpen, searchOpen, mapQuery, routeQuery, detailQuery, debugMode]);
 
   // ── Stations near me (fetch at MAX radius, filter client-side) ─────────────
   // Stale-while-revalidate: a cached area paints instantly (refreshing: true)
@@ -2880,24 +2902,24 @@ export function AppProvider({ children }: { children: ReactNode }) {
     [fixIsOld, geoStatus, mapsSite, showToast, userPos],
   );
 
+  // The options the trip on screen was computed with
+  const trip = routeState.trip;
   const openTripInMaps = useCallback(
     (stops: readonly Station[]) => {
       if (!toPoint) return;
-      // Multi-stop URLs are a Google Maps feature — used on every platform
-      // (Android/iOS open the Google Maps app via universal links when installed).
       showToast(m.toast_opening_maps({ site: m.maps_site_google() }));
-      const waypoints = stops.length
-        ? `&waypoints=${encodeURIComponent(stops.map((s) => `${s.lat},${s.lng}`).join('|'))}`
-        : '';
-      // « My position » leaves the origin out, so the maps app starts from
-      // its own live fix. `fromPoint` is only where the trip was computed
-      // from, and the user has driven on since (or it is the last trip's).
-      const origin =
-        !fromIsCurrentPosition && fromPoint ? `&origin=${fromPoint.lat},${fromPoint.lng}` : '';
-      const url = `https://www.google.com/maps/dir/?api=1${origin}&destination=${toPoint.lat},${toPoint.lng}${waypoints}&travelmode=driving`;
+      const url = tripHandoffUrl({
+        // `fromPoint` is only where a trip from « My position » was computed
+        // from, and the user has driven on since (or it is the last trip's).
+        from: fromIsCurrentPosition ? null : fromPoint,
+        to: toPoint,
+        stops,
+        avoidMotorway: trip?.avoidMotorway,
+        avoidToll: trip?.avoidToll,
+      });
       window.open(url, '_blank', 'noopener');
     },
-    [fromIsCurrentPosition, fromPoint, showToast, toPoint],
+    [fromIsCurrentPosition, fromPoint, showToast, toPoint, trip],
   );
 
   const copyShareLink = useCallback(
@@ -2914,9 +2936,29 @@ export function AppProvider({ children }: { children: ReactNode }) {
     [showToast],
   );
 
-  /** Hand a link to the system sheet, clipboard otherwise — every share goes through here */
+  const closeShareCard = useCallback(() => setShareCard(null), []);
+
+  /** Every share goes through here. In a window the link is copied and a card
+      shows its code; a phone gets the system sheet, or the clipboard. */
   const share = useCallback(
-    (data: ShareData) => {
+    (kind: ShareKind, data: ShareData) => {
+      if (window.matchMedia(DESKTOP_QUERY).matches) {
+        const { url } = data;
+        if (shareCard?.kind === kind) {
+          setShareCard(null);
+          return;
+        }
+        setShareCard({ kind, url, copied: null, screen, detailId });
+        const settle = (copied: boolean) =>
+          setShareCard((c) => (c?.url === url ? { ...c, copied } : c));
+        if (!navigator.clipboard) settle(false);
+        else
+          navigator.clipboard.writeText(url).then(
+            () => settle(true),
+            () => settle(false),
+          );
+        return;
+      }
       // navigator.share must be reached from the click itself: awaiting
       // anything first spends the transient activation and iOS Safari refuses.
       if (navigator.share) {
@@ -2930,7 +2972,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       }
       copyShareLink(data.url);
     },
-    [copyShareLink],
+    [copyShareLink, shareCard, screen, detailId],
   );
 
   const shareStation = useCallback(
@@ -2938,6 +2980,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       const priced = effectiveFuel(target, fuel);
       const value = priced ? target.prices[priced]?.value : undefined;
       share(
+        'station',
         stationShareData(
           target,
           window.location.origin,
@@ -2953,8 +2996,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
    * to copy the link from, so it is rebuilt from the state — same query the
    * URL carries, same share path as a station fiche.
    */
-  const shareMapView = useCallback(() => {
-    share(
+  const mapViewLink = useCallback(
+    () =>
       mapViewShareData(
         {
           center: searchPos,
@@ -2967,15 +3010,16 @@ export function AppProvider({ children }: { children: ReactNode }) {
         window.location.origin,
         { fuelLabel: fuelLabel(fuel), place: searchLabel },
       ),
-    );
-  }, [brandSel, fuel, mapZoom, radius, searchLabel, searchPos, activeServiceTags, share]);
+    [brandSel, fuel, mapZoom, radius, searchLabel, searchPos, activeServiceTags],
+  );
+  const shareMapView = useCallback(() => share('map', mapViewLink()), [share, mapViewLink]);
 
   /**
    * Share the trip as it stands — the very same link the address bar carries
    * (both are built from `routeView`), for the standalone PWA that has no
    * address bar to copy it from.
    */
-  const shareRoute = useCallback(() => {
+  const routeLink = useCallback(() => {
     // Wording follows what is displayed: a computed route is labelled with
     // the endpoints it was computed for, never with text being edited.
     const from = routeState.route
@@ -2988,11 +3032,20 @@ export function AppProvider({ children }: { children: ReactNode }) {
       : toIsCurrentPosition
         ? m.route_from_current_position()
         : toText;
-    share(routeShareData(routeView, window.location.origin, { from, to }));
-  }, [
-    fromIsCurrentPosition, fromText, routeState, routeView, share,
-    toIsCurrentPosition, toText,
-  ]);
+    return routeShareData(routeView, window.location.origin, { from, to });
+  }, [fromIsCurrentPosition, fromText, routeState, routeView, toIsCurrentPosition, toText]);
+  const shareRoute = useCallback(() => share('trip', routeLink()), [share, routeLink]);
+
+  // The card is about what is on screen: it closes with the page, or when the
+  // map or the trip it links to changes
+  useEffect(() => {
+    if (!shareCard) return;
+    const { kind, url } = shareCard;
+    const now = kind === 'map' ? mapViewLink().url : kind === 'trip' ? routeLink().url : url;
+    if (now !== url || screen !== shareCard.screen || detailId !== shareCard.detailId) {
+      setShareCard(null);
+    }
+  }, [shareCard, mapViewLink, routeLink, screen, detailId]);
 
   const finishOnboarding = useCallback(
     (chosen: FuelId, withGeoloc: boolean) => {
@@ -3119,6 +3172,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
       promptInstall,
       dismissInstallBanner,
       toast,
+      shareCard,
+      closeShareCard,
       notify: showToast,
       openInMaps,
       openTripInMaps,
@@ -3154,7 +3209,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       arrivalTankPct, setArrivalTankPct,
       setMapSheetNav, sourceId, setSourceId, mapsSite, setMapsSite,
       locale, localeIsExplicit, setLocale, theme, themeIsExplicit, setTheme,
-      accent, setAccent, detailId, detailLookup, lookupStation, toast, showToast,
+      accent, setAccent, detailId, detailLookup, lookupStation, toast, shareCard, closeShareCard, showToast,
       canInstall, installDismissed, promptInstall, dismissInstallBanner, geoFixed, fixIsOld, geoAsking,
       openInMaps, openTripInMaps, shareStation, shareMapView, shareRoute,
       finishOnboarding, sheetHint, consumeSheetHint,

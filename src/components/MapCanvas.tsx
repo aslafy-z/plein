@@ -18,6 +18,7 @@ import { fmtAgeMs } from '../lib/debugSnapshot';
 import { readCachedTiles, tileMapZoom, type CachedTile, type TileStyle } from '../lib/tileCache';
 import { tileToBounds } from '../lib/tilePyramid';
 import { readAllCachedAreas } from '../data/stationsCache';
+import { shareButton } from './ShareCard';
 import ShareIcon from './ShareIcon';
 import LocateIcon from './LocateIcon';
 import MapColumn, { MapColumnButton, MapColumnLine } from './MapColumn';
@@ -1138,7 +1139,11 @@ export default function MapCanvas({
             −
           </MapColumnButton>
           <MapColumnLine />
-          <MapColumnButton label={m.map_share_view()} onClick={() => app.shareMapView()}>
+          <MapColumnButton
+            label={m.map_share_view()}
+            onClick={() => app.shareMapView()}
+            {...shareButton('map')}
+          >
             <ShareIcon color={C.ink} size={18} />
           </MapColumnButton>
           <MapColumnLine />

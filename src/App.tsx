@@ -14,6 +14,7 @@ import FuelSheet from './screens/FuelSheet';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import NavBar, { stationPageOnRoute } from './components/NavBar';
 import SideNav from './components/SideNav';
+import ShareCard from './components/ShareCard';
 import Toast from './components/Toast';
 import FallbackBanner from './components/FallbackBanner';
 import InstallPrompt from './components/InstallPrompt';
@@ -85,6 +86,7 @@ export default function App() {
         {app.mapSheet === 'fuel' && <FuelSheet />}
         {app.whatsNewOpen && <WhatsNewSheet />}
         <Toast />
+        {desktop && <ShareCard />}
         {/* Portalled to <body> by the component — position in the tree only
             decides when it mounts */}
         {debug && (

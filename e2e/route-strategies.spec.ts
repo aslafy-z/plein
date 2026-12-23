@@ -1,4 +1,4 @@
-import { test, expect, gotoMap, closeRouteSheet, openRouteSheet, pickRoutePlace } from './fixtures'
+import { test, expect, gotoMap, closeRouteSheet, openRouteSheet, pickRoutePlace, openTripTank } from './fixtures'
 
 // The optimizer itself is unit-tested (src/lib/routeOptimizer.test.ts) and the
 // demo-corridor plans are pinned in src/lib/routeCandidates.test.ts — this
@@ -63,13 +63,13 @@ test.describe('with a 60 % tank asked for on arrival', () => {
     await computeBordeauxRoute(page)
     await expect(page.getByText('Recommended stop').first()).toBeVisible({ timeout: 30_000 })
     await openRouteSheet(page)
-    await expect(page.getByText(/L left on arrival/)).toBeVisible()
+    await expect(page.getByText(/≈\s[\d.]+\sL\sleft/)).toBeVisible()
   })
 
   test('the floor is set from the route form and travels in the trip link', async ({ page }) => {
     await gotoMap(page)
     await page.getByText('Route', { exact: true }).click()
-    await openRouteSheet(page)
+    await openTripTank(page)
     const slider = page.getByRole('slider', { name: 'Tank on arrival' })
     await expect(slider).toHaveValue('60')
     await slider.fill('0')
@@ -115,9 +115,7 @@ test('a low departure tank caps the autonomy and plans a reachable stop', async 
   await gotoMap(page)
   await page.getByText('Route', { exact: true }).click()
 
-  // The tank slider lives in the sheet's expanded form on a phone — reveal
-  // it; the CTA stays reachable either way (pinned to the bottom edge).
-  await openRouteSheet(page)
+  await openTripTank(page)
   // « Tank at departure » 10 % → 5 L / 6.5 L/100 km ≈ 77 km, less the
   // reserve and the motorway's extra consumption
   await page.getByRole('slider', { name: 'Tank at departure' }).fill('10')

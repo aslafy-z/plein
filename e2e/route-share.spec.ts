@@ -1,4 +1,4 @@
-import { test, expect, gotoMap, openRouteSheet, pickRoutePlace } from './fixtures'
+import { test, expect, gotoMap, openRouteSheet, pickRoutePlace, tripForm, expectTrip, openTripTank } from './fixtures'
 
 // The route screen mirrors the trip into the query string the way the map
 // mirrors its view (map-share.spec.ts): the address bar is always a link to
@@ -22,7 +22,7 @@ async function expectFieldValue(
   name: 'From' | 'Destination',
   value: string,
 ) {
-  const input = page.getByPlaceholder(name)
+  const input = page.getByRole('textbox', { name: name === 'From' ? 'Departure' : 'Destination' })
   if ((await input.count()) > 0) await expect(input).toHaveValue(value)
   else {
     const trigger = name === 'From' ? 'Departure' : 'Destination'
@@ -90,7 +90,11 @@ test('a shared trip link reopens the same trip, without touching the reader prof
   })
   await openRouteSheet(page)
   // The endpoints the link named, and ITS tank — not the reader's 50 L default
-  await expect(page.getByText('Capitole → Bordeaux centre')).toBeVisible()
+  await expectTrip(page, 'Capitole', 'Bordeaux centre')
+  if ((await page.getByTestId('route-panel').count()) > 0) {
+    await page.getByRole('button', { name: 'Edit', exact: true }).click()
+    await openTripTank(page)
+  }
   await expect(page.getByText(/60 L tank/)).toBeVisible()
 
   // The link's vehicle assumptions are never written back to the profile
@@ -129,7 +133,7 @@ test('a hand-edited link degrades to the setup form instead of breaking', async 
   await page.goto('/route/results?a=91,999&d=nord,ouest&dl=&f=kerosene&t=abc&m=fastest')
 
   await expect(
-    page.getByRole('button', { name: 'Where to?' }),
+    tripForm(page),
   ).toBeVisible({ timeout: 15_000 })
   await expect.poll(() => new URL(page.url()).pathname).toBe('/route')
 })
