@@ -725,11 +725,12 @@ button,
 /* The screens themselves, beside the desktop navigation or above the tab bar */
 /* The status bar's height where the page runs under it (an installed iPhone).
    Whatever sits at the top of .app-main pads itself with it: the first notice
-   bar when there is one, and then nothing below that bar has to. */
+   bar when there is one, and then nothing below that bar has to. A bar's live
+   region stays mounted while it has nothing to say, hence `:empty`. */
 :root {
   --safe-top: env(safe-area-inset-top, 0px);
 }
-.app-bar ~ * {
+.app-bar:not(:empty) ~ * {
   --safe-top: 0px;
 }
 

@@ -43,6 +43,25 @@ test('the top of every screen clears the status bar', async ({ page }) => {
 test.describe('under a notice bar', () => {
   test.use({ expectedErrors: /dynamically imported module|error occurred in/ })
 
+  /** Distance between the bottom of the bar on screen and the search field */
+  const gap = async (page: import('@playwright/test').Page) => {
+    const bar = (await page.locator('.app-bar:not(:empty)').boundingBox())!
+    const search = page.getByText('Search a place or a route…').first()
+    return (await top(search)) - (bar.y + bar.height)
+  }
+
+  test.describe('with the prices unavailable', () => {
+    test.use({ seed: { sourceId: 'fr', onboarded: true } })
+
+    test('the source notice does too', async ({ page }) => {
+      await page.route('**/proxy/fr/**', (route) => route.abort())
+      await page.goto('/')
+      const text = page.getByText(/^Live source unavailable/)
+      expect(await top(text)).toBeGreaterThanOrEqual(INSET)
+      expect(await gap(page)).toBeLessThan(INSET)
+    })
+  })
+
   test('the bar takes the inset for what sits below it', async ({ page }) => {
     // The shortest way to a bar on the demo data: a lazy part that fails
     await page.route('**/components/DebugOverlay*', (route) => route.abort())
@@ -50,8 +69,6 @@ test.describe('under a notice bar', () => {
     const text = page.getByText('Part of the app could not be loaded.')
     expect(await top(text)).toBeGreaterThanOrEqual(INSET)
 
-    const bar = (await page.locator('.app-bar').boundingBox())!
-    const search = page.getByText('Search a place or a route…').first()
-    expect((await top(search)) - (bar.y + bar.height)).toBeLessThan(INSET)
+    expect(await gap(page)).toBeLessThan(INSET)
   })
 })

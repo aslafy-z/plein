@@ -20,11 +20,7 @@ export default function UpdatePrompt({ partFailed }: { partFailed: boolean }) {
   // with the update: a region inserted together with its text is not
   // announced by several screen readers. Empty, it takes no room in the column.
   return (
-    <div
-      role="status"
-      className={outdated || partFailed ? 'app-bar' : undefined}
-      style={{ flexShrink: 0, zIndex: 40 }}
-    >
+    <div role="status" className="app-bar" style={{ flexShrink: 0, zIndex: 40 }}>
       {outdated ? (
         <ReloadBar message={m.update_available()} />
       ) : (
