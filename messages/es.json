@@ -747,6 +747,9 @@
   "settings_credits_addresses": "· direcciones: {source}",
   "settings_credits_lux_extra": "· gasolineras y direcciones: {source}",
   "settings_credits_and_extra": "· © Govern d'Andorra · direcciones: IDE Andorra",
-  "settings_credits_misc": "Rutas: OSRM / Valhalla · mapas: ©",
+  "settings_credits_routing": "Rutas:",
+  "settings_credits_search": "· búsqueda:",
+  "settings_credits_maps": "Mapas: ©",
+  "settings_credits_fix_map": "corregir el mapa",
   "settings_credits_commit_title": "Ver el commit en GitHub"
 }
