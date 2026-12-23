@@ -222,7 +222,8 @@ export function parseOpeningHours(v: unknown): StationHours | undefined {
 }
 
 /** What stations without a brand write in its place */
-const NO_BRAND = /^(\(?sin r[oó]tulo\)?|no r[oó]tulo|no tiene|ninguno|-+)$/i;
+const NO_BRAND =
+  /^(\(?sin r[oó]tulo\)?|sin (determinar|asignar)|no( r[oó]tulo| tiene| hay)?|ninguno|libre|blanca|-+)$/i;
 
 // ── Record → Station ─────────────────────────────────────────────────────────
 /** @internal exported for unit tests */

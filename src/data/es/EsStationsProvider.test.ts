@@ -240,7 +240,10 @@ describe('parseRecord fuels and brand', () => {
     expect(both.extraPrices?.petrolPremium?.value).toBe(1.729)
   })
 
-  it.each(['(SIN RÓTULO)', 'SIN ROTULO', 'NO ROTULO', 'NO TIENE', 'NINGUNO', '-'])(
+  it.each([
+    '(SIN RÓTULO)', 'SIN ROTULO', 'SIN DETERMINAR', 'SIN ASIGNAR',
+    'NO ROTULO', 'NO TIENE', 'NO HAY', 'NO', 'NINGUNO', 'LIBRE', 'BLANCA', '-',
+  ])(
     'reads « %s » as no brand',
     (label) => {
       const s = parse({ 'Rótulo': label })
