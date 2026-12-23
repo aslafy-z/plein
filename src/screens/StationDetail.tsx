@@ -27,6 +27,7 @@ import { fmtPrice, distLabel, agoLabel, dayMonthLabel, durationLabel } from '../
 import { fuelLabel, openStatusLabel, outageNote, serviceList } from '../lib/labels';
 import { dormantSince, fuelOutage } from '../lib/outages';
 import { useIsDesktop } from '../lib/layout';
+import { forgetListPlace } from '../lib/listPlace';
 import { pinInitialsHtml } from '../lib/text';
 import { m } from '../paraglide/messages.js';
 import { isOldPrice } from '../lib/priceAge';
@@ -278,6 +279,7 @@ export default function StationDetail() {
 
   const onViewOnMap = () => {
     keepFocusRef.current = true;
+    forgetListPlace();
     app.setSearchArea({ lat: s.lat, lng: s.lng }, s.name);
     // …with THIS station selected on the map (highlighted pin + card)
     app.setFocusStation(s.id);

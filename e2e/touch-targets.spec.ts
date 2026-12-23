@@ -2,7 +2,6 @@ import {
   test,
   expect,
   gotoMap,
-  openZoneList,
   openRouteSheet,
   pickRoutePlace,
   phoneOnly,
@@ -14,8 +13,12 @@ import {
 // where a finger is the only pointer.
 phoneOnly('touch targets are a phone concern')
 
-// lastFix: the trip departs from « My position », which needs a known fix
-test.use({ seed: { sourceId: 'demo', onboarded: true, lastFix: { lat: 43.6047, lng: 1.4442 } } })
+// lastFix: the trip departs from « My position », which needs a known fix.
+// No first-run bounce of the sheet: Playwright scrolls the stage to reach a
+// control that moves, and the boxes measured here with it.
+test.use({
+  seed: { sourceId: 'demo', onboarded: true, sheetHint: false, lastFix: { lat: 43.6047, lng: 1.4442 } },
+})
 
 const MIN_TARGET = 40
 
@@ -38,8 +41,7 @@ test('the zone card favorite star and deselect control are full touch targets', 
     page.getByRole('button', { name: /^Remove .+ from favorites$/ }).first(),
   ).toBeVisible()
 
-  await openZoneList(page)
-  await page.locator('button[aria-label^="Show "][aria-label$="on the map"]').nth(1).click()
+  await page.getByRole('button', { name: /^Garage Morel, / }).dispatchEvent('click')
   await expect(page.getByText('Selected station')).toBeVisible()
   const deselect = page.getByRole('button', { name: 'Deselect the station' })
   await expectTouchTarget(deselect)

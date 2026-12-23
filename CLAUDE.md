@@ -137,7 +137,9 @@ width, never pointer type: a window gets resized and the layout has to follow.
   timeline in the same slot. Opening `/station/:id` keeps the map mounted and
   stacks the fiche UNDER the zone list inside that panel — a list row opens it
   in one click, and the fiche selects its station on the live map (halo +
-  pan to the VISIBLE center) and releases it on close.
+  pan to the VISIBLE center) and releases it on close. On a phone the row opens
+  the full-screen fiche, and Back lands on the open list where it was
+  (`src/lib/listPlace.ts`).
 - `PANEL_WIDTH`, `PANEL_GAP` and `CONTENT_MAX_WIDTH` live in `layout.ts`. The
   panel floor is what a station row needs to fit on one line — below it names
   wrap and the list stops being scannable.

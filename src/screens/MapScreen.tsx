@@ -1,7 +1,8 @@
-import { useCallback, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { C, floatingPanelStyle } from '../theme';
 import { SERVICE_TAGS } from '../data/types';
 import { fuelLabel, geoNoticeLabel } from '../lib/labels';
+import { forgetListPlace, listPlace } from '../lib/listPlace';
 import { PANEL_GAP, useIsDesktop, usePanelInset } from '../lib/layout';
 import { m } from '../paraglide/messages.js';
 import { useApp, selectGeoNotice, selectVisible, selectZoneHasList } from '../state/store';
@@ -53,8 +54,11 @@ export default function MapScreen() {
   const stageRef = useRef<HTMLDivElement>(null);
   const [stageH, setStageH] = useState(0);
   const [sheetInset, setSheetInset] = useState(0);
-  // Open state lives here so the map can dim & close the sheet on tap
-  const [sheetOpen, setSheetOpen] = useState(false);
+  // Open state lives here so the map can dim & close the sheet on tap. It
+  // starts open on the way back from a station picked in the list
+  const [returnPlace] = useState(listPlace);
+  const [sheetOpen, setSheetOpen] = useState(returnPlace != null);
+  useEffect(forgetListPlace, []);
 
   useLayoutEffect(() => {
     const el = stageRef.current;
@@ -326,6 +330,7 @@ export default function MapScreen() {
             onCollapsedHeight={onCollapsedHeight}
             expanded={sheetOpen}
             onExpandedChange={setSheetOpen}
+            listScrollTop={returnPlace?.scrollTop}
           />
         )}
       </div>
