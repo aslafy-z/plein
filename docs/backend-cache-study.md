@@ -5,7 +5,9 @@ the idea, prices it, compares the storage options and says how much of the
 existing code carries over. Every number marked « measured » was taken on
 2026-09-17 from the four live upstreams with the app's own parsers (see
 « How the numbers were obtained »); every price comes from the providers'
-own pricing pages on the same day and will drift.
+own pricing pages on the same day and will drift. The upstream hosts, the
+memo lifetimes and the trimmed French export were checked again on
+2026-12-23.
 
 ## 1. The idea in one paragraph
 
@@ -23,9 +25,9 @@ dependency.
 | Source | What one client fetch asks for | One fetch | Whole country | Stations | Upstream refresh | Client timeout |
 | --- | --- | --- | --- | --- | --- | --- |
 | France (ODS, data.economie.gouv.fr) | a 25 km circle, pages of 100, capped at 300 | 46 KB gz (288 KB raw) per page, 1.2–1.4 s | JSON export 4.5 MB gz (29 MB raw) in 1.2 s; roulez-eco zip 0.9 MB (12 MB XML) | 9,804 records, 9,442 with a price and coordinates | every 10 min; the ODS mirror answers `cache-control: max-age=300` | 9 s |
-| Spain (MITECO REST) | one province (52), memoized 30 min | Madrid 0.94 MB, 2.6 s | 12.2 MB, 17 s | 11,468 | ~30 min (one `Fecha` stamp for the whole file) | 15 s |
-| Portugal (DGEG REST) | one district (18), memoized 30 min | 87–793 KB, 0.7–1.4 s | 5.3 MB over 18 calls | 3,138 (14,221 station × product rows) | over the day | 15 s |
-| Andorra (ArcGIS FeatureServer) | the whole country, memoized 30 min | 22 KB gz (176 KB raw), 1.2 s | same | 54 (275 rows) | over the day | 15 s |
+| Spain (MITECO REST, `energia.serviciosmin.gob.es`) | one province (52), memoized 10 min | Madrid 0.94 MB, 2.6 s | 12.2 MB, 17 s | 11,468 | ~30 min (one `Fecha` stamp for the whole file) | 15 s |
+| Portugal (DGEG REST) | one district (18), memoized 10 min | 87–793 KB, 0.7–1.4 s | 5.3 MB over 18 calls | 3,138 (14,221 station × product rows) | over the day | 15 s |
+| Andorra (ArcGIS FeatureServer) | the whole country, memoized 10 min | 22 KB gz (176 KB raw), 1.2 s | same | 54 (275 rows) | over the day | 15 s |
 
 Two facts about the French mirror matter for a backend: it rate-limits at
 50,000 calls per day per IP (`x-ratelimit-limit`, reset at midnight UTC),
@@ -153,11 +155,14 @@ Spanish one 12 MB. Mitigations, in order of preference:
 1. Run each country in its own invocation (four cron triggers, or one
    trigger that fans out through a queue), so no isolate holds more than
    one country.
-2. Trim the French export with `select=` — the trimmed export is 6.2 MB
-   instead of 29 MB, but with the field list tried here only 3,667 of
-   9,442 stations parsed, so the field set has to be validated against
-   the parser before relying on it. The roulez-eco XML (12 MB) is the
-   other route and needs a new parser.
+2. Trim the French export with `select=`. The field list decides whether
+   it works: with the 37 columns the parser reads, the export is 22.5 MB
+   (3.4 MB compressed) and all 9,851 rows parse with coordinates, 9,709
+   of them with a price. A shorter list tried in September (6.2 MB) parsed
+   only 3,667 of 9,442 stations, so a test has to tie the list to the
+   parser. The saving on 29 MB is modest, which leaves the first option as
+   the real one. The roulez-eco XML (12 MB) is the other route and needs a
+   new parser.
 3. Stream-parse instead of `JSON.parse`, or run the ingester off Cloudflare
    (GitHub Actions on this public repo is free and unlimited, but a
    scheduled workflow can lag its cron by tens of minutes; a €4–5 VPS is
@@ -285,14 +290,14 @@ client's own code and the client's failure path already exists.
 
 **Touched in the store, deliberately small:**
 
-- `fetchedAt` is currently `Date.now()` at the moment the provider answers
-  (`store.tsx`, the `loadStations` success path). A backend answer carries
-  the snapshot's own `asOf`; the store must take the older of the two or
-  the freshness chip would call ten-minute-old numbers « just now ». That
-  is a return-type change on `StationsProvider` (stations plus an optional
-  `asOf`) or a header read in the backend provider, and one line in the
-  store. The three cache tiers in `stationsCache.ts` (10 min / 6 h / 7 d)
-  need no change: they already measure from `fetchedAt`.
+- `getStationsNear` already reports how old its answer is through
+  `onFetchedAt` (`src/data/types.ts`), and `loadStations` in `store.tsx`
+  reads it. A backend answer carries the snapshot's own `asOf`: the backend
+  provider passes that value to `onFetchedAt`, and the freshness chip stays
+  honest with no return-type change. `getStationsAlong` has no such option
+  yet and needs one, for the backend as for today's memos. The three cache
+  tiers in `stationsCache.ts` (10 min / 6 h / 7 d) need no change: they
+  already measure from `fetchedAt`.
 - Which path answered is developer data: the debug overlay snapshot
   (`src/lib/debugSnapshot.ts`) gains a `stationsPath: 'backend' | 'upstream'`
   field and the failure reason. No catalog key: the user-facing UI does
