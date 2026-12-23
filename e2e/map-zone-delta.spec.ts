@@ -63,7 +63,7 @@ test('an empty circle leaves the selected card without a tag', async ({ page }) 
 
   await shrinkRadius(page)
   // The card still shows the selected station, WITHOUT a tag
-  await expect(page.getByText('1.90 €', { exact: true })).toBeVisible()
+  await expect(page.getByTestId('zone-price')).toHaveText('1.90 €')
   await expect(page.getByTestId('zone-tag')).toHaveCount(0)
 })
 
@@ -78,6 +78,6 @@ test('a station selected outside the circle has no tag either', async ({ page })
   await shrinkRadius(page)
   // The circle is not empty anymore (the 1.95 station is in it) but the
   // selected station is no longer part of that zone
-  await expect(page.getByText('1.67 €', { exact: true })).toBeVisible()
+  await expect(page.getByTestId('zone-price')).toHaveText('1.67 €')
   await expect(page.getByTestId('zone-tag')).toHaveCount(0)
 })

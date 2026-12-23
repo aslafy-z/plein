@@ -555,6 +555,8 @@ const EXPORT_COLUMNS = [
   'services',
   'prix',
   ...FUEL_COLS.flatMap(([, priceCol, updatedCol]) => [priceCol, updatedCol]),
+  // The raw `rupture` list is only read where these columns are absent
+  ...OUTAGE_COL.flatMap(([, col]) => [`${col}_rupture_type`, `${col}_rupture_debut`]),
 ].join(',');
 
 /** `where` clause matching every station inside any of `discs` */

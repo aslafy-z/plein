@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   toggleBrandIn,
-  toggleFavoriteIn,
+  setFavoriteIn,
   type FavoriteStation,
 } from './store'
 
@@ -13,20 +13,18 @@ const station = (id: string): FavoriteStation => ({
   lng: 1.44,
 })
 
-describe('toggleFavoriteIn', () => {
-  it('pins a station that is not starred yet', () => {
-    expect(toggleFavoriteIn([], station('a')).map((f) => f.id)).toEqual(['a'])
+describe('setFavoriteIn', () => {
+  const prev = [station('a'), station('b')]
+
+  it('pins and unpins a station', () => {
+    expect(setFavoriteIn(prev, station('c'), true).map((f) => f.id)).toEqual(['a', 'b', 'c'])
+    expect(setFavoriteIn(prev, station('a'), false).map((f) => f.id)).toEqual(['b'])
+    expect(prev.map((f) => f.id)).toEqual(['a', 'b'])
   })
 
-  it('unpins a station that is already starred', () => {
-    const prev = [station('a'), station('b')]
-    expect(toggleFavoriteIn(prev, station('a')).map((f) => f.id)).toEqual(['b'])
-  })
-
-  it('leaves the previous list untouched', () => {
-    const prev = [station('a')]
-    toggleFavoriteIn(prev, station('b'))
-    expect(prev.map((f) => f.id)).toEqual(['a'])
+  it('changes nothing when another tab has already done it', () => {
+    expect(setFavoriteIn(prev, station('a'), true)).toBe(prev)
+    expect(setFavoriteIn(prev, station('c'), false)).toBe(prev)
   })
 })
 
@@ -64,7 +62,7 @@ describe('state updaters stay pure', () => {
     })
 
     const run = () => [
-      toggleFavoriteIn([station('a')], station('b')).map((f) => f.id),
+      setFavoriteIn([station('a')], station('b'), true).map((f) => f.id),
       toggleBrandIn(['TotalEnergies'], 'Leclerc'),
     ]
 
