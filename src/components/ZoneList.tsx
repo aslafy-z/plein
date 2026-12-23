@@ -1,5 +1,5 @@
 import { useEffect, useRef, type DOMAttributes, type MutableRefObject, type Ref } from 'react';
-import { C, kicker, mono, priceInk, priceTag, sortChipStyle } from '../theme';
+import { C, kicker, mono, panelRowStyle, priceInk, priceTag, sortChipStyle } from '../theme';
 import type { SheetGestures } from './SheetShell';
 import {
   useApp,
@@ -271,15 +271,7 @@ export default function ZoneList({
             width: '100%',
             flexShrink: 0,
             ...(desktop
-              ? // A window shows many: lines apart rather than a box each
-                {
-                  minHeight: 52,
-                  padding: '6px 12px',
-                  background: isFocus ? C.surface3 : 'transparent',
-                  borderRadius: isFocus ? 12 : 0,
-                  borderBottom: `1px solid ${isFocus ? 'transparent' : C.border08}`,
-                  boxShadow: isFocus ? `inset 0 0 0 1px ${C.accent}` : undefined,
-                }
+              ? { ...panelRowStyle(isFocus), padding: '6px 12px' }
               : {
                   background: C.card,
                   borderRadius: 14,

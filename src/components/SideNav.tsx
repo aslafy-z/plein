@@ -99,7 +99,13 @@ export default function SideNav() {
   const geoNotice = selectGeoNotice(app);
   // A station page opens inside one of the tabs, which stays lit
   const shown =
-    app.screen === 'detail' ? (stationPageOnRoute(app.prevScreen) ? 'route' : 'map') : app.screen;
+    app.screen !== 'detail'
+      ? app.screen
+      : stationPageOnRoute(app.prevScreen)
+        ? 'route'
+        : app.prevScreen === 'favs'
+          ? 'favs'
+          : 'map';
 
   return (
     <nav

@@ -254,6 +254,23 @@ export const floatingPanelStyle: CSSProperties = {
   ...glass,
 };
 
+/** The same glass on the small things that float over a map. Their shadow is
+    set where they stand. */
+export const pillGlass: CSSProperties = {
+  background: C.glassBgSoft,
+  ...glassBlur(12),
+  border: `1px solid ${C.glassBorder}`,
+};
+
+/** A row of a window's list: lines apart rather than a box each */
+export const panelRowStyle = (selected: boolean): CSSProperties => ({
+  minHeight: 52,
+  background: selected ? C.surface3 : 'transparent',
+  borderRadius: selected ? 12 : 0,
+  borderBottom: `1px solid ${selected ? 'transparent' : C.border08}`,
+  boxShadow: selected ? `inset 0 0 0 1px ${C.accent}` : undefined,
+});
+
 /** The glass as a layer under the content, for a panel that holds a search:
     a backdrop filter on the panel itself would trap the field's full-window
     click catcher inside it, and clip its suggestions */

@@ -368,7 +368,7 @@ describe('selectVisible', () => {
     expect(selectTripFuelOffer(trip([], 'error'), 'diesel')).toEqual({ kind: 'unknown' })
   })
 
-  it('fuelListScope tells the circle, the trip on screen, and a trip being set up', () => {
+  it('fuelListScope tells the circle, the trip on screen, and neither', () => {
     const { routeState } = app()
     const route = { polyline: [], distanceKm: 1, durationMin: 1 } as unknown as typeof routeState.route
     const at = (screen: AppStore['screen'], prevScreen: AppStore['prevScreen'] = 'map') =>
@@ -379,6 +379,8 @@ describe('selectVisible', () => {
     expect(at('route')).toBe('trip')
     expect(at('detail', 'route')).toBe('trip')
     expect(at('routeSetup')).toBeNull()
+    expect(at('favs')).toBeNull()
+    expect(at('detail', 'favs')).toBeNull()
     expect(fuelListScope({ screen: 'route', prevScreen: 'map', routeReady: true, routeState: { ...routeState, route: null } })).toBeNull()
   })
 

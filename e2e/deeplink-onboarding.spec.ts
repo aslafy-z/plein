@@ -1,4 +1,4 @@
-import { test, expect, ZONE_HEADING, leaveWelcome } from './fixtures'
+import { test, expect, ZONE_HEADING, leaveWelcome, emptyFavorites } from './fixtures'
 
 // A shared /station/<id> link is often someone's first contact with the app,
 // so it lands on the onboarding walkthrough. The destination must survive it —
@@ -33,7 +33,7 @@ test('a tab link followed before onboarding opens after it', async ({ page }) =>
 
   await leaveWelcome(page)
 
-  await expect(page.getByText("The stations you use, at today's price.")).toBeVisible({
+  await expect(emptyFavorites(page)).toBeVisible({
     timeout: 15_000,
   })
   expect(new URL(page.url()).pathname).toBe('/favorites')

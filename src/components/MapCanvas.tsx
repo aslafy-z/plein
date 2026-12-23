@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
-import { C, glassBlur } from '../theme';
+import { C, pillGlass } from '../theme';
 import { m } from '../paraglide/messages.js';
 import { fmtPrice } from '../lib/format';
 import { haversineKm, radiusBounds, type GeoPoint } from '../lib/geo';
@@ -20,6 +20,7 @@ import { tileToBounds } from '../lib/tilePyramid';
 import { readAllCachedAreas } from '../data/stationsCache';
 import ShareIcon from './ShareIcon';
 import LocateIcon from './LocateIcon';
+import MapColumn, { MapColumnButton, MapColumnLine } from './MapColumn';
 import {
   useApp,
   stationName,
@@ -1054,27 +1055,6 @@ export default function MapCanvas({
     transition: 'bottom var(--dur-shift) var(--ease-in-out), transform .16s var(--ease-snap)',
   };
 
-  // Floating pills and control clusters share the glass of the panels
-  // (theme.ts) with a lighter shadow — they are small and many. Their box
-  // shadows stay at the call sites (geometry is the site's), each opening
-  // with the same inset top light so the material reads as ONE glass.
-  const pillGlass = {
-    background: C.glassBgSoft,
-    ...glassBlur(12),
-    border: `1px solid ${C.glassBorder}`,
-  };
-
-  // One button of the desktop control column (zoom, share, recenter)
-  const clusterButton = {
-    height: 42,
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    color: C.ink,
-    fontSize: 19,
-    fontWeight: 600,
-  };
-
   // Asking for a fix can take seconds (cold GPS, permission prompt still up)
   // and nothing else on the map moves meanwhile — so the control that asked
   // says so, instead of leaving a tap that looks dead. The crosshair does the
@@ -1149,70 +1129,34 @@ export default function MapCanvas({
           share and recenter controls, which the phone keeps as their own
           circles riding the sheet. */}
       {desktop ? (
-        <div
-          style={{
-            position: 'absolute',
-            right: 14,
-            ...bottomEdge,
-            width: 44,
-            borderRadius: 22,
-            ...pillGlass,
-            boxShadow: `inset 0 1px 0 ${C.glassEdge}, 0 6px 18px ${C.shadow45}`,
-            display: 'flex',
-            flexDirection: 'column',
-            overflow: 'hidden',
-            zIndex: 1000,
-          }}
-        >
-          <button
-            className="press"
-            onClick={() => mapRef.current?.zoomIn()}
-            aria-label={m.map_zoom_in()}
-            title={m.map_zoom_in()}
-            style={clusterButton}
-          >
+        <MapColumn>
+          <MapColumnButton label={m.map_zoom_in()} onClick={() => mapRef.current?.zoomIn()}>
             +
-          </button>
-          <div style={{ height: 1, background: C.divider }} />
-          <button
-            className="press"
-            onClick={() => mapRef.current?.zoomOut()}
-            aria-label={m.map_zoom_out()}
-            title={m.map_zoom_out()}
-            style={clusterButton}
-          >
+          </MapColumnButton>
+          <MapColumnLine />
+          <MapColumnButton label={m.map_zoom_out()} onClick={() => mapRef.current?.zoomOut()}>
             −
-          </button>
-          <div style={{ height: 1, background: C.divider }} />
-          <button
-            className="press"
-            onClick={() => app.shareMapView()}
-            aria-label={m.map_share_view()}
-            title={m.map_share_view()}
-            style={clusterButton}
-          >
+          </MapColumnButton>
+          <MapColumnLine />
+          <MapColumnButton label={m.map_share_view()} onClick={() => app.shareMapView()}>
             <ShareIcon color={C.ink} size={18} />
-          </button>
-          <div style={{ height: 1, background: C.divider }} />
-          <button
-            className="press"
+          </MapColumnButton>
+          <MapColumnLine />
+          {/* Green while the view is tied to the user's position (on it, or
+              away with the origin link drawn — see locateActive); the filled
+              dot alone says « the view IS on the user ». Otherwise the same
+              tappable ink as the zoom and share buttons above. */}
+          <MapColumnButton
+            label={locateAria}
+            title={locateTitle}
+            active={locateActive}
             onClick={() => app.resetSearchToUser()}
-            aria-label={locateAria}
             aria-busy={locating}
             data-locate-active={locateActive}
-            title={locateTitle}
-            style={{
-              ...clusterButton,
-              // Green while the view is tied to the user's position (on it,
-              // or away with the origin link drawn — see locateActive); the
-              // filled dot alone says « the view IS on the user ». Otherwise
-              // the same tappable ink as the zoom and share buttons above.
-              background: locateActive ? C.accentSoft15 : 'transparent',
-            }}
           >
             {locateGlyph}
-          </button>
-        </div>
+          </MapColumnButton>
+        </MapColumn>
       ) : (
         <>
           {/* Share the view — same picto and same share path as a station

@@ -1,0 +1,62 @@
+import { describe, expect, it } from 'vitest';
+import type { AppStore } from '../state/store';
+import { favoriteRows, lowestFavoriteCents } from './favoriteRows';
+
+const NOW = Date.parse('2026-12-23T12:00:00Z');
+const at = (days: number) => new Date(NOW - days * 86_400_000).toISOString();
+const fav = (id: string) => ({ id, name: id, init: id, city: '', lat: 43.6, lng: 1.4 });
+
+const app = (over: Partial<AppStore>) =>
+  ({
+    favorites: [fav('a'), fav('b')],
+    favoritePrices: {},
+    stations: { data: [], status: 'ready' },
+    roadReach: {},
+    userPos: { lat: 43.6, lng: 1.4 },
+    searchPos: { lat: 43.6, lng: 1.4 },
+    radius: 10,
+    hoursAt: NOW,
+    fuel: 'diesel',
+    brandSel: [],
+    serviceTags: {},
+    ...over,
+  }) as unknown as AppStore;
+
+describe('favoriteRows', () => {
+  it('takes the kept price, dated by its reading when the source gives no date', () => {
+    const rows = favoriteRows(
+      app({
+        favoritePrices: {
+          a: { prices: { diesel: { value: 1.7 } }, fetchedAt: NOW - 1000 },
+        } as unknown as AppStore['favoritePrices'],
+      }),
+    );
+    expect(rows[0]).toMatchObject({ price: 1.7, old: false, updatedAt: new Date(NOW - 1000).toISOString() });
+    expect(rows[1]).toMatchObject({ price: null, old: false, outOfStock: false });
+  });
+
+  it('marks a price too old to be compared', () => {
+    const rows = favoriteRows(
+      app({
+        favoritePrices: {
+          a: { prices: { diesel: { value: 1.2, updatedAt: at(60) } }, fetchedAt: NOW },
+        } as unknown as AppStore['favoritePrices'],
+      }),
+    );
+    expect(rows[0].old).toBe(true);
+  });
+});
+
+describe('lowestFavoriteCents', () => {
+  it('leaves out the old prices and the missing ones', () => {
+    expect(
+      lowestFavoriteCents([
+        { price: 1.2, old: true },
+        { price: null, old: false },
+        { price: 1.75, old: false },
+        { price: 1.69, old: false },
+      ]),
+    ).toBe(169);
+    expect(lowestFavoriteCents([{ price: 1.2, old: true }])).toBeNull();
+  });
+});

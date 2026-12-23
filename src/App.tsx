@@ -40,6 +40,8 @@ export default function App() {
   // inside the route panel, over the corridor map — never a jump to the map
   // tab the reader wasn't on.
   const detailFromRoute = stationPageOnRoute(app.prevScreen);
+  // The same for the favorites, in theirs
+  const detailFromFavs = app.prevScreen === 'favs';
 
   // A fiche takes the whole phone screen, tab bar included — there is nothing
   // else to look at on 400px. A window keeps the side navigation up: the fiche
@@ -63,8 +65,10 @@ export default function App() {
               decides what the slot shows */}
           {(screen === 'map' ||
             (desktop && screen === 'settings') ||
-            (desktop && screen === 'detail' && !detailFromRoute)) && <MapScreen />}
-          {screen === 'favs' && <FavoritesScreen />}
+            (desktop && screen === 'detail' && !detailFromRoute && !detailFromFavs)) && <MapScreen />}
+          {(screen === 'favs' || (desktop && screen === 'detail' && detailFromFavs)) && (
+            <FavoritesScreen />
+          )}
           {/* One shell for the whole route flow — same component for both
               screens (and for a fiche read in route context), so handing
               setup over to the results, opening a stop's fiche and coming

@@ -252,6 +252,10 @@ export async function pickRoutePlace(
     .click({ timeout: 15_000 })
 }
 
+/** Favorites with none saved: what both arrangements say */
+export const emptyFavorites = (page: import('@playwright/test').Page) =>
+  page.getByText('No favorites yet')
+
 /**
  * Reveal the route sheet's expanded content (the form, or the timeline). On
  * a phone the collapsed sheet only shows its lead and the CTA; on a window

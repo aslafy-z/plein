@@ -3715,11 +3715,13 @@ export const selectTripFuelOffer = cached((app: AppStore, fuel: FuelId): FuelOff
 });
 
 /** What the prices of the fuel list are about: the circle of the map, the trip
-    on screen, or nothing while a trip is being set up */
+    on screen, or nothing (the favorites, a trip being set up) */
 export function fuelListScope(
   app: Pick<AppStore, 'screen' | 'prevScreen' | 'routeReady' | 'routeState'>,
 ): 'zone' | 'trip' | null {
   const on = app.screen === 'detail' ? app.prevScreen : app.screen;
+  // The favorites are wherever they are, in no circle
+  if (on === 'favs') return null;
   if (on !== 'route' && on !== 'routeSetup') return 'zone';
   return on === 'route' && app.routeReady && app.routeState.route ? 'trip' : null;
 }

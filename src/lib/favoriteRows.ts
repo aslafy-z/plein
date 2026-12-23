@@ -1,0 +1,63 @@
+import {
+  effectivePrice,
+  loadedStationTier,
+  priceCents,
+  roadReachOf,
+  type AppStore,
+  type FavoriteStation,
+} from '../state/store';
+import type { Station } from '../data/types';
+import { haversineKm } from './geo';
+import { fuelOutage } from './outages';
+import { isOldPrice } from './priceAge';
+import type { PinTier } from './pricePin';
+
+export interface FavoriteRow {
+  f: FavoriteStation;
+  /** The station, when the loaded area has it */
+  live?: Station;
+  price: number | null;
+  /** The source's own stamp, else when the price was read */
+  updatedAt?: string;
+  /** Too old to be compared */
+  old: boolean;
+  tier: PinTier;
+  /** Read, and out of the selected fuel: not a price still to load */
+  outOfStock: boolean;
+  distKm: number;
+  estimated: boolean;
+}
+
+/** The favorites, each with the price the app has for it: the loaded area's
+    when it covers the station, the one kept for favorites otherwise */
+export function favoriteRows(app: AppStore): FavoriteRow[] {
+  return app.favorites.map((f) => {
+    const live = app.stations.data.find((s) => s.id === f.id);
+    const held = live ? undefined : app.favoritePrices[f.id];
+    const priced =
+      live ?? (held ? { id: f.id, prices: held.prices, outages: held.outages } : null);
+    const info = priced ? effectivePrice(priced, app.fuel) : undefined;
+    const price = info?.value ?? null;
+    const updatedAt =
+      info?.updatedAt ??
+      (price != null && held ? new Date(held.fetchedAt).toISOString() : undefined);
+    const { distKm, estimated } = roadReachOf(haversineKm(app.userPos, f), app.roadReach[f.id]);
+    return {
+      f,
+      live,
+      price,
+      updatedAt,
+      old: info != null && isOldPrice({ ...info, updatedAt }, app.fuel, app.hoursAt),
+      tier: loadedStationTier(app, f.id),
+      outOfStock: priced != null && fuelOutage(priced, app.fuel) != null,
+      distKm,
+      estimated,
+    };
+  });
+}
+
+/** The lowest price that can be compared, in cents: what the others are above */
+export function lowestFavoriteCents(rows: Pick<FavoriteRow, 'price' | 'old'>[]): number | null {
+  const cents = rows.flatMap((r) => (r.price != null && !r.old ? [priceCents(r.price)] : []));
+  return cents.length ? Math.min(...cents) : null;
+}

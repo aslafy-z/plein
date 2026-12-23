@@ -17,7 +17,7 @@ import { useLeafletMap } from '../lib/leafletMap';
 import { setMarkerLabel } from '../lib/markerLabel';
 import { isOldPrice } from '../lib/priceAge';
 import { pricePinDotHtml, pricePinHtml } from '../lib/pricePin';
-import { USER_DOT_CLASS, USER_DOT_SIZE, userDotHtml } from '../lib/userDot';
+import { userViewState, useUserDot } from '../lib/mapUser';
 import LocateIcon from './LocateIcon';
 import {
   useApp,
@@ -49,37 +49,6 @@ let savedRouteView: {
   userInteracted: boolean;
   routeKey: string | null;
 } | null = null;
-
-/** How close to the visible center the user's dot counts as « the view IS on
-    me » — the pixel answer to the map tab's 0.5 km `searchedAway` */
-const CENTERED_ON_USER_PX = 32;
-
-/**
- * What the recenter control reports about the user's dot, against the VISIBLE
- * map — the stage minus the floating panel (desktop) and the bottom sheet
- * (phone): a dot hidden behind the sheet is not on screen, whatever
- * `map.getBounds()` says. `onScreen` counts the halo's own radius, so a dot
- * half cut by an edge reads as away rather than as here.
- */
-function userViewState(
-  map: L.Map,
-  pos: GeoPoint,
-  leftInset: number,
-  bottomInset: number,
-): { onScreen: boolean; centered: boolean } {
-  const p = map.latLngToContainerPoint([pos.lat, pos.lng]);
-  const size = map.getSize();
-  const r = USER_DOT_SIZE / 2;
-  const mid = L.point((size.x + leftInset) / 2, (size.y - bottomInset) / 2);
-  return {
-    onScreen:
-      p.x - r >= leftInset &&
-      p.x + r <= size.x &&
-      p.y - r >= 0 &&
-      p.y + r <= size.y - bottomInset,
-    centered: p.distanceTo(mid) <= CENTERED_ON_USER_PX,
-  };
-}
 
 /** Departure (accent circle) / arrival (warn square) marker markup */
 function endpointHtml(kind: 'from' | 'to'): string {
@@ -119,7 +88,6 @@ export default function RouteMap({
   ].join(',');
 
   const layerRef = useRef<L.LayerGroup | null>(null);
-  const userDotRef = useRef<L.Marker | null>(null);
   const fittedRouteRef = useRef<unknown>(null);
   /** Endpoints the pre-route framing last ran on — a pick is told apart from
       a plain re-render by their identity, like a route by `fittedRouteRef` */
@@ -168,7 +136,6 @@ export default function RouteMap({
         };
         layerRef.current = null;
         // refs survive StrictMode remounts — drop what belonged to the dead map
-        userDotRef.current = null;
         frameBoundsRef.current = null;
         fittedRouteRef.current = null;
       };
@@ -178,40 +145,10 @@ export default function RouteMap({
   const { mapRef, containerRef, userInteractedRef } = shell;
 
   // ── « You are here » — the same dot the zone map draws (lib/userDot) ───────
-  // The stage is one map across the tabs, so the user's position is marked the
-  // same way on both. Its own marker straight on the map, NOT in `layer`: both
-  // draw effects clear that group whole, and the position has nothing to do
-  // with the corridor being redrawn. Under everything else (negative z) — a
-  // trip departing from the user puts the departure marker right on it, and
-  // the halo has to read as its surround, not as something covering it.
-  // Drawn only where geolocation actually put the user: until a fix lands
-  // `userPos` is the area the app fell back to, and a dot on it would tell
-  // the trip it departs from a place the user has never been located in.
-  useEffect(() => {
-    const map = mapRef.current;
-    if (!map) return;
-    if (!app.hasKnownPos) {
-      userDotRef.current?.remove();
-      userDotRef.current = null;
-      return;
-    }
-    if (!userDotRef.current) {
-      userDotRef.current = L.marker([app.userPos.lat, app.userPos.lng], {
-        icon: L.divIcon({
-          className: USER_DOT_CLASS,
-          html: userDotHtml(),
-          iconSize: [USER_DOT_SIZE, USER_DOT_SIZE],
-          iconAnchor: [USER_DOT_SIZE / 2, USER_DOT_SIZE / 2],
-        }),
-        interactive: false,
-        keyboard: false,
-        zIndexOffset: -1000,
-      }).addTo(map);
-    } else {
-      userDotRef.current.setLatLng([app.userPos.lat, app.userPos.lng]);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [app.userPos, app.hasKnownPos]);
+  // Its own marker straight on the map, NOT in `layer`: both draw effects
+  // clear that group whole. A trip departing from the user puts the departure
+  // marker right on it, and the halo reads as its surround.
+  useUserDot(mapRef, app);
 
   // ── Before the route: departure/arrival pins over the search-area framing ──
   useEffect(() => {
@@ -438,13 +375,7 @@ export default function RouteMap({
     // A deliberate recenter is the user's framing from here on: without this
     // the next stage resize would re-fit the corridor over it
     userInteractedRef.current = true;
-    const z = map.getZoom();
-    // Visible center = stage center + (leftInset/2, −bottomInset/2), so the map
-    // center that lands the user THERE is their point minus that offset
-    const pt = map
-      .project([app.userPos.lat, app.userPos.lng], z)
-      .subtract(L.point(leftInset / 2, -bottomInset / 2));
-    map.panTo(map.unproject(pt, z));
+    shell.panToVisible(app.userPos);
   };
 
   // Lit while the user's dot is on screen, the center dot filled only once the

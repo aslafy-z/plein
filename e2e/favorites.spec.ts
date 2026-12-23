@@ -22,7 +22,10 @@ test('starring a station pins it to Favorites, which jumps back to the map', asy
   await expect(page.getByText('€').first()).toBeVisible()
   await expect(page.getByText('Best choice', { exact: true })).toBeVisible()
 
-  // A favorite row opens the map with the station selected
-  await page.locator('button[aria-label^="Show "][aria-label$="on the map"]').first().click()
-  await expect(page.getByText('Selected station')).toBeVisible()
+  // A favorite row opens the map with the station selected, or its page
+  // beside the list in a window
+  await page.getByTestId('favorite-row').first().click()
+  await expect(
+    page.getByRole('button', { name: 'Close the station page' }).or(page.getByText('Selected station')),
+  ).toBeVisible()
 })
