@@ -1,4 +1,4 @@
-import { test, expect, gotoMap, fuelChip, pickFuel, filtersChip } from './fixtures'
+import { test, expect, gotoMap, fuelChip, pickFuel } from './fixtures'
 
 // The map mirrors its view and its filters into the query string, so the URL
 // in the address bar is always a link to what is on screen — and opening such
@@ -59,7 +59,7 @@ test('a shared link carries the filters it was shared with', async ({ page }) =>
   // 4 of the 6 stations in the default demo zone are open 24/24 (filters.spec)
   await page.goto('/?ll=43.6047,1.4442&z=13&f=diesel&r=5&s=open24h')
 
-  await expect(filtersChip(page, 4)).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByTestId('zone-count')).toHaveText('4 stations', { timeout: 15_000 })
 })
 
 test('a shared link carries the AdBlue filter, and an unknown tag never applies', async ({
@@ -67,9 +67,9 @@ test('a shared link carries the AdBlue filter, and an unknown tag never applies'
 }) => {
   // 2 of those 6 dispense AdBlue
   await page.goto('/?ll=43.6047,1.4442&z=13&f=diesel&r=5&s=adBlue')
-  await expect(filtersChip(page, 2)).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByTestId('zone-count')).toHaveText('2 stations', { timeout: 15_000 })
 
   // A tag no build ever had is dropped rather than emptying the map
   await page.goto('/?ll=43.6047,1.4442&z=13&f=diesel&r=5&s=hydrogenPump')
-  await expect(filtersChip(page, 6)).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByTestId('zone-count')).toHaveText('6 stations', { timeout: 15_000 })
 })

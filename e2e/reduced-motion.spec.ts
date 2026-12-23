@@ -67,7 +67,7 @@ test.describe('reduced motion', () => {
   })
 
   test('a filter sheet dragged past halfway still closes', async ({ page }) => {
-    await filtersChip(page, 6).click()
+    await filtersChip(page, 0).click()
     const sheet = page.getByRole('dialog', { name: 'Filters' })
     await expect(sheet).toBeVisible()
     const height = (await sheet.boundingBox())!.height
@@ -89,6 +89,6 @@ test.describe('reduced motion', () => {
     // The dismissal slide has no transitionend to wait for: the sheet
     // unmounts at once and hands back the map
     await expect(sheet).toBeHidden()
-    await expect(filtersChip(page, 6)).toBeVisible()
+    await expect(filtersChip(page, 0)).toBeVisible()
   })
 })

@@ -82,9 +82,9 @@ describe('durationLabel', () => {
 
 describe('minutesLabel', () => {
   it('reads minutes-from-midnight as a wall clock, wrapping past a day', () => {
-    expect(minutesLabel(21 * 60 + 30)).toBe('21 h 30')
-    expect(minutesLabel(8 * 60)).toBe('8 h')
-    expect(minutesLabel(30 * 60)).toBe('6 h')
+    expect(minutesLabel(21 * 60 + 30)).toBe('21:30')
+    expect(minutesLabel(8 * 60)).toBe('8:00')
+    expect(minutesLabel(30 * 60)).toBe('6:00')
   })
 })
 

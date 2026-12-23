@@ -123,22 +123,21 @@ describe('the OSM label index (public/brands-fr.json)', () => {
   }
 
   it('keeps the tricky independents out of the networks', () => {
-    expect(labels).toContain('Garibaldi Automobiles');
     expect(brandGroup('Garibaldi Automobiles')).toBe(INDEPENDENT_BRAND_ID);
   });
 
   it('puts only labels that carry the brand as a word in the short-named groups', () => {
-    expect(grouped.get('Aldi')?.sort()).toEqual(['Aldi', 'Station-service Aldi']);
-    expect(grouped.get('Spar')).toEqual(['Spar']);
+    // A network can leave the country: its group is then empty
+    expect(grouped.get('Avia')).toContain('Avia');
     for (const [group, word] of [
+      ['Aldi', /(^|[^a-z])aldi([^a-z]|$)/i],
+      ['Spar', /spar([^a-z]|$)/i],
       ['Avia', /(^|[^a-z])avia/i],
       ['Esso', /(^|[^a-z])esso([^a-z]|$)/i],
       ['Shell', /(^|[^a-z])shell([^a-z]|$)/i],
       ['Cora', /(^|[^a-z])cora([^a-z]|$)/i],
     ] as const) {
-      const members = grouped.get(group) ?? [];
-      expect(members.length).toBeGreaterThan(0);
-      for (const label of members) expect(label).toMatch(word);
+      for (const label of grouped.get(group) ?? []) expect(label).toMatch(word);
     }
   });
 
@@ -154,8 +153,8 @@ describe('the OSM label index (public/brands-fr.json)', () => {
       'LIDL Carburants',
       'Carrefour Market',
       'Groupement des Mousquetaires',
+      'Enilive',
     ]) {
-      expect(labels).toContain(label);
       expect(brandGroup(label)).not.toBe(INDEPENDENT_BRAND_ID);
     }
   });

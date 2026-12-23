@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { getLocale, overwriteGetLocale } from '../paraglide/runtime.js'
-import { placeSublabel, serviceLabel, serviceList, serviceTagLabel, stopHoursLabel } from './labels'
+import { openStatusLabel, placeSublabel, serviceLabel, serviceList, serviceTagLabel, stopHoursLabel } from './labels'
 import { SERVICE_TAGS, type GeocodeResult } from '../data/types'
 
 // No locale is set, so the assertions read the base locale (French).
@@ -102,6 +102,46 @@ describe('serviceList', () => {
   it('leaves a service it does not know as published', () => {
     expect(serviceList(['Station de lavage pour chiens'])).toEqual([
       { id: 'Station de lavage pour chiens', label: 'Station de lavage pour chiens' },
+    ])
+  })
+})
+
+describe('openStatusLabel', () => {
+  const locale = getLocale()
+  afterEach(() => overwriteGetLocale(() => locale))
+
+  it('tells the time of day the way each language does', () => {
+    const said = (l: typeof locale, atMinutes: number) => {
+      overwriteGetLocale(() => l)
+      // English sets AM and PM off with a narrow no-break space
+      return openStatusLabel({ open: false, kind: 'opensAt', atMinutes }).replace(/\u202f/g, ' ')
+    }
+    const at = [6 * 60 + 30, 22 * 60, 25 * 60]
+    expect(at.map((t) => said('fr', t))).toEqual([
+      'Fermé · ouvre à 6:30',
+      'Fermé · ouvre à 22:00',
+      'Fermé · ouvre à 1:00',
+    ])
+    expect(at.map((t) => said('en', t))).toEqual([
+      'Closed · opens at 6:30 AM',
+      'Closed · opens at 10:00 PM',
+      'Closed · opens at 1:00 AM',
+    ])
+    // One o'clock is singular
+    expect(at.map((t) => said('es', t))).toEqual([
+      'Cerrado · abre a las 6:30',
+      'Cerrado · abre a las 22:00',
+      'Cerrado · abre a la 1:00',
+    ])
+    expect(at.map((t) => said('ca', t))).toEqual([
+      'Tancat · obre a les 6:30',
+      'Tancat · obre a les 22:00',
+      'Tancat · obre a la 1:00',
+    ])
+    expect(at.map((t) => said('pt', t))).toEqual([
+      'Fechado · abre às 6:30',
+      'Fechado · abre às 22:00',
+      'Fechado · abre à 1:00',
     ])
   })
 })
