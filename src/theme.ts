@@ -152,6 +152,9 @@ export const kicker = (color: string = C.mut): CSSProperties => ({
   color,
 });
 
+/** Corners of a field to type in. Its list hangs squared under it. */
+export const FIELD_RADIUS = 12;
+
 /**
  * Compact accent pill — ctaStyle's smaller relatives (the zone card's « Go
  * there », the empty states' way out, a timeline stop's CTA). One skin —
