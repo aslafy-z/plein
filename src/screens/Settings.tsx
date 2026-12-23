@@ -48,6 +48,8 @@ import { HAS_NATIVE_MAPS } from '../lib/env';
 import FoldSection, { FOLD_ROW, RowChevron, RowTitle } from '../components/FoldSection';
 import ActionPill, { actionPillInk } from '../components/ActionPill';
 import CrossIcon from '../components/CrossIcon';
+import { showToast } from '../lib/toast';
+import { askToInstall, useInstallReady } from '../state/installOffer';
 import { LogoLockup } from '../components/Logo';
 import LocateIcon from '../components/LocateIcon';
 import { APP_VERSION, REPO_URL } from '../lib/appUpdate';
@@ -559,6 +561,7 @@ function CachedData({ cache, onCleared }: { cache: CacheReadout; onCleared: () =
 export default function Settings() {
   const app = useApp();
   const desktop = useIsDesktop();
+  const canInstall = useInstallReady();
   const debugOn = useDebugMode();
   const forcedOffline = useForcedOffline();
   const cache = useCacheReadout();
@@ -1195,7 +1198,7 @@ export default function Settings() {
               attention={forcedOffline || debugOn}
               testId="fold-offline"
             >
-              <CachedData cache={cache} onCleared={() => app.notify(m.toast_cache_cleared())} />
+              <CachedData cache={cache} onCleared={() => showToast(m.toast_cache_cleared())} />
               {/* Neither switch is in the persisted blob, on purpose: force
                   offline lives in sessionStorage (closing the tab releases it),
                   the debug overlay in the URL's `debug=1` (lib/debugMode). */}
@@ -1260,9 +1263,9 @@ export default function Settings() {
               <RowChevron to="right" />
             </button>
             {/* Only while the browser can actually offer it */}
-            {app.installReady && (
+            {canInstall && (
               <button
-                onClick={() => app.promptInstall()}
+                onClick={() => void askToInstall()}
                 style={{ ...FOLD_ROW, borderTop: `1px solid ${C.divider}` }}
               >
                 <RowTitle>{m.settings_install_title()}</RowTitle>

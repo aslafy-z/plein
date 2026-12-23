@@ -1,9 +1,9 @@
-import { useApp } from '../state/store';
+import { useToast } from '../lib/toast';
 import { useIsDesktop } from '../lib/layout';
 import { C } from '../theme';
 
 export default function Toast() {
-  const { toast } = useApp();
+  const toast = useToast();
   const desktop = useIsDesktop();
   // The live region stays mounted, and empty, between toasts: a screen reader
   // announces text CHANGING inside a region it already knows, and several

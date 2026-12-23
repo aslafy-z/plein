@@ -6,6 +6,7 @@ import { LogoGlyph, Wordmark } from './Logo';
 import LocateIcon from './LocateIcon';
 import { UnreadDot, WhatsNewGlyph } from './WhatsNewButton';
 import { geoNoticeLabel } from '../lib/labels';
+import { askToInstall, dismissInstallBanner, useInstallBanner } from '../state/installOffer';
 import { selectGeoNotice, useApp } from '../state/store';
 import { TABS, TabIcon, stationPageOnRoute, tabIsActive, tabLabel, tabTarget } from './NavBar';
 
@@ -97,6 +98,7 @@ export default function SideNav() {
   const app = useApp();
 
   const geoNotice = selectGeoNotice(app);
+  const installDue = useInstallBanner();
   // A station page opens inside one of the tabs, which stays lit
   const shown =
     app.screen !== 'detail'
@@ -212,14 +214,14 @@ export default function SideNav() {
           />
         )}
 
-        {app.installBannerVisible && (
+        {installDue && (
           <Notice
             icon={<InstallIcon />}
             word={m.nav_install()}
             sentence={m.install_pitch()}
             color={C.accent}
-            onClick={() => app.promptInstall()}
-            onDismiss={() => app.dismissInstallBanner()}
+            onClick={() => void askToInstall()}
+            onDismiss={dismissInstallBanner}
             dismissAria={m.install_dismiss_aria()}
           />
         )}

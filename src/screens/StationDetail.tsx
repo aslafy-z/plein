@@ -43,6 +43,7 @@ import OldPriceAge from '../components/OldPriceAge';
 import { shareButton } from '../components/ShareCard';
 import ShareIcon from '../components/ShareIcon';
 import CrossIcon from '../components/CrossIcon';
+import { showToast } from '../lib/toast';
 import ActionPill, { ActionPills, actionPillInk } from '../components/ActionPill';
 import ExternalIcon from '../components/ExternalIcon';
 
@@ -184,7 +185,7 @@ export default function StationDetail() {
     if (shownId.current === app.detailId) app.back();
     else if (!lookup) app.lookupStation(app.detailId);
     else if (lookup.status !== 'pending') {
-      if (lookup.status === 'missing') app.notify(m.toast_station_not_found());
+      if (lookup.status === 'missing') showToast(m.toast_station_not_found());
       app.back();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
