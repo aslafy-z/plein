@@ -170,10 +170,34 @@ export function fluxDateToIso(stamp: string | undefined): string | undefined {
 /** Day letters of `Horario`, in flux order (L=Monday … D=Sunday) */
 const DAY_LETTERS = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
 
+/** One segment of `Horario`, "L-V: 06:00-22:00"; null when it cannot be read */
+function parseSegment(seg: string): { from: number; to: number; ranges: DayHours['ranges'] } | null {
+  const m = seg.match(/^([LMXJVSD])(?:-([LMXJVSD]))?:\s*(.+)$/i);
+  if (!m) return null;
+  const from = DAY_LETTERS.indexOf(m[1].toUpperCase()) + 1;
+  const to = m[2] ? DAY_LETTERS.indexOf(m[2].toUpperCase()) + 1 : from;
+  if (from < 1 || to < from) return null;
+
+  const ranges: DayHours['ranges'] = [];
+  if (/24\s*H/i.test(m[3])) {
+    ranges.push({ open: 0, close: 24 * 60 });
+  } else {
+    for (const r of m[3].matchAll(/(\d{1,2}):(\d{2})-(\d{1,2}):(\d{2})/g)) {
+      const open = parseInt(r[1], 10) * 60 + parseInt(r[2], 10);
+      const close = parseInt(r[3], 10) * 60 + parseInt(r[4], 10);
+      if (open !== close) ranges.push({ open, close });
+    }
+  }
+  return ranges.length ? { from, to, ranges } : null;
+}
+
 /**
  * `Horario` is compact Spanish notation: "L-D: 24H",
  * "L-V: 06:00-22:00; S-D: 07:00-22:00", "L: 24H"…
  * Unparseable segments are skipped — unknown stays unknown.
+ * A day left out is closed only when Monday to Friday are all given and every
+ * segment was read: some 500 stations name Monday alone, mostly "L: 24H",
+ * which does not close them the six other days.
  * @internal exported for unit tests
  */
 export function parseOpeningHours(v: unknown): StationHours | undefined {
@@ -182,27 +206,17 @@ export function parseOpeningHours(v: unknown): StationHours | undefined {
   if (/^L-D:\s*24\s*H/i.test(s)) return { auto24: true, days: {} };
 
   const days: Partial<Record<number, DayHours>> = {};
-  for (const seg of s.split(';')) {
-    const m = seg.trim().match(/^([LMXJVSD])(?:-([LMXJVSD]))?:\s*(.+)$/i);
-    if (!m) continue;
-    const from = DAY_LETTERS.indexOf(m[1].toUpperCase()) + 1;
-    const to = m[2] ? DAY_LETTERS.indexOf(m[2].toUpperCase()) + 1 : from;
-    if (from < 1 || to < from) continue;
-
-    const ranges: DayHours['ranges'] = [];
-    if (/24\s*H/i.test(m[3])) {
-      ranges.push({ open: 0, close: 24 * 60 });
-    } else {
-      for (const r of m[3].matchAll(/(\d{1,2}):(\d{2})-(\d{1,2}):(\d{2})/g)) {
-        const open = parseInt(r[1], 10) * 60 + parseInt(r[2], 10);
-        const close = parseInt(r[3], 10) * 60 + parseInt(r[4], 10);
-        if (open !== close) ranges.push({ open, close });
-      }
-    }
-    if (!ranges.length) continue;
-    for (let d = from; d <= to; d++) days[d] = { closed: false, ranges };
+  const segments = s.split(';').map((seg) => seg.trim()).filter(Boolean).map(parseSegment);
+  for (const seg of segments) {
+    if (!seg) continue;
+    for (let d = seg.from; d <= seg.to; d++) days[d] = { closed: false, ranges: seg.ranges };
   }
-  return Object.keys(days).length ? { auto24: false, days } : undefined;
+  if (!Object.keys(days).length) return undefined;
+
+  if (segments.every(Boolean) && [1, 2, 3, 4, 5].every((d) => days[d])) {
+    for (const d of [6, 7]) days[d] ??= { closed: true, ranges: [] };
+  }
+  return { auto24: false, days };
 }
 
 // ── Record → Station ─────────────────────────────────────────────────────────
