@@ -169,7 +169,12 @@ import { distinctNames } from '../lib/stationNames';
 import { isOldPrice, isOutdatedPrice } from '../lib/priceAge';
 import { reversedTrip } from '../lib/reverseTrip';
 import { knownClosed, stationClockMinutes, stationOpenStatus, type OpenStatus } from '../lib/hours';
-import { carryMissing } from '../data/partialArea';
+import {
+  carryMissing,
+  fillMissing,
+  missingRetryMs,
+  type CountryAnswer,
+} from '../data/partialArea';
 import { useSharedList } from './sharedList';
 import { normalizeStationId, stationCountry, type StationCountry } from '../data/stationIds';
 import {
@@ -1995,6 +2000,85 @@ export function AppProvider({ children }: { children: ReactNode }) {
     void loadStations();
   }, [loadStations, geoHold]);
 
+  /** Tries at the countries missing from the area on screen; `running` while
+   *  one is out */
+  const missingTry = useRef({ countries: '', tries: 0, nextAt: 0, running: false });
+  /**
+   * Ask the missing countries again, and only them: the others answered
+   * minutes ago. Each failure doubles the wait. False when the area on screen
+   * cannot be completed that way, and has to be loaded whole.
+   */
+  const askMissing = useCallback(
+    (st: StationsState): boolean => {
+      const area = loadedArea.current;
+      if (
+        !st.missing?.length ||
+        !area ||
+        area.source !== sourceId ||
+        Date.now() - area.fetchedAt >= STALE_MS
+      ) {
+        return false;
+      }
+      const missing = st.missing;
+      const countries = missing.join();
+      const turn = missingTry.current;
+      if (turn.countries !== countries) {
+        Object.assign(turn, { countries, tries: 0, nextAt: 0 });
+      }
+      if (turn.running || Date.now() < turn.nextAt) return true;
+      turn.running = true;
+      turn.nextAt = Date.now() + missingRetryMs(++turn.tries);
+      const reqId = stationsReq.current;
+      void Promise.allSettled(
+        missing.map(async (country): Promise<CountryAnswer> => {
+          let coveredKm = area.radiusKm;
+          let sourcedAt = Infinity;
+          const stations = await getProviders(country).stations.getStationsNear(
+            area.center,
+            area.radiusKm,
+            {
+              lowPriority: true,
+              force: true,
+              onFetchedAt: (at) => {
+                sourcedAt = Math.min(sourcedAt, at);
+              },
+              onCapped: (km) => {
+                coveredKm = Math.min(coveredKm, km);
+              },
+            },
+          );
+          return { country, stations, fetchedAt: Math.min(Date.now(), sourcedAt), coveredKm };
+        }),
+      ).then((settled) => {
+        turn.running = false;
+        const answers = settled.flatMap((s) => (s.status === 'fulfilled' ? [s.value] : []));
+        // The map may have moved to another area meanwhile
+        if (!answers.length || reqId !== stationsReq.current || loadedArea.current !== area) return;
+        const full = fillMissing(
+          { stations: st.data, fetchedAt: st.fetchedAt ?? area.fetchedAt },
+          area,
+          missing,
+          answers,
+        );
+        writeStationsCache(
+          sourceId, area.center, full.radiusKm, full.stations, full.fetchedAt, full.missing,
+        );
+        for (const a of answers) recordFavoritePrices(favoriteIds.current, a.stations, a.fetchedAt);
+        loadedArea.current = { ...area, radiusKm: full.radiusKm };
+        dispatchStations({
+          kind: 'success',
+          data: full.stations,
+          source: sourceId,
+          fetchedAt: full.fetchedAt,
+          area: { center: area.center, radiusKm: full.radiusKm },
+          missing: full.missing,
+        });
+      });
+      return true;
+    },
+    [sourceId, dispatchStations],
+  );
+
   // Never wait on a slow GPS fix forever — release the hold after a beat and
   // load the last known area (the fix will re-center when it finally lands).
   useEffect(() => {
@@ -2090,12 +2174,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const tick = () => {
       if (document.hidden || isOffline()) return;
       const st = stationsRef.current;
+      if (!st.missing) missingTry.current.countries = '';
       if (st.status === 'loading' || st.refreshing) return;
       // A standing failure revalidates as soon as anything plausibly changed
       // (connectivity back, tab foregrounded, next interval) — behind the
       // painted data when there is any, so nothing on screen resets.
       if (st.lastError != null) {
-        void loadStations({ force: true });
+        if (!askMissing(st)) void loadStations({ force: true });
         return;
       }
       if (st.status !== 'ready') return;
@@ -2110,14 +2195,17 @@ export function AppProvider({ children }: { children: ReactNode }) {
     // Fires on the browser's online/offline events and on the « Force offline
     // mode » switch — releasing the switch revalidates a standing failure the
     // same way connectivity returning does.
-    const offConnectivity = onConnectivityChange(tick);
+    const offConnectivity = onConnectivityChange(() => {
+      missingTry.current.nextAt = 0;
+      tick();
+    });
     document.addEventListener('visibilitychange', onVisible);
     return () => {
       clearInterval(iv);
       offConnectivity();
       document.removeEventListener('visibilitychange', onVisible);
     };
-  }, [loadStations]);
+  }, [loadStations, askMissing]);
 
   // ── One station by id ──────────────────────────────────────────────────────
   // For a station page no loaded area holds: a link without a position, or a
