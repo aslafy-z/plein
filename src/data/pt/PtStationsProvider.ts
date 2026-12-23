@@ -22,6 +22,7 @@ import type {
   StationsFetchOptions,
   StationsProvider,
 } from '../types';
+import { inLanes } from '../lanes';
 import { NEAR_CAP } from '../nearCap';
 import { STALE_MS } from '../stationsCache';
 
@@ -373,7 +374,7 @@ export class PtStationsProvider implements StationsProvider {
     opts?: RouteFetchOptions,
   ): Promise<Station[]> {
     const ids = districtsAlong(polyline, corridorKm);
-    const batches = await Promise.all(ids.map((id) => fetchDistrict(id, opts)));
+    const batches = await inLanes(ids, (id) => fetchDistrict(id, opts));
     return batches
       .flat()
       .filter(
