@@ -129,7 +129,7 @@ test('« Force offline mode » stops the vector map\'s tile and glyph requests',
   const toggle = page.getByTestId('force-offline-toggle')
   await toggle.click()
   await expect(toggle).toHaveAttribute('aria-checked', 'true')
-  await page.getByRole('button', { name: 'Map' }).first().click()
+  await page.getByRole('button', { name: 'Map', exact: true }).click()
   await expect(page.locator('.leaflet-gl-layer canvas').first()).toBeVisible({ timeout: 20_000 })
   await page.waitForTimeout(1500) // anything already in flight lands
 
@@ -148,7 +148,7 @@ test('« Force offline mode » stops the vector map\'s tile and glyph requests',
   await page.getByRole('button', { name: 'Settings' }).first().click()
   await toggle.click()
   await expect(toggle).toHaveAttribute('aria-checked', 'false')
-  await page.getByRole('button', { name: 'Map' }).first().click()
+  await page.getByRole('button', { name: 'Map', exact: true }).click()
   await expect.poll(() => requests, { timeout: 20_000 }).toBeGreaterThan(gated)
 })
 

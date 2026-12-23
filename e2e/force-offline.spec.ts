@@ -77,7 +77,7 @@ test('the switch stops station fetches, and releasing it revalidates alone', asy
 
   // Drag beyond the fetched 25 km area: the attempt is skipped as offline,
   // so the failure state lands without the request counter ever moving
-  await page.getByRole('button', { name: 'Map' }).first().click()
+  await page.getByRole('button', { name: 'Map', exact: true }).click()
   const failedZone = page.getByText('Offline: no stations stored for this area.')
   for (let i = 0; i < 12 && !(await failedZone.isVisible()); i++) {
     await drag(page, 240, 140)
@@ -99,7 +99,7 @@ test('the switch stops station fetches, and releasing it revalidates alone', asy
   await expect(toggle).toHaveAttribute('aria-checked', 'false')
   await expect(page.getByText(FORCED)).toHaveCount(0)
   await expect.poll(() => requests, { timeout: 15_000 }).toBeGreaterThan(loaded)
-  await page.getByRole('button', { name: 'Map' }).first().click()
+  await page.getByRole('button', { name: 'Map', exact: true }).click()
   // Recentre rather than assert wherever the drags left the map: the zone is
   // 5 km wide and the mock answers around the center it was queried with, so
   // a pan still settling would put the answer outside the zone it belongs to.
@@ -127,7 +127,7 @@ test('the switch stops basemap tiles, which no store gate can reach', async ({ p
   const toggle = page.getByTestId('force-offline-toggle')
   await toggle.click()
   await expect(toggle).toHaveAttribute('aria-checked', 'true')
-  await page.getByRole('button', { name: 'Map' }).first().click()
+  await page.getByRole('button', { name: 'Map', exact: true }).click()
 
   // Pan across several screens of fresh, never-fetched map: every tile the
   // gate declines paints blank instead of reaching the network.
@@ -143,6 +143,6 @@ test('the switch stops basemap tiles, which no store gate can reach', async ({ p
   await page.getByRole('button', { name: 'Settings' }).click()
   await toggle.click()
   await expect(toggle).toHaveAttribute('aria-checked', 'false')
-  await page.getByRole('button', { name: 'Map' }).first().click()
+  await page.getByRole('button', { name: 'Map', exact: true }).click()
   await expect.poll(() => tiles, { timeout: 15_000 }).toBeGreaterThan(gated)
 })
