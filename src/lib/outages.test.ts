@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DORMANT_MS, dormantSince, fuelOutage, isLiveOutage, outageStart } from './outages';
+import { DORMANT_MS, GIVEN_UP_MS, dormantSince, fuelOutage, isLiveOutage, outageStart } from './outages';
 
 const NOW = Date.parse('2026-11-07T18:00:00Z');
 const HOUR = 3600_000;
@@ -8,7 +8,20 @@ const iso = (ms: number) => new Date(ms).toISOString();
 describe('fuelOutage', () => {
   it('returns the outage of an unpriced fuel', () => {
     const o = { since: iso(NOW - HOUR) };
-    expect(fuelOutage({ prices: {}, outages: { diesel: o } }, 'diesel')).toBe(o);
+    expect(fuelOutage({ prices: {}, outages: { diesel: o } }, 'diesel', NOW)).toBe(o);
+  });
+
+  it('takes a shortage of more than 90 days for a fuel no longer sold', () => {
+    const out = (since?: number) =>
+      fuelOutage(
+        { prices: {}, outages: { e85: since == null ? {} : { since: iso(since) } } },
+        'e85',
+        NOW,
+      );
+    expect(out(NOW - GIVEN_UP_MS)).not.toBeNull();
+    expect(out(NOW - GIVEN_UP_MS - 1000)).toBeNull();
+    // Undated, it may be of today
+    expect(out()).not.toBeNull();
   });
 
   it('lets a price win, and knows nothing without outages', () => {

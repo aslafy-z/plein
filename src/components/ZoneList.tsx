@@ -208,16 +208,20 @@ export default function ZoneList({
           const recommended = reco?.id === s.id;
           const delta = (priceCents(price) - priceCents(min)) / 100;
           const rowStatus = stationOpenStatus(s, new Date(app.hoursAt));
+          // Muted, not see-through: the text stays as easy to read as any note
+          const shut = rowStatus?.open === false;
 
           const identity = (
             <>
-              <BrandAvatar label={s.brand ?? s.name} init={s.init} size={38} fontSize={12.5} />
+              <div style={{ display: 'flex', flexShrink: 0, opacity: shut ? 0.5 : undefined }}>
+                <BrandAvatar label={s.brand ?? s.name} init={s.init} size={38} fontSize={12.5} />
+              </div>
               <div style={{ flex: 1, minWidth: 0, textAlign: 'left' }}>
                 <div
                   style={{
                     fontSize: desktop ? 15 : 14.5,
                     fontWeight: 700,
-                    color: C.ink,
+                    color: shut ? C.mut : C.ink,
                     overflow: 'hidden',
                     textOverflow: 'ellipsis',
                     whiteSpace: 'nowrap',
@@ -247,7 +251,7 @@ export default function ZoneList({
               <div
                 style={{
                   font: mono(700, 17),
-                  color: old ? C.mut : priceInk[stationTier(app, s, stats)],
+                  color: old || shut ? C.mut : priceInk[stationTier(app, s, stats)],
                   whiteSpace: 'nowrap',
                 }}
               >

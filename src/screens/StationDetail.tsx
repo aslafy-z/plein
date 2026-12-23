@@ -24,7 +24,7 @@ import {
 } from '../state/store';
 import { routeBusy } from '../state/routePipeline';
 import { stationCountry } from '../data/stationIds';
-import { fmtPrice, distLabel, agoLabel, dayMonthLabel, durationLabel } from '../lib/format';
+import { fmtPrice, distLabel, agoLabel, durationLabel, pastDayLabel } from '../lib/format';
 import { fuelLabel, openStatusLabel, outageNote, serviceList } from '../lib/labels';
 import { dormantSince, fuelOutage } from '../lib/outages';
 import { useIsDesktop } from '../lib/layout';
@@ -481,7 +481,7 @@ export default function StationDetail() {
               fontWeight: 600,
             }}
           >
-            {m.detail_dormant({ date: dayMonthLabel(dormant) })}
+            {m.detail_dormant({ date: pastDayLabel(dormant) })}
           </div>
         )}
 

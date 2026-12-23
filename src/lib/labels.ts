@@ -15,7 +15,7 @@ import type {
 import { EXTRA_PRODUCT_IDS, SERVICE_TAGS } from '../data/types';
 import { INDEPENDENT_BRAND_ID } from './brandIcons';
 import type { Accent, Theme } from './colorScheme';
-import { clockLabel, dayMonthLabel, fmtPrice, listLabel, minutesLabel } from './format';
+import { clockLabel, fmtPrice, listLabel, minutesLabel, pastDayLabel } from './format';
 import type { GeoNotice, ZoneTag } from '../state/store';
 import type { OpenStatus } from './hours';
 import { outageStart } from './outages';
@@ -254,7 +254,7 @@ export function outageNote(outage: FuelOutage, now = Date.now()): string {
     case 'today':
       return m.detail_fuel_out_today({ time: clockLabel(new Date(start.at)) });
     case 'day':
-      return m.detail_fuel_out_day({ date: dayMonthLabel(start.at) });
+      return m.detail_fuel_out_day({ date: pastDayLabel(start.at, now) });
     case 'unknown':
       return m.detail_fuel_out();
   }
