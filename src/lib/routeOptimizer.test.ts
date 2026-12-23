@@ -10,7 +10,9 @@ import {
   type TravelLeg,
 } from './routeOptimizer'
 import {
+  REFUEL_STOP_MIN,
   RESERVE_FRACTION,
+  VALUE_OF_TIME_CENTS_PER_MIN,
   legIsFeasible,
   litresForKm,
   speedConsumptionFactor,
@@ -96,7 +98,7 @@ const THREE_WAY: Spec = {
   startFuel: 10, // usable 123 km — a stop is mandatory
   stations: [
     { id: 'a-cheap-detour', km: 100, price: 1.5, off: 3 },
-    { id: 'b-balanced', km: 110, price: 1.65, off: 0.5 },
+    { id: 'b-balanced', km: 110, price: 1.65, off: 0.8 },
     { id: 'c-on-route-pricey', km: 105, price: 1.9, off: 0 },
   ],
 }
@@ -152,6 +154,37 @@ describe('strategies', () => {
     expect(plan.stops[0].purchasedLitres).toBeGreaterThan(10)
     const others = planRoute(buildInput({ ...THREE_WAY, strategy: 'balanced' }))
     expect(plan.totalPurchaseCostCents).toBeLessThan(others.totalPurchaseCostCents)
+  })
+
+  it('no other strategy finds a trip cheaper than the price one, to the cent', () => {
+    // Spend net of the fuel left, on the litres really burnt: the solver counts
+    // in half litres, and what it rounds off must not decide between two pumps
+    const spend = (input: OptimizerInput) => {
+      const plan = planRoute(input)
+      const bought = plan.stops.reduce((a, s) => a + s.purchasedLitres, 0)
+      const left = input.startFuelLitres + bought - plan.fuelConsumedLitres
+      const credit = Math.min(...input.stations.map((s) => s.priceMilli)) / 10
+      const time = 2 * plan.totalDurationMin
+      const halts = plan.stops.length * REFUEL_STOP_MIN * VALUE_OF_TIME_CENTS_PER_MIN
+      return plan.totalPurchaseCostCents - credit * left + time + halts
+    }
+    for (let i = 0; i < 40; i++) {
+      const input = (strategy: RouteStrategy) =>
+        buildInput({
+          routeKm: 240 + i,
+          startFuel: 12 + (i % 5),
+          strategy,
+          stations: [0, 1, 2, 3, 4].map((k) => ({
+            id: `s${k}`,
+            km: 30 + 30 * k + (i % 7),
+            price: 1.6 + ((i * 7 + k * 5) % 11) / 50,
+            off: (i + 2 * k) % 4,
+          })),
+        })
+      const price = spend(input('price'))
+      expect(price).toBeLessThanOrEqual(spend(input('balanced')) + 1)
+      expect(price).toBeLessThanOrEqual(spend(input('detour')) + 1)
+    }
   })
 
   it('detour: minimizes extra time, price only breaks ties', () => {
