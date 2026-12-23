@@ -3535,17 +3535,17 @@ export function selectTripOriginKnown(
 /**
  * Distance & drive time to a station, from where the trip to it would start:
  * the user's position (road-measured when the reach matrix covered it), or
- * the search center once the searched area is out of reach. One rule for
+ * the search center when there is no trip origin. One rule for
  * every surface — the zone selectors and the fiche read it here, so the card,
  * the rows and the place chip can never disagree on what a distance means.
  */
 export function stationTrip(
-  app: Pick<AppStore, 'userPos' | 'searchPos' | 'roadReach'>,
+  app: Pick<AppStore, 'userPos' | 'searchPos' | 'roadReach' | 'hasKnownPos'>,
   s: Pick<Station, 'id' | 'lat' | 'lng'>,
-  outOfReach: boolean = searchOutOfReach(app),
+  fromZone: boolean = !selectTripOriginKnown(app),
 ): StationTrip {
   const p = { lat: s.lat, lng: s.lng };
-  if (outOfReach) return roadReachOf(haversineKm(app.searchPos, p));
+  if (fromZone) return roadReachOf(haversineKm(app.searchPos, p));
   return roadReachOf(haversineKm(app.userPos, p), app.roadReach[s.id]);
 }
 
@@ -3554,9 +3554,9 @@ export function stationTrip(
  * filter always uses crow-flies from the search center — it describes the
  * search area, not a drive.
  */
-function enrichDistance(app: AppStore, s: Station, outOfReach: boolean): NearbyStation {
+function enrichDistance(app: AppStore, s: Station, fromZone: boolean): NearbyStation {
   const searchKm = haversineKm(app.searchPos, { lat: s.lat, lng: s.lng });
-  return { ...s, ...stationTrip(app, s, outOfReach), searchKm };
+  return { ...s, ...stationTrip(app, s, fromZone), searchKm };
 }
 
 /**
@@ -3567,8 +3567,8 @@ function enrichDistance(app: AppStore, s: Station, outOfReach: boolean): NearbyS
  */
 const selectEnriched = cached((app: AppStore): NearbyStation[] => {
   // Hoisted out of the loop: the answer is per-search, not per-station
-  const outOfReach = searchOutOfReach(app);
-  return app.stations.data.map((s) => enrichDistance(app, s, outOfReach));
+  const fromZone = !selectTripOriginKnown(app);
+  return app.stations.data.map((s) => enrichDistance(app, s, fromZone));
 });
 
 /**
@@ -3831,10 +3831,10 @@ export function selectNearestOutside(
 export const selectMapStations = cached((app: AppStore): NearbyStation[] => {
   const others = app.stations.others ?? [];
   if (!others.length) return selectAreaPins(app);
-  const outOfReach = searchOutOfReach(app);
+  const fromZone = !selectTripOriginKnown(app);
   const extra = withTags(
     app,
-    others.map((s) => enrichDistance(app, s, outOfReach)),
+    others.map((s) => enrichDistance(app, s, fromZone)),
   ).filter((s) => effectivePrice(s, app.fuel) != null && passesBrand(app, s));
   return [...selectAreaPins(app), ...extra];
 });
@@ -3865,6 +3865,15 @@ export function selectEffectiveSort(app: AppStore): SortMode {
 }
 
 /**
+ * The €/L « Recommended » ranks a station on: the trip to it folded in. With
+ * no known position there is no trip to count, and it is the displayed price.
+ */
+function rankPrice(app: AppStore, s: NearbyStation): number {
+  const price = effectivePrice(s, app.fuel)!.value;
+  return app.hasKnownPos ? effectiveLiterPrice(app, price, s.distKm) : priceCents(price) / 100;
+}
+
+/**
  * Zone stations in the order the active sort chip asks for. « Recommended »
  * (the default) ranks on the effective per-litre price — the comparator the
  * Favorites « Recommended » sort uses (`sortFavoriteRows`), with the same
@@ -3879,9 +3888,7 @@ export const selectSorted = cached((app: AppStore): NearbyStation[] => {
   if (sort === 'price') return selectByPrice(app);
   if (sort === 'distance')
     return [...selectVisible(app)].sort((a, b) => a.distKm - b.distKm);
-  const f = app.fuel;
-  const eff = (s: NearbyStation) =>
-    effectiveLiterPrice(app, effectivePrice(s, f)!.value, s.distKm);
+  const eff = (s: NearbyStation) => rankPrice(app, s);
   return [...selectVisible(app)].sort((a, b) => {
     const ea = eff(a);
     const eb = eff(b);
@@ -3971,8 +3978,8 @@ export const selectRecommended = cached((app: AppStore): NearbyStation | null =>
   const visible = selectVisible(app);
   const open = visible.filter((s) => !knownClosed(s, at));
   const zone = comparable(open.length ? open : visible, f, app.hoursAt);
-  const eff = (s: NearbyStation) =>
-    priceCents(effectiveLiterPrice(app, effectivePrice(s, f)!.value, s.distKm));
+  const eff = (s: NearbyStation) => priceCents(rankPrice(app, s));
+  const margin = app.hasKnownPos ? RECO_TIE_CENTS : 0;
   let min = Infinity;
   for (const s of zone) min = Math.min(min, eff(s));
   let pick: NearbyStation | null = null;
@@ -3981,7 +3988,7 @@ export const selectRecommended = cached((app: AppStore): NearbyStation | null =>
     // station — every effective price is Infinity, which never satisfies the
     // tie test (Infinity − Infinity is NaN), yet an empty card would read as
     // « no stations » when the map clearly shows some.
-    const tied = Number.isFinite(min) ? eff(s) - min <= RECO_TIE_CENTS : true;
+    const tied = Number.isFinite(min) ? eff(s) - min <= margin : true;
     if (tied && (!pick || s.distKm < pick.distKm)) pick = s;
   }
   return pick;
@@ -4156,7 +4163,7 @@ export function loadedStationTier(app: AppStore, id: string): PriceTier {
   const earlier = app.stations.others?.find(byId);
   const station =
     selectEnriched(app).find(byId) ??
-    (earlier && enrichDistance(app, earlier, searchOutOfReach(app)));
+    (earlier && enrichDistance(app, earlier, !selectTripOriginKnown(app)));
   return station ? stationTier(app, station, selectPriceStats(app)) : 'mid';
 }
 
