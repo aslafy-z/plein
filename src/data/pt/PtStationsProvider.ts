@@ -21,6 +21,7 @@ import type {
   StationsFetchOptions,
   StationsProvider,
 } from '../types';
+import { NEAR_CAP } from '../nearCap';
 import { STALE_MS } from '../stationsCache';
 
 const ENDPOINT =
@@ -34,7 +35,6 @@ const TIMEOUT_MS = 15000;
  * back the download it is trying to replace.
  */
 const CACHE_MS = STALE_MS;
-const NEAR_CAP = 300;
 /**
  * Rows per request. The API paginates, and the busiest district (Porto) holds
  * ~2 000 station × product rows — an order of magnitude below this, so one

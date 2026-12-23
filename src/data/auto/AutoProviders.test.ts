@@ -1,3 +1,4 @@
+import { NEAR_CAP } from '../nearCap'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   AutoStationsProvider,
@@ -113,8 +114,8 @@ describe('capNearest', () => {
   })
 
   it('defaults to the same cap as a single source', () => {
-    const stations = Array.from({ length: 660 }, (_, i) => station(`fr-${i}`, (i + 1) * 0.001))
-    expect(capNearest(stations, CENTER)).toHaveLength(300)
+    const stations = Array.from({ length: NEAR_CAP + 60 }, (_, i) => station(`fr-${i}`, (i + 1) * 0.001))
+    expect(capNearest(stations, CENTER)).toHaveLength(NEAR_CAP)
   })
 })
 
@@ -130,14 +131,14 @@ describe('AutoStationsProvider.getStationsNear', () => {
   }
 
   it('reports the radius its own cut covers when the merge overflows the cap', async () => {
-    // 200 French stations out to ~22 km, 200 Spanish ones out to ~11 km
-    const fr = Array.from({ length: 200 }, (_, i) => station(`fr-${i}`, (i + 1) * 0.001))
-    const es = Array.from({ length: 200 }, (_, i) => station(`es-${i}`, -(i + 1) * 0.0005))
+    // 700 French stations out to ~22 km, 700 Spanish ones out to ~11 km
+    const fr = Array.from({ length: 700 }, (_, i) => station(`fr-${i}`, (i + 1) * 0.000286))
+    const es = Array.from({ length: 700 }, (_, i) => station(`es-${i}`, -(i + 1) * 0.000143))
     const onCapped = vi.fn()
 
     const merged = await autoOver({ fr, es, ad: [], pt: [] }).getStationsNear(CENTER, 25, { onCapped })
 
-    expect(merged).toHaveLength(300)
+    expect(merged).toHaveLength(NEAR_CAP)
     const furthestKept = Math.max(
       ...merged.map((st) => haversineKm(CENTER, { lat: st.lat, lng: st.lng })),
     )

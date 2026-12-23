@@ -29,7 +29,8 @@ const ENDPOINT = DATASET + '/records';
 const EXPORT_ENDPOINT = DATASET + '/exports/json';
 
 const PAGE = 100;
-const NEAR_CAP = 300;
+/** Rows asked page by page when the export does not answer */
+const PAGED_CAP = 300;
 const TIMEOUT_MS = 9000;
 
 // ── Corridor fetch ───────────────────────────────────────────────────────────
@@ -574,20 +575,24 @@ const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, 
 
 /**
  * Every row matching `where`, in one answer. Transport failures, timeouts,
- * 429 and 5xx are retried once; any other refusal is final. A 400 on the
+ * 429 and 5xx are retried, once by default; any other refusal is final. A 400 on the
  * column list (the flux renaming one of them) falls back to whole records
  * rather than lose the corridor to a `select`.
  */
-async function fetchExport(where: string): Promise<unknown[]> {
+async function fetchExport(
+  where: string,
+  { attempts = ALONG_ATTEMPTS, lowPriority = false } = {},
+): Promise<unknown[]> {
   let select: string | null = EXPORT_COLUMNS;
   let lastError: unknown;
-  for (let attempt = 0; attempt < ALONG_ATTEMPTS; attempt++) {
+  for (let attempt = 0; attempt < attempts; attempt++) {
     if (attempt > 0) await wait(ALONG_RETRY_DELAY_MS);
     const params = new URLSearchParams({ where });
     if (select) params.set('select', select);
     try {
       const res = await fetch(`${EXPORT_ENDPOINT}?${params.toString()}`, {
         signal: AbortSignal.timeout(TIMEOUT_MS),
+        priority: lowPriority ? 'low' : 'auto',
       });
       if (res.status === 400 && select) {
         select = null;
@@ -632,8 +637,8 @@ export class FrStationsProvider implements StationsProvider {
       .then((found) => (pois = found));
     // Keyed by id: a row the flux moves between two pages must not show twice
     const byId = new Map<string, Station>();
-    const collect = (page: Page) => {
-      for (const r of page.results) {
+    const collect = (rows: unknown[]) => {
+      for (const r of rows) {
         if (r && typeof r === 'object') {
           const st = parseRecord(r as Raw);
           if (st && !byId.has(st.id)) byId.set(st.id, st);
@@ -666,20 +671,31 @@ export class FrStationsProvider implements StationsProvider {
       nearestFirst = false;
       first = await fetchAt(0);
     }
-    collect(first);
+    collect(first.results);
 
-    // More rows upstream than the cap lets through
+    // More rows upstream than the pages asked for
     let capped = false;
     if (first.results.length >= PAGE) {
       if (nearestFirst) publish(reachKm());
-      const offsets: number[] = [];
-      for (let offset = PAGE; offset < Math.min(NEAR_CAP, first.total ?? NEAR_CAP); offset += PAGE) {
-        offsets.push(offset);
+      // The whole disc in one answer: 507 stations around Paris weigh what two
+      // pages do. No retry, the pages are the second chance.
+      const whole = await fetchExport(discsClause([center], radiusKm), {
+        attempts: 1,
+        lowPriority: opts?.lowPriority,
+      }).catch(() => null);
+      // An answer shorter than the page before it is not the whole disc
+      if (whole && whole.length >= Math.max(PAGE, first.total ?? 0)) {
+        collect(whole);
+      } else {
+        const total = first.total;
+        const offsets: number[] = [];
+        for (let offset = PAGE; offset < Math.min(PAGED_CAP, total ?? PAGED_CAP); offset += PAGE) {
+          offsets.push(offset);
+        }
+        const rest = await Promise.all(offsets.map(fetchAt));
+        rest.forEach((page) => collect(page.results));
+        capped = total == null ? rest.every((p) => p.results.length >= PAGE) : total > PAGED_CAP;
       }
-      const rest = await Promise.all(offsets.map(fetchAt));
-      rest.forEach(collect);
-      const total = first.total;
-      capped = total == null ? rest.every((p) => p.results.length >= PAGE) : total > NEAR_CAP;
     }
     // The disc is only complete up to the farthest station kept — and not at
     // all when the rows could not be asked for nearest first.

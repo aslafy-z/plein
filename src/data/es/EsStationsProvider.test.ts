@@ -1,3 +1,4 @@
+import { NEAR_CAP } from '../nearCap'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { fluxDateToIso, parseOpeningHours, parseRecord } from './EsStationsProvider'
 import type { GeoPoint } from '../../lib/geo'
@@ -370,7 +371,7 @@ describe('province fetch memo', () => {
 
 // ── Near cap ─────────────────────────────────────────────────────────────────
 // Over a dense city the disc holds more than NEAR_CAP stations: the cut must be
-// reported, or the store records the nearest 300 as complete coverage.
+// reported, or the store records the nearest ones as complete coverage.
 describe('getStationsNear cap', () => {
   afterEach(() => {
     vi.unstubAllGlobals()
@@ -399,23 +400,23 @@ describe('getStationsNear cap', () => {
   }
 
   it('reports the distance of the farthest station kept when it cuts', async () => {
-    stubStations(310)
+    stubStations(NEAR_CAP + 10)
     const provider = await freshProvider()
     const onCapped = vi.fn()
-    const stations = await provider.getStationsNear(MADRID, 5, { onCapped })
-    expect(stations).toHaveLength(300)
-    expect(stations[stations.length - 1]?.id).toBe('es-300')
+    const stations = await provider.getStationsNear(MADRID, 25, { onCapped })
+    expect(stations).toHaveLength(NEAR_CAP)
+    expect(stations[stations.length - 1]?.id).toBe(`es-${NEAR_CAP}`)
     expect(onCapped).toHaveBeenCalledTimes(1)
     const [coveredKm] = onCapped.mock.calls[0] as [number]
-    expect(coveredKm).toBeCloseTo(3.0, 1)
+    expect(coveredKm).toBeCloseTo(10.0, 1)
   })
 
   it('stays silent on a complete result', async () => {
-    stubStations(300)
+    stubStations(657)
     const provider = await freshProvider()
     const onCapped = vi.fn()
-    const stations = await provider.getStationsNear(MADRID, 5, { onCapped })
-    expect(stations).toHaveLength(300)
+    const stations = await provider.getStationsNear(MADRID, 25, { onCapped })
+    expect(stations).toHaveLength(657)
     expect(onCapped).not.toHaveBeenCalled()
   })
 })
