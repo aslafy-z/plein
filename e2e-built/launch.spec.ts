@@ -79,3 +79,31 @@ test('an update cut half-way leaves the previous version', async ({ page, host }
   await expect(card(page)).toBeVisible()
   expect(await running(page)).toBe(before)
 })
+
+test('a deploy that removed the map files is offered as an update', async ({ page, host }) => {
+  // The map files are only asked for where WebGL answers, which a headless
+  // browser may not have
+  await page.addInitScript(() => {
+    const getContext = HTMLCanvasElement.prototype.getContext
+    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, ...args: unknown[]) {
+      return String(args[0]).startsWith('webgl') ? { getExtension: () => null } : getContext.apply(this, args as never)
+    } as never
+  })
+  // Opened on a screen without a map: its files are not loaded yet
+  await page.goto(`${host.url}/settings`)
+  await expect(page.getByText('Settings').first()).toBeVisible()
+  const before = await running(page)
+
+  host.deployNext()
+  const asked: string[] = []
+  page.on('request', (r) => {
+    if (/\/assets\/maplibre-gl-[^/]*\.js$/.test(r.url())) asked.push(r.url())
+  })
+  await page.getByRole('button', { name: 'Map', exact: true }).click()
+  await expect(page.getByText('A new version is available')).toBeVisible()
+  expect(asked.length).toBeGreaterThan(0)
+
+  await page.getByRole('button', { name: 'Reload' }).click()
+  await expect(card(page)).toBeVisible()
+  expect(await running(page)).not.toBe(before)
+})

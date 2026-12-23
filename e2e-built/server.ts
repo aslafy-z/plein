@@ -55,8 +55,8 @@ export async function serveBuild() {
     url: `http://localhost:${(server.address() as AddressInfo).port}`,
     state,
     /**
-     * Deploys a next version: the same app under other file names, the previous
-     * ones gone. That is all a deploy changes for the browser, without the
+     * Deploys a next version: the same app under another version and other file
+     * names, the previous ones gone. That is all a deploy changes for the browser, without the
      * thirty seconds of a second build.
      */
     deployNext() {
@@ -65,13 +65,15 @@ export async function serveBuild() {
       cpSync(DIST, next, { recursive: true })
       const assets = join(next, 'assets')
       const names = readdirSync(assets)
+      const { version } = JSON.parse(readFileSync(join(next, 'version.json'), 'utf8')) as { version: string }
       const renamed = (name: string) => name.replace(/(\.[^.]+)$/, 'next$1')
       for (const dir of [next, assets]) {
         for (const name of readdirSync(dir)) {
-          if (!/\.(html|js|mjs|css)$/.test(name)) continue
+          if (!/\.(html|js|json|mjs|css)$/.test(name)) continue
           const file = join(dir, name)
           const text = readFileSync(file, 'utf8')
-          writeFileSync(file, names.reduce((t, n) => t.replaceAll(n, renamed(n)), text))
+          const moved = names.reduce((t, n) => t.replaceAll(n, renamed(n)), text)
+          writeFileSync(file, moved.replaceAll(version, `${version}-next`))
         }
       }
       for (const name of names) renameSync(join(assets, name), join(assets, renamed(name)))
