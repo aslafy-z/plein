@@ -830,6 +830,23 @@ button,
   transform: scale(0.97);
 }
 
+/* The small controls keep their drawing and answer a finger over 44 px: this
+   transparent box is part of the button and overflows it where it is smaller.
+   Every `.press` has it, the others ask for it with `.reach`. A parent that
+   clips its overflow clips it too. */
+@media (pointer: coarse) {
+  .press,
+  .reach {
+    position: relative;
+  }
+  .press::after,
+  .reach::after {
+    content: '';
+    position: absolute;
+    inset: min(0px, (100% - 44px) / 2);
+  }
+}
+
 /* A click leaves no ring, a Tab does — the map keeps its own inset ring below */
 .app-shell :is(button, a, input, select, [role='button'], [tabindex]):focus-visible {
   outline: 2px solid var(--c-accent);
