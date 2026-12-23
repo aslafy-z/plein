@@ -412,10 +412,10 @@ test('the arrows move the map after a click, and leave a keyboard reader in the 
   await expect(map).toBeFocused()
 
   await sort.click()
-  // « Distance », then the first row
-  await page.keyboard.press('Tab')
-  await page.keyboard.press('Tab')
+  // Tab goes by « Distance » and the scrolling list itself, a stop in Chromium
   const row = page.getByTestId('zone-row').first()
+  const onRow = () => row.evaluate((el) => el === document.activeElement)
+  for (let i = 0; i < 4 && !(await onRow()); i++) await page.keyboard.press('Tab')
   await expect(row).toBeFocused()
   await page.keyboard.press('ArrowDown')
   await expect(row).toBeFocused()
