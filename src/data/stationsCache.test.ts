@@ -519,6 +519,35 @@ describe('stationsCache', () => {
     expect(store.records.get('areas')?.size).toBe(1);
   });
 
+  it('keeps an area written while the index is read again on tab return', async () => {
+    const page = Object.assign(new EventTarget(), { visibilityState: 'visible' });
+    vi.stubGlobal('window', new EventTarget());
+    vi.stubGlobal('document', page);
+    const store = spyStore();
+    const cache = await freshCache(store);
+    cache.writeStationsCache('fr', PARIS, 30, [station('gone')], 1_000);
+    await cache.flushStationsCache();
+    // Another tab cleared the store
+    store.records.get('areas')?.clear();
+    let answer!: () => void;
+    const held = new Promise<void>((resolve) => (answer = resolve));
+    const list = store.list;
+    store.list = async <T>(name: StoreName) => {
+      const read = await list<T>(name);
+      await held;
+      return read;
+    };
+
+    page.dispatchEvent(new Event('visibilitychange'));
+    cache.writeStationsCache('fr', CENTER, 30, [station('new')], 5_000);
+    answer();
+    await vi.runAllTimersAsync();
+
+    expect((await cache.readStationsCache('fr', CENTER, 5))?.stations).toHaveLength(1);
+    expect(await cache.readStationsCache('fr', PARIS, 5)).toBeNull();
+    expect(store.records.get('areas')?.size).toBe(1);
+  });
+
   it('forgets an area whose payload disappeared under it', async () => {
     const store = spyStore();
     const first = await freshCache(store);
