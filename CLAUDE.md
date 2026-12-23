@@ -455,7 +455,7 @@ npm run build       # tsc + vite build
 - **Unit tests (Vitest)** live next to the code (`src/**/*.test.ts`) and use
   `vitest.config.ts` (NOT `vite.config.ts` — the Cloudflare plugin must not
   load under vitest). Pure logic belongs here: the derived selectors in
-  `src/state/store.tsx` (price tiers, recommendation, route strategies,
+  `src/state/selectors.ts` (price tiers, recommendation, route strategies,
   autonomy…) and the `src/lib/` helpers are all pure functions — prefer a
   unit test over an e2e test whenever the behavior is computable without a
   browser.
