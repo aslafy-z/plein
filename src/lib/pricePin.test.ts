@@ -48,12 +48,21 @@ describe('pricePinHtml', () => {
     expect(pricePinHtml('1,70', { tier: 'deal' })).not.toContain('<svg')
   })
 
-  it('rings the focused pin and gives it the strong glow', () => {
-    const html = pricePinHtml('1,80', { focused: true })
-    expect(html).toContain('border:2px solid var(--c-accent)')
-    expect(html).toContain('drop-shadow(0 6px 16px')
+  it('rings the focused pin, in green for a good price only', () => {
+    for (const tier of ['mid', 'high'] as const) {
+      const html = pricePinHtml('1,80', { tier, focused: true })
+      expect(html).toContain('border:2px solid var(--c-ink)')
+      expect(html).toContain('drop-shadow(0 6px 16px')
+      expect(html).not.toContain('--c-accent')
+    }
     const focusedDeal = pricePinHtml('1,80', { tier: 'deal', focused: true })
     expect(focusedDeal).toContain('border:2px solid var(--c-accent-pale)')
+  })
+})
+
+describe('an old price', () => {
+  it('is greyed on its pin', () => {
+    expect(pricePinHtml('1,50', { old: true, focused: true })).toContain('color:var(--c-mut)')
   })
 })
 

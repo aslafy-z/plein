@@ -3758,11 +3758,6 @@ export const selectSorted = cached((app: AppStore): NearbyStation[] => {
   });
 });
 
-/** Cheapest STICKER price of the zone, old ones aside — labels (« best price ») and deltas */
-export function selectCheapest(app: AppStore): NearbyStation | null {
-  return comparable(selectByPrice(app), app.fuel, app.hoursAt)[0] ?? null;
-}
-
 // effectiveLiterPrice (imported above, re-exported): the per-litre price with
 // the trip to the pump folded in — shared with the route optimizer's economics
 // module so the map view and the route plan value a detour the same way.
@@ -4020,11 +4015,16 @@ export function routeStationTier(app: AppStore, s: RouteStation): PriceTier {
 }
 
 /**
- * Tier of a station known by id only (a favorite, a station page). The scale
- * is the painted area's: a station elsewhere has nothing to be compared with.
+ * Tier of a station known by id only (a favorite, a station page), the same as
+ * its pin's: on the painted area's scale, for every station the map draws. One
+ * it does not draw has nothing to be compared with.
  */
 export function loadedStationTier(app: AppStore, id: string): PriceTier {
-  const station = selectEnriched(app).find((s) => s.id === id);
+  const byId = (s: Station) => s.id === id;
+  const earlier = app.stations.others?.find(byId);
+  const station =
+    selectEnriched(app).find(byId) ??
+    (earlier && enrichDistance(app, earlier, searchOutOfReach(app)));
   return station ? stationTier(app, station, selectPriceStats(app)) : 'mid';
 }
 
@@ -4057,18 +4057,18 @@ export type ZoneTag =
  * shown, never a tenth-of-a-cent artifact off by one.
  *
  * Null when there is nothing to compare against, and the card must then say
- * nothing: a circle holding one station or none (a selected pin keeps its card
- * even then — pins are not radius-limited, see selectMapStations), a station
- * selected OUTSIDE the circle, which has no « zone » to be cheap or dear in,
- * or an old price.
+ * nothing: a circle holding fewer than two prices that are not old (a selected
+ * pin keeps its card even then — pins are not radius-limited, see
+ * selectMapStations), a station selected OUTSIDE the circle, which has no
+ * « zone » to be cheap or dear in, or an old price.
  */
 export function selectZoneTag(app: AppStore, station: NearbyStation | null): ZoneTag | null {
   if (!station || station.searchKm > app.radius) return null;
   const visible = selectVisible(app);
   const range = selectPriceRange(app);
-  const cheapest = selectCheapest(app);
+  const compared = comparable(selectByPrice(app), app.fuel, app.hoursAt);
   const price = effectivePrice(station, app.fuel);
-  if (visible.length < 2 || !range || !cheapest || !price || isOldPrice(price, app.fuel, app.hoursAt))
+  if (compared.length < 2 || !range || !price || isOldPrice(price, app.fuel, app.hoursAt))
     return null;
   const min = priceCents(range.min);
   const gap = priceCents(price.value) - min;
@@ -4080,6 +4080,9 @@ export function selectZoneTag(app: AppStore, station: NearbyStation | null): Zon
   }
   const at = new Date(app.hoursAt);
   const amount = gap / 100;
+  // Several stations may share the lowest price: one that is open sets it
+  const lowest = compared.filter((s) => priceCents(effectivePrice(s, app.fuel)!.value) === min);
+  const cheapest = lowest.find((s) => !knownClosed(s, at)) ?? lowest[0];
   if (knownClosed(cheapest, at) && stationOpenStatus(station, at)?.open)
     return { kind: 'dearer', amount, gain: { kind: 'open' } };
   const closerKm = cheapest.distKm - station.distKm;
