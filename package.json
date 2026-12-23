@@ -23,6 +23,7 @@
     "verify:live": "node scripts/live-providers.mjs",
     "build:brands": "node scripts/build-brand-index.mjs",
     "build:icons": "node scripts/build-brand-icons.mjs",
+    "build:link-preview": "node scripts/build-link-preview.mjs",
     "build:screenshots": "node scripts/build-screenshots.mjs",
     "deploy": "npm run build && wrangler deploy"
   },
