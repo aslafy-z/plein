@@ -6,8 +6,12 @@ import { C } from '../theme';
 /**
  * Offers a reload once a newer build is deployed. The reload is never automatic:
  * it would drop an in-progress route or search under the user's thumb.
+ *
+ * The same bar says that a part of the app did not load (`partFailed`). A
+ * newer build is the usual reason, its deploy having removed the old files,
+ * and is then what the bar names.
  */
-export default function UpdatePrompt() {
+export default function UpdatePrompt({ partFailed }: { partFailed: boolean }) {
   const [outdated, setOutdated] = useState(false);
 
   useEffect(() => watchForUpdate(() => setOutdated(true)), []);
@@ -17,12 +21,16 @@ export default function UpdatePrompt() {
   // announced by several screen readers. Empty, it takes no room in the column.
   return (
     <div role="status" style={{ flexShrink: 0, zIndex: 40 }}>
-      {outdated && <UpdateBar />}
+      {outdated ? (
+        <ReloadBar message={m.update_available()} />
+      ) : (
+        partFailed && <ReloadBar message={m.update_part_failed()} />
+      )}
     </div>
   );
 }
 
-function UpdateBar() {
+function ReloadBar({ message }: { message: string }) {
   return (
     <div
       style={{
@@ -39,7 +47,7 @@ function UpdateBar() {
         zIndex: 40,
       }}
     >
-      <span style={{ flex: 1 }}>{m.update_available()}</span>
+      <span style={{ flex: 1 }}>{message}</span>
       <button
         onClick={() => location.reload()}
         style={{ color: C.accent, fontWeight: 800, fontSize: 12, cursor: 'pointer' }}

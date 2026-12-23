@@ -9,6 +9,7 @@ import './styles.css';
 import './lib/installPrompt'; // capture beforeinstallprompt as early as possible
 import './lib/viewport'; // keep --app-height in sync (Android PWA resume)
 import App from './App';
+import { AppCrashed, ErrorBoundary } from './components/ErrorBoundary';
 import { m } from './paraglide/messages.js';
 import { AppProvider } from './state/store';
 
@@ -32,8 +33,10 @@ if (!import.meta.env.DEV && 'serviceWorker' in navigator) {
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <AppProvider>
-      <App />
-    </AppProvider>
+    <ErrorBoundary fallback={<AppCrashed />}>
+      <AppProvider>
+        <App />
+      </AppProvider>
+    </ErrorBoundary>
   </StrictMode>,
 );

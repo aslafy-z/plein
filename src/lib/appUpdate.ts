@@ -45,6 +45,7 @@ export function watchForUpdate(onUpdate: () => void): () => void {
     stopped = true;
     clearTimeout(pending);
     document.removeEventListener('visibilitychange', schedule);
+    window.removeEventListener('vite:preloadError', checkNow);
     unwatchConnectivity();
   };
 
@@ -84,7 +85,14 @@ export function watchForUpdate(onUpdate: () => void): () => void {
     pending = setTimeout(check, Math.max(0, MIN_INTERVAL_MS - (Date.now() - lastCheck)));
   }
 
+  // A chunk that does not load is most often one a deploy has just removed
+  function checkNow(): void {
+    clearTimeout(pending);
+    void check();
+  }
+
   document.addEventListener('visibilitychange', schedule);
+  window.addEventListener('vite:preloadError', checkNow);
   unwatchConnectivity = onConnectivityChange(schedule);
   // A cold start is an « open » too. The shell usually comes fresh off the
   // network, but a stale one (offline fallback, a restored session) would

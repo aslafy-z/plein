@@ -1,4 +1,4 @@
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import { useApp, type Screen } from './state/store';
 import { useIsDesktop } from './lib/layout';
 import { useDebugMode } from './lib/debugMode';
@@ -9,6 +9,7 @@ import RouteScreen from './screens/RouteScreen';
 import Settings from './screens/Settings';
 import StationDetail from './screens/StationDetail';
 import FiltersSheet from './screens/FiltersSheet';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import NavBar from './components/NavBar';
 import SideNav from './components/SideNav';
 import Toast from './components/Toast';
@@ -29,6 +30,8 @@ export default function App() {
   const { screen } = app;
   const desktop = useIsDesktop();
   const debug = useDebugMode();
+  /** A lazy part did not load: the rest goes on, and the bar says so */
+  const [partFailed, setPartFailed] = useState(false);
 
   // A fiche opened from the route belongs to the route: on desktop it stacks
   // inside the route panel, over the corridor map — never a jump to the map
@@ -49,7 +52,7 @@ export default function App() {
       <div className="app-shell" style={{ flexDirection: desktop ? 'row' : 'column' }}>
         {showSideNav && <SideNav />}
         <div className="app-main">
-          <UpdatePrompt />
+          <UpdatePrompt partFailed={partFailed} />
           <FallbackBanner />
           <InstallPrompt />
           {screen === 'onboarding' && <Onboarding />}
@@ -78,9 +81,11 @@ export default function App() {
         {/* Portalled to <body> by the component — position in the tree only
             decides when it mounts */}
         {debug && (
-          <Suspense fallback={null}>
-            <DebugOverlay />
-          </Suspense>
+          <ErrorBoundary fallback={null} onError={() => setPartFailed(true)}>
+            <Suspense fallback={null}>
+              <DebugOverlay />
+            </Suspense>
+          </ErrorBoundary>
         )}
       </div>
     </div>
