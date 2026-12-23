@@ -30,5 +30,5 @@ test('moving the map barely reads the settings', async ({ page }) => {
   // The last save of the move is what ends it
   await expect.poll(() => page.evaluate(() => window.__settingsReads)).toBeGreaterThan(0)
   await page.waitForTimeout(1000)
-  expect(await page.evaluate(() => window.__settingsReads)).toBeLessThan(20)
+  expect(await page.evaluate(() => window.__settingsReads)).toBeLessThan(10)
 })
