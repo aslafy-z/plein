@@ -61,12 +61,12 @@ test('selecting favorite brands keeps only their stations', async ({ page }) => 
 // ── Sheet gestures ─────────────────────────────────────────────────────────
 // The sheet itself only exists on a phone: a window docks the list beside the
 // map, always open, so there is nothing to pull, fling or tap away. What these
-// tests cover functionally — a row selecting its station on the map — is
+// tests cover functionally — a row opening its station — is
 // checked for the docked panel in desktop.spec.ts.
 test.describe('the bottom sheet', () => {
   phoneOnly()
 
-  test('pull-up sheet lists the zone stations, a row selects on the map', async ({ page }) => {
+  test('pull-up sheet lists the zone stations, a row opens its station', async ({ page }) => {
     const handle = page.getByRole('button', { name: /list of stations/ })
     const before = (await handle.boundingBox())?.y ?? 0
     await handle.click()
@@ -80,7 +80,8 @@ test.describe('the bottom sheet', () => {
       expect(settled, 'the sheet must expand upwards and settle').toBe(true)
     }).toPass()
 
-    await page.locator('button[aria-label^="Show "][aria-label$="on the map"]').nth(1).click()
+    await page.getByTestId('zone-row').nth(1).click()
+    await page.getByText('Show on the map ›').click()
     await expect(page.getByText('Selected station')).toBeVisible()
 
     await page.getByRole('button', { name: 'Deselect the station' }).click()

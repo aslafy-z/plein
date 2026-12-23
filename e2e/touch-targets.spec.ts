@@ -2,7 +2,6 @@ import {
   test,
   expect,
   gotoMap,
-  openZoneList,
   openRouteSheet,
   pickRoutePlace,
   phoneOnly,
@@ -38,8 +37,7 @@ test('the zone card favorite star and deselect control are full touch targets', 
     page.getByRole('button', { name: /^Remove .+ from favorites$/ }).first(),
   ).toBeVisible()
 
-  await openZoneList(page)
-  await page.locator('button[aria-label^="Show "][aria-label$="on the map"]').nth(1).click()
+  await page.getByRole('button', { name: /^Garage Morel, / }).dispatchEvent('click')
   await expect(page.getByText('Selected station')).toBeVisible()
   const deselect = page.getByRole('button', { name: 'Deselect the station' })
   await expectTouchTarget(deselect)

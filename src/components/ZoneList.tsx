@@ -17,7 +17,6 @@ import {
 } from '../state/store';
 import { agoLabel, fmtPrice, distLabel } from '../lib/format';
 import { fuelLabel, openStatusShort } from '../lib/labels';
-import { useIsDesktop } from '../lib/layout';
 import { prefersReducedMotion } from '../lib/motion';
 import { m } from '../paraglide/messages.js';
 import { isOldPrice } from '../lib/priceAge';
@@ -42,6 +41,7 @@ export default function ZoneList({
   gestures,
   staticBarGestures,
   onRowPick,
+  initialScrollTop,
 }: {
   /** The phone sheet reads the scroll offset to arm its drag-to-close */
   scrollerRef?: Ref<HTMLDivElement>;
@@ -51,11 +51,12 @@ export default function ZoneList({
       above the scroller and scrolls nothing, so it drags the sheet like the
       card does; the panel doesn't drag and passes none */
   staticBarGestures?: SheetGestures;
-  /** Called after a row is picked — the phone sheet collapses onto the map */
-  onRowPick?: () => void;
+  /** Called with the scroll of the list when a row is picked */
+  onRowPick?: (scrollTop: number) => void;
+  /** Where the list starts */
+  initialScrollTop?: number;
 }) {
   const app = useApp();
-  const desktop = useIsDesktop();
   const rows = selectZoneRows(app);
   const reco = selectRecommended(app);
   const range = selectPriceRange(app);
@@ -81,9 +82,10 @@ export default function ZoneList({
     else if (scrollerRef) (scrollerRef as MutableRefObject<HTMLDivElement | null>).current = el;
   };
   const focusId = app.focusStationId;
+  const startAt = useRef(initialScrollTop);
   useEffect(() => {
     const scroller = listRef.current;
-    if (!focusId || !scroller) return;
+    if (!scroller || (!focusId && startAt.current == null)) return;
     // Scroll THE LIST only — scrollIntoView also scrolls every scrollable
     // ancestor, and on the phone that dragged the absolutely-positioned map
     // stage along and cut it at the bottom. Under the collapsed sheet the
@@ -93,6 +95,16 @@ export default function ZoneList({
     const ro = new ResizeObserver(() => attempt());
     const attempt = () => {
       if (!pending) return;
+      // The place the reader left wins over the selected row
+      if (startAt.current != null) {
+        if (scroller.clientHeight < 60) return;
+        scroller.scrollTop = startAt.current;
+        startAt.current = undefined;
+        pending = false;
+        ro.disconnect();
+        return;
+      }
+      if (!focusId) return;
       const row = scroller.querySelector(`[data-station-id="${CSS.escape(focusId)}"]`);
       if (!row || scroller.clientHeight < 60) return;
       const s = scroller.getBoundingClientRect();
@@ -267,40 +279,17 @@ export default function ZoneList({
             ['--stagger' as string]: `${Math.min(i, 8) * 30}ms`,
           };
 
-          // A phone row does one thing: it locates the station on the map
-          // (highlighted pin + pan), and the sheet collapses onto the map
-          // where the card — the way into the fiche — is now showing it. A
-          // window skips that intermediate step: one click opens the fiche
-          // right under the list (which stays put, so the next station is one
-          // click too) and the fiche itself selects the station on the live
-          // map.
-          if (!desktop) {
-            return (
-              <button
-                key={s.id}
-                className="list-enter"
-                data-station-id={s.id}
-                data-testid="zone-row"
-                onClick={() => {
-                  app.setFocusStation(s.id);
-                  onRowPick?.();
-                }}
-                aria-label={m.sheet_locate_aria({ station: s.name })}
-                style={rowStyle}
-              >
-                {identity}
-                {priceBlock}
-              </button>
-            );
-          }
-
           return (
             <button
               key={s.id}
-              className="list-enter"
+              // Back on the list, the rows are where they were: no entrance
+              className={initialScrollTop == null ? 'list-enter' : undefined}
               data-station-id={s.id}
               data-testid="zone-row"
-              onClick={() => app.openStation(s.id)}
+              onClick={() => {
+                onRowPick?.(listRef.current?.scrollTop ?? 0);
+                app.openStation(s.id);
+              }}
               aria-label={m.sheet_open_station_aria({ station: s.name })}
               title={m.sheet_open_station_aria({ station: s.name })}
               style={rowStyle}

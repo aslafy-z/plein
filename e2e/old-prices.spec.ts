@@ -1,4 +1,4 @@
-import { test, expect, openZoneList, DESKTOP_MIN_WIDTH } from './fixtures'
+import { test, expect, openZoneList } from './fixtures'
 
 // The French source keeps a price until the station publishes another one. One
 // that has not moved for weeks is shown with its age, and wins nothing over a
@@ -38,13 +38,8 @@ test('a price of 12 days is grey, dated and never the best', async ({ page }) =>
   // The fresher one is on the card, so not repeated under it
   await expect(page.locator('[data-station-id="fr-31000002"]')).toHaveCount(0)
 
-  // Its card (a row opens the station page directly on a desktop) and its page
-  if ((page.viewportSize()?.width ?? 0) < DESKTOP_MIN_WIDTH) {
-    await old.click()
-    await expect(page.getByTestId('old-price')).toContainText('12 days ago')
-    await expect(page.getByTestId('zone-tag')).toHaveCount(0)
-  }
-  await page.goto('/station/fr-31000001')
+  // Its page
+  await old.click()
   await expect(page.getByTestId('lead-fuel')).toContainText('12 days ago')
   await expect(page.getByTestId('lead-gap')).toHaveCount(0)
 })
