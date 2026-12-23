@@ -203,6 +203,7 @@ export default function MapScreen() {
                 <div style={{ display: 'flex' }}>
                   <button
                     onClick={() => app.requestGeolocation()}
+                    className="reach"
                     style={{
                       ...chipBase,
                       fontWeight: 600,

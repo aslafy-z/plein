@@ -601,6 +601,7 @@ export default function RouteTimeline() {
           <button
             data-opens-station={st.id}
             onClick={() => app.openStation(st.id)}
+            className="reach"
             style={{
               flex: 1,
               minWidth: 0,
@@ -868,7 +869,7 @@ export default function RouteTimeline() {
       {routeState.geometry === 'error' ? (
         <div style={{ margin: '12px 22px 0', ...noticeStyle }}>
           <span style={{ flex: 1 }}>{m.ribbon_geometry_failed_notice()}</span>
-          <button onClick={() => app.retryRoute()} style={retryStyle}>
+          <button onClick={() => app.retryRoute()} className="reach" style={retryStyle}>
             {m.ribbon_retry()}
           </button>
         </div>
@@ -907,7 +908,7 @@ export default function RouteTimeline() {
               <span style={{ flex: 1 }}>
                 {routeState.corridorError ?? m.ribbon_corridor_failed()}
               </span>
-              <button onClick={() => app.retryCorridor()} style={retryStyle}>
+              <button onClick={() => app.retryCorridor()} className="reach" style={retryStyle}>
                 {m.ribbon_retry()}
               </button>
             </div>
@@ -926,7 +927,7 @@ export default function RouteTimeline() {
                           countries: countriesLabel(routeState.corridorMissing),
                         })}
                   </span>
-                  <button onClick={() => app.retryCorridor()} style={retryStyle}>
+                  <button onClick={() => app.retryCorridor()} className="reach" style={retryStyle}>
                     {m.ribbon_retry()}
                   </button>
                 </div>

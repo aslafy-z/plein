@@ -176,6 +176,7 @@ export default function FiltersSheet() {
             <button
               onClick={() => setBrandsOpen((o) => !o)}
               aria-expanded={brandsOpen}
+              className="reach"
               style={{ display: 'flex', alignItems: 'center', gap: 10, width: '100%' }}
             >
               <span style={sectionLabel}>{m.filters_brands_section()}</span>
@@ -222,6 +223,7 @@ export default function FiltersSheet() {
                         key={brand}
                         onClick={() => app.toggleBrand(brand)}
                         aria-pressed={on}
+                        className="reach"
                         style={{
                           display: 'flex',
                           alignItems: 'center',

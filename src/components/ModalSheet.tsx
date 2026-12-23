@@ -393,6 +393,7 @@ export default function ModalSheet({
           <button
             onClick={onClose}
             aria-label={handleAria}
+            className="reach"
             style={{ display: 'block', width: '100%', padding: '12px 0 10px' }}
           >
             <span
