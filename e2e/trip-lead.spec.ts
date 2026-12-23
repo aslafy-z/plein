@@ -1,4 +1,4 @@
-import { test, expect, openRouteSheet, closeRouteSheet, gotoMap, pickRoutePlace } from './fixtures'
+import { test, expect, openRouteSheet, closeRouteSheet, fuelChip, gotoMap, pickRoutePlace } from './fixtures'
 import type { Page } from '@playwright/test'
 
 // The folded trip sheet says where the stop is and what the plan rests on; the
@@ -79,3 +79,29 @@ for (const locale of ['fr', 'en', 'es', 'ca', 'pt']) {
     })
   })
 }
+
+test('the fuel changes from the trip, with the lowest price along it', async ({ page }) => {
+  await gotoMap(page)
+  await page.getByText('Route', { exact: true }).click()
+  const list = page.getByRole('dialog', { name: 'Fuel' })
+  // Without a trip, the names alone
+  await fuelChip(page, 'Diesel').click()
+  await expect(list.getByRole('button', { name: 'E10', exact: true })).toBeVisible()
+  await expect(list.getByText(/€|lowest/)).toHaveCount(0)
+  await page.keyboard.press('Escape')
+
+  await pickRoutePlace(page, 'to', 'Bordeaux', 'Bordeaux centre')
+  await expect(page.getByText('Recommended stop').first()).toBeVisible({ timeout: 30_000 })
+  await openRouteSheet(page)
+  const fuel = fuelChip(page, 'Diesel')
+  expect((await fuel.boundingBox())!.height).toBeGreaterThanOrEqual(44)
+  await fuel.click()
+  await expect(list.getByText('lowest along the trip')).toBeVisible()
+  await list.getByRole('button', { name: /^E10 [\d.]+ €$/ }).click()
+
+  await expect(list).toHaveCount(0)
+  await expect(fuelChip(page, 'E10')).toBeVisible()
+  // Still the trip, planned again
+  await expect(page.getByText('Your trip')).toBeVisible()
+  await expect(page.getByText('Recommended stop').first()).toBeVisible({ timeout: 30_000 })
+})

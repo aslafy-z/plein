@@ -55,6 +55,8 @@ import {
   loadedStationTier,
   routeStationTier,
   selectFuelOffer,
+  selectTripFuelOffer,
+  fuelListScope,
   selectZoneFuels,
   stationTier,
   selectZoneLoading,
@@ -336,6 +338,39 @@ describe('selectVisible', () => {
     expect(selectFuelOffer(base, 'diesel')).toEqual({ kind: 'price', price: 1.7, old: false })
     expect(selectFuelOffer(app({ ...base, brandSel: ['Shell'] }), 'diesel')).toMatchObject({ price: 1.75 })
     expect(selectFuelOffer(base, 'lpg')).toEqual({ kind: 'notSold' })
+  })
+
+  it('selectTripFuelOffer gives the lowest price along the trip, not around', () => {
+    const at = Date.now()
+    const day = (n: number) => new Date(at - n * 86_400_000).toISOString()
+    const along = [
+      { ...station({ id: 'x', prices: { diesel: { value: 1.8, updatedAt: day(1) } } }), kmAlong: 10, detourMin: 0 },
+      { ...station({ id: 'y', prices: { diesel: { value: 1.6, updatedAt: day(1) }, e85: { value: 0.8, updatedAt: day(1) } } }), kmAlong: 90, detourMin: 2 },
+      // Cheaper, but its price is twelve days old
+      { ...station({ id: 'z', prices: { diesel: { value: 1.4, updatedAt: day(12) } } }), kmAlong: 120, detourMin: 0 },
+    ] as unknown as AppStore['routeState']['stations']
+    const around = [station({ id: 'a', ...north(1), prices: { diesel: { value: 1.3 }, lpg: { value: 0.9 } } })]
+    const base = app({ hoursAt: at, stations: { status: 'ready', data: around, activeSource: 'demo', refreshing: false } })
+    const trip = (stations: typeof along, corridor: 'ready' | 'loading' | 'error') =>
+      app({ ...base, routeState: { ...base.routeState, stations, corridor } })
+    expect(selectTripFuelOffer(trip(along, 'ready'), 'diesel')).toEqual({ kind: 'price', price: 1.6, old: false })
+    expect(selectTripFuelOffer(trip(along, 'ready'), 'lpg')).toEqual({ kind: 'notSold' })
+    expect(selectTripFuelOffer(trip([], 'loading'), 'diesel')).toEqual({ kind: 'loading' })
+    expect(selectTripFuelOffer(trip([], 'error'), 'diesel')).toEqual({ kind: 'unknown' })
+  })
+
+  it('fuelListScope tells the circle, the trip on screen, and a trip being set up', () => {
+    const { routeState } = app()
+    const route = { polyline: [], distanceKm: 1, durationMin: 1 } as unknown as typeof routeState.route
+    const at = (screen: AppStore['screen'], prevScreen: AppStore['prevScreen'] = 'map') =>
+      fuelListScope({ screen, prevScreen, routeReady: true, routeState: { ...routeState, route } })
+    // The map keeps its circle while a trip stands
+    expect(at('map')).toBe('zone')
+    expect(at('detail')).toBe('zone')
+    expect(at('route')).toBe('trip')
+    expect(at('detail', 'route')).toBe('trip')
+    expect(at('routeSetup')).toBeNull()
+    expect(fuelListScope({ screen: 'route', prevScreen: 'map', routeReady: true, routeState: { ...routeState, route: null } })).toBeNull()
   })
 
   it('selectFuelOffer only says « not sold » of a fuel no station here has', () => {

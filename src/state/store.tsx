@@ -3661,23 +3661,55 @@ export type FuelOffer =
   /** Nothing that can be said: no station here, or none passing the filters */
   | { kind: 'unknown' };
 
+/** The lowest price of a fuel over these stations, an old one only for want of
+    a fresher; null when none has it */
+function lowestOffer(stations: Station[], fuel: FuelId, at: number): FuelOffer | null {
+  const prices = comparable(stations, fuel, at).map((s) => effectivePrice(s, fuel)!);
+  if (!prices.length) return null;
+  const lowest = prices.reduce((a, b) => (b.value < a.value ? b : a));
+  return { kind: 'price', price: lowest.value, old: isOldPrice(lowest, fuel, at) };
+}
+
+/** Does a station deal in this fuel, priced or out of stock? */
+const dealsIn = (s: Station, fuel: FuelId) =>
+  effectivePrice(s, fuel) != null || s.outages?.[fuel] != null;
+
 /**
  * The lowest price of a fuel in the circle, under the same filters as the
  * zone card, so it is the price the map shows once that fuel is chosen.
  */
 export const selectFuelOffer = cached((app: AppStore, fuel: FuelId): FuelOffer => {
-  const sellers = comparable(selectVisibleForFuel(app, fuel), fuel, app.hoursAt);
-  if (sellers.length) {
-    const prices = sellers.map((s) => effectivePrice(s, fuel)!);
-    const lowest = prices.reduce((a, b) => (b.value < a.value ? b : a));
-    return { kind: 'price', price: lowest.value, old: isOldPrice(lowest, fuel, app.hoursAt) };
-  }
+  const offer = lowestOffer(selectVisibleForFuel(app, fuel), fuel, app.hoursAt);
+  if (offer) return offer;
   if (selectZoneLoading(app)) return { kind: 'loading' };
   if (selectZoneUnknown(app)) return { kind: 'unknown' };
   const here = app.stations.data.filter((s) => haversineKm(app.searchPos, s) <= app.radius);
-  const known = (s: Station) => effectivePrice(s, fuel) != null || s.outages?.[fuel] != null;
-  return { kind: here.length === 0 || here.some(known) ? 'unknown' : 'notSold' };
+  return { kind: here.length === 0 || here.some((s) => dealsIn(s, fuel)) ? 'unknown' : 'notSold' };
 });
+
+/** The lowest price of a fuel along the trip on screen */
+export const selectTripFuelOffer = cached((app: AppStore, fuel: FuelId): FuelOffer => {
+  const { stations, corridor } = app.routeState;
+  const offer = lowestOffer(
+    stations.filter((s) => effectivePrice(s, fuel) != null),
+    fuel,
+    app.hoursAt,
+  );
+  if (offer) return offer;
+  if (corridor === 'loading') return { kind: 'loading' };
+  const answered = corridor === 'ready' && stations.length > 0;
+  return { kind: answered && !stations.some((s) => dealsIn(s, fuel)) ? 'notSold' : 'unknown' };
+});
+
+/** What the prices of the fuel list are about: the circle of the map, the trip
+    on screen, or nothing while a trip is being set up */
+export function fuelListScope(
+  app: Pick<AppStore, 'screen' | 'prevScreen' | 'routeReady' | 'routeState'>,
+): 'zone' | 'trip' | null {
+  const on = app.screen === 'detail' ? app.prevScreen : app.screen;
+  if (on !== 'route' && on !== 'routeSetup') return 'zone';
+  return on === 'route' && app.routeReady && app.routeState.route ? 'trip' : null;
+}
 
 /**
  * Zone stations (every filter but the fuel one) with the selected fuel out of
