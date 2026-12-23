@@ -1333,6 +1333,29 @@ describe('selectRouteAnalysis', () => {
     expect(fuller.showLimit).toBe(false)
   })
 
+  it('names the added stop that makes the trip impossible', () => {
+    // 57 km in the tank: 'off' is 50 km down the road and 10 km beside it
+    const off = corridorStation('off', 1.6, 50, 10)
+    const near = corridorStation('near', 1.7, 55, 0)
+    const at = (stations: RouteStation[], ...picks: string[]) =>
+      selectRouteAnalysis(
+        routeApp({
+          startTankPct: 10,
+          routeState: readyState(stations),
+          plannedStops: Object.fromEntries(picks.map((id) => [id, true])),
+        }),
+      )
+    const blocked = at([off, near], 'off')
+    expect(blocked.plan?.status).toBe('infeasible')
+    expect(blocked.blockingStop?.id).toBe('off')
+    expect(at([off, near], 'off', 'near').blockingStop?.id).toBe('off')
+    expect(at([off, near], 'near').blockingStop).toBeNull()
+    // Without that stop the trip is as impossible: it is not to blame
+    const stranded = at([off], 'off')
+    expect(stranded.plan?.status).toBe('infeasible')
+    expect(stranded.blockingStop).toBeNull()
+  })
+
   it('plans no stop on a price older than 30 days while another will do', () => {
     const hoursAt = Date.parse('2026-12-23T12:00:00Z')
     const aged = (days: number) =>
