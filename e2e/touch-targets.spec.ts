@@ -44,7 +44,7 @@ test('the zone card favorite star and deselect control are full touch targets', 
   const deselect = page.getByRole('button', { name: 'Deselect the station' })
   await expectTouchTarget(deselect)
   await deselect.click()
-  await expect(page.getByText(/The cheapest/).first()).toBeVisible()
+  await expect(page.getByText(/The best choice/).first()).toBeVisible()
 })
 
 /** A box on paper is not a target if a neighbour paints over part of it:

@@ -1,4 +1,4 @@
-import { test, expect, CHEAPEST_HEADING } from './fixtures'
+import { test, expect, ZONE_HEADING } from './fixtures'
 
 // Locale resolution: an explicit choice in Settings wins, the browser's
 // language decides otherwise, French (the source locale) is the last resort.
@@ -8,7 +8,7 @@ import { test, expect, CHEAPEST_HEADING } from './fixtures'
 
 test('an explicit choice drives the whole UI and survives a reload', async ({ page }) => {
   await page.goto('/')
-  await expect(page.getByText(CHEAPEST_HEADING)).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByText(ZONE_HEADING)).toBeVisible({ timeout: 15_000 })
 
   await page.getByRole('button', { name: 'Settings', exact: true }).click()
   await page.getByRole('button', { name: 'Español', exact: true }).click()
@@ -25,7 +25,7 @@ test('an explicit choice drives the whole UI and survives a reload', async ({ pa
 
 test('the chosen language reaches the map chips and the sheet card', async ({ page }) => {
   await page.goto('/')
-  await expect(page.getByText(CHEAPEST_HEADING)).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByText(ZONE_HEADING)).toBeVisible({ timeout: 15_000 })
   await page.getByRole('button', { name: 'Settings', exact: true }).click()
   await page.getByRole('button', { name: 'Français', exact: true }).click()
   await page.getByRole('button', { name: 'Carte', exact: true }).click()
@@ -33,12 +33,12 @@ test('the chosen language reaches the map chips and the sheet card', async ({ pa
   // In French the diesel chip reads « Gazole » — the fuel label is catalog copy
   await expect(page.getByText('Gazole ↻')).toBeVisible()
   await expect(page.getByText(/^Filtres · \d+$/)).toBeVisible()
-  await expect(page.getByText('La moins chère dans cette zone')).toBeVisible()
+  await expect(page.getByText('Le meilleur choix dans cette zone')).toBeVisible()
 })
 
 test('Catalan — the language of Andorra — reaches every screen', async ({ page }) => {
   await page.goto('/')
-  await expect(page.getByText(CHEAPEST_HEADING)).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByText(ZONE_HEADING)).toBeVisible({ timeout: 15_000 })
   await page.getByRole('button', { name: 'Settings', exact: true }).click()
   await page.getByRole('button', { name: 'Català', exact: true }).click()
 
@@ -46,7 +46,7 @@ test('Catalan — the language of Andorra — reaches every screen', async ({ pa
   await expect(page.locator('html')).toHaveAttribute('lang', 'ca')
 
   await page.getByRole('button', { name: 'Mapa', exact: true }).click()
-  await expect(page.getByText("La més barata d'aquesta zona")).toBeVisible()
+  await expect(page.getByText("La millor opció d'aquesta zona")).toBeVisible()
 })
 
 test.describe('browser detection', () => {
@@ -55,13 +55,13 @@ test.describe('browser detection', () => {
 
   test('with nothing chosen the app follows the browser language', async ({ page }) => {
     await page.goto('/')
-    await expect(page.getByText('La más barata de esta zona')).toBeVisible({ timeout: 15_000 })
+    await expect(page.getByText('La mejor opción de esta zona')).toBeVisible({ timeout: 15_000 })
     await expect(page.locator('html')).toHaveAttribute('lang', 'es')
   })
 
   test('« Browser language » gives detection back after an override', async ({ page }) => {
     await page.goto('/')
-    await expect(page.getByText('La más barata de esta zona')).toBeVisible({ timeout: 15_000 })
+    await expect(page.getByText('La mejor opción de esta zona')).toBeVisible({ timeout: 15_000 })
 
     // The buttons below are clicked in the language the UI is showing at that
     // moment: Spanish first, then French once the override lands.

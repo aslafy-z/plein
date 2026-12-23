@@ -57,14 +57,12 @@ test('a closer station wins when the detour eats the savings', async ({ page }) 
   await expect(page.getByText('Station · Proche').first()).toBeVisible()
   await expect(page.getByText('1.89 €').first()).toBeVisible()
 
-  // The list defaults to the « Recommended » sort — a plain effective-price
-  // order without the card's tie margin, so Lointaine (1.937 €/L effective)
-  // still leads Proche (1.948) while the crown sits on the second row,
-  // flagged as such
+  await expect(page.getByTestId('zone-tag')).toHaveText('+0.03')
+
+  // The list holds the others: the sticker-cheapest first, at no gap
   await openZoneList(page)
   const rows = page.getByTestId('zone-row')
   await expect(rows.first()).toContainText('Lointaine')
-  await expect(rows.first()).toContainText('best price')
-  await expect(rows.nth(1)).toContainText('Proche')
-  await expect(rows.nth(1)).toContainText('recommended · +0.03')
+  await expect(rows.first().getByTestId('row-note')).toHaveCount(0)
+  await expect(rows.filter({ hasText: 'Proche' })).toHaveCount(0)
 })

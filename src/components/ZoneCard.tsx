@@ -1,25 +1,27 @@
 import type { ReactNode } from 'react';
-import { C, accentPill, kicker, mono } from '../theme';
+import { C, accentPill, kicker, mono, priceInk, priceTag } from '../theme';
 import {
   useApp,
-  selectCheapest,
   selectRecommended,
   selectFocusStation,
-  selectZoneDelta,
+  selectPriceStats,
   selectZoneLead,
   selectZoneLoading,
+  selectZoneTag,
+  stationTier,
   effectiveFuel,
   effectivePrice,
   selectTripOriginKnown,
   selectSearchedPlace,
 } from '../state/store';
 import { fmtPrice, distLabel, agoLabel, durationLabel } from '../lib/format';
-import { fuelLabel, openStatusLabel, openStatusShort } from '../lib/labels';
+import { fuelLabel, openStatusLabel, openStatusShort, zoneTagLabel } from '../lib/labels';
 import { m } from '../paraglide/messages.js';
 import { isOldPrice } from '../lib/priceAge';
 import { stationOpenStatus } from '../lib/hours';
 import BrandAvatar from './BrandAvatar';
 import Freshness from './Freshness';
+import { LogoGlyph } from './Logo';
 import Star from './Star';
 import CrossIcon from './CrossIcon';
 import ActionPill, { ActionPills, actionPillInk } from './ActionPill';
@@ -28,7 +30,7 @@ import ZoneEmpty from './ZoneEmpty';
 
 /**
  * The station the zone leads with: the best deal around (or the one selected
- * on the map), with its price, its « Go there » and its gap to the zone floor.
+ * on the map), with its price, its « Go there » and what that price is worth beside the cheapest.
  *
  * Shared by the two arrangements of the zone — the bottom sheet's collapsed
  * head on a phone (which passes its drag handle in) and the head of the panel
@@ -39,20 +41,16 @@ import ZoneEmpty from './ZoneEmpty';
  */
 export default function ZoneCard({ handle }: { handle?: ReactNode }) {
   const app = useApp();
-  const cheapest = selectCheapest(app);
   // The card crowns the best DEAL (effective price, round-trip fuel counted)
   // — not always the lowest sticker price when a closer pump beats it
   const reco = selectRecommended(app);
-  const recoIsCheapest = reco == null || cheapest == null || reco.id === cheapest.id;
   const focused = selectFocusStation(app);
   const shown = selectZoneLead(app);
 
-  // « vs the zone » chip: null when the card has no zone to compare against
-  // (empty circle, or a station selected outside it) — then no chip at all,
-  // « +1.67 €/L » against a nonexistent floor is just the price again
-  const zoneDelta = selectZoneDelta(app, shown);
+  const zoneTag = selectZoneTag(app, shown);
   const shownPrice = shown ? effectivePrice(shown, app.fuel) : undefined;
   const oldPrice = isOldPrice(shownPrice, app.fuel, app.hoursAt);
+  const shownFuel = shown ? effectiveFuel(shown, app.fuel) : undefined;
   const shownStatus = shown ? stationOpenStatus(shown, new Date(app.hoursAt)) : null;
   // No trip origin — the searched area is beyond any drive from the user, or
   // no position was ever known: no trip figure is honest, so the card shows
@@ -69,13 +67,9 @@ export default function ZoneCard({ handle }: { handle?: ReactNode }) {
   // « Near you » takes knowing where you are: on the default area, the stations
   // are only those of the area
   const nearUser = app.hasKnownPos && !app.searchedAway;
-  const cardHeading = recoIsCheapest
-    ? !nearUser
-      ? m.sheet_cheapest_in_area()
-      : m.sheet_cheapest_nearby()
-    : !nearUser
-      ? m.sheet_best_choice_in_area()
-      : m.sheet_best_choice_nearby();
+  const cardHeading = nearUser
+    ? m.sheet_best_choice_nearby()
+    : m.sheet_best_choice_in_area();
 
   const stateKey = shown ? 'card' : selectZoneLoading(app) ? 'loading' : 'empty';
   const { lastError } = app.stations;
@@ -92,11 +86,9 @@ export default function ZoneCard({ handle }: { handle?: ReactNode }) {
           {handle}
 
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 10 }}>
-            <span style={{ ...kicker(C.accent), flex: 1 }}>
-              {/* Four whole sentences, never two glued fragments: word
-                  order and adjective agreement differ per language, and
-                  « La moins chère » + « près de vous » only happens to
-                  concatenate in French. */}
+            {/* The drop of the recommended pin: the card is its legend */}
+            {shown.id === reco?.id && <LogoGlyph size={15} color={C.ink} />}
+            <span style={{ ...kicker(), flex: 1 }}>
               {focused ? m.sheet_selected_station() : cardHeading}
             </span>
             <ActionPills>
@@ -143,19 +135,49 @@ export default function ZoneCard({ handle }: { handle?: ReactNode }) {
           >
             <BrandAvatar label={shown.brand ?? shown.name} init={shown.init} size={46} fontSize={15} />
             <div style={{ flex: 1, minWidth: 0, textAlign: 'left' }}>
-              <div style={{ color: C.ink, fontSize: 16, fontWeight: 600 }}>{shown.name}</div>
-              <div style={{ color: C.mut, fontSize: 13, marginTop: 2 }}>
-                {[
-                  tripOrigin ? distLabel(shown.distKm, shown.estimated) : undefined,
-                  shownStatus?.open ? openStatusShort(shownStatus) : undefined,
-                  oldPrice
-                    ? undefined
-                    : m.sheet_updated_ago({ ago: agoLabel(shownPrice?.updatedAt) }),
-                ]
-                  .filter(Boolean)
-                  .join(' · ')}
+              <div style={{ display: 'flex', alignItems: 'baseline', gap: 12 }}>
+                <span
+                  style={{
+                    flex: 1,
+                    minWidth: 0,
+                    color: C.ink,
+                    fontSize: 16,
+                    fontWeight: 600,
+                    overflow: 'hidden',
+                    textOverflow: 'ellipsis',
+                    whiteSpace: 'nowrap',
+                  }}
+                >
+                  {shown.name}
+                </span>
+                <span
+                  data-testid="zone-price"
+                  style={{
+                    font: mono(700, 22),
+                    color: oldPrice
+                      ? C.mut
+                      : priceInk[stationTier(app, shown, selectPriceStats(app))],
+                    whiteSpace: 'nowrap',
+                  }}
+                >
+                  {fmtPrice(shownPrice?.value)} €
+                </span>
               </div>
-              {oldPrice && <OldPriceAge ago={agoLabel(shownPrice?.updatedAt)} />}
+              <div style={{ display: 'flex', alignItems: 'baseline', gap: 12, marginTop: 1 }}>
+                <span style={{ flex: 1, minWidth: 0, color: C.mut, fontSize: 13 }}>
+                  {[
+                    tripOrigin ? distLabel(shown.distKm, shown.estimated) : undefined,
+                    shownStatus?.open ? openStatusShort(shownStatus) : undefined,
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')}
+                </span>
+                {zoneTag && (
+                  <span data-testid="zone-tag" style={priceTag}>
+                    {zoneTagLabel(zoneTag)}
+                  </span>
+                )}
+              </div>
               {shownStatus && !shownStatus.open && (
                 <div
                   data-testid="zone-closed"
@@ -164,52 +186,34 @@ export default function ZoneCard({ handle }: { handle?: ReactNode }) {
                   {openStatusLabel(shownStatus)}
                 </div>
               )}
-            </div>
-            <div style={{ textAlign: 'right', flexShrink: 0 }}>
-              <div style={{ font: mono(700, 22), color: oldPrice ? C.mut : C.accent, whiteSpace: 'nowrap' }}>
-                {fmtPrice(shownPrice?.value)} €
-              </div>
-              {/* Fuel of the SHOWN price — Unleaded 95 when E10 fell back on it */}
-              <div style={{ color: C.mut, fontSize: 11.5, whiteSpace: 'nowrap' }}>
-                {m.sheet_per_litre({ fuel: fuelLabel(effectiveFuel(shown, app.fuel) ?? app.fuel) })}
+              <div style={{ display: 'flex', alignItems: 'baseline', gap: 12, marginTop: 1 }}>
+                <div style={{ flex: 1, minWidth: 0, color: C.mut, fontSize: 13 }}>
+                  {oldPrice ? (
+                    <OldPriceAge ago={agoLabel(shownPrice?.updatedAt)} />
+                  ) : (
+                    m.sheet_updated_ago({ ago: agoLabel(shownPrice?.updatedAt) })
+                  )}
+                </div>
+                {/* Only when it is not the fuel asked for: Unleaded 95 when
+                    E10 fell back on it */}
+                {shownFuel && shownFuel !== app.fuel && (
+                  <span style={{ color: C.mut, fontSize: 12, whiteSpace: 'nowrap' }}>
+                    {m.sheet_per_litre({ fuel: fuelLabel(shownFuel) })}
+                  </span>
+                )}
               </div>
             </div>
           </button>
 
-          <div style={{ display: 'flex', gap: 10, marginTop: 14 }}>
-            <button
-              className="press"
-              onClick={() => app.openInMaps(shown)}
-              style={{ ...accentPill(15, '13px 0'), flex: 1 }}
-            >
-              {tripOrigin
-                ? m.sheet_go_there({ duration: durationLabel(shown.driveMin, shown.estimated) })
-                : m.sheet_go_there_no_eta()}
-            </button>
-            {zoneDelta != null && (
-              <div
-                data-testid="zone-delta"
-                style={{
-                  width: 100,
-                  background: C.surface3,
-                  color: C.body,
-                  fontSize: 14,
-                  fontWeight: 600,
-                  // Matches its neighbour, the accentPill « Go there »
-                  borderRadius: 22,
-                  padding: '13px 0',
-                  textAlign: 'center',
-                  border: `1px solid ${C.border09}`,
-                  whiteSpace: 'nowrap',
-                }}
-              >
-                {m.sheet_price_per_litre_delta({
-                  sign: zoneDelta.best ? '−' : '+',
-                  amount: fmtPrice(zoneDelta.amount),
-                })}
-              </div>
-            )}
-          </div>
+          <button
+            className="press"
+            onClick={() => app.openInMaps(shown)}
+            style={{ ...accentPill(15, '13px 0'), width: '100%', marginTop: 14 }}
+          >
+            {tripOrigin
+              ? m.sheet_go_there({ duration: durationLabel(shown.driveMin, shown.estimated) })
+              : m.sheet_go_there_no_eta()}
+          </button>
 
           {searchedPlace && (
             <div

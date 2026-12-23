@@ -82,7 +82,7 @@ test.describe('holding the first load for the fix', () => {
 
     await grantFix(page)
 
-    await expect(page.getByText('The cheapest near you')).toBeVisible({ timeout: 15_000 })
+    await expect(page.getByText('The best choice near you')).toBeVisible({ timeout: 15_000 })
   })
 })
 

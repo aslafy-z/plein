@@ -1,4 +1,4 @@
-import { test, expect, gotoMap, CHEAPEST_HEADING } from './fixtures'
+import { test, expect, gotoMap, ZONE_HEADING } from './fixtures'
 
 // URL routing (`pathFor` / `navFromPath` and the history effects in the store):
 // every screen owns a URL, a refresh lands back on the screen it was taken on,
@@ -32,7 +32,7 @@ test('the map keeps its shareable view across a refresh', async ({ page }) => {
   const url = page.url()
 
   await page.reload()
-  await expect(page.getByText(CHEAPEST_HEADING)).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByText(ZONE_HEADING)).toBeVisible({ timeout: 15_000 })
   expect(new URL(page.url()).pathname).toBe('/')
   expect(new URL(page.url()).searchParams.get('ll')).toBe(new URL(url).searchParams.get('ll'))
 })
@@ -69,13 +69,13 @@ test('browser back walks the fiche and the tabs, in-app', async ({ page }) => {
   await expect(page.getByText('Default fuel')).toBeVisible()
 
   await page.getByText('Map', { exact: true }).click()
-  await expect(page.getByText(CHEAPEST_HEADING)).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByText(ZONE_HEADING)).toBeVisible({ timeout: 15_000 })
   await page.getByText(/Upd\. /).first().click()
   await expect(page.getByText('Station U · Croix-Blanche').first()).toBeVisible()
   expect(new URL(page.url()).pathname).toBe('/station/su')
 
   await page.goBack()
-  await expect(page.getByText(CHEAPEST_HEADING)).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByText(ZONE_HEADING)).toBeVisible({ timeout: 15_000 })
   expect(new URL(page.url()).pathname).toBe('/')
 
   await page.goBack()
@@ -92,7 +92,7 @@ test('back closes the filters sheet rather than leaving the map', async ({ page 
 
   await page.goBack()
   await expect(sheet).toHaveCount(0)
-  await expect(page.getByText(CHEAPEST_HEADING)).toBeVisible()
+  await expect(page.getByText(ZONE_HEADING)).toBeVisible()
   expect(new URL(page.url()).pathname).toBe('/')
 })
 
@@ -101,7 +101,7 @@ test('closing the sheet from the UI leaves no entry to re-close', async ({ page 
   await page.getByText('Settings', { exact: true }).click()
   await expect(page.getByText('Default fuel')).toBeVisible()
   await page.getByText('Map', { exact: true }).click()
-  await expect(page.getByText(CHEAPEST_HEADING)).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByText(ZONE_HEADING)).toBeVisible({ timeout: 15_000 })
 
   const sheet = page.getByRole('button', { name: 'Close the filters' })
   await page.getByText(/^Filters · /).click()
@@ -126,7 +126,7 @@ test.describe('leaving onboarding', () => {
     const depth = await page.evaluate(() => history.length)
 
     await page.getByText('Continue without location').click()
-    await expect(page.getByText(CHEAPEST_HEADING)).toBeVisible({ timeout: 15_000 })
+    await expect(page.getByText(ZONE_HEADING)).toBeVisible({ timeout: 15_000 })
 
     // The walkthrough's entry was swapped for the map, not stacked under it —
     // Back must never drop a returning user back into onboarding.

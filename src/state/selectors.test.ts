@@ -25,8 +25,6 @@ import {
   selectAdBlueAnswerable,
   selectAutonomy,
   selectByPrice,
-  selectCheapest,
-  selectDeals,
   selectFocusStation,
   selectMapStations,
   selectPriceRange,
@@ -48,8 +46,13 @@ import {
   stationTrip,
   travelMatrixKey,
   selectZoneBrandCounts,
-  selectZoneDelta,
   selectNearestOutside,
+  selectStopGap,
+  selectZoneHasList,
+  selectZoneRows,
+  selectZoneTag,
+  loadedStationTier,
+  routeStationTier,
   selectZoneFuels,
   stationTier,
   selectZoneLoading,
@@ -396,12 +399,11 @@ describe('selector memoization', () => {
     // Roughly what one MapSheet + MapCanvas render pass costs
     selectVisible(store)
     selectSorted(store)
-    selectCheapest(store)
     selectRecommended(store)
     selectMapStations(store)
     selectPriceStats(store)
     selectPriceRange(store)
-    selectDeals(store)
+    selectZoneRows(store)
     selectZoneFuels(store)
     selectZoneBrandCounts(store)
     selectFocusStation(store)
@@ -771,60 +773,129 @@ describe('selectPriceStats / priceTier', () => {
     expect(priceTier(2.1, stats, false)).toBe('high')
   })
 
-  it('selectDeals keeps the low-price cluster, and says nothing without a distribution', () => {
-    const a = withData([1.6, 1.61, 1.75, 1.85])
-    expect(selectDeals(a).map((s) => s.id)).toEqual(['s0', 's1'])
-    // No station on the map → no distribution → nothing is a « good deal »
+  it('has no scale without a priced station', () => {
     expect(selectPriceStats(app())).toBeNull()
-    expect(selectDeals(app())).toEqual([])
   })
 })
 
-// ── « vs the zone » chip of the sheet card ───────────────────────────────────
-describe('selectZoneDelta', () => {
-  const withData = (prices: number[], positions: ReturnType<typeof north>[], over: Partial<AppStore> = {}) =>
+// ── What the zone card says beside its price ─────────────────────────────────
+describe('selectZoneTag', () => {
+  // A Wednesday at noon
+  const NOON = new Date(2026, 11, 23, 12).getTime()
+  const zone = (stations: Station[], over: Partial<AppStore> = {}) =>
+    app({
+      hoursAt: NOON,
+      stations: { status: 'ready', data: stations, activeSource: 'demo', refreshing: false },
+      ...over,
+    })
+  const at = (id: string, km: number, price: number, over: Partial<Station> = {}) =>
+    station({ id, ...north(km), prices: diesel(price), ...over })
+  const tag = (a: AppStore, id: string) =>
+    selectZoneTag(a, selectMapStations(a).find((s) => s.id === id)!)
+
+  it('names the cheapest, at displayed precision', () => {
+    const a = zone([at('a', 1, 1.896), at('b', 2, 1.904), at('c', 3, 1.95)])
+    expect(tag(a, 'a')).toEqual({ kind: 'cheapest' })
+    expect(tag(a, 'b')).toEqual({ kind: 'cheapest' })
+  })
+
+  it('says what a dearer one costs, and how much closer it is', () => {
+    const a = zone([at('cheap', 4.4, 1.7), at('near', 1, 1.73), at('beside', 4, 1.75)])
+    expect(tag(a, 'near')).toEqual({ kind: 'dearer', amount: 0.03, gain: { kind: 'closer', km: 4 } })
+    // 3.4 km as the crow flies, on the scale of a road. Under one is no gain
+    expect(tag(a, 'beside')).toEqual({ kind: 'dearer', amount: 0.05 })
+    // Nor is a distance nobody can read
+    expect(tag({ ...a, hasKnownPos: false }, 'near')).toEqual({ kind: 'dearer', amount: 0.03 })
+  })
+
+  it('names the nearest when every price is the same', () => {
+    const a = zone([at('far', 3, 1.7), at('near', 1, 1.7)])
+    expect(tag(a, 'near')).toEqual({ kind: 'nearest' })
+    expect(tag(a, 'far')).toEqual({ kind: 'cheapest' })
+    expect(tag({ ...a, hasKnownPos: false }, 'near')).toEqual({ kind: 'cheapest' })
+  })
+
+  it('says nothing without a zone to compare with', () => {
+    const lone = zone([at('in', 2, 1.8), at('out', 30, 1.6)])
+    expect(tag(lone, 'in')).toBeNull()
+    expect(tag(lone, 'out')).toBeNull()
+    expect(selectZoneTag(lone, null)).toBeNull()
+  })
+
+  it('says a dearer one is open when the cheapest is not', () => {
+    const shut = { hours: { auto24: false, days: { 3: { closed: true, ranges: [] } } } }
+    const open = { hours: { auto24: true, days: {} } }
+    const a = zone([at('cheap', 4, 1.7, shut), at('open', 1, 1.73, open), at('unknown', 1, 1.75)])
+    expect(tag(a, 'open')).toEqual({ kind: 'dearer', amount: 0.03, gain: { kind: 'open' } })
+    // Hours nobody published promise nothing
+    expect(tag(a, 'unknown')).toMatchObject({ gain: { kind: 'closer' } })
+    // Being open is no gain while another open one has the lowest price
+    const tied = zone([at('shut', 2, 1.7, shut), at('far', 4.4, 1.7, open), at('open', 1, 1.73, open)])
+    expect(tag(tied, 'open')).toEqual({ kind: 'dearer', amount: 0.03, gain: { kind: 'closer', km: 4 } })
+  })
+})
+
+describe('loadedStationTier', () => {
+  it('gives a station the color of its pin, in the area on screen or an earlier one', () => {
+    const at = (id: string, km: number, price: number) =>
+      station({ id, ...north(km), prices: diesel(price) })
+    const a = app({
+      stations: {
+        status: 'ready',
+        data: [at('low', 1, 1.7), at('mid', 2, 1.8), at('high', 3, 1.95)],
+        others: [at('earlier-low', 40, 1.5), at('earlier-high', 41, 2.1)],
+        activeSource: 'demo',
+        refreshing: false,
+      },
+    })
+    const tiers = Object.fromEntries(selectMapStations(a).map((s) => [s.id, loadedStationTier(a, s.id)]))
+    expect(tiers).toEqual({
+      low: 'deal',
+      mid: 'mid',
+      high: 'high',
+      'earlier-low': 'deal',
+      'earlier-high': 'high',
+    })
+    for (const s of selectMapStations(a)) {
+      expect(tiers[s.id]).toBe(stationTier(a, s, selectPriceStats(a)))
+    }
+    expect(loadedStationTier(a, 'nowhere')).toBe('mid')
+  })
+})
+
+describe('selectZoneRows', () => {
+  const zone = (over: Partial<AppStore> = {}) =>
     app({
       stations: {
         status: 'ready',
-        data: prices.map((p, i) => station({ id: `s${i}`, ...positions[i], prices: diesel(p) })),
+        data: [
+          station({ id: 'reco', ...north(1), prices: diesel(1.6) }),
+          station({ id: 'b', ...north(1), prices: diesel(1.8) }),
+          station({ id: 'c', ...north(1), prices: diesel(1.9) }),
+        ],
         activeSource: 'demo',
         refreshing: false,
       },
       ...over,
     })
+  const ids = (a: AppStore) => selectZoneRows(a).map((s) => s.id)
 
-  const shown = (a: AppStore, id: string) => selectMapStations(a).find((s) => s.id === id)!
-
-  it("shows the zone spread on the circle's cheapest, the gap to it on the others", () => {
-    const a = withData([1.7, 1.75, 1.9], [north(1), north(2), north(3)])
-    // The cheapest saves the whole zone spread (« −0,20 €/L »)…
-    expect(selectZoneDelta(a, shown(a, 's0'))?.best).toBe(true)
-    expect(selectZoneDelta(a, shown(a, 's0'))?.amount).toBeCloseTo(0.2, 10)
-    // …the others state what they cost more than it
-    expect(selectZoneDelta(a, shown(a, 's1'))?.best).toBe(false)
-    expect(selectZoneDelta(a, shown(a, 's1'))?.amount).toBeCloseTo(0.05, 10)
-    expect(selectZoneDelta(a, shown(a, 's2'))?.amount).toBeCloseTo(0.2, 10)
+  it('leaves out the station the card shows', () => {
+    expect(ids(zone())).toEqual(['b', 'c'])
+    expect(ids(zone({ focusStationId: 'reco' }))).toEqual(['b', 'c'])
   })
 
-  it('compares at displayed precision, never a tenth-of-a-cent artifact', () => {
-    // 1,896 and 1,904 both read « 1,90 € » — the chip must read « +0,00 »
-    const a = withData([1.896, 1.904], [north(1), north(2)])
-    expect(selectZoneDelta(a, shown(a, 's1'))).toEqual({ amount: 0, best: false })
+  it('starts with it once another one is selected, whatever the sort', () => {
+    expect(ids(zone({ focusStationId: 'c', sort: 'distance' }))[0]).toBe('reco')
+    expect(ids(zone({ focusStationId: 'c' }))).toEqual(['reco', 'b', 'c'])
   })
 
-  it('says nothing when the search circle is empty', () => {
-    // A tapped pin keeps its card even outside the radius (pins are not
-    // radius-limited) — with no zone, « +1,67 €/L » would just be the price
-    const a = withData([1.67], [north(30)])
-    expect(selectPriceRange(a)).toBeNull()
-    expect(selectZoneDelta(a, shown(a, 's0'))).toBeNull()
-  })
-
-  it('says nothing for a station selected outside a non-empty circle', () => {
-    const a = withData([1.8, 1.6], [north(2), north(30)])
-    expect(selectZoneDelta(a, shown(a, 's0'))).toEqual({ amount: 0, best: true })
-    expect(selectZoneDelta(a, shown(a, 's1'))).toBeNull()
-    expect(selectZoneDelta(a, null)).toBeNull()
+  it('leaves no list under a lone station', () => {
+    const a = zone()
+    expect(selectZoneHasList(a)).toBe(true)
+    expect(
+      selectZoneHasList(app({ stations: { ...a.stations, data: a.stations.data.slice(0, 1) } })),
+    ).toBe(false)
   })
 })
 
@@ -1184,6 +1255,27 @@ describe('selectRouteAnalysis', () => {
         Math.round((p.stop.purchasedLitres * p.stop.priceMilli) / 10),
       )
     }
+  })
+
+  it('says what a stop costs over the cheapest plan, and nothing on that plan', () => {
+    const detour = routeApp({ startTankPct: 10, routeMode: 'detour' })
+    const [stop] = selectRouteAnalysis(detour).planStops
+    const cheapest = selectRouteAnalysis({ ...detour, routeMode: 'price' }).plan!
+    const litres = cheapest.stops.reduce((sum, s) => sum + s.purchasedLitres, 0)
+    const average = Math.round(cheapest.totalPurchaseCostCents / litres)
+    expect(selectStopGap(detour, stop)).toBe(
+      (Math.round(effectivePrice(stop.station, 'diesel')!.value * 100) - average) / 100,
+    )
+    const price = { ...detour, routeMode: 'price' as const }
+    for (const view of selectRouteAnalysis(price).planStops) {
+      expect(selectStopGap(price, view)).toBeNull()
+    }
+  })
+
+  it('judges a price against every station of the trip', () => {
+    const stations = [1.6, 1.61, 1.75, 1.78, 1.95].map((p, i) => corridorStation(`p${i}`, p, 20 * i))
+    const a = routeApp({ routeState: readyState(stations) })
+    expect(stations.map((s) => routeStationTier(a, s))).toEqual(['deal', 'deal', 'mid', 'mid', 'high'])
   })
 
   it('picks WHICH alternatives to offer by the selected strategy', () => {
@@ -1579,19 +1671,26 @@ describe('old prices', () => {
   it('win nothing over a fresher price, and stay listed', () => {
     const a = zone(priced('old', 1, 1.5, 8), priced('fresh', 1, 1.7, 1), priced('dear', 1, 1.9, 1))
     expect(selectRecommended(a)?.id).toBe('fresh')
-    expect(selectCheapest(a)?.id).toBe('fresh')
     expect(selectPriceRange(a)).toEqual({ min: 1.7, max: 1.9 })
-    expect(selectDeals(a).map((s) => s.id)).toEqual(['fresh'])
     expect(selectVisible(a)).toHaveLength(3)
     const old = selectVisible(a).find((s) => s.id === 'old')!
     expect(stationTier(a, old, selectPriceStats(a))).toBe('mid')
-    expect(selectZoneDelta(a, old)).toBeNull()
+    expect(selectZoneTag(a, old)).toBeNull()
+  })
+
+  it('leave a lone fresh price with nothing to be compared with', () => {
+    const a = zone(priced('old', 2, 1.5, 12), priced('fresh', 1, 1.7, 1))
+    const fresh = selectVisible(a).find((s) => s.id === 'fresh')!
+    expect(selectZoneTag(a, fresh)).toBeNull()
+    const two = zone(priced('old', 2, 1.5, 12), priced('fresh', 1, 1.7, 1), priced('dear', 1, 1.9, 1))
+    expect(selectZoneTag(two, selectVisible(two).find((s) => s.id === 'fresh')!)).toEqual({
+      kind: 'cheapest',
+    })
   })
 
   it('are crowned when there is nothing fresher', () => {
     const a = zone(priced('b', 1, 1.6, 40), priced('a', 1, 1.5, 8))
     expect(selectRecommended(a)?.id).toBe('a')
-    expect(selectDeals(a)).toEqual([])
   })
 
   it('last longer for a fuel whose price rarely moves', () => {
@@ -1602,7 +1701,7 @@ describe('old prices', () => {
         prices: { e85: { value, updatedAt: new Date(NOW - days * 86_400_000).toISOString() } },
       })
     const a = { ...zone(e85('still', 0.7, 20), e85('fresh', 0.8, 1)), fuel: 'e85' as const }
-    expect(selectCheapest(a)?.id).toBe('still')
+    expect(selectPriceRange(a)?.min).toBe(0.7)
   })
 
   it('are not the comparison of a station page either', () => {

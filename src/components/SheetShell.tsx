@@ -101,7 +101,8 @@ export default function SheetShell({
   /** Open state lives with the screen (the map overlay needs it too) */
   expanded: boolean;
   onExpandedChange: (open: boolean) => void;
-  /** false → nothing to expand to (empty zone): the drag disarms */
+  /** false → nothing to expand to (empty zone, lone station): no handle, and
+      the drag disarms */
   hasBody: boolean;
   /** Collapsed part — always visible, carries the drag. The shell hands the
       render prop its drag handle (ref + tap/a11y wiring belong to the
@@ -691,7 +692,7 @@ export default function SheetShell({
         onPointerCancel={cardPointerCancel}
         onClickCapture={swallowClickAfterDrag}
       >
-        {header(handle)}
+        {header(hasBody ? handle : null)}
       </div>
 
       {/* ── Body revealed by pulling the sheet up ── */}

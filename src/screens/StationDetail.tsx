@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import L from 'leaflet';
-import { C, ctaStyle, display, kicker, mono, stickyBarStyle } from '../theme';
+import { C, ctaStyle, display, kicker, mono, priceInk, stickyBarStyle } from '../theme';
 import {
   ALL_FUELS,
   MAIN_FUELS,
@@ -17,6 +17,8 @@ import {
   priceCents,
   selectTripOriginKnown,
   stationTrip,
+  loadedStationTier,
+  routeStationTier,
 } from '../state/store';
 import { routeBusy } from '../state/routePipeline';
 import { stationCountry } from '../data/stationIds';
@@ -222,6 +224,7 @@ export default function StationDetail() {
   const rangeFor = (f: FuelId) =>
     fuelRange(isRoute ? app.routeState.stations : selectVisibleForFuel(app, f), f, app.hoursAt);
 
+  const curTier = isRoute ? routeStationTier(app, routeSt) : loadedStationTier(app, s.id);
   const scopeLow = isRoute ? m.detail_scope_low_route() : m.detail_scope_low_radius();
   const scopeSave = isRoute ? m.detail_scope_save_route() : m.detail_scope_save_radius();
 
@@ -552,7 +555,7 @@ export default function StationDetail() {
                   borderBottom: `1px solid ${C.divider}`,
                 }}
               >
-                <span style={{ flex: 1, color: C.ink, fontSize: 15, fontWeight: 600 }}>
+                <span style={{ flex: 1, color: C.ink, fontSize: 15, fontWeight: isCur ? 800 : 600 }}>
                   {fuelLabel(f)}
                 </span>
                 <span style={{ textAlign: 'right' }}>
@@ -576,7 +579,7 @@ export default function StationDetail() {
                 <span
                   style={{
                     font: mono(700, 18),
-                    color: old ? C.mut : isCur ? C.accent : C.ink,
+                    color: old ? C.mut : isCur ? priceInk[curTier] : C.ink,
                     whiteSpace: 'nowrap',
                   }}
                 >

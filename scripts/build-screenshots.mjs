@@ -134,8 +134,6 @@ async function loadMessages(locale) {
   const need = [
     'sheet_best_choice_nearby',
     'sheet_best_choice_in_area',
-    'sheet_cheapest_nearby',
-    'sheet_cheapest_in_area',
     'detail_map_aria',
     'ribbon_recommended_stop',
     'ribbon_plan_stop_index',
@@ -244,15 +242,12 @@ async function shootLocale(browser, locale) {
 
     const page = await ctx.newPage();
 
-    // The zone card's headline depends on what has landed: « best choice »
-    // needs road distances, « cheapest » stands in before them, each with an
-    // in-area variant — any of the four means the zone is on screen.
+    // The zone card's headline, with or without a known position: either one
+    // means the zone is on screen
     const zoneLead = new RegExp(
       [
         msg.sheet_best_choice_nearby,
         msg.sheet_best_choice_in_area,
-        msg.sheet_cheapest_nearby,
-        msg.sheet_cheapest_in_area,
       ]
         .map(reEscape)
         .join('|'),

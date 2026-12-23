@@ -1,9 +1,10 @@
+import type { Page } from '@playwright/test'
 import { test, expect, gotoMap } from './fixtures'
 
-// Dense areas: only the PIN_CAP (15) cheapest stations wear a price bubble on
-// the map — those inside the search circle first — the rest shrink to small
-// dots (still tappable) and a passive chip says how many. Selecting a dot
-// promotes it to a full price pin.
+// Dense areas: a station of the search circle wears its price when the label
+// covers no better station, 15 at most; the rest are small dots (still
+// tappable). Selecting a dot promotes it to a full price pin. Which labels fit
+// is unit-tested (src/lib/pinLabels.test.ts).
 
 test.use({ seed: { sourceId: 'fr', onboarded: true } })
 
@@ -24,8 +25,8 @@ test.beforeEach(async ({ page }) => {
     const results = Array.from({ length: TOTAL }, (_, i) => {
       const far = i < FAR
       const angle = far ? (Math.PI / 2) * (1 + 2 * i) : (2 * Math.PI * i) / NEAR
-      const dLat = far ? 0.063 * Math.sin(angle) : 0.015 * Math.sin(angle)
-      const dLng = far ? 0.085 * Math.cos(angle) : 0.02 * Math.cos(angle)
+      const dLat = far ? 0.063 * Math.sin(angle) : 0.035 * Math.sin(angle)
+      const dLng = far ? 0.085 * Math.cos(angle) : 0.045 * Math.cos(angle)
       return {
         id: `e2e-${i}`,
         ville: 'Testville',
@@ -43,34 +44,36 @@ test.beforeEach(async ({ page }) => {
   await gotoMap(page)
 })
 
-test('a dense zone shows its 15 cheapest as price pins, the rest as dots', async ({ page }) => {
+/** Pairs of price labels lying on each other */
+const overlaps = (page: Page) =>
+  page.evaluate(() => {
+    const boxes = [...document.querySelectorAll('.pin-bubble')].map((b) => b.getBoundingClientRect())
+    let n = 0
+    boxes.forEach((a, i) =>
+      boxes.slice(i + 1).forEach((b) => {
+        if (a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom) n++
+      }),
+    )
+    return n
+  })
+
+test('a dense zone labels its cheapest without covering, the rest are dots', async ({ page }) => {
   const bubbles = page.locator('.pin-bubble')
   const dots = page.locator('.pin-dot')
+  await expect(page.locator('.pin-bubble--recommended')).toHaveCount(1)
+  await expect.poll(async () => (await bubbles.count()) + (await dots.count())).toBe(TOTAL)
+  await expect.poll(() => bubbles.count()).toBeGreaterThan(1)
+  expect(await bubbles.count()).toBeLessThanOrEqual(CAP)
+  await expect.poll(() => overlaps(page)).toBe(0)
 
-  await expect(bubbles).toHaveCount(CAP)
-  await expect(dots).toHaveCount(TOTAL - CAP)
-
-  // Circle priority: the map's cheapest stations sit OUTSIDE the circle and
-  // still get NO bubble — all 15 bubbles belong to in-zone stations, whose
-  // cheapest (index FAR) is the highlighted best pin.
+  // The map's cheapest stations sit OUTSIDE the circle and get no label
   for (let i = 0; i < FAR; i++) {
     const price = (1.6 + i * 0.01).toFixed(2)
     await expect(page.locator('.pin-bubble', { hasText: price })).toHaveCount(0)
   }
-  const bestZonePrice = (1.6 + FAR * 0.01).toFixed(2)
-  await expect(page.locator('.pin-bubble', { hasText: bestZonePrice })).toBeVisible()
 
-  // The passive chip counts the ZONE (the circle), like every other count in
-  // the app — the 4 far dots and the rest of the fetched area must not
-  // inflate it: 18 in-zone stations → 15 bubbles + 3 dots.
-  await expect(page.getByTestId('pin-cap-hint')).toContainText(
-    `Zone: the ${CAP} cheapest · ${NEAR - CAP} as dots`,
-  )
-
-  // Tapping a dot selects the station and promotes it to a full price pin.
-  // In a zone this dense a neighbouring bubble can cover a dot whole, so take
-  // the last dot that is actually reachable — with at least one, the promotion
-  // is observable, and a zone where none is tappable is the real failure.
+  // Tapping a dot selects the station and promotes it to a full price pin. A
+  // dearer dot may lie under a label: take the last one that is reachable.
   await expect(async () => {
     const n = await dots.count()
     for (let i = n - 1; i >= 0; i--) {
@@ -78,19 +81,17 @@ test('a dense zone shows its 15 cheapest as price pins, the rest as dots', async
         await dots.nth(i).click({ timeout: 1000 })
         return
       } catch {
-        /* covered by an overlapping price bubble — try the one below */
+        /* covered by a price label — try the one below */
       }
     }
-    throw new Error('every dot is covered by a bubble — none is tappable')
+    throw new Error('every dot is covered by a label — none is tappable')
   }).toPass()
   await expect(page.getByText('Selected station')).toBeVisible()
-  await expect(bubbles).toHaveCount(CAP + 1)
-  await expect(dots).toHaveCount(TOTAL - CAP - 1)
+  await expect(page.locator('.pin-bubble[style*="2px solid"]')).toHaveCount(1)
 })
 
-test('when the circle overflows the screen, the visible part becomes the zone', async ({ page }) => {
-  await expect(page.locator('.pin-bubble')).toHaveCount(CAP)
-  await expect(page.getByTestId('pin-cap-hint')).toBeVisible()
+test('zooming in gives a price to every station that has room for it', async ({ page }) => {
+  await expect(page.locator('.pin-bubble--recommended')).toHaveCount(1)
 
   // Zoom well into the circle (native double-click zoom): far fewer than CAP
   // zone stations stay in view
@@ -101,9 +102,8 @@ test('when the circle overflows the screen, the visible part becomes the zone', 
     await page.waitForTimeout(500)
   }
 
-  // The visible part of the circle is now the zone: every station on screen
-  // wears a price bubble (the cap re-ranks to the view), no dot is left in
-  // sight, and the chip has nothing to announce
+  // The visible part of the circle is now the zone, and its few stations are
+  // far apart: no dot is left in sight
   await expect
     .poll(
       () =>
@@ -121,5 +121,4 @@ test('when the circle overflows the screen, the visible part becomes the zone', 
       { timeout: 8000 },
     )
     .toMatchObject({ dots: 0 })
-  await expect(page.getByTestId('pin-cap-hint')).toBeHidden()
 })

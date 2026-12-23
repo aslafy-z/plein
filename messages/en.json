@@ -128,22 +128,6 @@
   ],
   "map_pin_label": "{name}, {price} € per litre",
   "map_place_pin_label": "Back to {place}",
-  "map_pin_cap_hint": [
-    {
-      "declarations": [
-        "input cap",
-        "input dots",
-        "local dotsPlural = dots: plural"
-      ],
-      "selectors": [
-        "dotsPlural"
-      ],
-      "match": {
-        "dotsPlural=one": "Zone: the {cap} cheapest · {dots} as a dot",
-        "dotsPlural=other": "Zone: the {cap} cheapest · {dots} as dots"
-      }
-    }
-  ],
   "map_loading_stations": "Searching for stations…",
   "map_locating": "Finding your position…",
   "map_geo_last_known": "Last known position · turn location back on",
@@ -182,8 +166,6 @@
   "search_waiting_named": "Waiting for: {countries}.",
   "search_unavailable": "The place search is not answering right now. Try again in a moment.",
   "sheet_selected_station": "Selected station",
-  "sheet_cheapest_nearby": "The cheapest near you",
-  "sheet_cheapest_in_area": "The cheapest in this area",
   "sheet_best_choice_nearby": "The best choice near you",
   "sheet_best_choice_in_area": "The best choice in this area",
   "sheet_expand_aria": "Show the list of stations in the area",
@@ -196,7 +178,6 @@
   "sheet_go_there_no_eta": "Go there",
   "sheet_route_offer": "Fuel up on the way to {place}?",
   "sheet_per_litre": "{fuel} / L",
-  "sheet_price_per_litre_delta": "{sign}{amount} €/L",
   "sheet_locating": "Finding your position…",
   "sheet_loading": "Looking for stations around you…",
   "sheet_fuel_not_sold": "No station sells {fuel} in this area.",
@@ -237,22 +218,7 @@
       }
     }
   ],
-  "sheet_deal_count": [
-    {
-      "declarations": [
-        "input count",
-        "local countPlural = count: plural"
-      ],
-      "selectors": [
-        "countPlural"
-      ],
-      "match": {
-        "countPlural=one": "{count} good deal",
-        "countPlural=other": "{count} good deals"
-      }
-    }
-  ],
-  "sheet_sort_recommended": "Recommended",
+  "sheet_sort_recommended": "Best choice",
   "sheet_sort_price": "Price",
   "sheet_sort_distance": "Distance",
   "sheet_sort_distance_unavailable_aria": "Distance sort unavailable: the area is far from your position",
@@ -262,11 +228,11 @@
   "sheet_offline_empty": "Offline: no stations stored for this area.",
   "sheet_source_empty": "The stations for this area could not be loaded.",
   "sheet_source_missing": "{countries}: no answer. No station known in this area.",
-  "sheet_row_best_price": "best price",
-  "sheet_row_recommended": "recommended · +{delta}",
-  "sheet_row_deal": "good deal",
-  "sheet_row_deal_delta": "good deal · +{delta}",
   "sheet_row_delta": "+{delta}",
+  "sheet_tag_cheapest": "cheapest",
+  "sheet_tag_nearest": "nearest",
+  "sheet_tag_closer": "+{delta} · {km} km closer",
+  "sheet_tag_open": "+{delta} · open",
   "freshness_refreshing": "refreshing…",
   "freshness_stale_title": "Prices are out of date. Tap to reload",
   "freshness_offline": "Prices are out of date. Reloading is unavailable right now",
@@ -370,7 +336,7 @@
   ],
   "favorites_subtitle": "The stations you use, at today's price.",
   "favorites_out_of_stock": "Out of stock",
-  "favorites_sort_recommended": "Recommended",
+  "favorites_sort_recommended": "Best choice",
   "favorites_sort_price": "Price",
   "favorites_sort_distance": "Distance",
   "favorites_sort_distance_unavailable_aria": "Distance sort unavailable: your position is unknown",

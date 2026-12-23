@@ -1,4 +1,4 @@
-import { test, expect, gotoMap, desktopOnly, CHEAPEST_HEADING } from './fixtures'
+import { test, expect, gotoMap, desktopOnly, ZONE_HEADING } from './fixtures'
 
 // The open place search closes without hunting for a target: Escape closes it,
 // its own button closes it, and on a window a click anywhere else closes it
@@ -33,7 +33,7 @@ test('the system back button closes the search', async ({ page }) => {
   await openSearch(page)
   await page.goBack()
   await expect(page.getByPlaceholder('Town, address…')).toHaveCount(0)
-  await expect(page.getByText(CHEAPEST_HEADING)).toBeVisible()
+  await expect(page.getByText(ZONE_HEADING)).toBeVisible()
 })
 
 test.describe('window', () => {

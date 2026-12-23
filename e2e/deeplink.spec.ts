@@ -1,4 +1,4 @@
-import { test, expect, CHEAPEST_HEADING } from './fixtures'
+import { test, expect, ZONE_HEADING } from './fixtures'
 
 // URL routing: /station/:id must open the fiche on a cold load. The stations
 // arrive asynchronously, so the "unknown station" guard may only fire once the
@@ -25,7 +25,7 @@ test('the fiche survives a refresh', async ({ page }) => {
 test('an unknown station falls back to the map without leaving the app', async ({ page }) => {
   await page.goto('/station/pas-une-station')
 
-  await expect(page.getByText(CHEAPEST_HEADING)).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByText(ZONE_HEADING)).toBeVisible({ timeout: 15_000 })
   expect(new URL(page.url()).pathname).toBe('/')
   // The dead URL was swapped, not stacked: Back must not walk onto it again
   // (the map carries its shareable view in the query string)
@@ -39,7 +39,7 @@ test('back from a deep-linked fiche returns to the map, in-app', async ({ page }
   // « Back » on the phone's full-screen fiche, a close cross on desktop
   await page.getByRole('button', { name: /^(Back|Close the station page)$/ }).click()
 
-  await expect(page.getByText(CHEAPEST_HEADING)).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByText(ZONE_HEADING)).toBeVisible({ timeout: 15_000 })
   expect(new URL(page.url()).pathname).toBe('/')
 })
 
@@ -52,7 +52,7 @@ test('?debug=1 on a deep link stays in the address bar and survives navigation',
 
   // Leaving the fiche rewrites the query from app state: the flag rides along
   await page.getByRole('button', { name: /^(Back|Close the station page)$/ }).click()
-  await expect(page.getByText(CHEAPEST_HEADING)).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByText(ZONE_HEADING)).toBeVisible({ timeout: 15_000 })
   await expect.poll(() => new URL(page.url()).searchParams.get('debug')).toBe('1')
   expect(new URL(page.url()).searchParams.get('ll')).not.toBeNull()
 })

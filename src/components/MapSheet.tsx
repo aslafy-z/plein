@@ -1,5 +1,5 @@
 import { m } from '../paraglide/messages.js';
-import { useApp, selectSorted, selectZoneLead } from '../state/store';
+import { useApp, selectZoneHasList, selectZoneRows } from '../state/store';
 import SheetShell from './SheetShell';
 import ZoneCard from './ZoneCard';
 import ZoneList from './ZoneList';
@@ -33,10 +33,7 @@ export default function MapSheet({
   onExpandedChange: (open: boolean) => void;
 }) {
   const app = useApp();
-  // What the card leads with — the sheet only needs to know WHETHER there is
-  // one (nothing to expand from an empty zone); ZoneCard draws it.
-  const hasCard = selectZoneLead(app) != null;
-  const rowCount = selectSorted(app).length;
+  const rowCount = selectZoneRows(app).length;
 
   return (
     <SheetShell
@@ -44,7 +41,7 @@ export default function MapSheet({
       onCollapsedHeight={onCollapsedHeight}
       expanded={expanded}
       onExpandedChange={onExpandedChange}
-      hasBody={hasCard}
+      hasBody={selectZoneHasList(app)}
       expandAria={m.sheet_expand_aria()}
       collapseAria={m.sheet_collapse_aria()}
       hint={app.sheetHint && rowCount >= HINT_MIN_ROWS}

@@ -1,11 +1,7 @@
 // Brand — concept « 2a Goutte-repère » (Claude Design, Explorations §2):
 // a fuel drop punched like a map pin — « fuel, pinpointed ».
 import { C } from '../theme';
-
-/** The drop-pin glyph path (viewBox 0 0 64 64, fill-rule evenodd) */
-export const LOGO_PATH =
-  'M32 6 C32 6 11 27 11 39 a21 21 0 0 0 42 0 C53 27 32 6 32 6 Z ' +
-  'M32 48 a9 9 0 1 1 0-18 a9 9 0 0 1 0 18 Z';
+import { LOGO_PATH } from '../lib/logoPath';
 
 // The adaptive-icon's dark-green tile stays in the icon files; in the app the
 // glyph sits directly on the themed surface — a near-black tile read as a

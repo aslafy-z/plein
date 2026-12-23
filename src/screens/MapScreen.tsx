@@ -4,7 +4,7 @@ import { SERVICE_TAGS } from '../data/types';
 import { fuelLabel, geoNoticeLabel } from '../lib/labels';
 import { PANEL_GAP, useIsDesktop, usePanelInset } from '../lib/layout';
 import { m } from '../paraglide/messages.js';
-import { useApp, selectGeoNotice, selectVisible, selectZoneLead } from '../state/store';
+import { useApp, selectGeoNotice, selectVisible, selectZoneHasList } from '../state/store';
 import MapCanvas from '../components/MapCanvas';
 import MapSheet from '../components/MapSheet';
 import ZonePanel from '../components/ZonePanel';
@@ -30,13 +30,13 @@ export default function MapScreen() {
   const visible = selectVisible(app);
   const nbVisible = visible.length;
 
-  // An empty zone has no list under its card — ZoneEmpty is then the whole of
-  // the panel's content. The slot hugs it instead of stretching to the bottom
+  // An empty zone, or a single station, has no list under its card, which is
+  // then the whole of the panel's content. The slot hugs it instead of stretching to the bottom
   // edge: a full-height pane of glass around one block reads as broken, and
   // the map has to show through where the void would have been. The fiche
   // keeps the full height; it is a long document that scrolls.
-  const hasZone = selectZoneLead(app) != null;
-  const hugPanel = !fiche && !hasZone;
+  const hasList = selectZoneHasList(app);
+  const hugPanel = !fiche && !hasList;
 
   const filtersActive =
     SERVICE_TAGS.some((t) => app.serviceTags[t]) || app.brandSel.length > 0;
@@ -276,7 +276,7 @@ export default function MapScreen() {
               style={{
                 // Nothing to list above a fiche either: the zone gives its
                 // share of the panel back rather than leaving a gap over it
-                flex: fiche ? (hasZone ? '0 1 38%' : '0 0 auto') : 1,
+                flex: fiche ? (hasList ? '0 1 38%' : '0 0 auto') : 1,
                 minHeight: 0,
                 display: 'flex',
                 flexDirection: 'column',

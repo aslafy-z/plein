@@ -1,11 +1,11 @@
-import { test, expect, gotoMap, openZoneList, CHEAPEST_HEADING } from './fixtures'
+import { test, expect, gotoMap, openZoneList, ZONE_HEADING } from './fixtures'
 
 // Pin & dot colors follow the loaded area's price tiers: the « good deal » tier
 // (within 1 ct of the cheapest, widened to a quarter of the cheapest→average
 // gap) is green — SEVERAL stations at near-identical low prices are all
 // highlighted, not just the first — and the priciest tier is tinted orange.
-// The collapsed sheet still preselects a single station; expanding the list
-// shows every good deal highlighted with its own label.
+// The collapsed sheet preselects a single station; the list holds the others,
+// each with its gap to the cheapest.
 
 test.use({ seed: { sourceId: 'fr', onboarded: true } })
 
@@ -42,31 +42,28 @@ test.beforeEach(async ({ page }) => {
 })
 
 test('pin colors follow the price tiers of the zone', async ({ page }) => {
-  await expect(page.locator('.pin-bubble')).toHaveCount(PRICES.length)
-  await expect(page.locator('.pin-bubble--deal')).toHaveCount(DEALS)
-  await expect(page.locator('.pin-bubble--high')).toHaveCount(HIGHS)
-
-  // The green tier is the low-price cluster, the orange one hugs the max
-  for (const p of PRICES.slice(0, DEALS)) {
-    await expect(
-      page.locator('.pin-bubble--deal', { hasText: p.toFixed(2) }),
-    ).toHaveCount(PRICES.slice(0, DEALS).filter((x) => x === p).length)
-  }
-  await expect(page.locator('.pin-bubble--high', { hasText: '1.85' })).toHaveCount(HIGHS)
+  // Stations this close to each other do not all have room for their price: a
+  // dot wears the tier too
+  await expect(page.locator('.pin-bubble, .pin-dot')).toHaveCount(PRICES.length)
+  await expect(page.locator('.pin-bubble--deal, .pin-dot--deal')).toHaveCount(DEALS)
+  await expect(page.locator('.pin-bubble--high, .pin-dot--high')).toHaveCount(HIGHS)
+  await expect(page.locator('.pin-bubble--deal').first()).toBeVisible()
 })
 
-test('the sheet preselects one station, the expanded list highlights every good deal', async ({
+test('the sheet preselects one station, the expanded list holds the others', async ({
   page,
 }) => {
-  // Collapsed: a single preselected card — the cheapest of the zone
-  await expect(page.getByText(CHEAPEST_HEADING)).toBeVisible()
+  // Collapsed: a single preselected card — the cheapest of the zone, whose pin
+  // wears the drop
+  await expect(page.locator('.pin-bubble--recommended')).toHaveText('1.60')
+  await expect(page.getByTestId('zone-tag')).toHaveText('cheapest')
+  await expect(page.getByText(ZONE_HEADING)).toBeVisible()
   await expect(page.getByText('1.60 €').first()).toBeVisible()
 
   await openZoneList(page)
-  await expect(page.getByText(`${DEALS} good deals`)).toBeVisible()
-  // The cheapest keeps its label; its near-equals are flagged as good deals
-  await expect(page.getByText('best price')).toHaveCount(1)
-  await expect(page.getByText('good deal · +0.01')).toBeVisible()
-  await expect(page.getByText('good deal · +0.02')).toBeVisible()
-  await expect(page.getByText(/^good deal/)).toHaveCount(DEALS - 1)
+  const rows = page.getByTestId('zone-row')
+  await expect(page.getByText(`${PRICES.length} stations`)).toBeVisible()
+  await expect(rows).toHaveCount(PRICES.length - 1)
+  await expect(rows.nth(0).getByTestId('row-note')).toHaveText('+0.01')
+  await expect(rows.nth(1).getByTestId('row-note')).toHaveText('+0.02')
 })

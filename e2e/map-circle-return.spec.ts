@@ -1,4 +1,4 @@
-import { test, expect, CHEAPEST_HEADING } from './fixtures'
+import { test, expect, ZONE_HEADING } from './fixtures'
 import type { Page } from '@playwright/test'
 
 // Tapping a pin pans the map onto its station, and hopping through two or
@@ -37,7 +37,7 @@ async function mockStationChain(page: Page) {
     route.fulfill({ json: { v: 1, labels: [], pois: [] } }),
   )
   await page.goto('/')
-  await expect(page.getByText(CHEAPEST_HEADING)).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByText(ZONE_HEADING)).toBeVisible({ timeout: 15_000 })
 }
 
 /**
@@ -56,10 +56,15 @@ async function circleCenter(page: Page) {
   })
 }
 
+/** What a station draws on the map: its price, or a dot */
+const PIN = '[aria-label$="per litre"] :is(.pin-bubble, .pin-dot)'
+
+/** The pin of the station selling at `price` */
+const pinOf = (page: Page, price: string) => page.locator(`[aria-label*="${price} €"] :is(.pin-bubble, .pin-dot)`)
+
 /** Screen point of the chain's first pin — 0.5 km from the circle center */
 async function zonePin(page: Page) {
-  const r = await page
-    .locator('.pin-bubble', { hasText: '1.70' })
+  const r = await pinOf(page, '1.70')
     .evaluate((el) => el.getBoundingClientRect())
   return { x: r.x + r.width / 2, y: r.y + r.height / 2 }
 }
@@ -85,9 +90,9 @@ async function drag(page: Page, from: { x: number; y: number }, dx: number, dy: 
  */
 async function waitForMapSettled(page: Page) {
   await page.waitForFunction(
-    () =>
+    (selector) =>
       new Promise<boolean>((resolve) => {
-        const pin = document.querySelector('.pin-bubble')
+        const pin = document.querySelector(selector)
         if (!pin) return resolve(false)
         const r0 = pin.getBoundingClientRect()
         requestAnimationFrame(() =>
@@ -98,6 +103,7 @@ async function waitForMapSettled(page: Page) {
           }),
         )
       }),
+    PIN,
   )
 }
 
@@ -120,29 +126,28 @@ test('one drag brings the circle back after pin-hopping away from the zone', asy
   for (let hop = 0; hop < 10 && (await gapToZone()) < 550; hop++) {
     const circle = await zonePin(page)
     const target = await page.evaluate(
-      ({ circle, stage }) => {
+      ({ circle, stage, selector }) => {
         let best: { x: number; y: number; d: number; label: string } | null = null
-        for (const el of document.querySelectorAll('.pin-bubble')) {
+        for (const el of document.querySelectorAll(selector)) {
           const r = el.getBoundingClientRect()
           const x = r.x + r.width / 2
           const y = r.y + r.height / 2
           if (x < stage.x + 16 || x > stage.x + stage.width - 70) continue
           if (y < stage.y + 130 || y > stage.y + stage.height - 300) continue
           const d = circle ? Math.hypot(x - circle.x, y - circle.y) : y
-          if (!best || d > best.d) best = { x, y, d, label: el.textContent ?? '' }
+          if (!best || d > best.d) best = { x, y, d, label: /[\d.]+(?= €)/.exec(el.closest('[aria-label]')!.getAttribute('aria-label')!)![0] }
         }
         return best
       },
-      { circle, stage: stage! },
+      { circle, stage: stage!, selector: PIN },
     )
     expect(target, 'a pin to hop to must be in view').not.toBeNull()
-    // Tap the pin ELEMENT, not the coordinates it was measured at: the
-    // locator click re-resolves the position and waits for the pin to hold
-    // still, so a pan still in flight cannot turn the tap into a miss on
-    // bare map. The chain's prices are pairwise distinct, so the label
-    // names exactly one pin. The next measurement (gapToZone in the loop
+    // The click goes to the pin ELEMENT, not to the coordinates it was
+    // measured at: a pan still in flight cannot turn it into a miss on bare
+    // map, nor a label standing over a dot. The chain's prices are pairwise
+    // distinct, so the price names exactly one pin. The next measurement (gapToZone in the loop
     // condition) waits out the pan-to-station this tap starts.
-    await page.locator('.pin-bubble', { hasText: target!.label }).first().click()
+    await pinOf(page, target!.label).dispatchEvent('click')
     await expect(page.getByText('Selected station')).toBeVisible()
   }
 

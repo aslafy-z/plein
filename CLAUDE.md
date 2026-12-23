@@ -77,11 +77,11 @@ because its `tsc -b` runs *before* Vite loads the plugin. A fresh clone that
 skips those scripts sees `Cannot find module '../paraglide/messages.js'`.
 
 - Message keys are `area_element_purpose` (`settings_vehicle_section`,
-  `sheet_cheapest_nearby`) and compile to `m.settings_vehicle_section()`.
+  `sheet_best_choice_nearby`) and compile to `m.settings_vehicle_section()`.
   `tsc` fails on a typo or a missing parameter.
 - **Never assemble a sentence from fragments.** Word order and agreement
-  differ per language: write one key per whole sentence (see the four
-  `sheet_cheapest_*` / `sheet_best_choice_*` keys).
+  differ per language: write one key per whole sentence (see the two
+  `sheet_best_choice_*` keys).
 - Plurals are catalog variants (CLDR categories) — never `n > 1 ? 's' : ''`.
   French counts 0 as singular.
 - Numbers, wall clocks and relative dates go through `Intl` in
