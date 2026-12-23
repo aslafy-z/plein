@@ -4,7 +4,7 @@
 // controlled it, so lazy caching alone would leave a freshly-installed PWA
 // with nothing to boot from offline). After that, hashed build assets are
 // cache-first (immutable); navigations are network-first with the cached
-// shell as offline fallback; basemap tiles are cached lazily (cache-first,
+// shell as fallback, offline or when the network does not answer; basemap tiles are cached lazily (cache-first,
 // capped) so panning around an already-seen area doesn't refetch every tile,
 // and the vector basemap's style, sprite and glyphs are kept next to them so
 // an offline map still has something to draw the tiles with.
@@ -49,6 +49,11 @@ const BASEMAP_CACHE = 'plein-basemap-v2';
 // Build-time data the app enriches its stations with. Separate from the assets
 // because it is not content-hashed: it is revalidated, not immutable.
 const DATA_CACHE = 'plein-data-v2';
+
+// How long a navigation may leave the user on a blank page while a shell is
+// cached. A connection that hangs does not reject: without a limit, a phone
+// with signal and no data never opens the app it holds.
+const NAVIGATION_TIMEOUT_MS = 3000;
 
 // The hosts src/lib/tiles.ts draws from (OpenFreeMap primary, OSM fallback)
 const OPENFREEMAP_HOST = 'tiles.openfreemap.org';
@@ -162,6 +167,44 @@ async function brandIndexFromCache(event, req) {
   return hit;
 }
 
+// Network-first, with the cached shell when the network is down or says
+// nothing in time. A late answer still becomes the shell of the next launch,
+// or a network that is always slow would hold the app on one version.
+async function navigate(event, req) {
+  const network = fetch(req).then((res) => {
+    // fetch() only rejects on a network failure: a 500 from the edge or a
+    // maintenance page resolves like any other response. Caching one would
+    // overwrite the good shell and make the error page *the* offline
+    // experience until the next successful navigation.
+    // Nor is every successful navigation the app: /version.json or
+    // /manifest.webmanifest opened in a tab is a navigation too, and
+    // would become what every route boots from offline.
+    if (res.ok && isHtml(res)) {
+      const copy = res.clone();
+      // Not floating: the worker may be killed as soon as the response is
+      // returned, and the write has to survive that.
+      event.waitUntil(caches.open(SHELL_CACHE).then((cache) => cache.put('/', copy)));
+    }
+    return res;
+  });
+  let timer;
+  const timeout = new Promise((resolve) => {
+    timer = setTimeout(resolve, NAVIGATION_TIMEOUT_MS);
+  });
+  try {
+    const res = await Promise.race([network, timeout]);
+    if (res) return res;
+    const shell = await caches.match('/');
+    if (!shell) return await network;
+    event.waitUntil(network.catch(() => {}));
+    return shell;
+  } catch {
+    return (await caches.match('/')) ?? Response.error();
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 // Everything the built index.html references under the cache-first prefixes:
 // the entry chunks, the stylesheet, the preloaded fonts and the app icons.
 const PRECACHE_ASSET_RE = /(?:src|href)="(\/(?:assets|icons|fonts)\/[^"]+)"/g;
@@ -269,27 +312,5 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // App navigations: network-first, cached shell offline
-  if (req.mode === 'navigate') {
-    event.respondWith(
-      fetch(req)
-        .then((res) => {
-          // fetch() only rejects on a network failure: a 500 from the edge or a
-          // maintenance page resolves like any other response. Caching one would
-          // overwrite the good shell and make the error page *the* offline
-          // experience until the next successful navigation.
-          // Nor is every successful navigation the app: /version.json or
-          // /manifest.webmanifest opened in a tab is a navigation too, and
-          // would become what every route boots from offline.
-          if (res.ok && isHtml(res)) {
-            const copy = res.clone();
-            // Not floating: the worker may be killed as soon as the response is
-            // returned, and the write has to survive that.
-            event.waitUntil(caches.open(SHELL_CACHE).then((cache) => cache.put('/', copy)));
-          }
-          return res;
-        })
-        .catch(async () => (await caches.match('/')) ?? Response.error()),
-    );
-  }
+  if (req.mode === 'navigate') event.respondWith(navigate(event, req));
 });

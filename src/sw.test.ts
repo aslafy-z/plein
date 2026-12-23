@@ -1,7 +1,7 @@
 // Runs the real public/sw.js in a mock ServiceWorkerGlobalScope: it ships as a
 // standalone script (Vite copies public/ verbatim, no bundling), so the only way
 // to test it is to evaluate the file itself against fake caches/fetch.
-import { describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import SW_SOURCE from '../public/sw.js?raw'
 
 const ORIGIN = 'https://plein.test'
@@ -281,6 +281,53 @@ describe('service worker — navigations', () => {
     await cache.put('/', new Response('<html>app</html>'))
     const { res } = await offline.fetchEvent(request('/route', 'navigate'))
     expect(await res?.text()).toBe('<html>app</html>')
+  })
+})
+
+describe('service worker — navigations on a stalled network', () => {
+  // A connection that is open and says nothing: fetch() neither answers nor
+  // rejects (signal without data, a captive network)
+  beforeEach(() => void vi.useFakeTimers())
+  afterEach(() => void vi.useRealTimers())
+
+  const stalled = () => {
+    let answer = (_: Response) => {}
+    const sw = loadSw(() => new Promise<Response>((resolve) => (answer = resolve)))
+    return { sw, answer: (res: Response) => answer(res) }
+  }
+  const settled = async (p: Promise<unknown>) => {
+    let done = false
+    void p.then(() => (done = true))
+    await vi.advanceTimersByTimeAsync(0)
+    return done
+  }
+
+  it('opens the cached shell after a few seconds, and keeps the late answer', async () => {
+    const { sw, answer } = stalled()
+    const cache = await sw.caches.open('plein-shell-v1')
+    await cache.put('/', html('<html>cached</html>'))
+
+    const nav = sw.fetchEvent(request('/route', 'navigate'))
+    await vi.advanceTimersByTimeAsync(2_000)
+    expect(await settled(nav)).toBe(false) // slow is not stalled yet
+    await vi.advanceTimersByTimeAsync(1_500)
+    // `fetchEvent` ends with the tracked work, which is still waiting
+    answer(html('<html>new</html>'))
+    const { res, waitCount } = await nav
+
+    expect(await res?.text()).toBe('<html>cached</html>')
+    expect(waitCount).toBeGreaterThan(0)
+    expect(await cache.entries.get(`${ORIGIN}/`)?.text()).toBe('<html>new</html>')
+  })
+
+  it('keeps waiting when there is no shell to open', async () => {
+    const { sw, answer } = stalled()
+    const nav = sw.fetchEvent(request('/', 'navigate'))
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(await settled(nav)).toBe(false)
+
+    answer(html('<html>app</html>'))
+    expect(await (await nav).res?.text()).toBe('<html>app</html>')
   })
 })
 
