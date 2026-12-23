@@ -4095,7 +4095,8 @@ export function selectZoneLoading(app: AppStore): boolean {
  * rounding, so two stations reading the same price always behave the same.
  */
 export function priceCents(v: number): number {
-  return Math.round(v * 100);
+  // 1.255 * 100 is 125.49999999999999, shown as 1.26: the margin absorbs it
+  return Math.round(v * 100 + 1e-6);
 }
 
 /** Prices within this margin of the extremes always share their tier (€/L) */
