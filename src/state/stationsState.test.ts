@@ -406,3 +406,49 @@ describe('retainedStations', () => {
     expect(retainedStations([], undefined, [newer, older]).map((s) => s.id)).toEqual(['n', 'o'])
   })
 })
+
+describe('nextStationsState with a country missing', () => {
+  const partial: StationsEvent = {
+    kind: 'success',
+    data: [station('a')],
+    source: 'auto',
+    fetchedAt: 5_000,
+    missing: ['es'],
+  }
+  const complete: StationsEvent = { ...partial, fetchedAt: 6_000, missing: undefined }
+
+  it('paints what answered under a standing error, so the retries go on', () => {
+    const end = last(frames(idle, [partial]))
+    expect(end).toMatchObject({ status: 'ready', lastError: 'source', missing: ['es'] })
+    expect(end.data).toHaveLength(1)
+  })
+
+  it('clears both once every country answers', () => {
+    const end = last(frames(idle, [partial, complete]))
+    expect(end.lastError).toBeUndefined()
+    expect(end.missing).toBeUndefined()
+  })
+
+  it('leaves them behind when a complete area is painted from cache', () => {
+    const cache: StationsEvent = {
+      kind: 'cache',
+      data: [station('b')],
+      source: 'auto',
+      fetchedAt: 4_000,
+      revalidating: false,
+    }
+    const end = last(frames(idle, [partial, cache]))
+    expect(end.lastError).toBeUndefined()
+    expect(end.missing).toBeUndefined()
+    expect(last(frames(idle, [{ ...cache, missing: ['es'] }]))).toMatchObject({
+      lastError: 'source',
+      missing: ['es'],
+    })
+  })
+
+  it('gives way to a failure of the whole source', () => {
+    const end = last(frames(idle, [partial, { kind: 'failure', source: 'auto', error: 'offline' }]))
+    expect(end).toMatchObject({ status: 'ready', lastError: 'offline' })
+    expect(end.missing).toBeUndefined()
+  })
+})

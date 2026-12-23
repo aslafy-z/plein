@@ -9,7 +9,7 @@ import {
   mergeAsTheyLand,
 } from './AutoProviders'
 import { FrStationsProvider } from '../fr/FrStationsProvider'
-import { EsStationsProvider, esCoversAlong, esCoversNear } from '../es/EsStationsProvider'
+import { EsStationsProvider, esCoversNear } from '../es/EsStationsProvider'
 import { AdStationsProvider } from '../ad/AdStationsProvider'
 import { AdGeocodeProvider } from '../ad/AdGeocodeProvider'
 import { CartoCiudadGeocodeProvider } from '../es/CartoCiudadGeocodeProvider'
@@ -186,33 +186,58 @@ describe('AutoStationsProvider — a failed source', () => {
     expect(esCoversNear(BIARRITZ, 0)).toBe(false)
   })
 
-  it('rejects when the source owning the zone failed, even though a neighbour answered', async () => {
-    stub('getStationsNear', new Error('fr down'), [station('es-1', 0)])
-    await expect(new AutoStationsProvider().getStationsNear(BIARRITZ, RADIUS_KM)).rejects.toThrow('fr down')
+  it.each([
+    ['Perpignan', { lat: 42.6887, lng: 2.8948 }],
+    ['Andorra la Vella', { lat: 42.5063, lng: 1.5218 }],
+    ['Biarritz', BIARRITZ],
+  ])('keeps the French stations around %s when Spain is down, and says so', async (_name, at) => {
+    stub('getStationsNear', [station('fr-1', 0)], new Error('es down'))
+    const onMissing = vi.fn()
+    const res = await new AutoStationsProvider().getStationsNear(at, RADIUS_KM, { onMissing })
+    expect(res.map((st) => st.id)).toEqual(['fr-1'])
+    expect(onMissing.mock.calls).toEqual([[['es']]])
   })
 
-  it('still resolves with the owner\'s stations when a non-owning neighbour failed', async () => {
-    stub('getStationsNear', [station('fr-1', 0)], new Error('es down'))
-    const res = await new AutoStationsProvider().getStationsNear(BIARRITZ, RADIUS_KM)
-    expect(res.map((st) => st.id)).toEqual(['fr-1'])
+  it('keeps the Spanish stations when France is down, and says so', async () => {
+    stub('getStationsNear', new Error('fr down'), [station('es-1', 0)])
+    const onMissing = vi.fn()
+    const res = await new AutoStationsProvider().getStationsNear(BARCELONA, RADIUS_KM, { onMissing })
+    expect(res.map((st) => st.id)).toEqual(['es-1'])
+    expect(onMissing.mock.calls).toEqual([[['fr']]])
+  })
+
+  it('rejects when no station came back and a source failed', async () => {
+    stub('getStationsNear', [], new Error('es down'))
+    const onMissing = vi.fn()
+    await expect(
+      new AutoStationsProvider().getStationsNear(BARCELONA, RADIUS_KM, { onMissing }),
+    ).rejects.toThrow('es down')
+    expect(onMissing).not.toHaveBeenCalled()
   })
 
   it('merges every source when all of them answered', async () => {
     stub('getStationsNear', [station('fr-1', 0)], [station('es-1', 0)])
-    const res = await new AutoStationsProvider().getStationsNear(BIARRITZ, RADIUS_KM)
+    const onMissing = vi.fn()
+    const res = await new AutoStationsProvider().getStationsNear(BIARRITZ, RADIUS_KM, { onMissing })
     expect(res.map((st) => st.id)).toEqual(['fr-1', 'es-1'])
+    expect(onMissing).not.toHaveBeenCalled()
   })
 
-  it('rejects a corridor when one of the countries it crosses failed', async () => {
-    const route = [TOULOUSE, BARCELONA]
-    expect(esCoversAlong(route, 5)).toBe(true)
-
-    stub('getStationsAlong', new Error('fr down'), [station('es-1', 0)])
-    await expect(new AutoStationsProvider().getStationsAlong(route, 5)).rejects.toThrow('fr down')
-
-    vi.restoreAllMocks()
+  it('keeps the corridor of the countries that answered, and names the other', async () => {
     stub('getStationsAlong', [station('fr-1', 0)], new Error('es down'))
-    await expect(new AutoStationsProvider().getStationsAlong(route, 5)).rejects.toThrow('es down')
+    const onMissing = vi.fn()
+    const res = await new AutoStationsProvider().getStationsAlong([TOULOUSE, BARCELONA], 5, {
+      onMissing,
+    })
+    expect(res.map((st) => st.id)).toEqual(['fr-1'])
+    expect(onMissing.mock.calls).toEqual([[['es']]])
+  })
+
+  it('rejects a corridor when no station came back and a source failed', async () => {
+    stub('getStationsAlong', new Error('fr down'), [])
+    await expect(
+      new AutoStationsProvider().getStationsAlong([TOULOUSE, BARCELONA], 5),
+    ).rejects.toThrow('fr down')
   })
 
   it('resolves a corridor with every country when all of them answered', async () => {
