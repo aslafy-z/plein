@@ -1,10 +1,10 @@
 import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { C, floatingPanelStyle } from '../theme';
 import { SERVICE_TAGS } from '../data/types';
-import { fuelLabel } from '../lib/labels';
+import { fuelLabel, geoNoticeLabel } from '../lib/labels';
 import { PANEL_GAP, useIsDesktop, usePanelInset } from '../lib/layout';
 import { m } from '../paraglide/messages.js';
-import { useApp, selectVisible, selectZoneLead } from '../state/store';
+import { useApp, selectGeoNotice, selectVisible, selectZoneLead } from '../state/store';
 import MapCanvas from '../components/MapCanvas';
 import MapSheet from '../components/MapSheet';
 import ZonePanel from '../components/ZonePanel';
@@ -41,7 +41,7 @@ export default function MapScreen() {
   const filtersActive =
     SERVICE_TAGS.some((t) => app.serviceTags[t]) || app.brandSel.length > 0;
 
-  const geoOff = app.geoStatus === 'denied' || app.geoStatus === 'unavailable';
+  const geoNotice = selectGeoNotice(app);
 
   // The sheet overlays the stage; the map keeps the FULL stage size at all
   // times (a sheet growing/shrinking must never resize Leaflet — that moves
@@ -232,7 +232,7 @@ export default function MapScreen() {
 
               {/* On desktop this notice lives at the bottom of the side rail —
                   app-level state, not a map control */}
-              {geoOff && (
+              {geoNotice && (
                 <div style={{ display: 'flex' }}>
                   <button
                     onClick={() => app.requestGeolocation()}
@@ -246,11 +246,7 @@ export default function MapScreen() {
                       textAlign: 'left',
                     }}
                   >
-                    {app.geoLocating
-                      ? m.map_locating()
-                      : app.hasKnownPos
-                        ? m.map_geo_last_known()
-                        : m.map_geo_default_pos()}
+                    {geoNoticeLabel(geoNotice)}
                   </button>
                 </div>
               )}

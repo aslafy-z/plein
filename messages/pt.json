@@ -146,6 +146,7 @@
   "map_loading_stations": "À procura de postos…",
   "map_locating": "A procurar a sua posição…",
   "map_geo_last_known": "Última posição conhecida · reativar a localização",
+  "map_geo_old": "Última posição conhecida · toque para atualizar",
   "map_geo_default_pos": "Posição predefinida: Toulouse · ativar a localização",
   "install_pitch": "Instale o Plein. para o abrir com um gesto, mesmo offline.",
   "install_action": "⤓ Instalar a app",

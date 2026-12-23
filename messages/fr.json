@@ -146,6 +146,7 @@
   "map_loading_stations": "Recherche des stations…",
   "map_locating": "Recherche de votre position…",
   "map_geo_last_known": "Dernière position connue · réactiver la localisation",
+  "map_geo_old": "Dernière position connue · touchez pour actualiser",
   "map_geo_default_pos": "Position par défaut : Toulouse · activer la localisation",
   "install_pitch": "Installez Plein. pour l'ouvrir d'un geste, même hors-ligne.",
   "install_action": "⤓ Installer l'app",

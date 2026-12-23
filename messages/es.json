@@ -146,6 +146,7 @@
   "map_loading_stations": "Buscando gasolineras…",
   "map_locating": "Buscando tu posición…",
   "map_geo_last_known": "Última posición conocida · reactivar la ubicación",
+  "map_geo_old": "Última posición conocida · toca para actualizar",
   "map_geo_default_pos": "Posición por defecto: Toulouse · activar la ubicación",
   "install_pitch": "Instala Plein. para abrirlo con un gesto, incluso sin conexión.",
   "install_action": "⤓ Instalar la app",

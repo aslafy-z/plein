@@ -124,6 +124,15 @@ import {
   type RouteEndpoints,
   type RouteState,
 } from './routePipeline';
+import {
+  FIX_JITTER_KM,
+  FIX_MAX_CACHED_MS,
+  FIX_OLD_MS,
+  FIX_REFRESH_MS,
+  canLocateSilently,
+  fixAge,
+  fixTime,
+} from '../lib/positionAge';
 import { mapUrlQuery, parseMapUrl, stationUrlQuery } from '../lib/mapUrl';
 import { isLiveOutage } from '../lib/outages';
 import {
@@ -172,9 +181,9 @@ const SAME_CENTER_KM = 0.011;
 const GEO_SPINNER_DELAY_MS = 350;
 /** Give up on a fix after this — past it the last known area is what we have */
 const GEO_TIMEOUT_MS = 10000;
-/** How long a shared trip departing from « My position » waits for a FRESH fix
-    when last session's is already known — past it, that one is what we have */
-const ROUTE_AUTOSTART_FIX_GRACE_MS = 4000;
+/** How long a trip departing from « My position » waits for a FRESH fix when an
+    older one is already known — past it, that one is what we have */
+const ROUTE_FIX_GRACE_MS = 4000;
 /** Vehicle profile presets (tank L, consumption L/100 km, default fuel) — adjustable in Settings */
 export const VEHICLE_PRESETS: Record<
   VehicleId,
@@ -642,6 +651,11 @@ export interface AppStore {
    * off as the user (no dot, no lit recentre control, no distances).
    */
   hasKnownPos: boolean;
+  /**
+   * true when `userPos` is a fix too old to pass for where the user is now,
+   * and no request is out that could replace it
+   */
+  posIsOld: boolean;
   requestGeolocation(): void;
   /** Center of the stations search (follows userPos until the user searches elsewhere on the map) */
   searchPos: GeoPoint;
@@ -717,8 +731,10 @@ export interface AppStore {
       (auto-start on pick), before React has committed it to `toText` — a
       geocoder answer, or « my position » as the place it resolves to. */
   startRoute(toPick?: RouteDestinationPick): void;
-  /** true while the submitted addresses are being geocoded, before navigating */
+  /** true from the submit until the trip has both its ends, before navigating */
   geocoding: boolean;
+  /** The part of it spent waiting for a fresh position to leave from */
+  awaitingFix: boolean;
   editRoute(): void;
   routeMode: RouteMode;
   setRouteMode(m: RouteMode): void;
@@ -1089,6 +1105,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [geoFixed, setGeoFixed] = useState(persisted.lastFix != null);
   const [geoStatus, setGeoStatus] = useState<AppStore['geoStatus']>('pending');
   const [geoLocating, setGeoLocating] = useState(false);
+  const [lastFixAt, setLastFixAt] = useState<number | null>(persisted.lastFixAt ?? null);
+  const [fixIsOld, setFixIsOld] = useState(
+    () => fixAge(persisted.lastFixAt ?? null, Date.now()) > FIX_OLD_MS,
+  );
+  /** A request is out, whether or not it has been long enough to show it */
+  const [geoAsking, setGeoAsking] = useState(false);
   // Search area: follows the user's position until they search elsewhere on
   // the map — or until a shared link says which area to open on.
   const [searchPos, setSearchPos] = useState<GeoPoint>(initialMap.center ?? initialPos);
@@ -1161,6 +1183,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   });
   const [routeState, setRouteState] = useState<RouteState>(initialRouteState);
   const [geocoding, setGeocoding] = useState(false);
+  const [awaitingFix, setAwaitingFix] = useState(false);
   const startingRef = useRef(false);
 
   const toastTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -1178,38 +1201,73 @@ export function AppProvider({ children }: { children: ReactNode }) {
   // spinner. The timer is what keeps a cached, instant fix from flashing it.
   const geoReq = useRef(0);
   const geoSpinTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  const endGeoRequest = useCallback(() => {
-    clearTimeout(geoSpinTimer.current);
-    setGeoLocating(false);
+  const geoAskTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const lastFixAtRef = useRef(lastFixAt);
+  const userPosRef = useRef(userPos);
+  userPosRef.current = userPos;
+  const geoGrantedRef = useRef(persisted.geoGranted === true);
+  const geoAskingRef = useRef(false);
+  const lastAskAt = useRef(0);
+  /** Callers of `freshFix` waiting for the request under way to end */
+  const fixWaiters = useRef<Array<(p: GeoPoint | null) => void>>([]);
+  const stopAsking = useCallback(() => {
+    clearTimeout(geoAskTimer.current);
+    geoAskingRef.current = false;
+    setGeoAsking(false);
   }, []);
-  const requestGeolocation = useCallback(() => {
+  const endGeoRequest = useCallback(
+    (fix: GeoPoint | null) => {
+      clearTimeout(geoSpinTimer.current);
+      setGeoLocating(false);
+      stopAsking();
+      const waiting = fixWaiters.current;
+      fixWaiters.current = [];
+      waiting.forEach((done) => done(fix));
+    },
+    [stopAsking],
+  );
+  // `auto` marks a refresh nobody tapped for: it must not move the map for a
+  // user who has not moved.
+  const locate = useCallback((auto: boolean) => {
     if (!('geolocation' in navigator)) {
       setGeoStatus('unavailable');
       setGeoHold(false);
-      endGeoRequest();
+      endGeoRequest(null);
       return;
     }
     const req = ++geoReq.current;
+    lastAskAt.current = Date.now();
+    geoAskingRef.current = true;
+    setGeoAsking(true);
+    // The request's own timeout does not run while a permission prompt is up,
+    // and a prompt left unanswered never calls back
+    clearTimeout(geoAskTimer.current);
+    geoAskTimer.current = setTimeout(stopAsking, GEO_TIMEOUT_MS + 1000);
     clearTimeout(geoSpinTimer.current);
     geoSpinTimer.current = setTimeout(() => setGeoLocating(true), GEO_SPINNER_DELAY_MS);
     navigator.geolocation.getCurrentPosition(
       (pos) => {
         if (req !== geoReq.current) return;
         const p = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+        const at = fixTime(pos.timestamp, Date.now());
+        const settled = auto && haversineKm(p, userPosRef.current) < FIX_JITTER_KM;
         setUserPos(p);
         setGeoFixed(true);
+        lastFixAtRef.current = at;
+        setLastFixAt(at);
+        geoGrantedRef.current = true;
         // Following the user → the zone lands on the fix, and the name of
         // wherever it sat goes with it: a first fix can take over an area the
         // recentre control armed while it was still out.
-        if (!searchMovedRef.current) {
+        if (!searchMovedRef.current && !settled) {
           setSearchPos(p);
           setSearchLabel(null);
           setSearchPin(null);
         }
         setGeoStatus('granted');
         setGeoHold(false);
-        endGeoRequest();
-        savePersisted({ lastPos: p, lastFix: p, geoGranted: true });
+        endGeoRequest(p);
+        savePersisted({ lastPos: p, lastFix: p, lastFixAt: at, geoGranted: true });
       },
       (err) => {
         if (req !== geoReq.current) return;
@@ -1220,13 +1278,78 @@ export function AppProvider({ children }: { children: ReactNode }) {
         const refused = err.code === 1; // GeolocationPositionError.PERMISSION_DENIED
         setGeoStatus(refused ? 'denied' : 'failed');
         setGeoHold(false);
-        endGeoRequest();
-        if (refused) savePersisted({ geoGranted: false });
+        endGeoRequest(null);
+        if (refused) {
+          geoGrantedRef.current = false;
+          savePersisted({ geoGranted: false });
+        }
       },
-      { timeout: GEO_TIMEOUT_MS, maximumAge: 300000 },
+      { timeout: GEO_TIMEOUT_MS, maximumAge: FIX_MAX_CACHED_MS },
     );
-  }, [endGeoRequest]);
-  useEffect(() => () => clearTimeout(geoSpinTimer.current), []);
+  }, [endGeoRequest, stopAsking]);
+  const requestGeolocation = useCallback(() => locate(false), [locate]);
+  useEffect(
+    () => () => {
+      clearTimeout(geoSpinTimer.current);
+      clearTimeout(geoAskTimer.current);
+    },
+    [],
+  );
+
+  // The position ages on its own: one timer flips the flag when it is due
+  useEffect(() => {
+    const check = () => setFixIsOld(fixAge(lastFixAt, Date.now()) > FIX_OLD_MS);
+    check();
+    const left = FIX_OLD_MS - fixAge(lastFixAt, Date.now());
+    if (left < 0) return;
+    const t = setTimeout(check, left + 1);
+    return () => clearTimeout(t);
+  }, [lastFixAt]);
+
+  /** Ask again for an old position, only where that cannot raise a prompt */
+  const refreshOldFix = useCallback(async () => {
+    const due = () =>
+      !geoAskingRef.current && fixAge(lastFixAtRef.current, Date.now()) > FIX_REFRESH_MS;
+    if (!due() || !(await canLocateSilently(geoGrantedRef.current)) || !due()) return;
+    locate(true);
+  }, [locate]);
+  // Back in the foreground, the user may be hours and a city away. While the
+  // app stays open the refresh keeps running, at the pace a fix gets old.
+  useEffect(() => {
+    if (screen === 'onboarding') return;
+    const onVisible = () => {
+      if (document.hidden) return;
+      setFixIsOld(fixAge(lastFixAtRef.current, Date.now()) > FIX_OLD_MS);
+      void refreshOldFix();
+    };
+    const iv = setInterval(() => {
+      if (document.hidden || Date.now() - lastAskAt.current < FIX_REFRESH_MS) return;
+      void refreshOldFix();
+    }, 60_000);
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      clearInterval(iv);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
+  }, [refreshOldFix, screen]);
+
+  /**
+   * Where the user is now: the known fix while it is recent, otherwise a new
+   * one if it comes within `ROUTE_FIX_GRACE_MS`. Null when it does not, and
+   * the known position is then what there is.
+   */
+  const freshFix = useCallback(async (): Promise<GeoPoint | null> => {
+    if (fixAge(lastFixAtRef.current, Date.now()) <= FIX_REFRESH_MS) return userPosRef.current;
+    if (!(await canLocateSilently(geoGrantedRef.current))) return null;
+    return new Promise((resolve) => {
+      const t = setTimeout(() => resolve(null), ROUTE_FIX_GRACE_MS);
+      fixWaiters.current.push((p) => {
+        clearTimeout(t);
+        resolve(p);
+      });
+      if (!geoAskingRef.current) locate(true);
+    });
+  }, [locate]);
 
   const setSearchArea = useCallback((p: GeoPoint, label?: string, opts?: { pin?: boolean }) => {
     searchMovedRef.current = true;
@@ -2360,7 +2483,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setRouteReady(false);
   }, [userPos]);
 
-  const startRoute = useCallback(async (toPick?: RouteDestinationPick) => {
+  const startRoute = useCallback(async (
+    toPick?: RouteDestinationPick,
+    /** The caller has already waited for a fix (a link's auto-start) */
+    fixAwaited = false,
+  ) => {
     // A second tap must not open a second pipeline. The ref settles
     // synchronously, unlike the `geocoding` state the button renders.
     // A destination is set as soon as ANY of the three says so: a pick landing
@@ -2394,6 +2521,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
         }
         from = userPos;
         fromLabel = '';
+      }
+      if (fromIsCurrentPosition && !fixAwaited) {
+        setAwaitingFix(true);
+        from = (await freshFix()) ?? from;
+        setAwaitingFix(false);
       }
       // Past the position check this run IS the trip's compute, whoever asked
       // for it — a link's auto-start still waiting on a fix must not add a
@@ -2454,6 +2586,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }
   }, [
     computeRoute,
+    freshFix,
     fromIsCurrentPosition,
     fromPoint,
     fromText,
@@ -2490,7 +2623,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     if (!autoStartNeedsFix || geoStatus !== 'pending') return;
     const t = setTimeout(
       () => setAutoStartWaitOver(true),
-      geoFixed ? ROUTE_AUTOSTART_FIX_GRACE_MS : GEO_TIMEOUT_MS,
+      geoFixed ? ROUTE_FIX_GRACE_MS : GEO_TIMEOUT_MS,
     );
     return () => clearTimeout(t);
   }, [autoStartNeedsFix, geoFixed, geoStatus, screen]);
@@ -2515,7 +2648,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       }
     }
     pendingAutoStart.current = false;
-    void startRoute();
+    void startRoute(undefined, true);
   }, [autoStartNeedsFix, autoStartWaitOver, geoFixed, geoStatus, screen, showToast, startRoute]);
 
   /** Re-run both stages for the endpoints already resolved. */
@@ -2576,10 +2709,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
       // `granted` only follows a fix that landed during this visit, and
       // `userPos` is that fix; the persisted `lastFix` alone is too old to
       // start a route from
-      const from = geoStatus === 'granted' ? userPos : null;
+      const from = geoStatus === 'granted' && !fixIsOld ? userPos : null;
       window.open(mapsHandoffUrl(site, target, from), '_blank', 'noopener');
     },
-    [geoStatus, mapsSite, showToast, userPos],
+    [fixIsOld, geoStatus, mapsSite, showToast, userPos],
   );
 
   const openTripInMaps = useCallback(
@@ -2740,6 +2873,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       geoStatus,
       geoLocating,
       hasKnownPos: geoFixed,
+      posIsOld: geoFixed && fixIsOld && !geoAsking,
       requestGeolocation,
       searchPos,
       searchedAway: haversineKm(searchPos, userPos) > 0.5,
@@ -2776,6 +2910,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       routeReady,
       startRoute: (toPick?: RouteDestinationPick) => void startRoute(toPick),
       geocoding,
+      awaitingFix,
       editRoute,
       routeMode,
       setRouteMode,
@@ -2845,7 +2980,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setFrom, useCurrentPositionAsStart, setTo, useCurrentPositionAsDestination,
       searchPlaces, searchHistory,
       rememberSearchedPlace, routeReady,
-      startRoute, geocoding, editRoute,
+      startRoute, geocoding, awaitingFix, editRoute,
       routeMode, routeState, retryRoute, retryCorridor,
       plannedStops, togglePlannedStop, vehicle, setVehicle, tank, setTank,
       consumption, setConsumption,
@@ -2854,7 +2989,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setFiltersOpenNav, sourceId, setSourceId, mapsSite, setMapsSite,
       locale, localeIsExplicit, setLocale, theme, themeIsExplicit, setTheme,
       accent, setAccent, detailId, detailLookup, lookupStation, toast, showToast,
-      canInstall, installDismissed, promptInstall, dismissInstallBanner, geoFixed,
+      canInstall, installDismissed, promptInstall, dismissInstallBanner, geoFixed, fixIsOld, geoAsking,
       openInMaps, openTripInMaps, shareStation, shareMapView, shareRoute,
       finishOnboarding, sheetHint, consumeSheetHint,
       whatsNew, whatsNewOpen, setWhatsNewOpenNav, markChangelogSeen,
@@ -2880,6 +3015,22 @@ export function routeFromLabel(
 ): string {
   if (!app.fromIsCurrentPosition) return app.fromText;
   return app.hasKnownPos ? m.route_from_current_position() : '';
+}
+
+/**
+ * What to say about the position on screen, or null when it speaks for itself.
+ * `off*`: location is refused or missing, so the way out is to turn it on.
+ * `old`: it is on, and the fix shown has aged without a newer one.
+ */
+export type GeoNotice = 'locating' | 'offLastKnown' | 'offDefault' | 'old';
+export function selectGeoNotice(
+  app: Pick<AppStore, 'geoStatus' | 'geoLocating' | 'hasKnownPos' | 'posIsOld'>,
+): GeoNotice | null {
+  if (app.geoStatus === 'denied' || app.geoStatus === 'unavailable') {
+    if (app.geoLocating) return 'locating';
+    return app.hasKnownPos ? 'offLastKnown' : 'offDefault';
+  }
+  return app.posIsOld ? 'old' : null;
 }
 
 /**
