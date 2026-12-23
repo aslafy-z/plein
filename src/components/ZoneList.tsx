@@ -300,7 +300,7 @@ export default function ZoneList({
                 onRowPick?.(listRef.current?.scrollTop ?? 0);
                 app.openStation(s.id);
               }}
-              aria-label={m.sheet_open_station_aria({ station: stationName(app, s) })}
+              // The content names the row: price, distance and status included
               title={m.sheet_open_station_aria({ station: stationName(app, s) })}
               style={rowStyle}
             >

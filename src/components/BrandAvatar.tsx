@@ -25,6 +25,8 @@ export default function BrandAvatar({
   const showIcon = src != null && failedSrc !== src;
   return (
     <div
+      // The name is beside it
+      aria-hidden
       style={{
         width: size,
         height: size,
