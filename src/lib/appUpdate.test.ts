@@ -134,6 +134,19 @@ describe('watchForUpdate', () => {
     expect(onUpdate).toHaveBeenCalledTimes(1);
   });
 
+  it('checks at once when a chunk does not load, inside the rate limit too', async () => {
+    fetchMock.mockResolvedValue(versionResponse(__APP_VERSION__));
+    const onUpdate = vi.fn();
+    watchForUpdate(onUpdate);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(onUpdate).not.toHaveBeenCalled();
+
+    fetchMock.mockResolvedValue(versionResponse('next'));
+    win.dispatch('vite:preloadError');
+    await vi.advanceTimersByTimeAsync(0);
+    expect(onUpdate).toHaveBeenCalledTimes(1);
+  });
+
   it('stops for good after firing once', async () => {
     const onUpdate = vi.fn();
     watchForUpdate(onUpdate);

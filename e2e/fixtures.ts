@@ -3,7 +3,11 @@ import { test as base, expect } from '@playwright/test'
 // Tests run against the deterministic demo data source by default; `seed` is
 // the persisted settings blob installed before the app boots. Storage is only
 // cleared on the first load of each test — reloads must keep app state.
-type Options = { seed: Record<string, unknown> }
+type Options = {
+  seed: Record<string, unknown>
+  /** Errors a spec causes on purpose, on top of the ones always ignored */
+  expectedErrors: RegExp | null
+}
 
 // The app picks its language from the browser unless the blob names one.
 // Assertions here read English, so the locale is pinned for every test rather
@@ -35,18 +39,21 @@ export const GEOPF_POI = '**/proxy/geopf/**index=poi*'
 export const test = base.extend<Options>({
   seed: [{ sourceId: 'demo', onboarded: true }, { option: true }],
 
-  page: async ({ page, seed }, use) => {
+  expectedErrors: [null, { option: true }],
+
+  page: async ({ page, seed, expectedErrors }, use) => {
     // `_leaflet_pos` is Leaflet's zoom-transition vs map.remove() race
     // (leaflet#8410): harmless, fires when a screen change unmounts the map
     // mid-animation. Network noise (including the dev server's HMR socket)
     // is expected when a spec cuts the source or goes offline.
     const ignored = /net::|Failed to load resource|ERR_|_leaflet_pos|WebSocket/
+    const isKnown = (text: string) => ignored.test(text) || expectedErrors?.test(text)
     const errors: string[] = []
     page.on('pageerror', (e) => {
-      if (!ignored.test(String(e))) errors.push(String(e))
+      if (!isKnown(String(e))) errors.push(String(e))
     })
     page.on('console', (m) => {
-      if (m.type() === 'error' && !ignored.test(m.text())) errors.push(m.text())
+      if (m.type() === 'error' && !isKnown(m.text())) errors.push(m.text())
     })
 
     await page.addInitScript((settings) => {
