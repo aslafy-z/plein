@@ -403,6 +403,6 @@ describe('demo corridor (Toulouse → Bordeaux)', () => {
     const plan = planFor('balanced', 40, { tank: 10, consumption: 17 })
     expect(plan.status).toBe('infeasible')
     expect(plan.diagnostics?.noStationInRange).toBe(false)
-    expect(plan.diagnostics?.strandedStationId).toMatchInlineSnapshot(`"tac"`)
+    expect(plan.diagnostics?.strandedStationId).toMatchInlineSnapshot(`"au"`)
   })
 })

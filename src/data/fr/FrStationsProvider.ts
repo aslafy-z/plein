@@ -756,8 +756,8 @@ export class FrStationsProvider implements StationsProvider {
     // rather than assumed from the spacing (a polyline's vertices are not
     // evenly spaced, and a long straight segment has none for km): the
     // farthest any route vertex sits from its nearest disc centre, plus the
-    // corridor width. The corridor filter below is vertex-based too, so this
-    // is exactly its reach. Centres follow the route, so the nearest one is
+    // corridor width. Between two vertices far apart, the edge of the corridor
+    // can fall outside the discs. Centres follow the route, so the nearest one is
     // found walking forward — never a scan of every disc per vertex.
     let reachKm = 0;
     let near = 0;
