@@ -52,8 +52,24 @@ describe('parseOpeningHours', () => {
         3: { closed: false, ranges: [{ open: 360, close: 1320 }] },
         4: { closed: false, ranges: [{ open: 360, close: 1320 }] },
         5: { closed: false, ranges: [{ open: 360, close: 1320 }] },
+        6: { closed: true, ranges: [] },
+        7: { closed: true, ranges: [] },
       },
     })
+  })
+
+  it('closes the days a full working week leaves out', () => {
+    const closed = (horario: string) =>
+      Object.entries(parseOpeningHours(horario)?.days ?? {}).flatMap(([d, h]) => (h?.closed ? [Number(d)] : []))
+    expect(closed('L-V: 08:00-20:00')).toEqual([6, 7])
+    expect(closed('L-S: 08:30-21:30')).toEqual([7])
+    expect(closed('L-V: 08:00-20:00; S: 09:00-14:00')).toEqual([7])
+    // Monday alone is a typing mistake more often than a one-day station
+    expect(closed('L: 24H')).toEqual([])
+    expect(closed('L-J: 08:00-20:00')).toEqual([])
+    // What was not read may be about the missing day
+    expect(closed('L-V: 08:00-20:00; S: consultar')).toEqual([])
+    expect(closed('L-V: 08:00-20:00; festivos: 09:00-14:00')).toEqual([])
   })
 
   it('reads every segment of a multi-segment horario', () => {
