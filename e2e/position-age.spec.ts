@@ -171,7 +171,7 @@ test.describe('a fix from last week', () => {
     await setDevice(page, 'silent')
     await pickRoutePlace(page, 'to', 'Nantes', 'Nantes')
     // The wait shows, also under the phone's full-screen search
-    await expect(page.getByRole('status', { name: 'Looking up the addresses.' }).last()).toBeVisible()
+    await expect(page.getByRole('status', { name: 'Finding your position…' }).last()).toBeVisible()
     // The sheet changes content once the trip starts, up to 4 s from now
     await expect(page).toHaveURL(/\/route\/results/, { timeout: 10_000 })
     await openRouteSheet(page)

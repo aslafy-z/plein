@@ -553,6 +553,7 @@ export default function RouteScreen() {
   // « My position » as the destination carries no text — its point is what
   // says a destination is set.
   const canGo = (app.toText.trim().length > 0 || app.toIsCurrentPosition) && !app.geocoding;
+  const startingLabel = app.awaitingFix ? m.map_locating() : m.route_geocoding_in_progress();
   const cta = (
     <button
       className="press"
@@ -564,7 +565,7 @@ export default function RouteScreen() {
         <span
           className="spin"
           role="status"
-          aria-label={m.route_geocoding_in_progress()}
+          aria-label={startingLabel}
           style={{ display: 'inline-block', lineHeight: 1 }}
         >
           ↻
@@ -616,7 +617,7 @@ export default function RouteScreen() {
           announced once per stage transition. Focus never moves. */}
       <div className="sr-only" role="status" aria-live="polite">
         {app.geocoding
-          ? m.route_geocoding_in_progress()
+          ? startingLabel
           : phase === 'form'
             ? ''
             : stageSentence(routeState, selectRouteAnalysis(app).plan)}

@@ -730,8 +730,10 @@ export interface AppStore {
       (auto-start on pick), before React has committed it to `toText` — a
       geocoder answer, or « my position » as the place it resolves to. */
   startRoute(toPick?: RouteDestinationPick): void;
-  /** true while the submitted addresses are being geocoded, before navigating */
+  /** true from the submit until the trip has both its ends, before navigating */
   geocoding: boolean;
+  /** The part of it spent waiting for a fresh position to leave from */
+  awaitingFix: boolean;
   editRoute(): void;
   routeMode: RouteMode;
   setRouteMode(m: RouteMode): void;
@@ -1162,6 +1164,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   });
   const [routeState, setRouteState] = useState<RouteState>(initialRouteState);
   const [geocoding, setGeocoding] = useState(false);
+  const [awaitingFix, setAwaitingFix] = useState(false);
   const startingRef = useRef(false);
 
   const toastTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -2430,7 +2433,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
         from = userPos;
         fromLabel = '';
       }
-      if (fromIsCurrentPosition && !fixAwaited) from = (await freshFix()) ?? from;
+      if (fromIsCurrentPosition && !fixAwaited) {
+        setAwaitingFix(true);
+        from = (await freshFix()) ?? from;
+        setAwaitingFix(false);
+      }
       // Past the position check this run IS the trip's compute, whoever asked
       // for it — a link's auto-start still waiting on a fix must not add a
       // second one behind it.
@@ -2814,6 +2821,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       routeReady,
       startRoute: (toPick?: RouteDestinationPick) => void startRoute(toPick),
       geocoding,
+      awaitingFix,
       editRoute,
       routeMode,
       setRouteMode,
@@ -2881,7 +2889,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setFrom, useCurrentPositionAsStart, setTo, useCurrentPositionAsDestination,
       searchPlaces, searchHistory,
       rememberSearchedPlace, routeReady,
-      startRoute, geocoding, editRoute,
+      startRoute, geocoding, awaitingFix, editRoute,
       routeMode, routeState, retryRoute, retryCorridor,
       plannedStops, togglePlannedStop, vehicle, setVehicle, tank, setTank,
       consumption, setConsumption,

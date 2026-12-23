@@ -412,7 +412,7 @@ export default function PlaceField(props: PlaceFieldProps) {
           phone &&
           props.pickNavigates &&
           app.geocoding &&
-          spinner(m.route_geocoding_in_progress())}
+          spinner(app.awaitingFix ? m.map_locating() : m.route_geocoding_in_progress())}
     </>
   );
 
