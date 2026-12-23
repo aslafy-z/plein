@@ -185,6 +185,23 @@ export function openStatusLabel(status: OpenStatus): string {
   }
 }
 
+/** Opening status of a trip stop when the trip gets there, `arrivalMinutes` from midnight */
+export function stopHoursLabel(status: OpenStatus, arrivalMinutes: number): string {
+  const time = minutesLabel(arrivalMinutes);
+  const boundary = minutesLabel(status.atMinutes ?? 0);
+  switch (status.kind) {
+    case 'open24h':
+      return m.ribbon_stop_open({ time });
+    case 'openUntil':
+      return m.ribbon_stop_open_until({ time, close: boundary });
+    case 'opensAt':
+      return m.ribbon_stop_opens_at({ time, open: boundary });
+    case 'closedToday':
+    case 'closed':
+      return m.ribbon_stop_closed({ time });
+  }
+}
+
 /** Note on a fuel row of the station detail: « out of stock since 14:05 » */
 export function outageNote(outage: FuelOutage, now = Date.now()): string {
   const start = outageStart(outage, now);
