@@ -153,7 +153,7 @@ import {
   collectCachedStations,
   readStationsCache,
   writeStationsCache,
-  MAX_CACHE_AGE_MS,
+  isExpired,
   STALE_MS,
 } from '../data/stationsCache';
 import {
@@ -380,7 +380,7 @@ function retainAreas(
       : [];
   return [...current, ...earlier]
     .filter((a) => !next.area || haversineKm(a.center, next.area.center) > SAME_AREA_KM)
-    .filter((a) => next.fetchedAt - a.fetchedAt <= MAX_CACHE_AGE_MS)
+    .filter((a) => !isExpired(a.fetchedAt, next.fetchedAt))
     .sort((a, b) => b.fetchedAt - a.fetchedAt)
     .slice(0, MAX_RETAINED_AREAS);
 }
@@ -1752,6 +1752,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         !force &&
         area &&
         area.source === sourceId &&
+        !isExpired(area.fetchedAt) &&
         Date.now() - area.fetchedAt < STALE_MS &&
         // A capped area covers less than was asked, but asking again from its
         // own center returns the same stations: it is still the answer there.
@@ -2058,7 +2059,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
         return;
       }
       if (st.status !== 'ready') return;
-      if (!st.fetchedAt || Date.now() - st.fetchedAt < STALE_MS) return;
+      if (!st.fetchedAt) return;
+      if (!isExpired(st.fetchedAt) && Date.now() - st.fetchedAt < STALE_MS) return;
       void loadStations();
     };
     const iv = setInterval(tick, 60_000);

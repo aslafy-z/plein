@@ -23,7 +23,7 @@
 import type { GeoPoint } from '../lib/geo';
 import { haversineKm } from '../lib/geo';
 import { openCacheStore, type CacheStore } from './cacheStore';
-import { MAX_CACHE_AGE_MS, STALE_MS } from './stationsCache';
+import { isExpired, STALE_MS } from './stationsCache';
 import { stationCountry, type StationCountry } from './stationIds';
 import type { FuelId, FuelOutage, FuelPrice, Station } from './types';
 
@@ -58,7 +58,7 @@ function isUsableEntry(value: unknown): value is FavoritePriceEntry {
     typeof e.fetchedAt === 'number' &&
     typeof e.prices === 'object' &&
     e.prices !== null &&
-    Date.now() - e.fetchedAt <= MAX_CACHE_AGE_MS
+    !isExpired(e.fetchedAt)
   );
 }
 
@@ -150,7 +150,7 @@ async function hydrate(): Promise<void> {
       // A record can land before hydration (the flush opens the store, not
       // the first read) — never restore an older record over a newer one.
       const held = entries.get(record.id);
-      if (held && held.fetchedAt >= record.fetchedAt) continue;
+      if (held && held.fetchedAt >= record.fetchedAt && !isExpired(held.fetchedAt)) continue;
       entries.set(record.id, record);
     }
   } catch {
@@ -192,7 +192,7 @@ export function recordFavoritePrices(
   for (const s of stations) {
     if (!favoriteIds.has(s.id)) continue;
     const held = entries.get(s.id);
-    if (held && held.fetchedAt > fetchedAt) continue;
+    if (held && held.fetchedAt > fetchedAt && !isExpired(held.fetchedAt)) continue;
     entries.set(s.id, {
       id: s.id,
       prices: s.prices,
@@ -221,7 +221,7 @@ export async function readFavoritePrices(
   for (const id of ids) {
     const entry = entries.get(id);
     if (!entry) continue;
-    if (now - entry.fetchedAt > MAX_CACHE_AGE_MS) {
+    if (isExpired(entry.fetchedAt, now)) {
       drop(id);
       dropped = true;
       continue;
