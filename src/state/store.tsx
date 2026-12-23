@@ -2074,8 +2074,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, []);
 
   // ── Auto-refresh: keep prices fresh while the app is open and online ───────
-  const stationsRef = useRef(stations);
-  stationsRef.current = stations;
+  // As listed: what completes an area goes to the cache, which holds no discount
+  const stationsRef = useRef(listedStations);
+  stationsRef.current = listedStations;
   useEffect(() => {
     const tick = () => {
       if (document.hidden || isOffline()) return;
