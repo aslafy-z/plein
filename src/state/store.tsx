@@ -167,6 +167,7 @@ import { distinctNames } from '../lib/stationNames';
 import { isOldPrice, isOutdatedPrice } from '../lib/priceAge';
 import { knownClosed, stationClockMinutes, stationOpenStatus, type OpenStatus } from '../lib/hours';
 import { carryMissing } from '../data/partialArea';
+import { useSharedList } from './sharedList';
 import { normalizeStationId, stationCountry, type StationCountry } from '../data/stationIds';
 import {
   installReady,
@@ -501,12 +502,14 @@ function usePersisted<K extends keyof PersistedSettings>(key: K, value: Persiste
 // compute the next value from the previous one and do nothing else, so running
 // them twice is indistinguishable from running them once.
 
-/** Star `s`, or unstar it when it is already pinned */
-export function toggleFavoriteIn(
+/** Pin `s`, or unpin it. No change when the list already says so. */
+export function setFavoriteIn(
   prev: FavoriteStation[],
   s: FavoriteStation,
+  pinned: boolean,
 ): FavoriteStation[] {
-  return prev.some((f) => f.id === s.id) ? prev.filter((f) => f.id !== s.id) : [...prev, s];
+  if (prev.some((f) => f.id === s.id) === pinned) return prev;
+  return pinned ? [...prev, s] : prev.filter((f) => f.id !== s.id);
 }
 
 /** Select `label` in the brand filter, or deselect it when already selected */
@@ -1214,15 +1217,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       'geolocation' in navigator,
   );
 
-  // Favorites pinned before the `fr-` prefix hold bare French ids — migrate
-  // them, or they would stop matching the stations we load (star, sort, fiche).
-  const [favorites, setFavorites] = useState<FavoriteStation[]>(() =>
-    (persisted.favorites ?? []).map((f) => ({ ...f, id: normalizeStationId(f.id) })),
-  );
-  usePersisted('favorites', favorites);
-  const toggleFavorite = useCallback((s: FavoriteStation) => {
-    setFavorites((prev) => toggleFavoriteIn(prev, s));
-  }, []);
+  const [favorites, editFavorites] = useSharedList('favorites', persisted.favorites ?? []);
   // The id set the opportunistic price capture reads — a ref, so a fetch
   // landing mid-render records against the current list without retriggering
   // loadStations. The compact store follows the list: unstarring prunes.
@@ -1231,6 +1226,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
     favoriteIds.current = new Set(favorites.map((f) => f.id));
     pruneFavoritePrices(favoriteIds.current);
   }, [favorites]);
+  const toggleFavorite = useCallback(
+    (s: FavoriteStation) => {
+      // The star on screen says what the tap asks for, not the stored list
+      const pinned = !favoriteIds.current.has(s.id);
+      editFavorites((stored) => setFavoriteIn(stored, s, pinned));
+    },
+    [editFavorites],
+  );
   const [favoritePrices, setFavoritePrices] = useState<Record<string, FavoritePriceEntry>>({});
   const favPricesReq = useRef(0);
   /** When each favorite was last refreshed by the Favorites tab this session —
@@ -1247,14 +1250,17 @@ export function AppProvider({ children }: { children: ReactNode }) {
   // The one place history of the app — the map's search and the two route
   // fields all feed and read it (persist.ts folds the retired trip
   // « Recent » into it on the way in).
-  const [searchHistory, setSearchHistory] = useState<SearchedPlace[]>(
+  const [searchHistory, editSearchHistory] = useSharedList(
+    'searchHistory',
     persisted.searchHistory ?? [],
   );
-  usePersisted('searchHistory', searchHistory);
-  const rememberSearchedPlace = useCallback((place: GeocodeResult) => {
-    const at = Date.now();
-    setSearchHistory((prev) => pushSearchIn(prev, place, at));
-  }, []);
+  const rememberSearchedPlace = useCallback(
+    (place: GeocodeResult) => {
+      const at = Date.now();
+      editSearchHistory((stored) => pushSearchIn(stored, place, at));
+    },
+    [editSearchHistory],
+  );
   const [canInstall, setCanInstall] = useState(installReady());
   const [installDismissed, setInstallDismissed] = useState(persisted.installDismissed ?? false);
   const [stations, setStations] = useState<StationsState>({
