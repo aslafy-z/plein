@@ -1018,9 +1018,11 @@ export default function Settings() {
                   </span>
                 ) : (
                   // « Turn on » would contradict a request that failed with
-                  // the permission standing: its status line carries the retry
+                  // the permission standing, or one the browser blocks: the
+                  // status line says what to do
                   geoStatus !== 'granted' &&
-                  geoStatus !== 'failed' && (
+                  geoStatus !== 'failed' &&
+                  geoStatus !== 'denied' && (
                     <span style={{ color: C.accent, fontWeight: 700, fontSize: 13, flexShrink: 0 }}>
                       {m.settings_geo_enable()}
                     </span>

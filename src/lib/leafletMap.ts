@@ -15,6 +15,7 @@ import { useEffect, useRef, type MutableRefObject, type RefObject } from 'react'
 import L from 'leaflet';
 import { addBasemap } from './tiles';
 import { installSmoothKeyboard } from './mapKeyboard';
+import { installPinHover } from './pinHover';
 
 /** How long after a programmatic fit Leaflet's own move events stay ours */
 const PROGRAMMATIC_MS = 700;
@@ -222,6 +223,8 @@ export function useLeafletMap(options: LeafletShellOptions): LeafletShell {
       },
     });
 
+    const stopPinHover = installPinHover(map, () => leftInsetRef.current);
+
     // invalidateSize on every container resize; re-frame the caller's bounds
     // while the user hasn't taken over (Leaflet alone would keep the CENTER,
     // not the framing). A caller without refitBounds keeps center-keeping.
@@ -265,6 +268,7 @@ export function useLeafletMap(options: LeafletShellOptions): LeafletShell {
       cleanup?.();
       ro.disconnect();
       stopKeyboard();
+      stopPinHover();
       el.removeEventListener('wheel', domInteract);
       el.removeEventListener('dblclick', domInteract);
       el.removeEventListener('touchstart', onTouchStart);

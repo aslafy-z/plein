@@ -197,7 +197,10 @@ width, never pointer type: a window gets resized and the layout has to follow.
   `FavoritesMap`) share one map shell —
   `useLeafletMap` (`src/lib/leafletMap.ts`): one init, one basemap, one
   keyboard install, one user-takeover rule, one resize/re-fit, inset-aware
-  fits. They also share one price-pin markup (`src/lib/pricePin.ts`).
+  fits. They also share one price-pin markup (`src/lib/pricePin.ts`)
+  and one link between rows and pins under the pointer (`src/lib/pinHover.ts`:
+  a row carries `data-station-id`, a pin gets its station from
+  `setMarkerLabel`).
   Mechanism is shared, policy is not: each wrapper keeps when to fit, on what
   bounds, and its own layers.
 - **The basemap is the one thing on the map Leaflet does not draw**

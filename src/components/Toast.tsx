@@ -16,9 +16,10 @@ export default function Toast() {
         position: 'absolute',
         left: 0,
         right: 0,
-        // Clear of the tab bar on a phone; there is none on desktop, so the
-        // toast sits on the bottom edge where a desktop notice belongs
-        bottom: desktop ? 28 : 96,
+        // Clear of the tab bar on a phone, and of the button over it, often the
+        // one just pressed. There is neither on desktop, so the toast sits on
+        // the bottom edge where a desktop notice belongs
+        bottom: desktop ? 28 : 'calc(env(safe-area-inset-bottom, 0px) + 134px)',
         display: 'flex',
         justifyContent: 'center',
         pointerEvents: 'none',
@@ -45,10 +46,10 @@ function ToastPill({ text }: { text: string }) {
         padding: '11px 18px',
         borderRadius: 22,
         boxShadow: `0 10px 28px ${C.shadow50}, 0 2px 8px ${C.shadow35}`,
-        whiteSpace: 'nowrap',
-        maxWidth: '90%',
-        overflow: 'hidden',
-        textOverflow: 'ellipsis',
+        lineHeight: 1.35,
+        textAlign: 'center',
+        textWrap: 'balance',
+        maxWidth: 'min(90%, 420px)',
       }}
     >
       {text}
