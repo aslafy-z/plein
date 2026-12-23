@@ -482,21 +482,32 @@ export default function MapCanvas({
   // loop only hears keys while its container holds it — so a pan-by-arrows
   // died after every click. Route the arrows back: unless the user is typing
   // or a dialog is up, an arrow press re-focuses the map (the press itself
-  // warms up, holding and the next presses pan).
+  // warms up, holding and the next presses pan). A control reached with the
+  // keyboard keeps its focus: its reader is going through the list.
   useEffect(() => {
     if (!desktop) return;
+    // Asked as the focus lands: a later key press can turn the answer round
+    let byKeyboard = false;
+    const onFocus = (e: FocusEvent) => {
+      byKeyboard = e.target instanceof Element && e.target.matches(':focus-visible');
+    };
     const onKey = (e: KeyboardEvent) => {
       if (!e.key.startsWith('Arrow')) return;
       const el = document.activeElement as HTMLElement | null;
-      if (el) {
+      if (el && el !== document.body) {
+        if (byKeyboard) return;
         if (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable) return;
         if (el.closest('[role="dialog"]')) return;
       }
       const mapEl = mapRef.current?.getContainer();
       if (mapEl && el !== mapEl) mapEl.focus({ preventScroll: true });
     };
+    window.addEventListener('focusin', onFocus);
     window.addEventListener('keydown', onKey, true);
-    return () => window.removeEventListener('keydown', onKey, true);
+    return () => {
+      window.removeEventListener('focusin', onFocus);
+      window.removeEventListener('keydown', onKey, true);
+    };
   }, [desktop]);
 
   // ── Reset auto-fit when the frame of reference changes ──────────────────────
