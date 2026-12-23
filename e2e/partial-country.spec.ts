@@ -52,18 +52,45 @@ test.describe('around Perpignan', () => {
     const sources = await stubSources(page, PERPIGNAN)
     await page.goto('/')
     await expect(page.getByText(/^The (cheapest|best choice)/).first()).toBeVisible()
-    await expect(notice(page)).toContainText(/No answer for: .*Spain/)
+    await expect(notice(page)).toContainText(/Spain.*: no answer/)
 
     // A reload does not take the stored area for a complete one
     const asked = page.waitForRequest('**/proxy/es/**')
     await page.reload()
     await asked
-    await expect(notice(page)).toContainText(/No answer for: .*Spain/)
+    await expect(notice(page)).toContainText(/Spain.*: no answer/)
 
     sources.recover()
     await notice(page).getByRole('button', { name: 'Retry' }).click()
-    await expect(page.getByText(/No answer for: .*Spain/)).toHaveCount(0)
+    await expect(page.getByText(/Spain.*: no answer/)).toHaveCount(0)
     await expect(page.getByText(/^The (cheapest|best choice)/).first()).toBeVisible()
+  })
+})
+
+test.describe('in Figueres', () => {
+  const FIGUERES = { lat: 42.2667, lng: 2.9619 }
+
+  test.describe('with no station in the circle', () => {
+    test.use({ seed: { sourceId: 'auto', onboarded: true, lastPos: FIGUERES, radius: 5 } })
+
+    test('the country is to blame, not the filters', async ({ page }) => {
+      await stubSources(page, { lat: 42.463, lng: 2.865 })
+      await page.goto('/')
+      await expect(page.getByText(/Spain.*: no answer\. No station known in this area/)).toBeVisible()
+      await expect(page.getByText('No station matches')).toHaveCount(0)
+    })
+  })
+
+  test.describe('with a station the filters leave out', () => {
+    test.use({
+      seed: { sourceId: 'auto', onboarded: true, lastPos: FIGUERES, radius: 5, serviceTags: ['carWash'] },
+    })
+
+    test('the filters are to blame', async ({ page }) => {
+      await stubSources(page, FIGUERES)
+      await page.goto('/')
+      await expect(page.getByText('No station matches').first()).toBeVisible()
+    })
   })
 })
 
@@ -93,7 +120,7 @@ test.describe('on the way to Madrid', () => {
     )
     await page.goto(`/route/results?d=${MADRID.lat},${MADRID.lng}&dl=Madrid`)
     await openRouteSheet(page)
-    await expect(page.getByTestId('corridor-missing')).toContainText(/no answer for: .*Spain/)
+    await expect(page.getByTestId('corridor-missing')).toContainText(/Not enough stations found\. .*Spain.*: no answer/)
     await expect(page.getByTestId('plan-infeasible')).toHaveCount(0)
     await expect(page.getByText('Not enough range for this trip')).toHaveCount(0)
   })

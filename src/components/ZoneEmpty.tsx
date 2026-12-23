@@ -2,8 +2,14 @@ import type { CSSProperties, ReactNode } from 'react';
 import { C, accentPill } from '../theme';
 import { SERVICE_TAGS } from '../data/types';
 import { useIsDesktop } from '../lib/layout';
-import { useApp, selectZoneFuels, selectZoneLoading, selectZoneOutageCount } from '../state/store';
-import { brandGroupLabel, fuelLabel, serviceTagLabel } from '../lib/labels';
+import {
+  useApp,
+  selectZoneFuels,
+  selectZoneHasStations,
+  selectZoneLoading,
+  selectZoneOutageCount,
+} from '../state/store';
+import { brandGroupLabel, countriesLabel, fuelLabel, serviceTagLabel } from '../lib/labels';
 import { m } from '../paraglide/messages.js';
 
 /**
@@ -37,8 +43,7 @@ export default function ZoneEmpty() {
     );
   }
 
-  // With a country missing, the stations of the others are there to filter
-  const lastError = app.stations.missing ? undefined : app.stations.lastError;
+  const { lastError, missing } = app.stations;
   // Zone empty for the SELECTED fuel: which fuels are actually sold around?
   const soldFuels = selectZoneFuels(app).filter((f) => f !== app.fuel);
 
@@ -74,10 +79,19 @@ export default function ZoneEmpty() {
   }
 
   // The network failed — say so. « Adjust filters » would blame the
-  // user's filters for a zone the app could not load.
-  if (lastError != null) {
+  // user's filters for a zone the app could not load. With one country
+  // missing, that holds only where the others have no station either.
+  if (lastError != null && !(missing && selectZoneHasStations(app))) {
     return (
-      <Block title={lastError === 'offline' ? m.sheet_offline_empty() : m.sheet_source_empty()}>
+      <Block
+        title={
+          missing
+            ? m.sheet_source_missing({ countries: countriesLabel(missing) })
+            : lastError === 'offline'
+              ? m.sheet_offline_empty()
+              : m.sheet_source_empty()
+        }
+      >
         <button className="press" onClick={() => app.reloadStations()} style={actionStyle}>
           {m.banner_retry()}
         </button>

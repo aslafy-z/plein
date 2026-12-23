@@ -3508,6 +3508,11 @@ export function selectVisible(app: AppStore): NearbyStation[] {
   return selectVisibleForFuel(app, app.fuel);
 }
 
+/** Does the circle hold any loaded station, whatever the filters say? */
+export function selectZoneHasStations(app: AppStore): boolean {
+  return app.stations.data.some((s) => haversineKm(app.searchPos, s) <= app.radius);
+}
+
 /**
  * Station count per brand group inside the zone, for the « Brands »
  * rows. Counted with `brandSel` ignored — so the list doesn't collapse as
