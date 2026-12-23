@@ -67,6 +67,42 @@ test.describe('around Perpignan', () => {
   })
 })
 
+test.describe('while the app stays open', () => {
+  test.use({ seed: { sourceId: 'auto', onboarded: true, lastPos: PERPIGNAN } })
+
+  test('only the missing country is asked again, less and less often', async ({ page }) => {
+    await page.clock.install()
+    const sources = await stubSources(page, PERPIGNAN)
+    await page.goto('/')
+    await expect(notice(page)).toContainText(/Spain.*: no answer/)
+
+    const asked = { fr: 0, es: 0 }
+    page.on('request', (r) => {
+      if (r.url().includes('/proxy/fr/')) asked.fr++
+      if (r.url().includes('/proxy/es/')) asked.es++
+    })
+    const minutes = async (n: number) => {
+      const before = asked.es
+      for (let i = 0; i < n; i++) await page.clock.runFor(60_000)
+      await page.evaluate(() => fetch('/robots.txt').catch(() => null))
+      return asked.es - before
+    }
+    // One round asks for each Spanish province in reach
+    const round = await minutes(1)
+    expect(round).toBeGreaterThan(0)
+    expect(await minutes(1)).toBe(0)
+    expect(await minutes(1)).toBe(round)
+    expect(await minutes(3)).toBe(0)
+    expect(asked.fr).toBe(0)
+
+    sources.recover()
+    await minutes(1)
+    await expect(page.getByText(/Spain.*: no answer/)).toHaveCount(0)
+    expect(asked.fr).toBe(0)
+    await expect(page.getByText(/^The (cheapest|best choice)/).first()).toBeVisible()
+  })
+})
+
 test.describe('in Figueres', () => {
   const FIGUERES = { lat: 42.2667, lng: 2.9619 }
 
