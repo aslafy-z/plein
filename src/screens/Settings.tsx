@@ -737,7 +737,7 @@ export default function Settings() {
                   );
                 })}
               </div>
-              <div style={{ display: 'flex', alignItems: 'baseline', marginTop: 18, marginBottom: 6 }}>
+              <div style={{ display: 'flex', alignItems: 'baseline', gap: 12, marginTop: 18, marginBottom: 6 }}>
                 <span style={{ fontSize: 13, fontWeight: 700, color: C.ink, flex: 1 }}>
                   {m.settings_tank()}
                 </span>
@@ -754,7 +754,7 @@ export default function Settings() {
                 aria-valuetext={m.unit_litres({ litres: tank })}
                 style={{ width: '100%', cursor: 'pointer' }}
               />
-              <div style={{ display: 'flex', alignItems: 'baseline', marginTop: 18, marginBottom: 6 }}>
+              <div style={{ display: 'flex', alignItems: 'baseline', gap: 12, marginTop: 18, marginBottom: 6 }}>
                 <span style={{ fontSize: 13, fontWeight: 700, color: C.ink, flex: 1 }}>
                   {m.settings_consumption()}
                 </span>
