@@ -195,23 +195,35 @@ export const accentPill = (): CSSProperties => ({
     'transform 0.16s var(--ease-snap), box-shadow 0.25s var(--ease-snap), filter 0.2s var(--ease-snap)',
 });
 
+/** Small: a line of text or a head. Large: a choice in a sheet or in Settings. */
+export type ChipSize = 'small' | 'large';
+
 /**
- * Sort chip — the « Recommended · Price · Distance » toggle above the zone
- * list and the favorites grid: the same control wore two geometries. Kept at
- * the zone list's compact size on purpose: most languages then hold the count
- * and the sort on one line at the panel floor (see ZoneList).
+ * A chip, one look whatever it chooses: filled with the accent once selected.
+ * The weight never changes, or the row would move on a tap. A finger gets 44 px
+ * from the `.press` class.
  */
-export const sortChipStyle = (active: boolean): CSSProperties => ({
-  fontSize: TYPE.fact,
-  fontWeight: 700,
-  color: active ? C.onAccent : C.mut,
-  background: active ? C.accent : C.surface2,
-  padding: '5px 11px',
-  borderRadius: 14,
+export const chipStyle = (size: ChipSize, on = false): CSSProperties => ({
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  gap: 6,
+  flexShrink: 0,
+  height: size === 'small' ? 28 : 36,
+  padding: size === 'small' ? '0 10px' : '0 13px',
+  borderRadius: size === 'small' ? 14 : 18,
+  border: `1px solid ${on ? C.accent : C.border12}`,
+  background: on ? C.accent : C.surface2,
+  color: on ? C.onAccent : C.body,
+  fontSize: size === 'small' ? TYPE.fact : TYPE.text,
+  fontWeight: 600,
+  // The face's own space is a hairline at these sizes
+  wordSpacing: '.08em',
   whiteSpace: 'nowrap',
+  cursor: 'pointer',
   // transform rides along for .press — same note as accentPill
   transition:
-    'background .25s var(--ease-snap), color .25s var(--ease-snap), transform .16s var(--ease-snap)',
+    'background .25s var(--ease-snap), border-color .25s var(--ease-snap), color .25s var(--ease-snap), transform .16s var(--ease-snap)',
 });
 
 /**
