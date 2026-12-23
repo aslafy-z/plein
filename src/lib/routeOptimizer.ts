@@ -311,6 +311,11 @@ export function planRoute(input: OptimizerInput): RoutePlan {
     return false;
   }
 
+  /** What a litre step still in the tank is worth: the cheapest candidate price */
+  const creditMilli = input.stations.length
+    ? Math.min(...input.stations.map((s) => s.priceMilli))
+    : 0;
+
   // arrive[k][f] — best way to REACH node k (station, or DEST) with f fuel
   // units, before any purchase there.
   const arrive: Array<Array<ArriveState | undefined>> = Array.from(
@@ -345,8 +350,11 @@ export function planRoute(input: OptimizerInput): RoutePlan {
       const st = departRow[d];
       if (!st) continue;
       const b = Math.max(0, Math.floor(d - litres / unit + EPS));
+      // Rounding the arrival down keeps the plan safe, but that fuel is still
+      // in the tank: uncredited, the plan whose legs round best would win
+      const roundedOff = Math.max(0, d - litres / unit - b);
       const cand: ArriveState = {
-        money: st.money,
+        money: st.money - Math.round(roundedOff * creditMilli),
         timeTenths: st.timeTenths + timeT,
         distHundredths: st.distHundredths + distH,
         stops: st.stops,
@@ -469,9 +477,6 @@ export function planRoute(input: OptimizerInput): RoutePlan {
   // decides which arrival fuel level actually wins. Credited at the cheapest
   // price, banking extra litres at that very station is objective-neutral and
   // the tie-breaks (first-found, lowest fuel) keep purchases minimal.
-  const creditMilli = input.stations.length
-    ? Math.min(...input.stations.map((s) => s.priceMilli))
-    : 0;
   let best: ArriveState | undefined;
   let bestAdjusted: CostTuple | undefined;
   let bestFuel = 0;
