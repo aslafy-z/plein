@@ -1,6 +1,6 @@
 import { Component, type ReactNode } from 'react';
 import { m } from '../paraglide/messages.js';
-import { C } from '../theme';
+import { C, TYPE } from '../theme';
 
 interface Props {
   /** Shown in place of the part that failed */
@@ -48,8 +48,8 @@ export function AppCrashed() {
         color: C.ink,
       }}
     >
-      <div style={{ fontSize: 20, fontWeight: 800 }}>{m.crash_title()}</div>
-      <div style={{ fontSize: 14, color: C.mut, lineHeight: 1.5 }}>{m.crash_body()}</div>
+      <div style={{ fontSize: TYPE.title, fontWeight: 800 }}>{m.crash_title()}</div>
+      <div style={{ fontSize: TYPE.text, color: C.mut, lineHeight: 1.5 }}>{m.crash_body()}</div>
       <button
         className="press"
         onClick={() => location.reload()}
@@ -59,7 +59,7 @@ export function AppCrashed() {
           color: C.onAccent,
           borderRadius: 999,
           padding: '14px 28px',
-          fontSize: 15,
+          fontSize: TYPE.name,
           fontWeight: 800,
         }}
       >

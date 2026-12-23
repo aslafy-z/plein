@@ -9,7 +9,7 @@
 // for the phone sheet — insets move the framing, never the rendering.
 import { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
-import { C, glassBlur } from '../theme';
+import { C, TYPE, glassBlur } from '../theme';
 import { m } from '../paraglide/messages.js';
 import { fmtPrice } from '../lib/format';
 import { cumulativeKm, radiusBounds, type GeoPoint } from '../lib/geo';
@@ -478,7 +478,7 @@ export default function RouteMap({
               ...glassBlur(12),
               border: `1px solid ${C.glassBorder}`,
               color: C.body,
-              fontSize: 12.5,
+              fontSize: TYPE.text,
               fontWeight: 600,
               padding: '8px 16px',
               borderRadius: 18,
@@ -523,7 +523,7 @@ export default function RouteMap({
         }}
       >
         {locating ? (
-          <span className="spin" aria-hidden style={{ color: C.accent, fontSize: 16, lineHeight: 1 }}>
+          <span className="spin" aria-hidden style={{ color: C.accent, fontSize: TYPE.lead, lineHeight: 1 }}>
             ↻
           </span>
         ) : (

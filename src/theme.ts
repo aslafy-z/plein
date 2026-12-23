@@ -104,8 +104,27 @@ export const FONT = {
   mono: "'Spline Sans Mono', ui-monospace, monospace",
 } as const;
 
-/** Price in mono accent, e.g. font: mono(700, 22) */
-export const mono = (weight: number, sizePx: number) =>
+/**
+ * The text sizes, in px. Each one has a job, so that two texts of the same
+ * kind never differ by a pixel from one screen to the next. Only the prices on
+ * the pins, the logo and the debug overlay set their own.
+ */
+export const TYPE = {
+  note: 10, // version line of the rail; the map credits take the same
+  caps: 11, // small capitals, labels of the bar and the rail
+  fact: 12, // facts under a name, tags
+  text: 13, // running text, chips, short titles
+  name: 15, // names in a row, buttons, figures beside a slider
+  // Fields too: under 16 px, iOS zooms the page when one takes the focus
+  lead: 17, // name on a card, price in a row, icons typed as characters
+  title: 22, // titles of a screen or a sheet, price on a card
+  hero: 36, // price of a station page, first screen
+} as const;
+
+type TypeSize = (typeof TYPE)[keyof typeof TYPE];
+
+/** Price in mono accent, e.g. font: mono(700, TYPE.title) */
+export const mono = (weight: number, sizePx: TypeSize) =>
   `${weight} ${sizePx}px ${FONT.mono}`;
 
 /**
@@ -115,7 +134,7 @@ export const mono = (weight: number, sizePx: number) =>
  * onboarding headline learned this first, and the other titles had not
  * followed. One helper, so the tracking and leading cannot drift per screen.
  */
-export const display = (sizePx: number, weight = 800): CSSProperties => ({
+export const display = (sizePx: TypeSize, weight = 800): CSSProperties => ({
   fontSize: sizePx,
   fontWeight: weight,
   letterSpacing: sizePx >= 28 ? '-.025em' : '-.02em',
@@ -129,7 +148,7 @@ export const priceInk = { deal: C.accent, mid: C.ink, high: C.warn } as const;
 /** Small tag beside a price: what it is worth against the others */
 export const priceTag: CSSProperties = {
   color: C.body,
-  fontSize: 12,
+  fontSize: TYPE.fact,
   fontWeight: 600,
   whiteSpace: 'nowrap',
   // The face's own space is a hairline at this size
@@ -143,7 +162,7 @@ export const priceTag: CSSProperties = {
  * callers spread it and override only placement (margins, flex) and color.
  */
 export const kicker = (color: string = C.mut): CSSProperties => ({
-  fontSize: 11.5,
+  fontSize: TYPE.caps,
   fontWeight: 700,
   letterSpacing: '.1em',
   // Without it the tracking swallows the face's thin space
@@ -158,7 +177,7 @@ export const kicker = (color: string = C.mut): CSSProperties => ({
  * accent fill, 800 weight, one radius, the CTA's glow — where four sites had
  * grown four geometries. Callers keep only their type size and placement.
  */
-export const accentPill = (fontSizePx: number, padding: string): CSSProperties => ({
+export const accentPill = (fontSizePx: TypeSize, padding: string): CSSProperties => ({
   background: C.accent,
   color: C.onAccent,
   fontSize: fontSizePx,
@@ -183,7 +202,7 @@ export const accentPill = (fontSizePx: number, padding: string): CSSProperties =
  * and the sort on one line at the panel floor (see ZoneList).
  */
 export const sortChipStyle = (active: boolean): CSSProperties => ({
-  fontSize: 12,
+  fontSize: TYPE.fact,
   fontWeight: 700,
   color: active ? C.onAccent : C.mut,
   background: active ? C.accent : C.surface2,
@@ -283,7 +302,7 @@ export const ctaStyle = (enabled = true): CSSProperties => ({
   width: '100%',
   background: enabled ? C.accent : C.surface3,
   color: enabled ? C.onAccent : C.faint,
-  fontSize: 15.5,
+  fontSize: TYPE.name,
   fontWeight: 800,
   letterSpacing: '.01em',
   borderRadius: 26,

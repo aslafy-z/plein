@@ -10,7 +10,7 @@
 // `setSearchArea` side effect — which also pins the place on the map, so it
 // stays findable once the zone is dragged off it — and the route shortcut
 // per row.
-import { C } from '../theme';
+import { C, TYPE } from '../theme';
 import { m } from '../paraglide/messages.js';
 import type { GeocodeResult } from '../data/types';
 import { SEARCH_KEY } from '../lib/desktopKeys';
@@ -88,7 +88,7 @@ export default function PlaceSearch() {
           <span
             style={{
               color: app.searchLabel ? C.ink : C.mut,
-              fontSize: 15,
+              fontSize: TYPE.name,
               fontWeight: app.searchLabel ? 600 : 400,
               flex: 1,
               textAlign: 'left',
@@ -110,7 +110,7 @@ export default function PlaceSearch() {
               display: 'flex',
               alignItems: 'center',
               color: C.mut,
-              fontSize: 16,
+              fontSize: TYPE.lead,
               fontWeight: 700,
               padding: '0 16px 0 6px',
             }}

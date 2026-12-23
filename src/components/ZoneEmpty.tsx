@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactNode } from 'react';
-import { C, accentPill } from '../theme';
+import { C, TYPE, accentPill } from '../theme';
 import { SERVICE_TAGS } from '../data/types';
 import type { NearbyStation } from '../data/types';
 import { useIsDesktop } from '../lib/layout';
@@ -45,7 +45,7 @@ export default function ZoneEmpty() {
   // « looking for stations » there would point at the wrong wait.
   if (selectZoneLoading(app)) {
     return (
-      <div style={{ padding: '18px 20px', textAlign: 'center', color: C.mut, fontSize: 13.5 }}>
+      <div style={{ padding: '18px 20px', textAlign: 'center', color: C.mut, fontSize: TYPE.text }}>
         {app.geoLocating ? m.sheet_locating() : m.sheet_loading()}
       </div>
     );
@@ -76,7 +76,7 @@ export default function ZoneEmpty() {
       >
         {soldFuels.length > 0 && (
           <div style={chipRow}>
-            <span style={{ color: C.mut, fontSize: 13 }}>{m.sheet_sold_here()}</span>
+            <span style={{ color: C.mut, fontSize: TYPE.text }}>{m.sheet_sold_here()}</span>
             {soldFuels.map((f) => (
               <button key={f} className="press" onClick={() => app.setFuel(f)} style={fuelChipStyle}>
                 {fuelLabel(f)}
@@ -150,7 +150,7 @@ function NearestLine({ station }: { station: NearbyStation }) {
   const { fuel, hoursAt } = useApp();
   const price = effectivePrice(station, fuel);
   return (
-    <div data-testid="zone-nearest" style={{ color: C.body, fontSize: 14 }}>
+    <div data-testid="zone-nearest" style={{ color: C.body, fontSize: TYPE.text }}>
       {m.sheet_nearest({
         fuel: fuelLabel(effectiveFuel(station, fuel) ?? fuel),
         price: fmtPrice(price?.value),
@@ -183,7 +183,7 @@ function ActiveFilters() {
 
   return (
     <div style={chipRow}>
-      <span style={{ color: C.mut, fontSize: 13 }}>{m.sheet_active_filters()}</span>
+      <span style={{ color: C.mut, fontSize: TYPE.text }}>{m.sheet_active_filters()}</span>
       <span style={filterChipStyle}>{m.map_radius_chip({ km: app.radius })}</span>
       {app.brandSel.map((b) => (
         <span key={b} style={filterChipStyle}>
@@ -216,7 +216,7 @@ function Block({ title, children }: { title: string; children: ReactNode }) {
       <div
         style={{
           color: C.ink,
-          fontSize: 15.5,
+          fontSize: TYPE.name,
           fontWeight: 600,
           lineHeight: 1.35,
           // A sentence dragged across the whole panel stops being one glance,
@@ -264,7 +264,7 @@ const chipRow: CSSProperties = {
 };
 
 /** The way out — the only accent the block spends, so it reads as the action */
-const actionStyle: CSSProperties = accentPill(14.5, '12px 22px');
+const actionStyle: CSSProperties = accentPill(TYPE.name, '12px 22px');
 
 const secondaryStyle: CSSProperties = {
   ...actionStyle,
@@ -276,7 +276,7 @@ const secondaryStyle: CSSProperties = {
 
 /** A fuel the zone does sell: one tap switches to it */
 const fuelChipStyle: CSSProperties = {
-  fontSize: 12.5,
+  fontSize: TYPE.fact,
   fontWeight: 700,
   color: C.accent,
   background: C.surface2,
@@ -288,7 +288,7 @@ const fuelChipStyle: CSSProperties = {
 
 /** A filter that is on: a diagnosis, not a control — muted, and inert */
 const filterChipStyle: CSSProperties = {
-  fontSize: 12.5,
+  fontSize: TYPE.fact,
   fontWeight: 600,
   color: C.body,
   background: C.surface2,

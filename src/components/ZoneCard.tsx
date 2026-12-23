@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { C, accentPill, kicker, mono, priceInk, priceTag } from '../theme';
+import { C, TYPE, accentPill, kicker, mono, priceInk, priceTag } from '../theme';
 import {
   useApp,
   stationName,
@@ -136,7 +136,7 @@ export default function ZoneCard({ handle }: { handle?: ReactNode }) {
             onClick={() => app.openStation(shown.id)}
             style={{ display: 'flex', alignItems: 'center', gap: 14, width: '100%' }}
           >
-            <BrandAvatar label={shown.brand ?? shown.name} init={shown.init} size={46} fontSize={15} />
+            <BrandAvatar label={shown.brand ?? shown.name} init={shown.init} size={46} fontSize={TYPE.name} />
             <div style={{ flex: 1, minWidth: 0, textAlign: 'left' }}>
               {/* The bases are in the text's own size: enlarged, the price and
                   its tag go under the name instead of squeezing it */}
@@ -146,7 +146,7 @@ export default function ZoneCard({ handle }: { handle?: ReactNode }) {
                     flex: '1 1 7em',
                     minWidth: 0,
                     color: C.ink,
-                    fontSize: 16,
+                    fontSize: TYPE.lead,
                     fontWeight: 600,
                     overflow: 'hidden',
                     textOverflow: 'ellipsis',
@@ -158,7 +158,7 @@ export default function ZoneCard({ handle }: { handle?: ReactNode }) {
                 <span
                   data-testid="zone-price"
                   style={{
-                    font: mono(700, 22),
+                    font: mono(700, TYPE.title),
                     color: oldPrice
                       ? C.mut
                       : priceInk[stationTier(app, shown, selectPriceStats(app))],
@@ -171,7 +171,7 @@ export default function ZoneCard({ handle }: { handle?: ReactNode }) {
               <div
                 style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', gap: '0 12px', marginTop: 1 }}
               >
-                <span style={{ flex: '1 1 7em', minWidth: 0, color: C.mut, fontSize: 13 }}>
+                <span style={{ flex: '1 1 7em', minWidth: 0, color: C.mut, fontSize: TYPE.text }}>
                   {[
                     tripOrigin ? distLabel(shown.distKm, shown.estimated) : undefined,
                     shownStatus?.open ? openStatusShort(shownStatus) : undefined,
@@ -189,13 +189,13 @@ export default function ZoneCard({ handle }: { handle?: ReactNode }) {
               {shownStatus && !shownStatus.open && (
                 <div
                   data-testid="zone-closed"
-                  style={{ color: C.warn, fontSize: 13, fontWeight: 700, marginTop: 2 }}
+                  style={{ color: C.warn, fontSize: TYPE.text, fontWeight: 700, marginTop: 2 }}
                 >
                   {openStatusLabel(shownStatus)}
                 </div>
               )}
               <div style={{ display: 'flex', alignItems: 'baseline', gap: 12, marginTop: 1 }}>
-                <div style={{ flex: 1, minWidth: 0, color: C.mut, fontSize: 13 }}>
+                <div style={{ flex: 1, minWidth: 0, color: C.mut, fontSize: TYPE.text }}>
                   {oldPrice ? (
                     <OldPriceAge ago={agoLabel(shownPrice?.updatedAt)} />
                   ) : (
@@ -206,7 +206,7 @@ export default function ZoneCard({ handle }: { handle?: ReactNode }) {
                 {/* Only when it is not the fuel asked for: Unleaded 95 when
                     E10 fell back on it */}
                 {shownFuel && shownFuel !== app.fuel && (
-                  <span style={{ color: C.mut, fontSize: 12, whiteSpace: 'nowrap' }}>
+                  <span style={{ color: C.mut, fontSize: TYPE.fact, whiteSpace: 'nowrap' }}>
                     {m.sheet_per_litre({ fuel: fuelLabel(shownFuel) })}
                   </span>
                 )}
@@ -217,7 +217,7 @@ export default function ZoneCard({ handle }: { handle?: ReactNode }) {
           <button
             className="press"
             onClick={() => app.openInMaps(shown)}
-            style={{ ...accentPill(15, '13px 0'), width: '100%', marginTop: 14 }}
+            style={{ ...accentPill(TYPE.name, '13px 0'), width: '100%', marginTop: 14 }}
           >
             {tripOrigin
               ? m.sheet_go_there({ duration: durationLabel(shown.driveMin, shown.estimated) })
@@ -241,7 +241,7 @@ export default function ZoneCard({ handle }: { handle?: ReactNode }) {
                   flex: 1,
                   minWidth: 0,
                   color: C.mut,
-                  fontSize: 13,
+                  fontSize: TYPE.text,
                   overflow: 'hidden',
                   textOverflow: 'ellipsis',
                   whiteSpace: 'nowrap',

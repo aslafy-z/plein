@@ -1,7 +1,7 @@
 import type { FuelPrice } from '../data/types';
 import { fmtPrice } from '../lib/format';
 import { m } from '../paraglide/messages.js';
-import { C, mono } from '../theme';
+import { C, TYPE, mono } from '../theme';
 
 const LINE: React.CSSProperties = { display: 'block', color: C.mut, whiteSpace: 'nowrap' };
 
@@ -16,13 +16,13 @@ export default function PriceNote({
   return (
     <>
       {listed && (
-        <span style={{ ...LINE, font: mono(500, 12) }}>
+        <span style={{ ...LINE, font: mono(500, TYPE.fact) }}>
           <span className="sr-only">{m.price_listed({ price: listed })}</span>
           <s aria-hidden>{listed} €</s>
         </span>
       )}
       {price?.maximum && (
-        <span data-testid="price-maximum" style={{ ...LINE, fontSize: 11.5, fontWeight: 500 }}>
+        <span data-testid="price-maximum" style={{ ...LINE, fontSize: TYPE.fact, fontWeight: 500 }}>
           {m.price_maximum()}
         </span>
       )}

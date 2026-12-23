@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { watchForUpdate } from '../lib/appUpdate';
 import { m } from '../paraglide/messages.js';
-import { C } from '../theme';
+import { C, TYPE } from '../theme';
 
 /**
  * Offers a reload once a newer build is deployed. The reload is never automatic:
@@ -37,7 +37,7 @@ function ReloadBar({ message }: { message: string }) {
         background: C.accentSoft,
         borderBottom: `1px solid ${C.accentBorder}`,
         color: C.ink,
-        fontSize: 12,
+        fontSize: TYPE.fact,
         fontWeight: 600,
         padding: 'calc(8px + var(--safe-top)) 14px 8px',
         display: 'flex',
@@ -50,7 +50,7 @@ function ReloadBar({ message }: { message: string }) {
       <span style={{ flex: 1 }}>{message}</span>
       <button
         onClick={() => location.reload()}
-        style={{ color: C.accent, fontWeight: 800, fontSize: 12, cursor: 'pointer' }}
+        style={{ color: C.accent, fontWeight: 800, fontSize: TYPE.fact, cursor: 'pointer' }}
       >
         {m.update_reload()}
       </button>

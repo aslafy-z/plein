@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { C } from '../theme';
+import { C, TYPE } from '../theme';
 import { SERVICE_TAGS } from '../data/types';
 import { geoNoticeLabel } from '../lib/labels';
 import { forgetListPlace, listPlace } from '../lib/listPlace';
@@ -81,7 +81,7 @@ export default function MapScreen() {
 
   // In a window the chips stand in the panel, and share its width
   const chipBase = {
-    fontSize: 13,
+    fontSize: TYPE.text,
     borderRadius: 18,
     whiteSpace: 'nowrap' as const,
     pointerEvents: 'auto' as const,

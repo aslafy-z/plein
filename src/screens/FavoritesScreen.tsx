@@ -1,6 +1,7 @@
 import { Fragment, useState, type ReactNode } from 'react';
 import {
   C,
+  TYPE,
   accentPill,
   display,
   kicker,
@@ -97,14 +98,14 @@ export default function FavoritesScreen() {
       >
         {/* Header */}
         <div style={{ display: 'flex', alignItems: 'baseline', gap: 10 }}>
-          <h1 style={{ ...display(24), flex: 1, margin: 0 }}>{m.favorites_title()}</h1>
+          <h1 style={{ ...display(TYPE.title), flex: 1, margin: 0 }}>{m.favorites_title()}</h1>
           {favs.length > 0 && (
-            <span style={{ fontSize: 13, color: C.mut, fontWeight: 600 }}>
+            <span style={{ fontSize: TYPE.text, color: C.mut, fontWeight: 600 }}>
               {m.favorites_count({ count: favs.length })}
             </span>
           )}
         </div>
-        <div style={{ fontSize: 13, color: C.mut, marginTop: 4 }}>
+        <div style={{ fontSize: TYPE.text, color: C.mut, marginTop: 4 }}>
           {m.favorites_subtitle()}
         </div>
 
@@ -147,11 +148,11 @@ export default function FavoritesScreen() {
                     title={m.sheet_locate_aria({ station: f.name })}
                     style={{ display: 'flex', alignItems: 'center', gap: 12, flex: 1, minWidth: 0 }}
                   >
-                    <BrandAvatar label={f.name} init={f.init} size={40} fontSize={13} />
+                    <BrandAvatar label={f.name} init={f.init} size={40} fontSize={TYPE.text} />
                     <div style={{ flex: 1, minWidth: 0, textAlign: 'left' }}>
                       <div
                         style={{
-                          fontSize: 15,
+                          fontSize: TYPE.name,
                           fontWeight: 700,
                           color: C.ink,
                           overflow: 'hidden',
@@ -161,7 +162,7 @@ export default function FavoritesScreen() {
                       >
                         {f.name}
                       </div>
-                      <div style={{ fontSize: 12.5, color: C.mut, marginTop: 2 }}>
+                      <div style={{ fontSize: TYPE.fact, color: C.mut, marginTop: 2 }}>
                         <Facts row={row} />
                       </div>
                       {old && <OldPriceAge ago={updatedAt ? agoLabel(updatedAt) : null} />}
@@ -169,7 +170,7 @@ export default function FavoritesScreen() {
                     <div style={{ textAlign: 'right', flexShrink: 0 }}>
                       <div
                         style={{
-                          font: mono(700, 18),
+                          font: mono(700, TYPE.lead),
                           color: price == null || old ? C.mut : priceInk[tier],
                           whiteSpace: 'nowrap',
                         }}
@@ -177,7 +178,7 @@ export default function FavoritesScreen() {
                         {price != null ? `${fmtPrice(price)} €` : '—'}
                       </div>
                       {price != null && <PriceNote price={row} />}
-                      <div style={{ fontSize: 11, color: C.mut, whiteSpace: 'nowrap' }}>
+                      <div style={{ fontSize: TYPE.caps, color: C.mut, whiteSpace: 'nowrap' }}>
                         {m.sheet_per_litre({ fuel: fuelLabel(app.fuel) })}
                       </div>
                     </div>
@@ -204,7 +205,7 @@ export default function FavoritesScreen() {
                 // Spans every column of the grid — a note about the list, not
                 // a card in it
                 gridColumn: '1 / -1',
-                fontSize: 12,
+                fontSize: TYPE.fact,
                 color: C.mut,
                 textAlign: 'center',
                 marginTop: 6,
@@ -314,14 +315,14 @@ function NoFavorites() {
       </span>
       <span
         className="enter-up"
-        style={{ fontSize: 15, fontWeight: 700, color: C.body, ['--stagger' as string]: '90ms' }}
+        style={{ fontSize: TYPE.name, fontWeight: 700, color: C.body, ['--stagger' as string]: '90ms' }}
       >
         {m.favorites_empty_title()}
       </span>
       <span
         className="enter-up"
         style={{
-          fontSize: 13.5,
+          fontSize: TYPE.text,
           color: C.mut,
           lineHeight: 1.5,
           maxWidth: 300,
@@ -334,7 +335,7 @@ function NoFavorites() {
         className="press enter-up"
         onClick={() => app.go('map')}
         style={{
-          ...accentPill(14, '11px 22px'),
+          ...accentPill(TYPE.name, '11px 22px'),
           marginTop: 6,
           ['--stagger' as string]: '270ms',
         }}
@@ -387,10 +388,10 @@ function FavoritesOnMap({
               padding: '0 12px 0 20px',
             }}
           >
-            <h1 style={{ ...display(21), flex: 1, margin: 0 }}>{m.favorites_title()}</h1>
+            <h1 style={{ ...display(TYPE.title), flex: 1, margin: 0 }}>{m.favorites_title()}</h1>
             <FuelButton
               style={{
-                fontSize: 13,
+                fontSize: TYPE.text,
                 fontWeight: 700,
                 height: 34,
                 padding: '0 13px',
@@ -486,11 +487,11 @@ function PanelRow({
           padding: '6px 4px 6px 12px',
         }}
       >
-        <BrandAvatar label={f.name} init={f.init} size={38} fontSize={12.5} />
+        <BrandAvatar label={f.name} init={f.init} size={38} fontSize={TYPE.text} />
         <div style={{ flex: 1, minWidth: 0, textAlign: 'left' }}>
           <div
             style={{
-              fontSize: 15,
+              fontSize: TYPE.name,
               fontWeight: 700,
               color: C.ink,
               overflow: 'hidden',
@@ -500,14 +501,14 @@ function PanelRow({
           >
             {f.name}
           </div>
-          <div style={{ fontSize: 12, color: C.mut, marginTop: 1 }}>
+          <div style={{ fontSize: TYPE.fact, color: C.mut, marginTop: 1 }}>
             <Facts row={row} />
           </div>
         </div>
         <div style={{ textAlign: 'right', flexShrink: 0 }}>
           <div
             style={{
-              font: mono(700, 17),
+              font: mono(700, TYPE.lead),
               color: price == null || old ? C.mut : priceInk[tier],
               whiteSpace: 'nowrap',
             }}

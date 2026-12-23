@@ -18,7 +18,7 @@ import {
   useRef,
   useState,
 } from 'react';
-import { C, display, kicker, mono, priceInk, priceTag } from '../theme';
+import { C, TYPE, display, kicker, mono, priceInk, priceTag } from '../theme';
 import { agoLabel, clockLabel, fmtDecimal, fmtPrice, durationLabel } from '../lib/format';
 import type { StationCountry } from '../data/stationIds';
 import { countriesLabel, fuelLabel, stopHoursLabel } from '../lib/labels';
@@ -154,7 +154,7 @@ export const noticeStyle = {
   borderRadius: 12,
   padding: '10px 14px',
   color: C.warnText,
-  fontSize: 12.5,
+  fontSize: TYPE.text,
   fontWeight: 700,
   lineHeight: 1.4,
 } as const;
@@ -178,7 +178,7 @@ function PinIcon({ color, filled }: { color: string; filled: boolean }) {
 
 export const retryStyle = {
   color: C.accent,
-  fontSize: 12.5,
+  fontSize: TYPE.text,
   fontWeight: 800,
   whiteSpace: 'nowrap',
   cursor: 'pointer',
@@ -256,10 +256,10 @@ const departureNode = (place: string, sub: string) => (
     >
       <div style={{ width: 6, height: 6, borderRadius: '50%', background: C.onAccent }} />
     </div>
-    <div style={{ fontSize: 13, fontWeight: 700, color: C.ink }}>
+    <div style={{ fontSize: TYPE.text, fontWeight: 700, color: C.ink }}>
       {m.ribbon_departure({ place })}
     </div>
-    <div style={{ fontSize: 12, color: C.mut, marginTop: 1 }}>{sub}</div>
+    <div style={{ fontSize: TYPE.fact, color: C.mut, marginTop: 1 }}>{sub}</div>
   </div>
 );
 
@@ -277,8 +277,8 @@ const arrivalNode = (place: string, sub: string, ref?: Ref<HTMLDivElement>) => (
         background: C.ink,
       }}
     />
-    <div style={{ fontSize: 13, fontWeight: 700, color: C.ink }}>{m.ribbon_arrival({ place })}</div>
-    <div style={{ fontSize: 12, color: C.mut, marginTop: 1 }}>{sub}</div>
+    <div style={{ fontSize: TYPE.text, fontWeight: 700, color: C.ink }}>{m.ribbon_arrival({ place })}</div>
+    <div style={{ fontSize: TYPE.fact, color: C.mut, marginTop: 1 }}>{sub}</div>
   </div>
 );
 
@@ -335,7 +335,7 @@ const limitMarker = (limitKm: number, ref?: Ref<HTMLDivElement>) => (
         background: C.warn,
       }}
     />
-    <div style={{ fontSize: 12, color: C.warn, fontWeight: 700 }}>
+    <div style={{ fontSize: TYPE.fact, color: C.warn, fontWeight: 700 }}>
       {m.ribbon_autonomy_limit({ km: limitKm })}
     </div>
   </div>
@@ -409,7 +409,7 @@ export default function RouteTimeline() {
       display: 'flex',
       alignItems: 'center',
       justifyContent: 'center',
-      fontSize: size >= 40 ? 17 : 15,
+      fontSize: size >= 40 ? TYPE.lead : TYPE.name,
       fontWeight: 800,
       cursor: 'pointer',
       flexShrink: 0,
@@ -432,7 +432,7 @@ export default function RouteTimeline() {
       <div
         data-testid="stop-hours"
         style={{
-          fontSize: 12,
+          fontSize: TYPE.fact,
           color: hours.status.open ? C.mut : C.warn,
           fontWeight: hours.status.open ? 400 : 700,
           marginTop: 2,
@@ -469,7 +469,7 @@ export default function RouteTimeline() {
             alignItems: 'center',
             justifyContent: 'center',
             color: C.onAccent,
-            fontSize: 11,
+            fontSize: TYPE.caps,
             fontWeight: 800,
           }}
         >
@@ -492,7 +492,7 @@ export default function RouteTimeline() {
                 ? m.ribbon_plan_stop_index({ index: index + 1, count })
                 : m.ribbon_recommended_stop()}
             </span>
-            <span style={{ fontSize: 11, color: C.mut, whiteSpace: 'nowrap' }}>
+            <span style={{ fontSize: TYPE.caps, color: C.mut, whiteSpace: 'nowrap' }}>
               {m.ribbon_km_marker({ km: Math.round(st.kmAlong) })} · {detourLabel(detourOf(st))}
             </span>
           </div>
@@ -511,8 +511,8 @@ export default function RouteTimeline() {
             }}
           >
             <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ fontSize: 16, fontWeight: 700, color: C.ink }}>{st.name}</div>
-              <div style={{ fontSize: 12, color: C.mut, marginTop: 2 }}>
+              <div style={{ fontSize: TYPE.lead, fontWeight: 700, color: C.ink }}>{st.name}</div>
+              <div style={{ fontSize: TYPE.fact, color: C.mut, marginTop: 2 }}>
                 {m.ribbon_plan_buy({
                   litres: litresLabel(view.stop.purchasedLitres),
                   cost: fmtPrice(view.stop.purchaseCostCents / 100),
@@ -522,7 +522,7 @@ export default function RouteTimeline() {
               {hoursLine(st)}
             </div>
             <div style={{ textAlign: 'right', flexShrink: 0 }}>
-              <div style={{ font: mono(700, 22), color: isOld(st) ? C.mut : priceInk[routeStationTier(app, st)], whiteSpace: 'nowrap' }}>
+              <div style={{ font: mono(700, TYPE.title), color: isOld(st) ? C.mut : priceInk[routeStationTier(app, st)], whiteSpace: 'nowrap' }}>
                 {fmtPrice(effectivePrice(st, fuel)?.value)} €
               </div>
               <PriceNote price={effectivePrice(st, fuel)} />
@@ -534,7 +534,7 @@ export default function RouteTimeline() {
               {/* Only when it is not the fuel asked for: Unleaded 95 when E10
                   fell back on it */}
               {stopFuel !== fuel && (
-                <div style={{ fontSize: 12, color: C.mut, whiteSpace: 'nowrap' }}>
+                <div style={{ fontSize: TYPE.fact, color: C.mut, whiteSpace: 'nowrap' }}>
                   {m.sheet_per_litre({ fuel: fuelLabel(stopFuel) })}
                 </div>
               )}
@@ -613,12 +613,13 @@ export default function RouteTimeline() {
             }}
           >
             <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ fontSize: 11.5, color: C.mut, fontWeight: 700 }}>
+              <div style={{ fontSize: TYPE.fact, color: C.mut, fontWeight: 700 }}>
                 {m.ribbon_km_marker({ km: Math.round(st.kmAlong) })} · {detourLabel(detourOf(st))}
               </div>
               <div
                 style={{
-                  fontSize: 14,
+                  // As small as the two ends of the trip: the advised stop leads
+                  fontSize: TYPE.text,
                   fontWeight: 700,
                   color: C.body,
                   marginTop: 1,
@@ -633,7 +634,7 @@ export default function RouteTimeline() {
               {hoursLine(st)}
             </div>
             <div style={{ textAlign: 'right', flexShrink: 0 }}>
-              <div style={{ font: mono(700, 15), color: isOld(st) ? C.mut : priceInk[routeStationTier(app, st)], whiteSpace: 'nowrap' }}>
+              <div style={{ font: mono(700, TYPE.name), color: isOld(st) ? C.mut : priceInk[routeStationTier(app, st)], whiteSpace: 'nowrap' }}>
                 {fmtPrice(effectivePrice(st, fuel)?.value)} €
               </div>
               <PriceNote price={effectivePrice(st, fuel)} />
@@ -739,7 +740,7 @@ export default function RouteTimeline() {
           >
             <div style={{ flex: 1, minWidth: 0 }}>
               <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', columnGap: 12 }}>
-                <span style={{ fontSize: 16, fontWeight: 700, color: C.ink, whiteSpace: 'nowrap' }}>
+                <span style={{ fontSize: TYPE.lead, fontWeight: 700, color: C.ink, whiteSpace: 'nowrap' }}>
                   {m.ribbon_distance_duration({
                     km: Math.round(route.distanceKm),
                     duration: durationLabel(route.durationMin),
@@ -748,7 +749,7 @@ export default function RouteTimeline() {
                 <FuelButton style={tripFuelStyle} />
               </div>
               {purchase && (
-                <div style={{ fontSize: 12.5, color: C.mut, marginTop: 3 }}>
+                <div style={{ fontSize: TYPE.fact, color: C.mut, marginTop: 3 }}>
                   {analysis.destinationFuelLitres != null
                     ? m.ribbon_trip_cost_left({
                         ...purchase,
@@ -777,10 +778,10 @@ export default function RouteTimeline() {
               </span>
               {pills}
             </div>
-            <h2 style={{ ...display(22), margin: '4px 0 0' }}>
+            <h2 style={{ ...display(TYPE.title), margin: '4px 0 0' }}>
               {fromLabel} → {arrivalPlace}
             </h2>
-            <DottedLine style={{ marginTop: 6, fontSize: 13, color: C.mut }}>
+            <DottedLine style={{ marginTop: 6, fontSize: TYPE.text, color: C.mut }}>
               {m.ribbon_distance_duration({
                 km: Math.round(route.distanceKm),
                 duration: durationLabel(route.durationMin),
@@ -825,7 +826,7 @@ export default function RouteTimeline() {
                       'background .25s var(--ease-snap), border-color .25s var(--ease-snap), color .25s var(--ease-snap), transform .16s var(--ease-snap)',
                   }}
                 >
-                  <div style={{ fontSize: 13, fontWeight: 700 }}>
+                  <div style={{ fontSize: TYPE.text, fontWeight: 700 }}>
                     {strategyLabel(modes[0], narrow)}
                   </div>
                   <div
@@ -835,12 +836,12 @@ export default function RouteTimeline() {
                       flexWrap: 'wrap',
                       columnGap: 8,
                       marginTop: 2,
-                      fontSize: 12,
+                      fontSize: TYPE.fact,
                       fontWeight: 500,
                       color: active ? C.onAccent : C.body,
                     }}
                   >
-                    <span style={{ font: mono(700, 13), whiteSpace: 'nowrap' }}>
+                    <span style={{ font: mono(700, TYPE.text), whiteSpace: 'nowrap' }}>
                       {fmtPrice(price)} €
                     </span>
                     <span style={{ whiteSpace: 'nowrap' }}>
@@ -858,7 +859,7 @@ export default function RouteTimeline() {
             estimates. Quiet while the matrix is still loading: flashing the
             notice before the answer had a chance to land would cry wolf. */}
         {analysis.quality === 'estimated' && routeState.matrix !== 'loading' && (
-          <div style={{ fontSize: 11.5, color: C.mut, marginTop: 2 }} data-testid="plan-estimated">
+          <div style={{ fontSize: TYPE.fact, color: C.mut, marginTop: 2 }} data-testid="plan-estimated">
             {m.ribbon_estimated_notice()}
           </div>
         )}
@@ -943,11 +944,11 @@ export default function RouteTimeline() {
                     padding: '12px 16px',
                   }}
                 >
-                  <div style={{ fontSize: 13.5, fontWeight: 800, color: C.accent }}>
+                  <div style={{ fontSize: TYPE.text, fontWeight: 800, color: C.accent }}>
                     {m.ribbon_no_stop_needed()}
                   </div>
                   {analysis.destinationFuelLitres != null && (
-                    <div style={{ fontSize: 12, color: C.mut, marginTop: 3 }}>
+                    <div style={{ fontSize: TYPE.fact, color: C.mut, marginTop: 3 }}>
                       {m.ribbon_fuel_at_destination({
                         litres: litresLabel(analysis.destinationFuelLitres),
                       })}
@@ -969,7 +970,7 @@ export default function RouteTimeline() {
                     padding: '12px 16px',
                   }}
                 >
-                  <div style={{ fontSize: 13.5, fontWeight: 800, color: C.warn }}>
+                  <div style={{ fontSize: TYPE.text, fontWeight: 800, color: C.warn }}>
                     {infeasibleTitle(
                       plan.diagnostics,
                       app.arrivalTankPct,
@@ -977,7 +978,7 @@ export default function RouteTimeline() {
                       analysis.blockingStop,
                     )}
                   </div>
-                  <div style={{ fontSize: 12, color: C.mut, marginTop: 3, lineHeight: 1.45 }}>
+                  <div style={{ fontSize: TYPE.fact, color: C.mut, marginTop: 3, lineHeight: 1.45 }}>
                     {analysis.blockingStop
                       ? `${analysis.blockingStop.name} · ${m.ribbon_km_marker({ km: Math.round(analysis.blockingStop.kmAlong) })}`
                       : infeasibleLabel(plan.diagnostics, analysis.limitKm, app.arrivalTankPct)}
@@ -999,13 +1000,13 @@ export default function RouteTimeline() {
             {onLine.map((e) => e.node)}
             {routeState.corridor === 'ready' && routeState.stations.length === 0 && (
               <div
-                style={{ position: 'relative', padding: '0 0 14px', fontSize: 12.5, color: C.mut }}
+                style={{ position: 'relative', padding: '0 0 14px', fontSize: TYPE.text, color: C.mut }}
               >
                 {m.ribbon_no_stops()}
               </div>
             )}
             {analysis.invalidPlannedStopIds.length > 0 && (
-              <div style={{ position: 'relative', padding: '0 0 14px', fontSize: 12, color: C.warn }}>
+              <div style={{ position: 'relative', padding: '0 0 14px', fontSize: TYPE.fact, color: C.warn }}>
                 {m.ribbon_manual_stops_invalid()}
               </div>
             )}

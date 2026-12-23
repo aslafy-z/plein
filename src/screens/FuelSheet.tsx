@@ -1,4 +1,4 @@
-import { C, display, mono } from '../theme';
+import { C, TYPE, display, mono } from '../theme';
 import { ALL_FUELS, type FuelId } from '../data/types';
 import { useApp, fuelListScope, selectFuelOffer, selectTripFuelOffer } from '../state/store';
 import { fmtPrice } from '../lib/format';
@@ -32,9 +32,9 @@ export default function FuelSheet() {
     >
       <div>
         <div style={{ display: 'flex', alignItems: 'baseline', gap: 12, marginBottom: 6 }}>
-          <h2 style={{ ...display(20), flex: 1, margin: 0 }}>{m.fuel_list_title()}</h2>
+          <h2 style={{ ...display(TYPE.title), flex: 1, margin: 0 }}>{m.fuel_list_title()}</h2>
           {scope && (
-            <span style={{ fontSize: 13, color: C.mut, textAlign: 'right' }}>
+            <span style={{ fontSize: TYPE.text, color: C.mut, textAlign: 'right' }}>
               {scope === 'trip'
                 ? m.fuel_list_reference_trip()
                 : m.fuel_list_reference({ km: app.radius })}
@@ -62,7 +62,7 @@ export default function FuelSheet() {
                 borderTop: i > 0 ? `1px solid ${C.border08}` : undefined,
               }}
             >
-              <span style={{ fontSize: 16, fontWeight: on ? 700 : 600, color: C.ink }}>
+              <span style={{ fontSize: TYPE.name, fontWeight: on ? 700 : 600, color: C.ink }}>
                 {fuelLabel(fuel)}
               </span>
               {on && (
@@ -80,7 +80,7 @@ export default function FuelSheet() {
               <span style={{ flex: 1 }} />
               {!offer ? null : offer.kind === 'price' ? (
                 <span style={{ textAlign: 'right' }}>
-                  <span style={{ font: mono(700, 17), color: offer.old ? C.mut : C.ink }}>
+                  <span style={{ font: mono(700, TYPE.lead), color: offer.old ? C.mut : C.ink }}>
                     {fmtPrice(offer.price)} €
                   </span>
                   <PriceNote price={offer} />
@@ -92,7 +92,7 @@ export default function FuelSheet() {
                   style={{ width: 62, height: 14, borderRadius: 7 }}
                 />
               ) : (
-                <span style={{ fontSize: 13, color: C.mut }}>
+                <span style={{ fontSize: TYPE.text, color: C.mut }}>
                   {offer.kind === 'notSold' ? m.detail_fuel_not_sold() : '–'}
                 </span>
               )}

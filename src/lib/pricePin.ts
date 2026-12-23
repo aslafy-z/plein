@@ -8,7 +8,7 @@
 // touches the locale. Colors are C tokens — var() references that resolve in
 // the divIcon's inline styles, so the pins re-tint with the theme.
 
-import { C, mono } from '../theme';
+import { C, TYPE, mono } from '../theme';
 import { LOGO_PATH } from './logoPath';
 
 export type PinTier = 'deal' | 'mid' | 'high';
@@ -46,8 +46,8 @@ export function pricePinHtml(label: string, opts: PricePinOptions = {}): string 
   const bg = deal ? C.accent : C.surface3;
   const fg = opts.old ? C.mut : deal ? C.onAccent : tier === 'high' ? C.pinHigh : recommended ? C.ink : C.body;
   const font = big
-    ? mono(700, 15)
-    : mono(600, 13);
+    ? mono(700, TYPE.name)
+    : mono(600, TYPE.text);
   const pad = recommended ? '7px 11px 7px 8px' : focused ? '7px 11px' : '5px 9px';
   const outline = tier === 'high' ? C.warn : C.ink;
   const border = focused

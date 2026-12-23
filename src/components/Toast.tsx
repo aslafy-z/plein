@@ -1,6 +1,6 @@
 import { useToast } from '../lib/toast';
 import { useIsDesktop } from '../lib/layout';
-import { C } from '../theme';
+import { C, TYPE } from '../theme';
 
 export default function Toast() {
   const toast = useToast();
@@ -41,7 +41,7 @@ function ToastPill({ text }: { text: string }) {
         pointerEvents: 'auto',
         background: C.ink,
         color: C.bg,
-        fontSize: 13,
+        fontSize: TYPE.text,
         fontWeight: 700,
         padding: '11px 18px',
         borderRadius: 22,

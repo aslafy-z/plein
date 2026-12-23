@@ -1,6 +1,6 @@
 // Brand — concept « 2a Goutte-repère » (Claude Design, Explorations §2):
 // a fuel drop punched like a map pin — « fuel, pinpointed ».
-import { C } from '../theme';
+import { C, TYPE } from '../theme';
 import { LOGO_PATH } from '../lib/logoPath';
 
 // The adaptive-icon's dark-green tile stays in the icon files; in the app the
@@ -66,7 +66,7 @@ export function LogoLockup({
       ) : (
         <div style={{ minWidth: 0 }}>
           <div style={{ lineHeight: 1.1 }}>{wordmark}</div>
-          <div style={{ fontSize: 12.5, color: C.mut, marginTop: 3 }}>{tagline}</div>
+          <div style={{ fontSize: TYPE.text, color: C.mut, marginTop: 3 }}>{tagline}</div>
         </div>
       )}
     </div>

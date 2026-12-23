@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { C, ctaStyle, display, kicker, mono } from '../theme';
+import { C, TYPE, ctaStyle, display, kicker, mono } from '../theme';
 import { SERVICE_TAGS } from '../data/types';
 import {
   useApp,
@@ -121,7 +121,7 @@ export default function FiltersSheet() {
   const body = (
     <>
       <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-        <h2 style={{ ...display(20), flex: 1, margin: 0 }}>{m.filters_title()}</h2>
+        <h2 style={{ ...display(TYPE.title), flex: 1, margin: 0 }}>{m.filters_title()}</h2>
         <ActionPills>
           <ActionPill onClick={() => app.resetFilters()} label={m.filters_reset()} />
           {/* A sheet is dismissed by its handle, a dialog by a cross */}
@@ -140,7 +140,7 @@ export default function FiltersSheet() {
       <div>
         <div style={{ display: 'flex', alignItems: 'baseline', marginBottom: 8 }}>
           <h3 style={{ ...sectionLabel, flex: 1, margin: 0 }}>{m.filters_radius_section()}</h3>
-          <span style={{ font: mono(700, 15), color: C.ink }}>{m.unit_kilometres({ km: radiusDraft })}</span>
+          <span style={{ font: mono(700, TYPE.name), color: C.ink }}>{m.unit_kilometres({ km: radiusDraft })}</span>
         </div>
         {/* Horizontal slider: its drag must never become the sheet's */}
         <input
@@ -159,7 +159,7 @@ export default function FiltersSheet() {
           style={{
             display: 'flex',
             justifyContent: 'space-between',
-            fontSize: 11.5,
+            fontSize: TYPE.fact,
             color: C.mut,
             marginTop: 2,
           }}
@@ -184,7 +184,7 @@ export default function FiltersSheet() {
                 style={{
                   flex: 1,
                   textAlign: 'right',
-                  fontSize: 12.5,
+                  fontSize: TYPE.text,
                   fontWeight: 600,
                   color: app.brandSel.length ? C.accent : C.mut,
                   overflow: 'hidden',
@@ -198,7 +198,7 @@ export default function FiltersSheet() {
                 aria-hidden
                 style={{
                   color: C.mut,
-                  fontSize: 12,
+                  fontSize: TYPE.fact,
                   transform: brandsOpen ? 'rotate(180deg)' : 'none',
                   transition: 'transform .25s var(--ease-snap)',
                 }}
@@ -211,7 +211,7 @@ export default function FiltersSheet() {
               // else in the app arrives with one, so an instant pop reads as
               // a glitch here
               <div className="anim-fade" style={{ marginTop: 8 }}>
-                <div style={{ fontSize: 12, color: C.mut, marginBottom: 6 }}>
+                <div style={{ fontSize: TYPE.fact, color: C.mut, marginBottom: 6 }}>
                   {m.filters_brands_hint()}
                 </div>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
@@ -245,7 +245,7 @@ export default function FiltersSheet() {
                             alignItems: 'center',
                             justifyContent: 'center',
                             color: C.onAccent,
-                            fontSize: 12,
+                            fontSize: TYPE.fact,
                             fontWeight: 800,
                             flexShrink: 0,
                           }}
@@ -269,7 +269,7 @@ export default function FiltersSheet() {
                         )}
                         <span
                           style={{
-                            fontSize: 15,
+                            fontSize: TYPE.name,
                             color: C.ink,
                             fontWeight: 600,
                             flex: 1,
@@ -281,14 +281,14 @@ export default function FiltersSheet() {
                         >
                           {brandGroupLabel(brand)}
                         </span>
-                        <span style={{ fontSize: 12, color: C.mut }}>{count}</span>
+                        <span style={{ fontSize: TYPE.fact, color: C.mut }}>{count}</span>
                       </button>
                     );
                   })}
                 </div>
                 {outOfZone.length > 0 && (
                   <>
-                    <div style={{ fontSize: 11.5, color: C.mut, margin: '10px 0 8px' }}>
+                    <div style={{ fontSize: TYPE.fact, color: C.mut, margin: '10px 0 8px' }}>
                       {m.filters_brands_out_of_zone()}
                     </div>
                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 7 }}>
@@ -307,7 +307,7 @@ export default function FiltersSheet() {
                               gap: 6,
                               background: on ? C.accentSoft14 : 'transparent',
                               color: on ? C.accent : C.body,
-                              fontSize: 12.5,
+                              fontSize: TYPE.text,
                               fontWeight: 600,
                               padding: '6px 11px',
                               borderRadius: 15,
@@ -344,7 +344,7 @@ export default function FiltersSheet() {
         ) : (
           <>
             <h3 style={{ ...sectionLabel, margin: '0 0 6px' }}>{m.filters_brands_section()}</h3>
-            <div style={{ fontSize: 12, color: C.mut }}>{m.filters_brands_unknown()}</div>
+            <div style={{ fontSize: TYPE.fact, color: C.mut }}>{m.filters_brands_unknown()}</div>
           </>
         )}
       </div>
@@ -364,7 +364,7 @@ export default function FiltersSheet() {
                 style={{
                   background: on ? C.accent : 'transparent',
                   color: on ? C.onAccent : C.body,
-                  fontSize: 13.5,
+                  fontSize: TYPE.text,
                   fontWeight: 600,
                   padding: '9px 15px',
                   borderRadius: 18,
@@ -386,12 +386,12 @@ export default function FiltersSheet() {
             one section up. */}
         {adBlueAnswerable
           ? app.serviceTags.adBlue && (
-              <div style={{ fontSize: 12, color: C.mut, marginTop: 8 }}>
+              <div style={{ fontSize: TYPE.fact, color: C.mut, marginTop: 8 }}>
                 {m.filters_adblue_hint()}
               </div>
             )
           : (
-            <div style={{ fontSize: 12, color: C.mut, marginTop: 8 }}>
+            <div style={{ fontSize: TYPE.fact, color: C.mut, marginTop: 8 }}>
               {m.filters_adblue_unknown()}
             </div>
           )}

@@ -2,7 +2,7 @@
 // with a phone. It says so on the spot, in place of the toast and of the
 // system's share window.
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { C, glass } from '../theme';
+import { C, TYPE, glass } from '../theme';
 import { m } from '../paraglide/messages.js';
 import { SHARE_CARD_WIDTH, shareCardPlace, type ShareCardPlace } from '../lib/shareCardPlace';
 import { useApp, type ShareCard as Card, type ShareKind } from '../state/store';
@@ -150,7 +150,7 @@ function ShareCardBody({ card }: { card: Card }) {
             border: `1px solid ${C.border12}`,
             borderRadius: 9,
             padding: '7px 9px',
-            fontSize: 12,
+            fontSize: TYPE.fact,
             color: C.body,
           }}
         />
@@ -162,7 +162,7 @@ function ShareCardBody({ card }: { card: Card }) {
               display: 'flex',
               alignItems: 'center',
               gap: 9,
-              fontSize: 14,
+              fontSize: TYPE.text,
               fontWeight: 700,
               color: C.ink,
               // The line keeps its place while the browser answers
@@ -181,7 +181,7 @@ function ShareCardBody({ card }: { card: Card }) {
             </svg>
             {m.toast_link_copied()}
           </div>
-          <div style={{ fontSize: 12.5, color: C.mut, marginTop: 3 }}>{m.share_card_scan()}</div>
+          <div style={{ fontSize: TYPE.text, color: C.mut, marginTop: 3 }}>{m.share_card_scan()}</div>
         </div>
       )}
     </div>

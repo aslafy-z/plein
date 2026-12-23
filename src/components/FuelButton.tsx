@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react';
-import { C } from '../theme';
+import { C, TYPE } from '../theme';
 import { useApp } from '../state/store';
 import { fuelLabel } from '../lib/labels';
 import { m } from '../paraglide/messages.js';
@@ -10,7 +10,7 @@ export const FUEL_BUTTON_ID = 'fuel-button';
 /** On the trip, a text in its line: a full touch target whose height the line
     does not feel */
 export const tripFuelStyle: CSSProperties = {
-  fontSize: 13,
+  fontSize: TYPE.text,
   fontWeight: 600,
   color: C.body,
   height: 44,

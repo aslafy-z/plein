@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import L from 'leaflet';
-import { C, ctaStyle, display, kicker, mono, priceInk, stickyBarStyle } from '../theme';
+import { C, TYPE, ctaStyle, display, kicker, mono, priceInk, stickyBarStyle } from '../theme';
 import {
   ALL_FUELS,
   MAIN_FUELS,
@@ -91,7 +91,7 @@ function StationMiniMap({ station, tier }: { station: Station; tier: PriceTier }
         `<div style="width:23px;height:23px;background:url('${iconSrc}') center/contain no-repeat"></div>` +
         `</div>`
       : `<div class="pin-bubble" style="background:${tier === 'deal' ? C.accent : C.surface3};color:${ink};` +
-        `font:${mono(700, 13)};padding:5px 9px;border:1px solid ${frame}">` +
+        `font:${mono(700, TYPE.text)};padding:5px 9px;border:1px solid ${frame}">` +
         `${pinInitialsHtml(station.init)}</div>`;
     const html =
       `<div style="transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center">` +
@@ -130,7 +130,7 @@ function StationDetailPending({ desktop }: { desktop: boolean }) {
         alignItems: 'center',
         justifyContent: 'center',
         color: C.mut,
-        fontSize: 13,
+        fontSize: TYPE.text,
       }}
     >
       {m.detail_loading()}
@@ -407,7 +407,7 @@ export default function StationDetail() {
               zIndex: 1000,
               background: C.overlay,
               color: C.accent,
-              fontSize: 12,
+              fontSize: TYPE.fact,
               fontWeight: 700,
               padding: '7px 12px',
               borderRadius: 16,
@@ -432,7 +432,7 @@ export default function StationDetail() {
               alignItems: 'center',
               justifyContent: 'center',
               color: C.ink,
-              fontSize: 18,
+              fontSize: TYPE.lead,
               zIndex: 1000,
             }}
           >
@@ -487,12 +487,12 @@ export default function StationDetail() {
           <h1
             ref={titleRef}
             tabIndex={-1}
-            style={{ ...display(21, 700), margin: 0, outline: 'none' }}
+            style={{ ...display(TYPE.title, 700), margin: 0, outline: 'none' }}
           >
             {stationName(app, s)}
           </h1>
           {addressLine && (
-            <div style={{ color: C.mut, fontSize: 13, marginTop: 4 }}>{addressLine}</div>
+            <div style={{ color: C.mut, fontSize: TYPE.text, marginTop: 4 }}>{addressLine}</div>
           )}
           {chip && (
             <span
@@ -501,7 +501,7 @@ export default function StationDetail() {
                 marginTop: 10,
                 background: C.surface2,
                 color: C.body,
-                fontSize: 12,
+                fontSize: TYPE.fact,
                 fontWeight: 500,
                 padding: '5px 10px',
                 borderRadius: 14,
@@ -522,7 +522,7 @@ export default function StationDetail() {
               color: C.warnText,
               borderRadius: 12,
               padding: '10px 14px',
-              fontSize: 13,
+              fontSize: TYPE.text,
               fontWeight: 600,
             }}
           >
@@ -541,11 +541,11 @@ export default function StationDetail() {
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: 16 }}>
             <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ color: C.ink, fontSize: 17, fontWeight: 700 }}>{fuelLabel(leadFuel)}</div>
+              <div style={{ color: C.ink, fontSize: TYPE.lead, fontWeight: 700 }}>{fuelLabel(leadFuel)}</div>
               {leadGap != null && (
                 <div
                   data-testid="lead-gap"
-                  style={{ color: C.body, fontSize: 13, fontWeight: 600, marginTop: 3 }}
+                  style={{ color: C.body, fontSize: TYPE.text, fontWeight: 600, marginTop: 3 }}
                 >
                   {leadGap > 0
                     ? m.detail_price_above_min({ delta: fmtPrice(leadGap) })
@@ -556,7 +556,7 @@ export default function StationDetail() {
                 (leadOld ? (
                   <OldPriceAge ago={leadAgo} />
                 ) : (
-                  <div style={{ color: C.mut, fontSize: 13, marginTop: 2 }}>
+                  <div style={{ color: C.mut, fontSize: TYPE.text, marginTop: 2 }}>
                     {m.detail_updated_ago({ ago: leadAgo })}
                   </div>
                 ))}
@@ -565,13 +565,13 @@ export default function StationDetail() {
               <div style={{ textAlign: 'right' }}>
                 <div
                   style={{
-                    font: mono(700, 36),
+                    font: mono(700, TYPE.hero),
                     color: leadOld ? C.mut : priceInk[leadTier],
                     whiteSpace: 'nowrap',
                   }}
                 >
                   {fmtPrice(leadPrice.value)}
-                  <span style={{ fontSize: 24 }}> €</span>
+                  <span style={{ fontSize: TYPE.title }}> €</span>
                 </div>
                 <PriceNote price={leadPrice} />
               </div>
@@ -579,7 +579,7 @@ export default function StationDetail() {
               <div
                 style={{
                   color: leadOutage ? C.warn : C.mut,
-                  fontSize: 14,
+                  fontSize: TYPE.text,
                   fontWeight: 600,
                   textAlign: 'right',
                 }}
@@ -595,7 +595,7 @@ export default function StationDetail() {
               gap: 12,
               padding: '12px 16px',
               borderTop: `1px solid ${C.border}`,
-              fontSize: 14,
+              fontSize: TYPE.text,
             }}
           >
             <span
@@ -636,14 +636,14 @@ export default function StationDetail() {
                   }}
                 >
                   <span
-                    style={{ flex: 1, color: info ? C.ink : C.mut, fontSize: 15, fontWeight: 600 }}
+                    style={{ flex: 1, color: info ? C.ink : C.mut, fontSize: TYPE.name, fontWeight: 600 }}
                   >
                     {fuelLabel(f)}
                   </span>
                   <span
                     style={{
                       color: old || outage ? C.warn : C.mut,
-                      fontSize: info ? 12 : 13,
+                      fontSize: info ? TYPE.fact : TYPE.text,
                       textAlign: 'right',
                     }}
                   >
@@ -663,7 +663,7 @@ export default function StationDetail() {
                   {info && (
                     <span
                       style={{
-                        font: mono(700, 16),
+                        font: mono(700, TYPE.lead),
                         color: old ? C.mut : C.ink,
                         whiteSpace: 'nowrap',
                       }}
@@ -696,7 +696,7 @@ export default function StationDetail() {
                       gap: 7,
                       background: C.surface2,
                       color: C.body,
-                      fontSize: 13,
+                      fontSize: TYPE.text,
                       padding: '8px 13px',
                       borderRadius: 16,
                       border: `1px solid ${C.border09}`,
@@ -705,7 +705,7 @@ export default function StationDetail() {
                   >
                     {label}
                     {price && (
-                      <span style={{ font: mono(700, 12.5), color: C.ink }}>
+                      <span style={{ font: mono(700, TYPE.text), color: C.ink }}>
                         {m.detail_service_price({ price: fmtPrice(price.value) })}
                       </span>
                     )}
@@ -714,7 +714,7 @@ export default function StationDetail() {
               })}
             </div>
           ) : (
-            <div style={{ color: C.mut, fontSize: 13 }}>{m.detail_no_services()}</div>
+            <div style={{ color: C.mut, fontSize: TYPE.text }}>{m.detail_no_services()}</div>
           )}
         </div>
 
@@ -725,7 +725,7 @@ export default function StationDetail() {
             alignItems: 'center',
             columnGap: 16,
             color: C.mut,
-            fontSize: 12,
+            fontSize: TYPE.fact,
           }}
         >
           {footerText}
