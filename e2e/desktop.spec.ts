@@ -243,3 +243,32 @@ test('the map has zoom buttons, which a mouse has no other way to reach', async 
   await page.getByRole('button', { name: 'Zoom out', exact: true }).click()
   await expect(async () => expect(await mapZoom(page)).toBe(start)).toPass()
 })
+
+test('Escape closes the station page, "/" goes to the search', async ({ page }) => {
+  const address = page.getByText('12 route de la Croix-Blanche · 31000 Toulouse')
+  await page.getByText(/Upd\. /).first().click()
+  await expect(address).toBeVisible()
+
+  // The search opened over the page takes the first Escape
+  await page.keyboard.press('/')
+  const field = page.locator('.search-box input')
+  await expect(field).toBeFocused()
+  await page.keyboard.type('a/b')
+  await expect(field).toHaveValue('a/b')
+  await page.keyboard.press('Escape')
+  await expect(field).toHaveCount(0)
+  await expect(address).toBeVisible()
+
+  await page.keyboard.press('Escape')
+  await expect(address).toHaveCount(0)
+  await expect(page).toHaveURL(/\/(\?.*)?$/)
+})
+
+test('"/" goes to the destination on the trip form', async ({ page }) => {
+  await page.getByRole('button', { name: 'Route', exact: true }).click()
+  const to = page.getByTestId('route-endpoint-to').locator('input')
+  await expect(to).toBeVisible()
+  await page.keyboard.press('/')
+  await expect(to).toBeFocused()
+  await expect(to).toHaveValue('')
+})

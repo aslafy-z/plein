@@ -13,6 +13,7 @@
 import { C } from '../theme';
 import { m } from '../paraglide/messages.js';
 import type { GeocodeResult } from '../data/types';
+import { SEARCH_KEY } from '../lib/desktopKeys';
 import { useApp } from '../state/store';
 import PlaceField from './PlaceField';
 
@@ -69,6 +70,7 @@ export default function PlaceSearch() {
           className="search-box-hit"
           onClick={() => app.setSearchOpen('area')}
           aria-label={m.search_open_aria()}
+          {...SEARCH_KEY}
           style={{
             display: 'flex',
             alignItems: 'center',
@@ -136,6 +138,7 @@ export default function PlaceSearch() {
       autoFocus
       onPick={pickArea}
       onClose={() => app.setSearchOpen(null)}
+      searchKey
       rowAction={{
         label: m.search_route_shortcut(),
         aria: (place) => m.search_route_to_aria({ place }),

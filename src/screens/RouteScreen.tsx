@@ -121,6 +121,7 @@ function RouteFields({ toRef }: { toRef: Ref<HTMLDivElement> }) {
       <div ref={toRef} data-testid="route-endpoint-to" style={half}>
         <PlaceField
           target="routeTo"
+          searchKey
           value={routeToLabel(app)}
           // Same as the departure's: « My position » is a value the field
           // carries, not text to edit around
