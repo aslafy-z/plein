@@ -15,7 +15,7 @@ import type { CSSProperties, Ref } from 'react';
 import { C, ctaStyle, display, floatingPanelStyle, kicker, mono, priceInk, priceTag } from '../theme';
 import type { GeocodeResult } from '../data/types';
 import { fmtPrice, durationLabel } from '../lib/format';
-import { countriesLabel, fuelLabel } from '../lib/labels';
+import { countriesLabel } from '../lib/labels';
 import { PANEL_GAP, useIsDesktop, usePanelInset } from '../lib/layout';
 import { m } from '../paraglide/messages.js';
 import {
@@ -43,6 +43,7 @@ import RouteTimeline, {
 } from './RouteTimeline';
 import StationDetail from './StationDetail';
 import ActionPill from '../components/ActionPill';
+import FuelButton, { tripFuelStyle } from '../components/FuelButton';
 
 /** Same cap as the map screen's overlay: fields dragged across a window are
     unreadable, and the width belongs to the map */
@@ -233,7 +234,7 @@ function RoutePrefChips() {
     preference chips, the departure tank and the settings recap. */
 function RouteForm({ withTitle }: { withTitle: boolean }) {
   const app = useApp();
-  const { fuel, tank } = app;
+  const { tank } = app;
 
   // The form and the timeline share one scroller: start at the top, on the
   // tank slider, wherever the timeline was scrolled to
@@ -246,7 +247,10 @@ function RouteForm({ withTitle }: { withTitle: boolean }) {
     <div ref={formRef} style={{ padding: withTitle ? '20px 22px 8px' : '4px 22px 8px' }}>
       {withTitle && (
         <>
-          <div style={display(24)}>{m.route_setup_title()}</div>
+          <div style={{ display: 'flex', alignItems: 'baseline', gap: 12 }}>
+            <div style={{ ...display(24), flex: 1 }}>{m.route_setup_title()}</div>
+            <FuelButton style={tripFuelStyle} />
+          </div>
           <div style={{ fontSize: 13, color: C.mut, marginTop: 4 }}>
             {m.route_setup_subtitle()}
           </div>
@@ -347,7 +351,6 @@ function RouteForm({ withTitle }: { withTitle: boolean }) {
         }}
       >
         <div style={{ flex: 1, fontSize: 12.5, color: C.mut, lineHeight: 1.45 }}>
-          <strong style={{ color: C.ink }}>{fuelLabel(fuel)}</strong> ·{' '}
           {m.route_settings_recap({ tank })}
         </div>
         <ActionPill onClick={() => app.go('settings')} label={m.route_settings_link()} />
@@ -578,10 +581,7 @@ function RouteLead({
     <div>
       <div style={{ display: 'flex', alignItems: 'baseline', gap: 12 }}>
         <div style={{ flex: 1 }}>{kickerLine(m.route_setup_title())}</div>
-        {/* The open form names the fuel itself, with the way to change it */}
-        {!open && (
-          <div style={{ fontSize: 13, fontWeight: 600, color: C.body }}>{fuelLabel(app.fuel)}</div>
-        )}
+        <FuelButton style={tripFuelStyle} />
       </div>
       {phase === 'error' ? (
         <div style={{ fontSize: 13.5, color: C.warn }}>

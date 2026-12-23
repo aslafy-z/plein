@@ -27,6 +27,7 @@ import { m } from '../paraglide/messages.js';
 import { type RouteStation } from '../data/types';
 import type { InfeasibleDiagnostics, RoutePlan } from '../lib/routeOptimizer';
 import { isOldPrice } from '../lib/priceAge';
+import FuelButton, { tripFuelStyle } from '../components/FuelButton';
 import OldPriceAge from '../components/OldPriceAge';
 import { LogoGlyph } from '../components/Logo';
 import ShareIcon from '../components/ShareIcon';
@@ -700,7 +701,9 @@ export default function RouteTimeline() {
             })}
           </span>
           <span>·</span>
-          <span>{m.ribbon_fuel_tank({ fuel: fuelLabel(fuel), tank })}</span>
+          <FuelButton style={tripFuelStyle} />
+          <span>·</span>
+          <span>{m.ribbon_tank({ tank })}</span>
           {plan?.status === 'planned' &&
             analysis.purchaseLitres != null &&
             analysis.purchaseCostCents != null && (

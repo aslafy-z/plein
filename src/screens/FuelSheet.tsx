@@ -1,28 +1,27 @@
 import { useLayoutEffect, useState } from 'react';
 import { C, display, mono } from '../theme';
 import { ALL_FUELS, type FuelId } from '../data/types';
-import { useApp, selectFuelOffer } from '../state/store';
+import { useApp, fuelListScope, selectFuelOffer, selectTripFuelOffer } from '../state/store';
 import { fmtPrice } from '../lib/format';
 import { fuelLabel } from '../lib/labels';
 import { useIsDesktop } from '../lib/layout';
 import MapPopup from '../components/MapPopup';
+import { FUEL_BUTTON_ID } from '../components/FuelButton';
 import { m } from '../paraglide/messages.js';
 
-/** The chip this list opens from, which the desktop's popover stands under */
-export const FUEL_CHIP_ID = 'fuel-chip';
 const POPOVER_WIDTH = 360;
 const EDGE_PX = 16;
 
-/** The popover hangs under the chip, which wraps to a second line on a narrow
-    window, and stays inside the window */
-function usePlaceUnderChip(): { left: number; top: number; maxHeight: string } {
+/** The popover hangs under the button, wherever the screen has it, and stays
+    inside the window */
+function usePlaceUnderButton(): { left: number; top: number; maxHeight: string } {
   const [place, setPlace] = useState({ left: EDGE_PX, top: 68 });
   useLayoutEffect(() => {
     const measure = () => {
-      const chip = document.getElementById(FUEL_CHIP_ID)?.getBoundingClientRect();
-      if (!chip) return;
+      const button = document.getElementById(FUEL_BUTTON_ID)?.getBoundingClientRect();
+      if (!button) return;
       const max = window.innerWidth - POPOVER_WIDTH - EDGE_PX;
-      setPlace({ left: Math.max(EDGE_PX, Math.min(chip.left, max)), top: chip.bottom + 8 });
+      setPlace({ left: Math.max(EDGE_PX, Math.min(button.left, max)), top: button.bottom + 8 });
     };
     measure();
     window.addEventListener('resize', measure);
@@ -33,7 +32,8 @@ function usePlaceUnderChip(): { left: number; top: number; maxHeight: string } {
 
 export default function FuelSheet() {
   const app = useApp();
-  const place = usePlaceUnderChip();
+  const place = usePlaceUnderButton();
+  const scope = fuelListScope(app);
   const desktop = useIsDesktop();
   const close = () => app.setMapSheet(null);
   const pick = (fuel: FuelId) => {
@@ -52,13 +52,18 @@ export default function FuelSheet() {
       <div>
         <div style={{ display: 'flex', alignItems: 'baseline', gap: 12, marginBottom: 6 }}>
           <span style={{ ...display(20), flex: 1 }}>{m.fuel_list_title()}</span>
-          <span style={{ fontSize: 13, color: C.mut, textAlign: 'right' }}>
-            {m.fuel_list_reference({ km: app.radius })}
-          </span>
+          {scope && (
+            <span style={{ fontSize: 13, color: C.mut, textAlign: 'right' }}>
+              {scope === 'trip'
+                ? m.fuel_list_reference_trip()
+                : m.fuel_list_reference({ km: app.radius })}
+            </span>
+          )}
         </div>
         {ALL_FUELS.map((fuel, i) => {
           const on = app.fuel === fuel;
-          const offer = selectFuelOffer(app, fuel);
+          const offer =
+            scope && (scope === 'trip' ? selectTripFuelOffer(app, fuel) : selectFuelOffer(app, fuel));
           return (
             <button
               key={fuel}
@@ -92,7 +97,7 @@ export default function FuelSheet() {
                 </svg>
               )}
               <span style={{ flex: 1 }} />
-              {offer.kind === 'price' ? (
+              {!offer ? null : offer.kind === 'price' ? (
                 <span style={{ font: mono(700, 17), color: offer.old ? C.mut : C.ink }}>
                   {fmtPrice(offer.price)} €
                 </span>
