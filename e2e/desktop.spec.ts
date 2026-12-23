@@ -232,3 +232,9 @@ test('the map has zoom buttons, which a mouse has no other way to reach', async 
   await page.getByRole('button', { name: 'Zoom out', exact: true }).click()
   await expect(async () => expect(await mapZoom(page)).toBe(start)).toPass()
 })
+
+test('Settings leaves the logo to the side menu', async ({ page }) => {
+  await page.getByRole('button', { name: 'Settings', exact: true }).click()
+  await expect(page.getByText('Appearance', { exact: true })).toBeVisible()
+  await expect(page.getByText(/^Plein\.?$/)).toHaveCount(1)
+})

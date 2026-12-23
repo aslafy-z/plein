@@ -177,8 +177,8 @@ export const accentPill = (fontSizePx: number, padding: string): CSSProperties =
 /**
  * Sort chip — the « Recommended · Price · Distance » toggle above the zone
  * list and the favorites grid: the same control wore two geometries. Kept at
- * the zone list's compact size on purpose — its count/sort row must hold ONE
- * line at the panel floor (see ZoneList).
+ * the zone list's compact size on purpose: most languages then hold the count
+ * and the sort on one line at the panel floor (see ZoneList).
  */
 export const sortChipStyle = (active: boolean): CSSProperties => ({
   fontSize: 12,

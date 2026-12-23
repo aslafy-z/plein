@@ -130,53 +130,54 @@ export default function ZoneList({
         borderTop: `1px solid ${C.border}`,
       }}
     >
-      {/* One line, whatever the width: the compact count, the sort at
-          the right edge. The panel floor (PANEL_WIDTH) is
-          exactly what this row needs — « {n} stations in this area » wrapped
-          onto three lines there, so the count dropped the zone suffix the
-          list already IS. */}
+      {/* The compact count, then the sort. On one line where the words are
+          short enough, on two where they are not: the panel can be 350 px
+          wide (PANEL_WIDTH), and « gasolineras » is a long word. */}
       <div
         {...staticBarGestures}
         style={{
           display: 'flex',
+          flexWrap: 'wrap',
           alignItems: 'center',
-          gap: 8,
-          padding: '12px 20px 10px',
+          justifyContent: 'space-between',
+          gap: '8px 6px',
+          padding: '12px 16px 10px',
           ...(staticBarGestures ? { touchAction: 'none', cursor: 'grab' } : null),
         }}
       >
         <span style={{ ...kicker(), whiteSpace: 'nowrap' }}>
           {m.sheet_zone_count_compact({ count: selectVisible(app).length })}
         </span>
-        <span style={{ flex: 1 }} />
-        {(
-          [
-            ['recommended', m.sheet_sort_recommended()],
-            ['price', m.sheet_sort_price()],
-            ['distance', m.sheet_sort_distance()],
-          ] as const
-        ).map(([k, label]) => {
-          const active = effectiveSort === k;
-          const disabled = k === 'distance' && !tripOrigin;
-          return (
-            <button
-              key={k}
-              className="press"
-              onClick={disabled ? undefined : () => app.setSort(k)}
-              aria-pressed={active}
-              disabled={disabled}
-              aria-label={disabled ? m.sheet_sort_distance_unavailable_aria() : undefined}
-              title={disabled ? m.sheet_sort_distance_unavailable_aria() : undefined}
-              style={{
-                ...sortChipStyle(active),
-                flexShrink: 0,
-                ...(disabled ? { opacity: 0.4, cursor: 'default' } : null),
-              }}
-            >
-              {label}
-            </button>
-          );
-        })}
+        <div style={{ display: 'flex', gap: 4 }}>
+          {(
+            [
+              ['recommended', m.sheet_sort_recommended()],
+              ['price', m.sheet_sort_price()],
+              ['distance', m.sheet_sort_distance()],
+            ] as const
+          ).map(([k, label]) => {
+            const active = effectiveSort === k;
+            const disabled = k === 'distance' && !tripOrigin;
+            return (
+              <button
+                key={k}
+                className="press"
+                onClick={disabled ? undefined : () => app.setSort(k)}
+                aria-pressed={active}
+                disabled={disabled}
+                aria-label={disabled ? m.sheet_sort_distance_unavailable_aria() : undefined}
+                title={disabled ? m.sheet_sort_distance_unavailable_aria() : undefined}
+                style={{
+                  ...sortChipStyle(active),
+                  flexShrink: 0,
+                  ...(disabled ? { opacity: 0.4, cursor: 'default' } : null),
+                }}
+              >
+                {label}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       <div

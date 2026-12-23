@@ -555,10 +555,12 @@ export default function Settings() {
           boxSizing: 'border-box',
         }}
       >
-        {/* Brand header — the one place the app shows itself off a little */}
-        <div style={{ marginBottom: 22 }}>
-          <LogoLockup tile={52} glyph={34} fontSize={26} tagline={m.settings_brand_tagline()} glow />
-        </div>
+        {/* Brand header, on a phone: a window has the logo in its side menu */}
+        {!desktop && (
+          <div style={{ marginBottom: 22 }}>
+            <LogoLockup tile={52} glyph={34} fontSize={26} tagline={m.settings_brand_tagline()} glow />
+          </div>
+        )}
 
         <div style={display(24)}>{m.settings_title()}</div>
 
