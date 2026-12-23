@@ -8,12 +8,21 @@ import {
   fmtDecimal,
   fmtPrice,
   minutesLabel,
+  pastDayLabel,
   sizeLabel,
 } from './format'
 
 // No locale is set, so every assertion below reads the base locale (French).
 // A second locale would need `setLocale` around the call — these tests exist to
 // pin the conventions, not to enumerate the catalog.
+
+describe('pastDayLabel', () => {
+  it('names the year only when it is another one', () => {
+    const now = new Date(2027, 0, 5).getTime()
+    expect(pastDayLabel(new Date(2027, 0, 2).getTime(), now)).toBe('2 janv.')
+    expect(pastDayLabel(new Date(2026, 11, 20).getTime(), now)).toBe('20 déc. 2026')
+  })
+})
 
 describe('fmtPrice', () => {
   it('formats to two decimals with a French comma', () => {

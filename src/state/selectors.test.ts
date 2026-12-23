@@ -432,6 +432,24 @@ describe('selectVisible', () => {
     expect(selectZoneOutageCount(app({ ...base, fuel: 'e85' }))).toBe(1)
     expect(selectZoneOutageCount(app({ ...base, fuel: 'lpg' }))).toBe(0)
   })
+
+  it('a fuel out of stock for years is not sold in the zone', () => {
+    const since = (days: number) => ({ since: new Date(Date.now() - days * 24 * 3600_000).toISOString() })
+    const zone = (days: number) =>
+      app({
+        fuel: 'e85',
+        stations: {
+          status: 'ready',
+          data: [station({ id: 'fr-1', prices: diesel(1.8), outages: { e85: since(days) } })],
+          activeSource: 'fr',
+          refreshing: false,
+        },
+      } as Partial<AppStore>)
+    expect(selectZoneOutageCount(zone(80))).toBe(1)
+    expect(selectFuelOffer(zone(80), 'e85')).toEqual({ kind: 'unknown' })
+    expect(selectZoneOutageCount(zone(900))).toBe(0)
+    expect(selectFuelOffer(zone(900), 'e85')).toEqual({ kind: 'notSold' })
+  })
 })
 
 // ── Memoization ──────────────────────────────────────────────────────────────
