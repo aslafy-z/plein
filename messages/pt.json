@@ -418,6 +418,7 @@
   "ribbon_infeasible_gap": "Não é possível encadear os postos encontrados para lá do KM {km} sem tocar na reserva.",
   "ribbon_infeasible_arrival_title": "Impossível chegar com {percent} % do depósito",
   "ribbon_infeasible_arrival": "Os postos encontrados não permitem chegar com {percent} % no depósito. Reduza o depósito à chegada.",
+  "ribbon_infeasible_stop_title": "Viagem impossível com esta paragem",
   "ribbon_manual_stops_invalid": "Algumas paragens selecionadas não podem ser planeadas (combustível indisponível ou fora do caminho).",
   "ribbon_station_aria": "Ficha de {station}",
   "ribbon_go_there": "Ir",

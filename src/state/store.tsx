@@ -4477,6 +4477,8 @@ export interface RouteAnalysis {
   tripStops: RouteStation[] | null;
   /** User picks the optimizer could not place (no usable price / off corridor) */
   invalidPlannedStopIds: string[];
+  /** The picked stop without which the trip would be possible */
+  blockingStop: RouteStation | null;
   /**
    * Minutes a lone stop at this candidate adds to the trip, on the plan's OWN
    * legs — routed whenever the matrix answered. This is what the cards must
@@ -4627,6 +4629,14 @@ export function selectRouteAnalysis(app: AppStore): RouteAnalysis {
   const candidateIds = new Set(candidates.map((c) => c.station.id));
   const invalidPlannedStopIds = picked.map((s) => s.id).filter((id) => !candidateIds.has(id));
 
+  const free = plan?.status === 'infeasible' ? selectRoutePlanFor(app, app.routeMode, 'free') : null;
+  const plannable = picked.filter((s) => candidateIds.has(s.id));
+  const blockingStop =
+    free && free.status !== 'infeasible'
+      ? (plannable.find((s) => s.id === plan?.diagnostics?.unreachableRequiredStationId) ??
+        (plannable.length === 1 ? plannable[0] : null))
+      : null;
+
   const detourMinById: Record<string, number> = {};
   if (legs) {
     candidates.forEach((c, i) => {
@@ -4688,6 +4698,7 @@ export function selectRouteAnalysis(app: AppStore): RouteAnalysis {
           ? []
           : null,
     invalidPlannedStopIds,
+    blockingStop,
     detourMinById,
     hoursAtArrivalById,
     purchaseLitres: plan ? plan.stops.reduce((a, s) => a + s.purchasedLitres, 0) : null,

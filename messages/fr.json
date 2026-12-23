@@ -418,6 +418,7 @@
   "ribbon_infeasible_gap": "Impossible d'enchaîner les stations trouvées au-delà du KM {km} sans entamer la réserve.",
   "ribbon_infeasible_arrival_title": "Impossible d'arriver avec {percent} % de réservoir",
   "ribbon_infeasible_arrival": "Les stations trouvées ne permettent pas d'arriver avec {percent} % dans le réservoir. Baissez le réservoir à l'arrivée.",
+  "ribbon_infeasible_stop_title": "Trajet impossible avec cet arrêt",
   "ribbon_manual_stops_invalid": "Certains arrêts sélectionnés ne peuvent pas être planifiés (carburant non vendu ou hors du trajet).",
   "ribbon_station_aria": "Fiche de {station}",
   "ribbon_go_there": "Y aller",

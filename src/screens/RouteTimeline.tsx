@@ -73,9 +73,11 @@ export function infeasibleTitle(
   diag: InfeasibleDiagnostics | undefined,
   arrivalTankPct: number,
   missing?: readonly StationCountry[],
+  blocking?: RouteStation | null,
 ): string {
   // The trip may well be possible on the stations nobody could list
   if (missing) return m.ribbon_plan_incomplete_title();
+  if (blocking) return m.ribbon_infeasible_stop_title();
   return diag?.arrivalFloorUnmet
     ? m.ribbon_infeasible_arrival_title({ percent: arrivalTankPct })
     : m.ribbon_infeasible_title();
@@ -947,11 +949,26 @@ export default function RouteTimeline() {
                   }}
                 >
                   <div style={{ fontSize: 13.5, fontWeight: 800, color: C.warn }}>
-                    {infeasibleTitle(plan.diagnostics, app.arrivalTankPct)}
+                    {infeasibleTitle(
+                      plan.diagnostics,
+                      app.arrivalTankPct,
+                      undefined,
+                      analysis.blockingStop,
+                    )}
                   </div>
                   <div style={{ fontSize: 12, color: C.mut, marginTop: 3, lineHeight: 1.45 }}>
-                    {infeasibleLabel(plan.diagnostics, analysis.limitKm, app.arrivalTankPct)}
+                    {analysis.blockingStop
+                      ? `${analysis.blockingStop.name} · ${m.ribbon_km_marker({ km: Math.round(analysis.blockingStop.kmAlong) })}`
+                      : infeasibleLabel(plan.diagnostics, analysis.limitKm, app.arrivalTankPct)}
                   </div>
+                  {analysis.blockingStop && (
+                    <div style={{ display: 'flex', marginTop: 10 }}>
+                      <ActionPill
+                        onClick={() => app.togglePlannedStop(analysis.blockingStop!.id)}
+                        label={m.ribbon_remove_stop_aria()}
+                      />
+                    </div>
+                  )}
                 </div>
               </div>
             )}
