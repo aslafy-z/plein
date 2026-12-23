@@ -1,4 +1,4 @@
-import { test, expect, pickRoutePlace, GEOPF_ADDRESS } from './fixtures'
+import { test, expect, pickRoutePlace, GEOPF_ADDRESS, expectTrip } from './fixtures'
 
 // Starting a trip can wait for a geocoder: a departure typed and never picked
 // is looked up then. Whatever the user does during that wait is newer than the
@@ -83,7 +83,7 @@ test('a destination picked while the departure is looked up is the trip computed
   await pickRoutePlace(page, 'to', 'Nantes', 'Nantes')
   trip.release()
 
-  await expect(page.getByText('Albi → Nantes').first()).toBeVisible({ timeout: 15_000 })
+  await expectTrip(page, 'Albi', 'Nantes')
   await expect(page).toHaveURL(/d=47\.2184,-1\.5536&dl=Nantes/)
   expect(trip.routed).toHaveLength(1)
   expect(trip.routed[0]).toContain('2.148,43.928;-1.5536,47.2184')
@@ -109,5 +109,5 @@ test('a trip still being looked up does not bring back a user who left', async (
   // The form is as it was left, and starts the trip when asked
   await page.getByText('Route', { exact: true }).click()
   await page.getByRole('button', { name: 'Compare the stations along the route' }).click()
-  await expect(page.getByText('Albi → Bordeaux').first()).toBeVisible({ timeout: 15_000 })
+  await expectTrip(page, 'Albi', 'Bordeaux')
 })

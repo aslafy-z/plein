@@ -1,22 +1,20 @@
-// The route — ONE shell from setup to results, both arrangements of it. The
-// map fills the stage from the first frame; the departure and arrival fields
-// float over its top edge like the map tab's search bar; the form, the
-// computing state, the error and the timeline swap INSIDE the bottom sheet
-// (phone) or the floating glass panel (desktop). Nothing about the screen
-// moves between setting a trip up, computing it and reading the results —
-// this is MapScreen's composition generalized, not a new invention.
+// The route: ONE shell from setup to results, in both arrangements. The map
+// fills the stage from the first frame. On a phone the departure and arrival
+// fields float over its top edge and the rest is in the bottom sheet; in a
+// window the fields head the floating panel. The form, the computing state,
+// the error and the timeline swap under them, and nothing else moves.
 //
 // Which content is up is status-driven: the setup form whenever no computed
 // route stands (`routeReady` drops the moment an endpoint changes, so picking
-// a new destination over a finished route swaps the panel back to the form —
-// no silent recompute), the timeline / computing / error states otherwise.
+// a new destination over a finished route swaps back to the form, with no
+// silent recompute), the timeline / computing / error states otherwise.
 import { useCallback, useLayoutEffect, useRef, useState } from 'react';
-import type { CSSProperties, Ref } from 'react';
-import { C, ctaStyle, display, floatingPanelStyle, kicker, mono, priceInk, priceTag } from '../theme';
+import type { CSSProperties } from 'react';
+import { C, ctaStyle, kicker, mono, priceInk, priceTag } from '../theme';
 import type { GeocodeResult } from '../data/types';
 import { fmtPrice, durationLabel } from '../lib/format';
 import { countriesLabel } from '../lib/labels';
-import { PANEL_GAP, useIsDesktop, usePanelInset } from '../lib/layout';
+import { useIsDesktop, usePanelInset } from '../lib/layout';
 import { m } from '../paraglide/messages.js';
 import {
   useApp,
@@ -33,6 +31,7 @@ import { LogoGlyph } from '../components/Logo';
 import RouteMap from '../components/RouteMap';
 import PlaceField from '../components/PlaceField';
 import SheetShell from '../components/SheetShell';
+import StagePanel from '../components/StagePanel';
 import RouteTimeline, {
   RouteAwaited,
   infeasibleTitle,
@@ -41,7 +40,6 @@ import RouteTimeline, {
   stageSentence,
   detourLabel,
 } from './RouteTimeline';
-import StationDetail from './StationDetail';
 import ActionPill from '../components/ActionPill';
 import FuelButton, { tripFuelStyle } from '../components/FuelButton';
 
@@ -49,18 +47,15 @@ import FuelButton, { tripFuelStyle } from '../components/FuelButton';
     unreadable, and the width belongs to the map */
 const OVERLAY_MAX_WIDTH = 460;
 
-/** The endpoint row holds TWO fields where the map's overlay holds one, so it
-    gets its own cap rather than the map's: half of 460 is narrower than half a
-    phone line, and the dropdown attached under a field inherits that width. */
-const ENDPOINTS_MAX_WIDTH = 720;
-
 type Phase = 'form' | 'computing' | 'error' | 'ready';
 
-/** The departure and arrival fields — the map's search field twice, with the
-    route's own icons and write-through semantics. They are always on screen,
-    over the map, in both arrangements and every phase. */
-function RouteFields({ toRef }: { toRef: Ref<HTMLDivElement> }) {
+/** The departure and arrival fields: the map's search field twice, with the
+    route's own icons and write-through semantics. They are on screen in every
+    phase, and in a window they are the title of the trip. */
+function RouteFields() {
   const app = useApp();
+  const desktop = useIsDesktop();
+  const hasDestination = app.toText.trim().length > 0 || app.toIsCurrentPosition;
   // Where the user stands is a place their own search can offer — into either
   // endpoint, and into only one at a time (a trip from here to here is not a
   // trip). The rule is one selector, so the two fields cannot disagree.
@@ -81,18 +76,13 @@ function RouteFields({ toRef }: { toRef: Ref<HTMLDivElement> }) {
     <div style={{ width: 12, height: 12, borderRadius: 3, background: C.warn, flexShrink: 0 }} />
   );
 
-  // The screen owes its vertical space to the map, on a phone as on a window:
-  // the two endpoints share ONE line — departure on the left, destination on
-  // the right — instead of stacking two boxes over the corridor. They are
-  // halves of the same line, so each takes exactly half of it (`flex: 1 1 0`,
-  // never `1 1 auto`: a long remembered label would otherwise eat the other
-  // endpoint's width) and ellipsizes its own value; the two icons are what
-  // says which is which. The row's WIDTH is the caller's call — the slot it
-  // sits in knows how much of the map it may cover.
-  const half: CSSProperties = { flex: '1 1 0', minWidth: 0 };
+  // A phone owes its height to the map: the two endpoints share ONE line,
+  // each exactly half of it (`flex: 1 1 0`, never `1 1 auto`: a long label
+  // would eat the other's width). The panel of a window stacks them.
+  const half: CSSProperties = desktop ? {} : { flex: '1 1 0', minWidth: 0 };
 
   return (
-    <div style={{ display: 'flex', gap: 8 }}>
+    <div style={{ display: 'flex', flexDirection: desktop ? 'column' : 'row', gap: 8 }}>
       <div data-testid="route-endpoint-from" style={half}>
         <PlaceField
           target="routeFrom"
@@ -118,7 +108,7 @@ function RouteFields({ toRef }: { toRef: Ref<HTMLDivElement> }) {
           emptyHint={m.route_search_hint()}
         />
       </div>
-      <div ref={toRef} data-testid="route-endpoint-to" style={half}>
+      <div data-testid="route-endpoint-to" style={half}>
         <PlaceField
           target="routeTo"
           searchKey
@@ -126,7 +116,8 @@ function RouteFields({ toRef }: { toRef: Ref<HTMLDivElement> }) {
           // Same as the departure's: « My position » is a value the field
           // carries, not text to edit around
           editValue={app.toIsCurrentPosition ? '' : undefined}
-          placeholder={m.route_to_placeholder()}
+          placeholder={desktop ? m.route_where_to() : m.route_to_placeholder()}
+          wanted={!hasDestination}
           title={m.route_to_field_title()}
           icon={toIcon}
           onChangeText={(text) => app.setTo(text)}
@@ -161,11 +152,29 @@ function RouteFields({ toRef }: { toRef: Ref<HTMLDivElement> }) {
   );
 }
 
+/** Tighter in the panel of a window, where four of them hold on one line */
+const chipSkin = (desktop: boolean, on = false): CSSProperties => ({
+  display: 'flex',
+  alignItems: 'center',
+  gap: 4,
+  background: on ? C.accent : 'transparent',
+  color: on ? C.onAccent : C.body,
+  fontSize: desktop ? 12 : 12.5,
+  fontWeight: 700,
+  padding: desktop ? '9px 6px' : '9px 10px',
+  borderRadius: 18,
+  border: `1px solid ${on ? C.accent : C.border15}`,
+  whiteSpace: 'nowrap',
+  transition:
+    'background .25s var(--ease-snap), border-color .25s var(--ease-snap), color .25s var(--ease-snap)',
+});
+
 /** A setup control of the trip. The press area runs past the pill, to a full
     touch target; the margin keeps it from spacing the lines out. */
 function RouteChip({
   label,
   on,
+  expanded,
   title,
   onClick,
 }: {
@@ -173,14 +182,18 @@ function RouteChip({
   /** For a toggle. The state lives in the fill (and aria-pressed), never in
       the text: a « ✓ » prefix grows the chip on toggle and the row jumps */
   on?: boolean;
+  /** For a chip that unfolds what it names */
+  expanded?: boolean;
   title?: string;
   onClick: () => void;
 }) {
+  const desktop = useIsDesktop();
   return (
     <button
       className="press"
       onClick={onClick}
       aria-pressed={on}
+      aria-expanded={expanded}
       title={title}
       style={{
         height: 44,
@@ -190,28 +203,15 @@ function RouteChip({
         cursor: 'pointer',
       }}
     >
-      <span
-        style={{
-          background: on ? C.accent : 'transparent',
-          color: on ? C.onAccent : C.body,
-          fontSize: 12.5,
-          fontWeight: 700,
-          padding: '9px 10px',
-          borderRadius: 18,
-          border: `1px solid ${on ? C.accent : C.border15}`,
-          whiteSpace: 'nowrap',
-          transition:
-            'background .25s var(--ease-snap), border-color .25s var(--ease-snap), color .25s var(--ease-snap)',
-        }}
-      >
+      <span style={chipSkin(desktop, on)}>
         {label}
       </span>
     </button>
   );
 }
 
-/** The no-motorway / no-toll toggles: in the desktop form, and in the head of
-    the phone's sheet. Picking a destination starts the comparison, so they
+/** The no-motorway / no-toll toggles: under the fields in a window, in the
+    head of the phone's sheet. Picking a destination starts the comparison, so they
     are within reach before that pick. */
 function RoutePrefChips() {
   const app = useApp();
@@ -231,40 +231,53 @@ function RoutePrefChips() {
   );
 }
 
-/** The setup form minus the fields (those float over the map now): the
-    preference chips, the departure tank and the settings recap. */
-function RouteForm({ withTitle }: { withTitle: boolean }) {
+/** What a window has under the two fields: the options of the trip on one
+    line, and what the plan knows of the tank one click behind its chip */
+function TripOptions() {
   const app = useApp();
-  const { tank } = app;
+  const [tankOpen, setTankOpen] = useState(false);
+  return (
+    <div style={{ padding: '4px 16px 16px' }}>
+      <div
+        data-testid="route-pref-chips"
+        style={{ display: 'flex', flexWrap: 'wrap', columnGap: 4, rowGap: 4 }}
+      >
+        <FuelButton style={chipSkin(true)} />
+        <RouteChip
+          label={m.route_tank_chip({ percent: app.startTankPct })}
+          title={m.route_start_tank()}
+          on={tankOpen}
+          expanded={tankOpen}
+          onClick={() => setTankOpen(!tankOpen)}
+        />
+        <RoutePrefChips />
+      </div>
+      {tankOpen && <TankForm />}
+    </div>
+  );
+}
 
+/** The setup form of the phone's sheet, whose head has the options */
+function RouteForm() {
   // The form and the timeline share one scroller: start at the top, on the
   // tank slider, wherever the timeline was scrolled to
   const formRef = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     formRef.current?.parentElement?.scrollTo(0, 0);
   }, []);
-
   return (
-    <div ref={formRef} style={{ padding: withTitle ? '20px 22px 8px' : '4px 22px 8px' }}>
-      {withTitle && (
-        <>
-          <div style={{ display: 'flex', alignItems: 'baseline', gap: 12 }}>
-            <div style={{ ...display(24), flex: 1 }}>{m.route_setup_title()}</div>
-            <FuelButton style={tripFuelStyle} />
-          </div>
-          <div style={{ fontSize: 13, color: C.mut, marginTop: 4 }}>
-            {m.route_setup_subtitle()}
-          </div>
-        </>
-      )}
+    <div ref={formRef} style={{ padding: '4px 22px 8px' }}>
+      <TankForm />
+    </div>
+  );
+}
 
-      {/* Route preferences — a phone has them in the head of the sheet */}
-      {withTitle && (
-        <div style={{ display: 'flex', gap: 8, marginTop: 18, flexWrap: 'wrap' }}>
-          <RoutePrefChips />
-        </div>
-      )}
-
+/** The tank at both ends of the trip, and its size */
+function TankForm() {
+  const app = useApp();
+  const { tank } = app;
+  return (
+    <>
       {/* Departure tank level — drives the autonomy line on the timeline.
           A horizontal slider inside a vertically-dragged sheet: the marker
           keeps the gesture engine's hands off it. */}
@@ -356,7 +369,7 @@ function RouteForm({ withTitle }: { withTitle: boolean }) {
         </div>
         <ActionPill onClick={() => app.go('settings')} label={m.route_settings_link()} />
       </div>
-    </div>
+    </>
   );
 }
 
@@ -613,10 +626,9 @@ export default function RouteScreen() {
   const desktop = useIsDesktop();
   const { routeState } = app;
 
-  // Desktop keeps the corridor map mounted under a stop's fiche: it renders
-  // in the same panel, stacked under the timeline, the way the map screen
-  // stacks a fiche under its zone list. A phone shows the fiche full screen
-  // (App.tsx) — this screen is then not mounted at all.
+  // Desktop keeps the corridor map mounted under a stop's fiche, which takes
+  // its place in the panel like on the map screen (StagePanel). A phone shows
+  // the fiche full screen (App.tsx): this screen is then not mounted at all.
   const fiche = desktop && app.screen === 'detail';
 
   // Status decides the content, never the layout. `routeReady` drops when an
@@ -654,7 +666,7 @@ export default function RouteScreen() {
 
   const { panelRef, panelInset } = usePanelInset(desktop, fiche);
 
-  // The endpoint fields float over the map's top edge, and a route is fitted
+  // A phone's endpoint fields float over the map's top edge, and a route is fitted
   // right up to its bounds: without this the departure of a southbound trip
   // (or the arrival of a northbound one) is framed BEHIND the fields.
   const fieldsRef = useRef<HTMLDivElement>(null);
@@ -662,7 +674,10 @@ export default function RouteScreen() {
   useLayoutEffect(() => {
     const el = fieldsRef.current;
     const stage = stageRef.current;
-    if (!el || !stage) return;
+    if (!el || !stage) {
+      setTopInset(0);
+      return;
+    }
     const measure = () =>
       setTopInset(
         Math.max(0, Math.round(el.getBoundingClientRect().bottom - stage.getBoundingClientRect().top)),
@@ -690,14 +705,18 @@ export default function RouteScreen() {
   const hasDestination = app.toText.trim().length > 0 || app.toIsCurrentPosition;
   const canGo = hasDestination && !app.geocoding;
   const startingLabel = app.awaitingFix ? m.map_locating() : m.route_geocoding_in_progress();
-  // Without a destination, the button asks for one: it opens the field over the map
-  const toRef = useRef<HTMLDivElement>(null);
-  const askDestination = () =>
-    desktop ? toRef.current?.querySelector('input')?.focus() : app.setSearchOpen('routeTo');
+  // Without a destination, a phone's button asks for one: it opens the field.
+  // In a window the empty field is right there, and asks by itself.
   const cta = !hasDestination ? (
-    <button className="press" onClick={askDestination} style={ctaStyle(true)}>
-      {m.route_where_to()}
-    </button>
+    desktop ? null : (
+      <button
+        className="press"
+        onClick={() => app.setSearchOpen('routeTo')}
+        style={ctaStyle(true)}
+      >
+        {m.route_where_to()}
+      </button>
+    )
   ) : (
     <button
       className="press"
@@ -746,7 +765,7 @@ export default function RouteScreen() {
 
   const content =
     phase === 'form' ? (
-      <RouteForm withTitle={desktop} />
+      desktop ? <TripOptions /> : <RouteForm />
     ) : phase === 'ready' ? (
       <RouteTimeline />
     ) : phase === 'computing' ? (
@@ -786,7 +805,7 @@ export default function RouteScreen() {
           background: C.mapBg,
         }}
       >
-        {/* Map area — always the full stage; the sheet (phone) and the
+        {/* Map area: always the full stage; the sheet (phone) and the
             floating panel (desktop) overlay it. The map is mounted once for
             the whole flow: setup handing over to the results must not throw
             the view away. */}
@@ -797,38 +816,10 @@ export default function RouteScreen() {
             topInset={topInset}
           />
 
-          {/* The endpoint fields — over the map's top edge, beside the panel
-              on desktop, under the status bar otherwise. They split one line
-              in both arrangements (see RouteFields); only how wide that line
-              may run changes. 1010: dropdowns cover the map's floating
-              controls (1000) while staying under the scrim (1050) and the
-              sheet (1100). */}
-          {desktop ? (
-            <div
-              style={{
-                position: 'absolute',
-                left: panelInset || undefined,
-                right: 16,
-                top: PANEL_GAP,
-                zIndex: 1010,
-                display: 'flex',
-                alignItems: 'flex-start',
-                gap: 8,
-                pointerEvents: 'none',
-              }}
-            >
-              <div
-                ref={fieldsRef}
-                style={{
-                  flex: `0 1 ${ENDPOINTS_MAX_WIDTH}px`,
-                  minWidth: 240,
-                  maxWidth: ENDPOINTS_MAX_WIDTH,
-                }}
-              >
-                <RouteFields toRef={toRef} />
-              </div>
-            </div>
-          ) : (
+          {/* A phone's endpoint fields, under the status bar. 1010: the
+              dropdowns cover the map's floating controls (1000) while staying
+              under the scrim (1050) and the sheet (1100). */}
+          {!desktop && (
             <div
               style={{
                 position: 'absolute',
@@ -841,51 +832,29 @@ export default function RouteScreen() {
               }}
             >
               <div ref={fieldsRef}>
-                <RouteFields toRef={toRef} />
+                <RouteFields />
               </div>
             </div>
           )}
         </div>
 
-        {/* Desktop: the same floating glass panel slot the map screen uses.
-            A stop's fiche stacks UNDER the timeline, so the next stop stays
-            one click away while its details are read. */}
+        {/* Desktop: the trip, and the page of the stop picked in it */}
         {desktop && (
-          <div ref={panelRef} data-testid="route-panel" data-panel style={floatingPanelStyle}>
-            <div
-              style={{
-                flex: fiche ? '0 1 38%' : 1,
-                minHeight: 0,
-                overflowY: 'auto',
-              }}
-            >
-              {content}
-            </div>
-            {fiche && (
-              <div
-                key={app.detailId ?? 'fiche'}
-                className="sheet-swap"
-                style={{
-                  flex: '1 1 62%',
-                  minHeight: 0,
-                  display: 'flex',
-                  flexDirection: 'column',
-                  borderTop: `1px solid ${C.border12}`,
-                }}
-              >
-                <StationDetail />
+          <StagePanel
+            panelRef={panelRef}
+            testId="route-panel"
+            hug={!fiche && (phase === 'form' || phase === 'error')}
+            page={fiche}
+            divider={false}
+            header={
+              <div style={{ padding: '16px 16px 8px' }}>
+                <RouteFields />
               </div>
-            )}
-            {footerCta && !fiche && (
-              // The CTA sticks to the panel's bottom edge, whatever the form
-              // or the timeline scrolls above it
-              <div
-                style={{ flexShrink: 0, padding: '14px 18px 18px', borderTop: `1px solid ${C.border}` }}
-              >
-                {footerCta}
-              </div>
-            )}
-          </div>
+            }
+            footer={footerCta}
+          >
+            <div style={{ flex: 1, minHeight: 0, overflowY: 'auto' }}>{content}</div>
+          </StagePanel>
         )}
 
         {/* Sheet open → the visible map dims and a tap on it closes the

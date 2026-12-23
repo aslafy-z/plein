@@ -1,4 +1,4 @@
-import { test, expect, gotoMap, ZONE_HEADING, leaveWelcome, filtersChip, emptyFavorites } from './fixtures'
+import { test, expect, gotoMap, ZONE_HEADING, leaveWelcome, filtersChip, tripForm, emptyFavorites } from './fixtures'
 
 // URL routing (`pathFor` / `navFromPath` and the history effects in the store):
 // every screen owns a URL, a refresh lands back on the screen it was taken on,
@@ -7,18 +7,18 @@ import { test, expect, gotoMap, ZONE_HEADING, leaveWelcome, filtersChip, emptyFa
 
 const TABS = [
   { path: '/favorites', marker: 'No favorites yet' },
-  { path: '/route', marker: 'Where to?' },
+  { path: '/route', marker: tripForm },
   { path: '/settings', marker: 'Default fuel' },
 ]
 
 for (const { path, marker } of TABS) {
   test(`${path} opens its tab on a cold load and survives a refresh`, async ({ page }) => {
     await page.goto(path)
-    await expect(page.getByText(marker)).toBeVisible({ timeout: 15_000 })
+    await expect(typeof marker === 'string' ? page.getByText(marker) : marker(page)).toBeVisible({ timeout: 15_000 })
     expect(new URL(page.url()).pathname).toBe(path)
 
     await page.reload()
-    await expect(page.getByText(marker)).toBeVisible({ timeout: 15_000 })
+    await expect(typeof marker === 'string' ? page.getByText(marker) : marker(page)).toBeVisible({ timeout: 15_000 })
     expect(new URL(page.url()).pathname).toBe(path)
   })
 }
@@ -55,7 +55,7 @@ test('a tab reached by tapping the nav bar owns its URL', async ({ page }) => {
   expect(new URL(page.url()).pathname).toBe('/favorites')
 
   await page.getByText('Route', { exact: true }).click()
-  await expect(page.getByText('Where to?')).toBeVisible()
+  await expect(tripForm(page)).toBeVisible()
   expect(new URL(page.url()).pathname).toBe('/route')
 
   await page.getByText('Settings', { exact: true }).click()

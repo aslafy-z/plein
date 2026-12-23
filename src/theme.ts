@@ -248,12 +248,6 @@ export const floatingPanelSlot: CSSProperties = {
   borderRadius: 18,
 };
 
-export const floatingPanelStyle: CSSProperties = {
-  ...floatingPanelSlot,
-  overflow: 'hidden',
-  ...glass,
-};
-
 /** The same glass on the small things that float over a map. Their shadow is
     set where they stand. */
 export const pillGlass: CSSProperties = {
