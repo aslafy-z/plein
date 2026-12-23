@@ -656,7 +656,7 @@
   "settings_discounts_section": "Descontos de fidelização",
   "settings_discounts_add": "Adicionar uma marca",
   "settings_discounts_cents": "−{cents} cts/L",
-  "settings_discounts_hint": "Subtraídos dos preços, das classificações e do custo das viagens. O mapa mostra o preço oficial.",
+  "settings_discounts_hint": "Subtraídos dos preços, das classificações e do custo das viagens.",
   "settings_discounts_less_aria": "Reduzir o desconto {brand}",
   "settings_discounts_more_aria": "Aumentar o desconto {brand}",
   "settings_discounts_none": "nenhum",

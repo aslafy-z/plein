@@ -656,7 +656,7 @@
   "settings_discounts_section": "Descomptes de fidelitat",
   "settings_discounts_add": "Afegeix una distribuïdora",
   "settings_discounts_cents": "−{cents} cts/L",
-  "settings_discounts_hint": "Es resten dels preus, les classificacions i el cost dels trajectes. El mapa mostra el preu oficial.",
+  "settings_discounts_hint": "Es resten dels preus, les classificacions i el cost dels trajectes.",
   "settings_discounts_less_aria": "Redueix el descompte de {brand}",
   "settings_discounts_more_aria": "Augmenta el descompte de {brand}",
   "settings_discounts_none": "cap",

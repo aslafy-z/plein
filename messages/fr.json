@@ -652,7 +652,7 @@
   "settings_discounts_section": "Remises fidélité",
   "settings_discounts_add": "Ajouter une enseigne",
   "settings_discounts_cents": "−{cents} c/L",
-  "settings_discounts_hint": "Déduites des prix, des classements et du coût des trajets. La carte affiche le prix officiel.",
+  "settings_discounts_hint": "Déduites des prix, des classements et du coût des trajets.",
   "settings_discounts_less_aria": "Réduire la remise {brand}",
   "settings_discounts_more_aria": "Augmenter la remise {brand}",
   "settings_discounts_none": "aucune",

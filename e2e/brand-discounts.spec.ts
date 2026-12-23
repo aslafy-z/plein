@@ -1,7 +1,7 @@
 import { test, expect, gotoMap, phoneOnly, unfold } from './fixtures'
 
 // A loyalty discount changes what the driver pays, so it changes the best
-// choice. The station's own price stays beside it, on the pin and in what is
+// choice and the pins. The station's own price stays beside it, and is the one
 // shared.
 
 test.use({
@@ -22,7 +22,8 @@ test('a discount entered in Settings decides the best choice', async ({ page }) 
 
   await page.getByRole('combobox', { name: 'Add a brand' }).selectOption('Avia')
   await expect(rows).toHaveCount(2)
-  await page.getByRole('button', { name: 'Lower the Avia discount' }).click()
+  await expect(rows.nth(1)).toContainText('−5 c/L')
+  for (let i = 0; i < 5; i++) await page.getByRole('button', { name: 'Lower the Avia discount' }).click()
   await expect(rows).toHaveCount(1)
 
   // It survives a reload
@@ -30,8 +31,8 @@ test('a discount entered in Settings decides the best choice', async ({ page }) 
   await gotoMap(page)
   await expect(page.getByTestId('zone-price')).toHaveText('1.52 €')
   await expect(page.getByText('official price 1.82 €').first()).toBeAttached()
-  await expect(page.locator('.pin-bubble', { hasText: '1.82' })).toHaveCount(1)
-  await expect(page.locator('.pin-bubble', { hasText: '1.52' })).toHaveCount(0)
+  await expect(page.locator('.pin-bubble', { hasText: '1.52' })).toHaveCount(1)
+  await expect(page.locator('.pin-bubble', { hasText: '1.82' })).toHaveCount(0)
 
   await page.goto('/station/te')
   await expect(page.getByTestId('lead-fuel')).toContainText('1.52')

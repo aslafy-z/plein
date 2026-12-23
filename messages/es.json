@@ -656,7 +656,7 @@
   "settings_discounts_section": "Descuentos de fidelidad",
   "settings_discounts_add": "Añadir una distribuidora",
   "settings_discounts_cents": "−{cents} cts/L",
-  "settings_discounts_hint": "Se restan de los precios, las clasificaciones y el coste de los trayectos. El mapa muestra el precio oficial.",
+  "settings_discounts_hint": "Se restan de los precios, las clasificaciones y el coste de los trayectos.",
   "settings_discounts_less_aria": "Reducir el descuento de {brand}",
   "settings_discounts_more_aria": "Aumentar el descuento de {brand}",
   "settings_discounts_none": "ninguno",

@@ -4,12 +4,15 @@ import { useApp } from '../state/store';
 import { C, mono } from '../theme';
 import BrandAvatar from './BrandAvatar';
 
+/** What a brand starts at: near the usual offers, a few taps either way */
+const FIRST_CENTS = 5;
+
 const STEP: React.CSSProperties = {
   display: 'grid',
   placeItems: 'center',
   padding: 0,
-  width: 40,
-  height: 40,
+  width: 44,
+  height: 44,
   borderRadius: '50%',
   border: `1px solid ${C.border12}`,
   color: C.ink,
@@ -62,7 +65,7 @@ export default function Discounts() {
       <select
         value=""
         aria-label={m.settings_discounts_add()}
-        onChange={(e) => e.target.value && setBrandDiscount(e.target.value, 1)}
+        onChange={(e) => e.target.value && setBrandDiscount(e.target.value, FIRST_CENTS)}
         style={{
           width: '100%',
           height: 44,

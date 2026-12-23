@@ -652,7 +652,7 @@
   "settings_discounts_section": "Loyalty discounts",
   "settings_discounts_add": "Add a brand",
   "settings_discounts_cents": "−{cents} c/L",
-  "settings_discounts_hint": "Taken off prices, rankings and trip costs. The map shows the official price.",
+  "settings_discounts_hint": "Taken off prices, rankings and trip costs.",
   "settings_discounts_less_aria": "Lower the {brand} discount",
   "settings_discounts_more_aria": "Raise the {brand} discount",
   "settings_discounts_none": "none",
