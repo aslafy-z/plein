@@ -1675,6 +1675,17 @@ describe('old prices', () => {
     expect(selectRecommended(a)?.id).toBe('a')
   })
 
+  it('last longer for a fuel whose price rarely moves', () => {
+    const e85 = (id: string, value: number, days: number) =>
+      station({
+        id,
+        ...north(1),
+        prices: { e85: { value, updatedAt: new Date(NOW - days * 86_400_000).toISOString() } },
+      })
+    const a = { ...zone(e85('still', 0.7, 20), e85('fresh', 0.8, 1)), fuel: 'e85' as const }
+    expect(selectCheapest(a)?.id).toBe('still')
+  })
+
   it('gives a station page no gap to state', () => {
     const [old, fresh, dear] = [
       priced('old', 1, 1.5, 8),
