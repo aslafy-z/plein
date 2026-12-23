@@ -1,0 +1,54 @@
+import type { ButtonHTMLAttributes, ReactNode } from 'react';
+import { C, pillGlass } from '../theme';
+
+/** A window's map controls: one glass column in the bottom right corner, for
+    what a mouse has no gesture for */
+export default function MapColumn({ children }: { children: ReactNode }) {
+  return (
+    <div
+      style={{
+        position: 'absolute',
+        right: 14,
+        bottom: 26,
+        width: 44,
+        borderRadius: 22,
+        ...pillGlass,
+        boxShadow: `inset 0 1px 0 ${C.glassEdge}, 0 6px 18px ${C.shadow45}`,
+        display: 'flex',
+        flexDirection: 'column',
+        overflow: 'hidden',
+        zIndex: 1000,
+      }}
+    >
+      {children}
+    </div>
+  );
+}
+
+export const MapColumnLine = () => <div style={{ height: 1, background: C.divider }} />;
+
+export function MapColumnButton({
+  label,
+  title = label,
+  active = false,
+  ...button
+}: ButtonHTMLAttributes<HTMLButtonElement> & { label: string; active?: boolean }) {
+  return (
+    <button
+      className="press"
+      aria-label={label}
+      title={title}
+      style={{
+        height: 42,
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        color: C.ink,
+        fontSize: 19,
+        fontWeight: 600,
+        background: active ? C.accentSoft15 : 'transparent',
+      }}
+      {...button}
+    />
+  );
+}

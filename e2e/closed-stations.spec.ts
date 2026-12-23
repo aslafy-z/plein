@@ -24,13 +24,18 @@ test.beforeEach(async ({ page }) => {
 
 test('the zone leads with an open station, and a closed one says when it opens', async ({
   page,
-}) => {
+}, testInfo) => {
   await page.goto('/')
   await expect(page.getByText(/near you/).first()).toBeVisible({ timeout: 15_000 })
   await expect(page.getByTestId('zone-closed')).toHaveCount(0)
 
   await page.getByText('Favorites', { exact: true }).click()
-  await page.getByRole('button', { name: 'Show E.Leclerc · Labège on the map' }).click()
+  await page.getByTestId('favorite-row').click()
+  if (testInfo.project.name === 'desktop') {
+    // A window opens its page
+    await expect(page.getByTestId('station-beside').getByText('Closed · opens at 6h30')).toBeVisible()
+    return
+  }
   await expect(page.getByText('Selected station').first()).toBeVisible()
   await expect(page.getByTestId('zone-closed')).toHaveText(/^Closed · opens at 6h30$/)
 })

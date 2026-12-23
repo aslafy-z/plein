@@ -116,6 +116,7 @@ width, never pointer type: a window gets resized and the layout has to follow.
 | zone card + list | `MapSheet` (dragged) | `ZonePanel` (floating glass panel) |
 | fuel and filters | bottom sheet | popover under the fuel button, over the panel |
 | place search | full screen over the map | dropdown attached under the field |
+| favorites | cards, one column | rows in the floating panel, over a map of them |
 | station fiche | full screen, mini-map header | beside the list from 1280 px, under it below that, no mini-map |
 | settings | full screen | in the panel's slot, over the live map |
 | route | map fills the stage; the two endpoint fields split ONE line over its top edge (departure left, destination right); setup chips (avoids toggle in place, the tank chip opens the sheet) under them; form → timeline in a bottom sheet, CTA on its bottom edge | map fills the stage; form → timeline in the floating panel; the endpoint fields split the same one line in the overlay row, on a wider cap of their own |
@@ -138,7 +139,8 @@ width, never pointer type: a window gets resized and the layout has to follow.
   in `C.warn` and opens by itself. The licence credits live in « Price source ».
 - On desktop the map runs edge to edge and everything else floats over it in
   one « glass » language: `glass` and `floatingPanelStyle` in `theme.ts` are
-  the whole vocabulary. MapScreen owns the panel slot; RouteRibbon puts its
+  the whole vocabulary. `StagePanel` is the panel of MapScreen and of the
+  favorites (header, list, station page); RouteRibbon puts its
   timeline in the same slot. Opening `/station/:id` keeps the map mounted and
   shows the fiche with the zone list inside that panel: beside it from 1280 px
   of window (`useStationBeside`, the panel grows by `STATION_PAGE_WIDTH`),
@@ -190,7 +192,8 @@ width, never pointer type: a window gets resized and the layout has to follow.
   which the route sheet reuses with its own header/body/footer; anything that
   must not fight the sheet drag (the tank slider) marks itself
   `data-sheet-no-drag`.
-- The two Leaflet wrappers (`MapCanvas`, `RouteMap`) share one map shell —
+- The Leaflet wrappers (`MapCanvas`, `RouteMap`, and a window's
+  `FavoritesMap`) share one map shell —
   `useLeafletMap` (`src/lib/leafletMap.ts`): one init, one basemap, one
   keyboard install, one user-takeover rule, one resize/re-fit, inset-aware
   fits. They also share one price-pin markup (`src/lib/pricePin.ts`).

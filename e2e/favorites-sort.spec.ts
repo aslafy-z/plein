@@ -24,7 +24,7 @@ test.use({
 })
 
 const rows = (page: import('@playwright/test').Page) =>
-  page.locator('button[aria-label^="Show "][aria-label$="on the map"]')
+  page.getByTestId('favorite-row')
 
 test('live prices, sort chips, and a persistent unpin', async ({ page }) => {
   await gotoMap(page)

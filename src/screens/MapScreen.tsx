@@ -1,16 +1,9 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { C, floatingPanelGlass, floatingPanelSlot } from '../theme';
+import { C } from '../theme';
 import { SERVICE_TAGS } from '../data/types';
 import { geoNoticeLabel } from '../lib/labels';
 import { forgetListPlace, listPlace } from '../lib/listPlace';
-import {
-  PANEL_GAP,
-  PANEL_WIDTH,
-  STATION_PAGE_WIDTH,
-  useIsDesktop,
-  usePanelInset,
-  useStationBeside,
-} from '../lib/layout';
+import { useIsDesktop, usePanelInset, useStationBeside } from '../lib/layout';
 import FuelButton from '../components/FuelButton';
 import { m } from '../paraglide/messages.js';
 import { useApp, selectGeoNotice, selectVisible, selectZoneHasList } from '../state/store';
@@ -18,8 +11,8 @@ import MapCanvas from '../components/MapCanvas';
 import MapSheet from '../components/MapSheet';
 import ZonePanel from '../components/ZonePanel';
 import PlaceSearch from '../components/PlaceSearch';
+import StagePanel from '../components/StagePanel';
 import Settings from './Settings';
-import StationDetail from './StationDetail';
 import WhatsNewButton from '../components/WhatsNewButton';
 
 /** The map's floating controls never grow past this: a search field stretched
@@ -230,128 +223,27 @@ export default function MapScreen() {
           )}
         </div>
 
-        {/* Desktop: the floating glass panel. Opening a station keeps the list:
-            its page stands beside it, or under it in a narrower window, so
-            the next station is one click away while its details are read. */}
+        {/* Desktop: the zone, and the page of the station picked in it */}
         {desktop && (
-          <div
-            ref={panelRef}
-            data-testid="zone-panel"
-            style={{
-              ...floatingPanelSlot,
-              flexDirection: 'row',
-              ...(beside ? { width: `calc(${PANEL_WIDTH} + ${STATION_PAGE_WIDTH}px)` } : null),
-              ...(hugPanel
-                ? { bottom: 'auto', maxHeight: `calc(100% - ${PANEL_GAP * 2}px)` }
-                : null),
-            }}
+          <StagePanel
+            panelRef={panelRef}
+            testId="zone-panel"
+            hug={hugPanel}
+            page={fiche}
+            alone={settings ? <Settings /> : undefined}
+            header={
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: '12px 12px 9px' }}>
+                <PlaceSearch />
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>{controls}</div>
+              </div>
+            }
+            // Nothing to list above a page: the zone gives its share of the
+            // panel back rather than leaving a gap over it
+            stackedFlex={hasList ? undefined : '0 0 auto'}
           >
-            <div aria-hidden style={floatingPanelGlass} />
-            {settings ? (
-              <div
-                style={{
-                  position: 'relative',
-                  flex: 1,
-                  minHeight: 0,
-                  display: 'flex',
-                  borderRadius: 18,
-                  overflow: 'hidden',
-                }}
-              >
-                <Settings />
-              </div>
-            ) : (
-              <div
-                style={{
-                  position: 'relative',
-                  width: PANEL_WIDTH,
-                  flexShrink: 0,
-                  minHeight: 0,
-                  display: 'flex',
-                  flexDirection: 'column',
-                }}
-              >
-                {/* Above the content: the suggestions drop over the list */}
-                <div
-                  style={{
-                    position: 'relative',
-                    zIndex: 1,
-                    flexShrink: 0,
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: 8,
-                    padding: '12px 12px 9px',
-                  }}
-                >
-                  <PlaceSearch />
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>{controls}</div>
-                </div>
-                <div
-                  style={{
-                    position: 'relative',
-                    // What the content raises stays under the suggestions
-                    zIndex: 0,
-                    flex: '1 1 auto',
-                    minHeight: 0,
-                    display: 'flex',
-                    flexDirection: 'column',
-                    overflow: 'hidden',
-                    borderRadius: beside ? '0 0 0 17px' : '0 0 17px 17px',
-                    borderTop: `1px solid ${C.border08}`,
-                  }}
-                >
-                  <div
-                    style={{
-                      // Nothing to list above a fiche either: the zone gives its
-                      // share of the panel back rather than leaving a gap over it
-                      flex: fiche && !beside ? (hasList ? '0 1 38%' : '0 0 auto') : 1,
-                      minHeight: 0,
-                      display: 'flex',
-                      flexDirection: 'column',
-                    }}
-                  >
-                    {/* Beside a page the card is kept when it is all there is */}
-                    <ZonePanel listOnly={fiche && (hasList || !beside)} />
-                  </div>
-                  {fiche && !beside && (
-                    <div
-                      key={app.detailId ?? 'fiche'}
-                      className="sheet-swap"
-                      style={{
-                        flex: '1 1 62%',
-                        minHeight: 0,
-                        display: 'flex',
-                        flexDirection: 'column',
-                        borderTop: `1px solid ${C.border12}`,
-                      }}
-                    >
-                      <StationDetail />
-                    </div>
-                  )}
-                </div>
-              </div>
-            )}
-            {beside && (
-              <div
-                key={app.detailId ?? 'fiche'}
-                data-testid="station-beside"
-                className="sheet-swap"
-                style={{
-                  position: 'relative',
-                  flex: 1,
-                  minWidth: 0,
-                  minHeight: 0,
-                  display: 'flex',
-                  flexDirection: 'column',
-                  overflow: 'hidden',
-                  borderRadius: '0 17px 17px 0',
-                  borderLeft: `1px solid ${C.border12}`,
-                }}
-              >
-                <StationDetail />
-              </div>
-            )}
-          </div>
+            {/* Beside a page the card is kept when it is all there is */}
+            <ZonePanel listOnly={fiche && (hasList || !beside)} />
+          </StagePanel>
         )}
 
         {/* List open → the visible map dims and a tap on it closes the sheet.

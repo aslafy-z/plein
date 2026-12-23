@@ -30,6 +30,9 @@ export interface LeafletShell {
       the top overlay so the bounds land in the VISIBLE part of the map. Asked
       for while the map is zooming, it runs as soon as that zoom lands. */
   fitBounds(bounds: L.LatLngBounds, opts?: { pad?: number; maxZoom?: number }): void;
+  /** Pan so that the point lands in the middle of the VISIBLE map. Waits for
+      a zoom to land, like `fitBounds`. */
+  panToVisible(point: { lat: number; lng: number }): void;
   /** Center of the VISIBLE map — the stage minus the floating panel */
   visibleCenterPoint(map: L.Map): L.Point;
 }
@@ -125,6 +128,19 @@ export function useLeafletMap(options: LeafletShellOptions): LeafletShell {
         });
         map.off('movestart moveend', onMove);
         zoomingToFitRef.current = !settled;
+      },
+      panToVisible(point) {
+        const map = mapRef.current;
+        if (!map) return;
+        const animating = (map as L.Map & { _animatingZoom?: boolean })._animatingZoom;
+        if (zoomingToFitRef.current || animating) {
+          waitingFitRef.current = () => shell.panToVisible(point);
+          return;
+        }
+        programmaticUntilRef.current = Date.now() + PROGRAMMATIC_MS;
+        const z = map.getZoom();
+        const offset = shell.visibleCenterPoint(map).subtract(map.getSize().divideBy(2));
+        map.panTo(map.unproject(map.project([point.lat, point.lng], z).subtract(offset), z));
       },
       visibleCenterPoint(map) {
         // Both insets count: the floating panel covers the LEFT edge on

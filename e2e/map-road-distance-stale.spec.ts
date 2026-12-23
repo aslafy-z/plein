@@ -112,7 +112,7 @@ test('moving away from the measured area drops its road distances', async ({ pag
   // The matrix landed — the reco follows road distances, not crow-flies
   await expect(page.getByText('The best choice near you')).toBeVisible({ timeout: 15_000 })
 
-  const favRow = page.locator('button[aria-label="Show Rivegauche on the map"]')
+  const favRow = page.getByTestId('favorite-row').filter({ hasText: 'Rivegauche' })
   await page.getByText('Favorites', { exact: true }).click()
   await expect(favRow).toContainText('12.0 km')
 
@@ -133,7 +133,7 @@ test('a move the matrix cannot measure falls back to the estimate at once', asyn
   await page.goto('/')
   await expect(page.getByText('The best choice near you')).toBeVisible({ timeout: 15_000 })
 
-  const favRow = page.locator('button[aria-label="Show Rivegauche on the map"]')
+  const favRow = page.getByTestId('favorite-row').filter({ hasText: 'Rivegauche' })
   await page.getByText('Favorites', { exact: true }).click()
   await expect(favRow).toContainText('12.0 km')
 
