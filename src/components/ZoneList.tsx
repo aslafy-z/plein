@@ -24,6 +24,7 @@ import { isOldPrice } from '../lib/priceAge';
 import { stationOpenStatus } from '../lib/hours';
 import BrandAvatar from './BrandAvatar';
 import { LogoGlyph } from './Logo';
+import { useIsDesktop } from '../lib/layout';
 
 /**
  * The stations of the zone under the one its card shows, sorted by effective
@@ -58,6 +59,7 @@ export default function ZoneList({
   initialScrollTop?: number;
 }) {
   const app = useApp();
+  const desktop = useIsDesktop();
   const rows = selectZoneRows(app);
   const reco = selectRecommended(app);
   const range = selectPriceRange(app);
@@ -142,7 +144,7 @@ export default function ZoneList({
           alignItems: 'center',
           justifyContent: 'space-between',
           gap: '8px 6px',
-          padding: '12px 16px 10px',
+          padding: desktop ? '12px 20px 6px' : '12px 16px 10px',
           ...(staticBarGestures ? { touchAction: 'none', cursor: 'grab' } : null),
         }}
       >
@@ -191,10 +193,10 @@ export default function ZoneList({
           overflowY: 'auto',
           overscrollBehavior: 'contain',
           touchAction: 'pan-y',
-          padding: '0 16px 16px',
+          padding: desktop ? '0 8px 12px' : '0 16px 16px',
           display: 'flex',
           flexDirection: 'column',
-          gap: 8,
+          gap: desktop ? 0 : 8,
         }}
       >
         {rows.map((s, i) => {
@@ -213,7 +215,7 @@ export default function ZoneList({
               <div style={{ flex: 1, minWidth: 0, textAlign: 'left' }}>
                 <div
                   style={{
-                    fontSize: 14.5,
+                    fontSize: desktop ? 15 : 14.5,
                     fontWeight: 700,
                     color: C.ink,
                     overflow: 'hidden',
@@ -267,13 +269,23 @@ export default function ZoneList({
             alignItems: 'center',
             gap: 12,
             width: '100%',
-            background: C.card,
-            borderRadius: 14,
-            padding: '11px 14px',
             flexShrink: 0,
-            border: isFocus
-              ? `1.5px solid ${C.accent}`
-              : `1px solid ${C.border}`,
+            ...(desktop
+              ? // A window shows many: lines apart rather than a box each
+                {
+                  minHeight: 52,
+                  padding: '6px 12px',
+                  background: isFocus ? C.surface3 : 'transparent',
+                  borderRadius: isFocus ? 12 : 0,
+                  borderBottom: `1px solid ${isFocus ? 'transparent' : C.border08}`,
+                  boxShadow: isFocus ? `inset 0 0 0 1px ${C.accent}` : undefined,
+                }
+              : {
+                  background: C.card,
+                  borderRadius: 14,
+                  padding: '11px 14px',
+                  border: isFocus ? `1.5px solid ${C.accent}` : `1px solid ${C.border}`,
+                }),
             // A fresh zone's rows cascade in (list-enter, styles.css); the
             // stagger caps at 8 so a long list never queues below the fold.
             // Re-sorts and refreshes keep their DOM nodes (stable keys), so

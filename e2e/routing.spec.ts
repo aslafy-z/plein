@@ -1,4 +1,4 @@
-import { test, expect, gotoMap, ZONE_HEADING, leaveWelcome } from './fixtures'
+import { test, expect, gotoMap, ZONE_HEADING, leaveWelcome, filtersChip } from './fixtures'
 
 // URL routing (`pathFor` / `navFromPath` and the history effects in the store):
 // every screen owns a URL, a refresh lands back on the screen it was taken on,
@@ -87,7 +87,7 @@ test('back closes the filters sheet rather than leaving the map', async ({ page 
   await gotoMap(page)
   const sheet = page.getByRole('button', { name: 'Close the filters' })
 
-  await page.getByText(/^Filters · /).click()
+  await filtersChip(page).click()
   await expect(sheet).toBeVisible()
 
   await page.goBack()
@@ -104,7 +104,7 @@ test('closing the sheet from the UI leaves no entry to re-close', async ({ page 
   await expect(page.getByText(ZONE_HEADING)).toBeVisible({ timeout: 15_000 })
 
   const sheet = page.getByRole('button', { name: 'Close the filters' })
-  await page.getByText(/^Filters · /).click()
+  await filtersChip(page).click()
   await expect(sheet).toBeVisible()
   await page.getByText(/^Show \d+ station/).click()
   await expect(sheet).toHaveCount(0)

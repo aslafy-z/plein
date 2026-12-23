@@ -1,4 +1,4 @@
-import { test, expect, gotoMap, mapZoom, openZoneList, phoneOnly, ZONE_HEADING, fuelChip, pickFuel } from './fixtures'
+import { test, expect, gotoMap, mapZoom, openZoneList, phoneOnly, ZONE_HEADING, fuelChip, pickFuel, filtersChip } from './fixtures'
 
 test.beforeEach(async ({ page }) => {
   await gotoMap(page)
@@ -75,14 +75,14 @@ test('searching a place moves the zone, reset returns to my position', async ({ 
 })
 
 test('filters sheet opens and applies', async ({ page }) => {
-  await page.getByText(/^Filters · \d+$/).click()
+  await filtersChip(page).click()
   await expect(page.getByText('Search radius')).toBeVisible()
   await page.getByText(/^Show \d+ stations?$/).click()
   await expect(page.getByText(ZONE_HEADING)).toBeVisible()
 })
 
 test('selecting favorite brands keeps only their stations', async ({ page }) => {
-  await page.getByText(/^Filters · \d+$/).click()
+  await filtersChip(page).click()
   // The brand list is collapsed behind an accordion — expand it first.
   await page.getByRole('button', { name: /^Brands/ }).click()
   await page.getByText('Intermarché', { exact: true }).click()
@@ -94,8 +94,8 @@ test('selecting favorite brands keeps only their stations', async ({ page }) => 
   // The selection survives a reload (persisted with the settings) and shows
   // in the collapsed accordion header…
   await page.reload()
-  await expect(page.getByText(/^Filters · \d+$/)).toBeVisible({ timeout: 15_000 })
-  await page.getByText(/^Filters · \d+$/).click()
+  await expect(filtersChip(page)).toBeVisible({ timeout: 15_000 })
+  await filtersChip(page).click()
   await expect(page.getByRole('button', { name: /Brands Intermarché/ })).toBeVisible()
   // …and clears with the filters
   await page.getByText('Reset').click()

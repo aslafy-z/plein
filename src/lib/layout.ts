@@ -32,18 +32,17 @@ export const CONTENT_MAX_WIDTH = 760;
 
 /**
  * Width of the panel floating over the map on desktop (the zone list, the
- * route timeline, the station fiche). The floor is what a station row needs
- * to lay its name, distance and price on ONE line — below it the name wraps
- * and the row stops being scannable, which is the whole point of the list.
+ * route timeline, the station fiche): 400 px, 360 in a window under 1280 px
+ * (`--panel-w`, styles.css).
  */
-export const PANEL_WIDTH = 'clamp(350px, 30vw, 440px)';
+export const PANEL_WIDTH = 'var(--panel-w)';
 
 /** Gap between a floating panel and the edges of the map stage it rides */
 export const PANEL_GAP = 12;
 
 /**
  * How much of the map's left edge the floating panel covers — the panel's
- * REAL width (PANEL_WIDTH is a clamp) plus its margins, measured with a
+ * REAL width (it follows the window) plus its margins, measured with a
  * ResizeObserver. The map screen and the route screen both feed this to
  * their map as `leftInset` so auto-fits land in the VISIBLE part of the map.
  *

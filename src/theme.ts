@@ -235,7 +235,7 @@ export const glass: CSSProperties = {
  * timeline — one geometry, so the two screens can never drift apart. The
  * children fill it (transparent background, their own scroll).
  */
-export const floatingPanelStyle: CSSProperties = {
+export const floatingPanelSlot: CSSProperties = {
   position: 'absolute',
   left: PANEL_GAP,
   top: PANEL_GAP,
@@ -246,7 +246,21 @@ export const floatingPanelStyle: CSSProperties = {
   flexDirection: 'column',
   minHeight: 0,
   borderRadius: 18,
+};
+
+export const floatingPanelStyle: CSSProperties = {
+  ...floatingPanelSlot,
   overflow: 'hidden',
+  ...glass,
+};
+
+/** The glass as a layer under the content, for a panel that holds a search:
+    a backdrop filter on the panel itself would trap the field's full-window
+    click catcher inside it, and clip its suggestions */
+export const floatingPanelGlass: CSSProperties = {
+  position: 'absolute',
+  inset: 0,
+  borderRadius: 18,
   ...glass,
 };
 

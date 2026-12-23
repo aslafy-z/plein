@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { C, floatingPanelStyle } from '../theme';
+import { C, floatingPanelGlass, floatingPanelSlot } from '../theme';
 import { SERVICE_TAGS } from '../data/types';
 import { geoNoticeLabel } from '../lib/labels';
 import { forgetListPlace, listPlace } from '../lib/listPlace';
@@ -14,10 +14,8 @@ import PlaceSearch from '../components/PlaceSearch';
 import StationDetail from './StationDetail';
 import WhatsNewButton from '../components/WhatsNewButton';
 
-/** The map's floating controls never grow past this: a search field dragged
-    across a window is unreadable, and the width belongs to the map. Applies
-    from the first pixel a phone doesn't need it — a tablet stretched the bar
-    just as badly as a desktop did. */
+/** The map's floating controls never grow past this: a search field stretched
+    across a tablet is unreadable, and the width belongs to the map */
 const OVERLAY_MAX_WIDTH = 460;
 
 export default function MapScreen() {
@@ -79,27 +77,16 @@ export default function MapScreen() {
 
   const onCollapsedHeight = useCallback((h: number) => setSheetInset(h), []);
 
-  // Desktop chips match the search bar's height and ride right next to it —
-  // same rank as the search, not an afterthought floating under it. The
-  // phone keeps its compact second-row chips.
-  const chipBase = desktop
-    ? {
-        fontSize: 14,
-        padding: '0 18px',
-        height: 51,
-        display: 'flex',
-        alignItems: 'center',
-        borderRadius: 26,
-        whiteSpace: 'nowrap' as const,
-        pointerEvents: 'auto' as const,
-      }
-    : {
-        fontSize: 13,
-        padding: '8px 14px',
-        borderRadius: 18,
-        whiteSpace: 'nowrap' as const,
-        pointerEvents: 'auto' as const,
-      };
+  // In a window the chips stand in the panel, and share its width
+  const chipBase = {
+    fontSize: 13,
+    borderRadius: 18,
+    whiteSpace: 'nowrap' as const,
+    pointerEvents: 'auto' as const,
+    ...(desktop
+      ? { height: 34, padding: '0 13px', display: 'flex', alignItems: 'center' }
+      : { padding: '8px 14px' }),
+  };
 
   const controls = (
     <>
@@ -134,6 +121,7 @@ export default function MapScreen() {
           color: C.body,
           fontWeight: 500,
           border: `1px solid ${filtersActive ? C.accent : C.border09}`,
+          marginLeft: desktop ? 'auto' : undefined,
           transition: 'border-color .25s var(--ease-snap)',
         }}
       >
@@ -142,7 +130,8 @@ export default function MapScreen() {
             style={{ width: 6, height: 6, borderRadius: '50%', background: C.accent, flexShrink: 0 }}
           />
         )}
-        {m.map_filters_chip({ count: nbVisible })}
+        {/* The panel says how many right under */}
+        {desktop ? m.filters_title() : m.map_filters_chip({ count: nbVisible })}
       </button>
     </>
   );
@@ -175,31 +164,11 @@ export default function MapScreen() {
             leftInset={desktop ? panelInset : 0}
           />
 
-          {/* Top overlay controls — one row beside the panel on desktop, a
-              column under the phone's status bar otherwise. 1010: the search
-              suggestion dropdown must cover the map's floating controls
-              (1000) while staying under the scrim (1050) and the sheets. */}
-          {desktop ? (
-            <div
-              style={{
-                position: 'absolute',
-                left: panelInset || undefined,
-                right: 16,
-                top: PANEL_GAP,
-                zIndex: 1010,
-                display: 'flex',
-                alignItems: 'flex-start',
-                gap: 8,
-                flexWrap: 'wrap',
-                pointerEvents: 'none',
-              }}
-            >
-              <div style={{ flex: '0 1 460px', minWidth: 240, maxWidth: OVERLAY_MAX_WIDTH }}>
-                <PlaceSearch />
-              </div>
-              <div style={{ display: 'flex', gap: 8 }}>{controls}</div>
-            </div>
-          ) : (
+          {/* The phone's top controls, a column under its status bar; a window
+              has them at the top of the panel. 1010: they cover the map's
+              floating controls (1000) and stay under the scrim (1050) and
+              the sheets. */}
+          {!desktop && (
             <div
               style={{
                 position: 'absolute',
@@ -260,40 +229,71 @@ export default function MapScreen() {
             style={
               hugPanel
                 ? {
-                    ...floatingPanelStyle,
+                    ...floatingPanelSlot,
                     bottom: 'auto',
                     maxHeight: `calc(100% - ${PANEL_GAP * 2}px)`,
                   }
-                : floatingPanelStyle
+                : floatingPanelSlot
             }
           >
+            <div aria-hidden style={floatingPanelGlass} />
+            {/* Above the content: the suggestions drop over the list */}
             <div
               style={{
-                // Nothing to list above a fiche either: the zone gives its
-                // share of the panel back rather than leaving a gap over it
-                flex: fiche ? (hasList ? '0 1 38%' : '0 0 auto') : 1,
+                position: 'relative',
+                zIndex: 1,
+                flexShrink: 0,
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 8,
+                padding: '12px 12px 9px',
+              }}
+            >
+              <PlaceSearch />
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>{controls}</div>
+            </div>
+            <div
+              style={{
+                position: 'relative',
+                // What the content raises stays under the suggestions
+                zIndex: 0,
+                flex: '1 1 auto',
                 minHeight: 0,
                 display: 'flex',
                 flexDirection: 'column',
+                overflow: 'hidden',
+                borderRadius: '0 0 17px 17px',
+                borderTop: `1px solid ${C.border08}`,
               }}
             >
-              <ZonePanel listOnly={fiche} />
-            </div>
-            {fiche && (
               <div
-                key={app.detailId ?? 'fiche'}
-                className="sheet-swap"
                 style={{
-                  flex: '1 1 62%',
+                  // Nothing to list above a fiche either: the zone gives its
+                  // share of the panel back rather than leaving a gap over it
+                  flex: fiche ? (hasList ? '0 1 38%' : '0 0 auto') : 1,
                   minHeight: 0,
                   display: 'flex',
                   flexDirection: 'column',
-                  borderTop: `1px solid ${C.border12}`,
                 }}
               >
-                <StationDetail />
+                <ZonePanel listOnly={fiche} />
               </div>
-            )}
+              {fiche && (
+                <div
+                  key={app.detailId ?? 'fiche'}
+                  className="sheet-swap"
+                  style={{
+                    flex: '1 1 62%',
+                    minHeight: 0,
+                    display: 'flex',
+                    flexDirection: 'column',
+                    borderTop: `1px solid ${C.border12}`,
+                  }}
+                >
+                  <StationDetail />
+                </div>
+              )}
+            </div>
           </div>
         )}
 

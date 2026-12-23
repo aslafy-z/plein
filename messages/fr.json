@@ -153,6 +153,7 @@
   "map_geo_default_pos": "Position par défaut : Toulouse · activer la localisation",
   "install_pitch": "Installez Plein. pour l'ouvrir d'un geste, même hors-ligne.",
   "install_action": "⤓ Installer l'app",
+  "nav_install": "Installer",
   "install_dismiss_aria": "Ne plus proposer l'installation",
   "map_share_view": "Partager cette vue",
   "map_recenter_aria": "Recentrer sur ma position",

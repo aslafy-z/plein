@@ -1,4 +1,4 @@
-import { test, expect, gotoMap, closeZoneList, phoneOnly } from './fixtures'
+import { test, expect, gotoMap, closeZoneList, phoneOnly, filtersChip } from './fixtures'
 
 // With « reduce motion » asked for, the sheets still open, close and reach
 // their snap points — they just stop travelling there. The slide durations
@@ -67,7 +67,7 @@ test.describe('reduced motion', () => {
   })
 
   test('a filter sheet dragged past halfway still closes', async ({ page }) => {
-    await page.getByText('Filters · 6').click()
+    await filtersChip(page, 6).click()
     const sheet = page.getByRole('dialog', { name: 'Filters' })
     await expect(sheet).toBeVisible()
     const height = (await sheet.boundingBox())!.height
@@ -89,6 +89,6 @@ test.describe('reduced motion', () => {
     // The dismissal slide has no transitionend to wait for: the sheet
     // unmounts at once and hands back the map
     await expect(sheet).toBeHidden()
-    await expect(page.getByText('Filters · 6')).toBeVisible()
+    await expect(filtersChip(page, 6)).toBeVisible()
   })
 })
