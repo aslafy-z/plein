@@ -42,7 +42,7 @@ Nothing to configure: the basemap is [OpenFreeMap](https://openfreemap.org)'s pu
 | `npm run verify:live` | hits the real providers and geocoders, to see whether an upstream moved. CI runs it every day and keeps one issue open while a source fails |
 | `npm run deploy` | build + `wrangler deploy`, straight to production — maintainers only, and normally CI's job: PRs get a preview, `main` goes to staging, production is promoted by hand |
 
-Three more regenerate committed assets, so run them when what they generate changed rather than on every change: `build:brands` (the OpenStreetMap brand index behind `public/brands-fr.json`), `build:icons` (the brand icons) and `build:screenshots` (the per-locale screenshots in `docs/screenshots/`, whose selector strings come from the catalogs).
+Four more regenerate committed assets, so run them when what they generate changed rather than on every change: `build:brands` (the OpenStreetMap brand index behind `public/brands-fr.json`), `build:icons` (the brand icons), `build:link-preview` (the picture chats show under a link) and `build:screenshots` (the per-locale screenshots in `docs/screenshots/`, whose selector strings come from the catalogs).
 
 [Paraglide JS](https://paraglidejs.com) is a compiler, not a runtime: `src/paraglide/` is generated and gitignored. Only `npm run dev` gets it from the Vite plugin — every other script recompiles it from a `pre*` hook. A fresh clone that skips those sees `Cannot find module '../paraglide/messages.js'`; `npm run build:messages` fixes it.
 

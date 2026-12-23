@@ -20,6 +20,14 @@
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: geolocation=(self), camera=(), microphone=(), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=(), midi=(), display-capture=()
 
+# One address for search engines: `?ll=` makes one per map position, a station
+# page has no content of its own without JavaScript, and staging and previews
+# serve the same app.
+/
+  Link: <https://plein.zadkiel.fr/>; rel="canonical"
+/station/*
+  Link: <https://plein.zadkiel.fr/>; rel="canonical"
+
 # Workers Assets defaults every response to `max-age=0, must-revalidate`, which
 # is right for the HTML shell but wasteful for the content-hashed bundles: a new
 # build emits new filenames, so the old ones can never go stale.
