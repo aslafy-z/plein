@@ -374,6 +374,10 @@ export default function RouteTimeline() {
     return () => ro.disconnect();
   }, [measureRail, hasRoute]);
 
+  const toggleLabel = (st: RouteStation) =>
+    app.plannedStops[st.id]
+      ? m.ribbon_remove_stop_aria({ station: st.name })
+      : m.ribbon_add_stop_aria({ station: st.name });
   const toggleStyle = (id: string, size: number) => {
     const inRun = !!app.plannedStops[id];
     return {
@@ -475,7 +479,7 @@ export default function RouteTimeline() {
           </div>
           <button
             onClick={() => app.openStation(st.id)}
-            aria-label={m.ribbon_station_aria({ station: st.name })}
+            data-testid="stop-station"
             style={{
               display: 'flex',
               alignItems: 'center',
@@ -524,8 +528,8 @@ export default function RouteTimeline() {
             <button
               className="press"
               onClick={() => app.togglePlannedStop(st.id)}
-              title={m.ribbon_add_stop_title()}
-              aria-label={inRun ? m.ribbon_remove_stop_aria() : m.ribbon_add_stop_aria()}
+              title={toggleLabel(st)}
+              aria-label={toggleLabel(st)}
               style={toggleStyle(st.id, 34)}
             >
               {inRun ? '✓' : '+'}
@@ -571,35 +575,45 @@ export default function RouteTimeline() {
         >
           <button
             onClick={() => app.openStation(st.id)}
-            style={{ flex: 1, minWidth: 0, cursor: 'pointer', textAlign: 'left' }}
+            style={{
+              flex: 1,
+              minWidth: 0,
+              display: 'flex',
+              alignItems: 'center',
+              gap: 12,
+              cursor: 'pointer',
+              textAlign: 'left',
+            }}
           >
-            <div style={{ fontSize: 11.5, color: C.mut, fontWeight: 700 }}>
-              {m.ribbon_km_marker({ km: Math.round(st.kmAlong) })} · {detourLabel(detourOf(st))}
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div style={{ fontSize: 11.5, color: C.mut, fontWeight: 700 }}>
+                {m.ribbon_km_marker({ km: Math.round(st.kmAlong) })} · {detourLabel(detourOf(st))}
+              </div>
+              <div
+                style={{
+                  fontSize: 14,
+                  fontWeight: 700,
+                  color: C.body,
+                  marginTop: 1,
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis',
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                {st.name}
+              </div>
+              {isOld(st) && <OldPriceAge ago={agoLabel(effectivePrice(st, fuel)?.updatedAt)} />}
+              {hoursLine(st)}
             </div>
-            <div
-              style={{
-                fontSize: 14,
-                fontWeight: 700,
-                color: C.body,
-                marginTop: 1,
-                overflow: 'hidden',
-                textOverflow: 'ellipsis',
-                whiteSpace: 'nowrap',
-              }}
-            >
-              {st.name}
+            <div style={{ font: mono(700, 15), color: isOld(st) ? C.mut : priceInk[routeStationTier(app, st)], whiteSpace: 'nowrap' }}>
+              {fmtPrice(effectivePrice(st, fuel)?.value)} €
             </div>
-            {isOld(st) && <OldPriceAge ago={agoLabel(effectivePrice(st, fuel)?.updatedAt)} />}
-            {hoursLine(st)}
           </button>
-          <div style={{ font: mono(700, 15), color: isOld(st) ? C.mut : priceInk[routeStationTier(app, st)], whiteSpace: 'nowrap' }}>
-            {fmtPrice(effectivePrice(st, fuel)?.value)} €
-          </div>
           <button
             className="press"
             onClick={() => app.togglePlannedStop(st.id)}
-            title={m.ribbon_add_stop_title()}
-            aria-label={inRun ? m.ribbon_remove_stop_aria() : m.ribbon_add_stop_aria()}
+            title={toggleLabel(st)}
+            aria-label={toggleLabel(st)}
             style={toggleStyle(st.id, 32)}
           >
             {inRun ? '✓' : '+'}

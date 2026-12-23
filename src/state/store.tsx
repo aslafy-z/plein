@@ -1281,7 +1281,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const showToast = useCallback((msg: string) => {
     clearTimeout(toastTimer.current);
     setToast(msg);
-    toastTimer.current = setTimeout(() => setToast(null), 2200);
+    // The time to read it
+    toastTimer.current = setTimeout(() => setToast(null), Math.max(2200, msg.length * 60));
   }, []);
 
   // ── Geolocation ────────────────────────────────────────────────────────────
@@ -1318,8 +1319,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
     [stopAsking],
   );
   // `auto` marks a refresh nobody tapped for: it must not move the map for a
-  // user who has not moved.
-  const locate = useCallback((auto: boolean) => {
+  // user who has not moved. `asked` marks a tap, which is owed an answer when
+  // the browser refuses without a prompt.
+  const locate = useCallback((auto: boolean, asked = false) => {
     if (!('geolocation' in navigator)) {
       setGeoStatus('unavailable');
       setGeoHold(false);
@@ -1373,12 +1375,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
         if (refused) {
           geoGrantedRef.current = false;
           savePersisted({ geoGranted: false });
+          if (asked) showToast(m.toast_location_blocked());
         }
       },
       { timeout: GEO_TIMEOUT_MS, maximumAge: FIX_MAX_CACHED_MS },
     );
-  }, [endGeoRequest, stopAsking]);
-  const requestGeolocation = useCallback(() => locate(false), [locate]);
+  }, [endGeoRequest, showToast, stopAsking]);
+  const requestGeolocation = useCallback(() => locate(false, true), [locate]);
   useEffect(
     () => () => {
       clearTimeout(geoSpinTimer.current);
@@ -1485,7 +1488,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   // Returning users skipped onboarding → ask for the real position on mount
   useEffect(() => {
-    if (persisted.onboarded) requestGeolocation();
+    if (persisted.onboarded) locate(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -3067,7 +3070,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       savePersisted({ onboarded: true, sheetHint: true, changelogSeen: latest });
       setSheetHint(true);
       setChangelogSeen(latest);
-      if (withGeoloc) requestGeolocation();
+      if (withGeoloc) locate(false);
       else setGeoStatus('denied');
       // Land on whatever the opened URL asked for — the map is just the
       // default when the app was opened on `/`.
@@ -3076,7 +3079,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setDetailId(target?.detailId ?? null);
       setScreen(target?.screen ?? 'map');
     },
-    [requestGeolocation],
+    [locate],
   );
 
   const store = useMemo<AppStore>(

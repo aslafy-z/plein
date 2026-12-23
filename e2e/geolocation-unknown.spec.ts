@@ -238,3 +238,29 @@ test.describe('a device located before', () => {
     expect(granted).toBe(true)
   })
 })
+
+test('a tap on location that the browser blocks says where to allow it', async ({ page }) => {
+  await stubRefusedFix(page)
+  const blocked = page.getByRole('status').getByText(/^Location is blocked: allow it/)
+  await gotoMap(page)
+  // Nobody asked at launch: nothing is said
+  await expect(blocked).toHaveCount(0)
+
+  await page.getByRole('button', { name: 'Recentre on my position' }).click()
+  await expect(blocked).toBeVisible()
+  // Read whole, and off the button of the zone
+  expect(await blocked.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
+  const toast = (await blocked.boundingBox())!
+  const go = (await page.getByRole('button', { name: /^Go there/ }).first().boundingBox())!
+  const apart =
+    toast.y + toast.height <= go.y ||
+    toast.y >= go.y + go.height ||
+    toast.x >= go.x + go.width ||
+    toast.x + toast.width <= go.x
+  expect(apart).toBe(true)
+
+  await page.goto('/settings')
+  await unfold(page, 'location')
+  await expect(page.getByText('blocked: allow it in your browser settings')).toBeVisible()
+  await expect(page.getByText('Turn on', { exact: true })).toHaveCount(0)
+})
