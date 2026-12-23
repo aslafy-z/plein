@@ -2281,7 +2281,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
         if (reqId !== routeReq.current) return;
         // An honest error, never a substitution: the demo provider would
         // hand back a straight interpolated line and invented stops here.
-        setRouteState((s) => failGeometry(s, key, m.route_error_unavailable()));
+        const why = isOffline() ? m.route_error_offline() : m.route_error_unavailable();
+        setRouteState((s) => failGeometry(s, key, why));
         return;
       }
       if (reqId !== routeReq.current) return;

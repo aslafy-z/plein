@@ -329,15 +329,16 @@ test('a routing failure is reported, never replaced by a fabricated line', async
   await submitTrip(page, 'Bordeaux')
 
   await expect(
-    page.getByText('Route unavailable. Check your connection.').first(),
+    page.getByText('Route unavailable right now.').first(),
   ).toBeVisible({ timeout: 30_000 })
   await expect(page.getByText('No fuel stop needed')).toHaveCount(0)
   await expect(page.getByText(/243 km ·/).first()).toBeHidden()
 
   // The retry re-runs the whole pipeline once the engine answers again
   await stubRouting(page)
-  await openRouteSheet(page)
+  // At hand on the folded sheet of a phone too
   await page.getByRole('button', { name: 'Try again' }).click()
+  await openRouteSheet(page)
   await expect(page.getByText(/243 km ·/).first()).toBeVisible({ timeout: 30_000 })
   await expect(page.getByText('No fuel stop needed').first()).toBeVisible({
     timeout: 30_000,

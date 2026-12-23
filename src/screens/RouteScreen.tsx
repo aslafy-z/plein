@@ -36,7 +36,6 @@ import RouteTimeline, {
   RouteAwaited,
   infeasibleTitle,
   litresLabel,
-  retryStyle,
   stageSentence,
   detourLabel,
 } from './RouteTimeline';
@@ -382,16 +381,8 @@ function RouteError() {
       <div style={{ fontSize: 13.5, color: C.mut, lineHeight: 1.5 }}>
         {app.routeState.geometryError ?? m.ribbon_error_fallback()}
       </div>
-      <div style={{ display: 'flex', gap: 18, justifyContent: 'center', marginTop: 14 }}>
-        <button onClick={() => app.retryRoute()} style={{ ...retryStyle, fontSize: 14 }}>
-          {m.ribbon_retry()}
-        </button>
-        <button
-          onClick={() => app.editRoute()}
-          style={{ fontSize: 14, fontWeight: 700, color: C.mut, cursor: 'pointer' }}
-        >
-          {m.ribbon_edit_route()}
-        </button>
+      <div style={{ display: 'flex', justifyContent: 'center', marginTop: 14 }}>
+        <ActionPill onClick={() => app.editRoute()} label={m.ribbon_edit_route()} />
       </div>
     </div>
   );
@@ -761,7 +752,12 @@ export default function RouteScreen() {
           : m.ribbon_start_trip_direct()}
       </button>
     ) : null;
-  const footerCta = phase === 'form' ? cta : tripCta;
+  const retryCta = (
+    <button className="press" onClick={() => app.retryRoute()} style={ctaStyle(true)}>
+      {m.ribbon_retry()}
+    </button>
+  );
+  const footerCta = phase === 'form' ? cta : phase === 'error' ? retryCta : tripCta;
 
   const content =
     phase === 'form' ? (
