@@ -155,6 +155,23 @@ export const noticeStyle = {
   lineHeight: 1.4,
 } as const;
 
+function PinIcon({ color, filled }: { color: string; filled: boolean }) {
+  return (
+    <svg viewBox="0 0 16 16" width={14} height={14} aria-hidden>
+      <path
+        d="M5 1.8h6M6 1.8v4.4L3.8 9.4h8.4L10 6.2V1.8M8 9.4v5"
+        style={{
+          fill: filled ? color : 'none',
+          stroke: color,
+          strokeWidth: 1.5,
+          strokeLinecap: 'round',
+          strokeLinejoin: 'round',
+        }}
+      />
+    </svg>
+  );
+}
+
 export const retryStyle = {
   color: C.accent,
   fontSize: 12.5,
@@ -372,6 +389,10 @@ export default function RouteTimeline() {
     return () => ro.disconnect();
   }, [measureRail, hasRoute]);
 
+  const toggleLabel = (st: RouteStation) =>
+    app.plannedStops[st.id]
+      ? m.ribbon_remove_stop_aria({ station: st.name })
+      : m.ribbon_add_stop_aria({ station: st.name });
   const toggleStyle = (id: string, size: number) => {
     const inRun = !!app.plannedStops[id];
     return {
@@ -473,7 +494,7 @@ export default function RouteTimeline() {
           </div>
           <button
             onClick={() => app.openStation(st.id)}
-            aria-label={m.ribbon_station_aria({ station: st.name })}
+            data-testid="stop-station"
             style={{
               display: 'flex',
               alignItems: 'center',
@@ -519,15 +540,19 @@ export default function RouteTimeline() {
           <div style={{ display: 'flex', gap: 10, marginTop: 12, alignItems: 'center' }}>
             <ActionPill onClick={() => app.openInMaps(st)} label={m.ribbon_go_there()} />
             <div style={{ flex: 1 }} />
-            <button
-              className="press"
+            {/* The plan already stops here: what is left to say is that it
+                must, whatever else changes */}
+            <ActionPill
+              tone={inRun ? 'accent' : 'neutral'}
               onClick={() => app.togglePlannedStop(st.id)}
-              title={m.ribbon_add_stop_title()}
-              aria-label={inRun ? m.ribbon_remove_stop_aria() : m.ribbon_add_stop_aria()}
-              style={toggleStyle(st.id, 34)}
-            >
-              {inRun ? '✓' : '+'}
-            </button>
+              icon={<PinIcon color={actionPillInk(inRun ? 'accent' : 'neutral')} filled={inRun} />}
+              label={inRun ? m.ribbon_kept_stop() : m.ribbon_keep_stop()}
+              aria-label={
+                inRun
+                  ? m.ribbon_kept_stop_aria({ station: st.name })
+                  : m.ribbon_keep_stop_aria({ station: st.name })
+              }
+            />
           </div>
         </div>
       </div>
@@ -569,35 +594,45 @@ export default function RouteTimeline() {
         >
           <button
             onClick={() => app.openStation(st.id)}
-            style={{ flex: 1, minWidth: 0, cursor: 'pointer', textAlign: 'left' }}
+            style={{
+              flex: 1,
+              minWidth: 0,
+              display: 'flex',
+              alignItems: 'center',
+              gap: 12,
+              cursor: 'pointer',
+              textAlign: 'left',
+            }}
           >
-            <div style={{ fontSize: 11.5, color: C.mut, fontWeight: 700 }}>
-              {m.ribbon_km_marker({ km: Math.round(st.kmAlong) })} · {detourLabel(detourOf(st))}
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div style={{ fontSize: 11.5, color: C.mut, fontWeight: 700 }}>
+                {m.ribbon_km_marker({ km: Math.round(st.kmAlong) })} · {detourLabel(detourOf(st))}
+              </div>
+              <div
+                style={{
+                  fontSize: 14,
+                  fontWeight: 700,
+                  color: C.body,
+                  marginTop: 1,
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis',
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                {st.name}
+              </div>
+              {isOld(st) && <OldPriceAge ago={agoLabel(effectivePrice(st, fuel)?.updatedAt)} />}
+              {hoursLine(st)}
             </div>
-            <div
-              style={{
-                fontSize: 14,
-                fontWeight: 700,
-                color: C.body,
-                marginTop: 1,
-                overflow: 'hidden',
-                textOverflow: 'ellipsis',
-                whiteSpace: 'nowrap',
-              }}
-            >
-              {st.name}
+            <div style={{ font: mono(700, 15), color: isOld(st) ? C.mut : priceInk[routeStationTier(app, st)], whiteSpace: 'nowrap' }}>
+              {fmtPrice(effectivePrice(st, fuel)?.value)} €
             </div>
-            {isOld(st) && <OldPriceAge ago={agoLabel(effectivePrice(st, fuel)?.updatedAt)} />}
-            {hoursLine(st)}
           </button>
-          <div style={{ font: mono(700, 15), color: isOld(st) ? C.mut : priceInk[routeStationTier(app, st)], whiteSpace: 'nowrap' }}>
-            {fmtPrice(effectivePrice(st, fuel)?.value)} €
-          </div>
           <button
             className="press"
             onClick={() => app.togglePlannedStop(st.id)}
-            title={m.ribbon_add_stop_title()}
-            aria-label={inRun ? m.ribbon_remove_stop_aria() : m.ribbon_add_stop_aria()}
+            title={toggleLabel(st)}
+            aria-label={toggleLabel(st)}
             style={toggleStyle(st.id, 32)}
           >
             {inRun ? '✓' : '+'}

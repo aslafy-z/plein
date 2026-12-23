@@ -50,7 +50,7 @@ test('the fields are the title of the trip, and stay in place', async ({ page })
 test('the page of a stop opens beside the trip, at the same zoom', async ({ page }) => {
   await openTrip(page)
   const whole = await ends(page)
-  await page.getByTestId('plan-stop').first().getByRole('button', { name: /Details for/ }).click()
+  await page.getByTestId('plan-stop').first().getByTestId('stop-station').click()
   await expect(page.getByTestId('station-beside')).toBeVisible()
   await settle(page)
   expect((await ends(page)).width).toBeCloseTo(whole.width, 0)
