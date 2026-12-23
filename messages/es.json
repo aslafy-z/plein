@@ -65,9 +65,37 @@
   "vehicle_motorcycle": "Moto",
   "brand_independent": "Independientes y otras",
   "hours_open_24h": "Abierto 24 h",
-  "hours_open_until": "Abierto · cierra a las {time}",
+  "hours_open_until": [
+    {
+      "declarations": [
+        "input time",
+        "input hour"
+      ],
+      "selectors": [
+        "hour"
+      ],
+      "match": {
+        "hour=1": "Abierto · cierra a la {time}",
+        "hour=*": "Abierto · cierra a las {time}"
+      }
+    }
+  ],
   "hours_closed_today": "Cerrado hoy",
-  "hours_opens_at": "Cerrado · abre a las {time}",
+  "hours_opens_at": [
+    {
+      "declarations": [
+        "input time",
+        "input hour"
+      ],
+      "selectors": [
+        "hour"
+      ],
+      "match": {
+        "hour=1": "Cerrado · abre a la {time}",
+        "hour=*": "Cerrado · abre a las {time}"
+      }
+    }
+  ],
   "hours_closed": "Cerrado",
   "hours_unknown": "horario desconocido",
   "hours_short_open_24h": "abierto 24 h",
@@ -407,8 +435,38 @@
   "ribbon_plan_buy": "≈ {litres} L por repostar · {cost} €",
   "ribbon_litres_short": "≈ {litres} L",
   "ribbon_stop_open": "Abierto cuando llegues (≈ {time})",
-  "ribbon_stop_open_until": "Abierto cuando llegues (≈ {time}), cierra a las {close}",
-  "ribbon_stop_opens_at": "Cerrado cuando llegues (≈ {time}), abre a las {open}",
+  "ribbon_stop_open_until": [
+    {
+      "declarations": [
+        "input time",
+        "input close",
+        "input hour"
+      ],
+      "selectors": [
+        "hour"
+      ],
+      "match": {
+        "hour=1": "Abierto cuando llegues (≈ {time}), cierra a la {close}",
+        "hour=*": "Abierto cuando llegues (≈ {time}), cierra a las {close}"
+      }
+    }
+  ],
+  "ribbon_stop_opens_at": [
+    {
+      "declarations": [
+        "input time",
+        "input open",
+        "input hour"
+      ],
+      "selectors": [
+        "hour"
+      ],
+      "match": {
+        "hour=1": "Cerrado cuando llegues (≈ {time}), abre a la {open}",
+        "hour=*": "Cerrado cuando llegues (≈ {time}), abre a las {open}"
+      }
+    }
+  ],
   "ribbon_stop_closed": "Cerrado cuando llegues (≈ {time})",
   "ribbon_closed_short": "cerrado al llegar",
   "ribbon_no_stop_needed": "No hace falta parar a repostar",

@@ -65,9 +65,37 @@
   "vehicle_motorcycle": "Mota",
   "brand_independent": "Independentes e outros",
   "hours_open_24h": "Aberto 24 h",
-  "hours_open_until": "Aberto · fecha às {time}",
+  "hours_open_until": [
+    {
+      "declarations": [
+        "input time",
+        "input hour"
+      ],
+      "selectors": [
+        "hour"
+      ],
+      "match": {
+        "hour=1": "Aberto · fecha à {time}",
+        "hour=*": "Aberto · fecha às {time}"
+      }
+    }
+  ],
   "hours_closed_today": "Fechado hoje",
-  "hours_opens_at": "Fechado · abre às {time}",
+  "hours_opens_at": [
+    {
+      "declarations": [
+        "input time",
+        "input hour"
+      ],
+      "selectors": [
+        "hour"
+      ],
+      "match": {
+        "hour=1": "Fechado · abre à {time}",
+        "hour=*": "Fechado · abre às {time}"
+      }
+    }
+  ],
   "hours_closed": "Fechado",
   "hours_unknown": "horário desconhecido",
   "hours_short_open_24h": "aberto 24 h",
@@ -407,8 +435,38 @@
   "ribbon_plan_buy": "≈ {litres} L a abastecer · {cost} €",
   "ribbon_litres_short": "≈ {litres} L",
   "ribbon_stop_open": "Aberto quando chegar (≈ {time})",
-  "ribbon_stop_open_until": "Aberto quando chegar (≈ {time}), fecha às {close}",
-  "ribbon_stop_opens_at": "Fechado quando chegar (≈ {time}), abre às {open}",
+  "ribbon_stop_open_until": [
+    {
+      "declarations": [
+        "input time",
+        "input close",
+        "input hour"
+      ],
+      "selectors": [
+        "hour"
+      ],
+      "match": {
+        "hour=1": "Aberto quando chegar (≈ {time}), fecha à {close}",
+        "hour=*": "Aberto quando chegar (≈ {time}), fecha às {close}"
+      }
+    }
+  ],
+  "ribbon_stop_opens_at": [
+    {
+      "declarations": [
+        "input time",
+        "input open",
+        "input hour"
+      ],
+      "selectors": [
+        "hour"
+      ],
+      "match": {
+        "hour=1": "Fechado quando chegar (≈ {time}), abre à {open}",
+        "hour=*": "Fechado quando chegar (≈ {time}), abre às {open}"
+      }
+    }
+  ],
   "ribbon_stop_closed": "Fechado quando chegar (≈ {time})",
   "ribbon_closed_short": "fechado à chegada",
   "ribbon_no_stop_needed": "Nenhuma paragem para abastecer é necessária",
