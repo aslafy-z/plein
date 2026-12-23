@@ -158,8 +158,7 @@
   "onboarding_headline": "Pay a fair price at the pump.",
   "onboarding_intro": "Station prices across France, Spain, Andorra, Portugal and Luxembourg, compared around you and along your route.",
   "onboarding_fuel_title": "Pick your fuel",
-  "onboarding_location_title": "Location",
-  "onboarding_location_body": ": only to find the stations near you",
+  "onboarding_location": "Location: only to find the stations near you",
   "onboarding_start": "Get started",
   "onboarding_skip_location": "Continue without location",
   "map_radius_chip": "< {km} km",
@@ -744,6 +743,9 @@
   "settings_credits_addresses": "· addresses: {source}",
   "settings_credits_lux_extra": "· stations and addresses: {source}",
   "settings_credits_and_extra": "· © Govern d'Andorra · addresses: IDE Andorra",
-  "settings_credits_misc": "Routing: OSRM / Valhalla · maps: ©",
+  "settings_credits_routing": "Routing:",
+  "settings_credits_search": "· search:",
+  "settings_credits_maps": "Maps: ©",
+  "settings_credits_fix_map": "fix the map",
   "settings_credits_commit_title": "View the commit on GitHub"
 }
