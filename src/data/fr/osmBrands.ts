@@ -18,7 +18,7 @@ const MATCH_KM = 0.15;
  * only followed while the station still sits this close to its POI: a flux
  * that has since moved the station must not drag it back.
  */
-const LINK_KM = 0.5;
+export const LINK_KM = 0.5;
 
 /** Degrees of latitude per km, on the sphere `haversineKm` assumes */
 const DEG_PER_KM = 180 / (Math.PI * 6371);

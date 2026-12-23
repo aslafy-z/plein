@@ -1,0 +1,80 @@
+# Asks the real data sources, every day, what the app asks them: prices,
+# geocoders and routing, plus the CORS header without which a browser gets
+# nothing (scripts/live-providers.mjs).
+#
+# A failure opens ONE issue, rewritten by each failing run and closed by the
+# first run that passes. A pull request that touches the check runs it too,
+# without the issue.
+#
+# Actions are pinned by commit SHA (tag in comment).
+name: Live checks
+
+on:
+  schedule:
+    # Off the hour, when GitHub's scheduler is less busy
+    - cron: '23 5 * * *'
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/workflows/live-checks.yml
+      - scripts/live-providers.mjs
+      - scripts/liveChecks.mjs
+
+permissions:
+  contents: read
+
+concurrency:
+  group: live-checks-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  live:
+    # Forks have the schedule but not the reader of the issue
+    if: github.repository == 'aslafy-z/plein'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run verify:live -- --report "$RUNNER_TEMP/live.md"
+      - name: Open, update or close the issue
+        if: ${{ !cancelled() && github.event_name != 'pull_request' }}
+        uses: actions/github-script@d746ffe35508b1917358783b479e04febd2b8f71 # v9.0.0
+        with:
+          script: |
+            const fs = require('fs');
+            const title = 'Live checks: a data source is failing';
+            const file = `${process.env.RUNNER_TEMP}/live.md`;
+            // No report: the run broke before asking anything, which says
+            // nothing about the sources. The red run is the signal.
+            if (!fs.existsSync(file)) return;
+            const report = fs.readFileSync(file, 'utf8');
+            const failing = report.startsWith('|');
+            const run = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
+
+            const issues = await github.paginate(github.rest.issues.listForRepo, {
+              ...context.repo,
+              state: 'open',
+              creator: 'github-actions[bot]',
+            });
+            const open = issues.find((i) => i.title === title && !i.pull_request);
+
+            if (failing) {
+              const body = `[Last run](${run}), ${new Date().toISOString().slice(0, 10)}. Each failure was seen twice, 30 seconds apart.\n\n${report}`;
+              if (open) await github.rest.issues.update({ ...context.repo, issue_number: open.number, body });
+              else await github.rest.issues.create({ ...context.repo, title, body });
+            } else if (open) {
+              await github.rest.issues.createComment({
+                ...context.repo,
+                issue_number: open.number,
+                body: `Every check passes again: [run](${run}).`,
+              });
+              await github.rest.issues.update({ ...context.repo, issue_number: open.number, state: 'closed' });
+            }
