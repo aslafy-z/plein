@@ -1780,8 +1780,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
   // ── One station by id ──────────────────────────────────────────────────────
   // For a station page no loaded area holds: a link without a position, or a
   // page reached by Back after its area left memory.
+  /** Id the open page is waiting for, null once it is closed */
+  const lookupIdRef = useRef<string | null>(null);
   const lookupStation = useCallback(
     (id: string) => {
+      lookupIdRef.current = id;
       const linked = id === linkedStationId;
       const country = sourceId === 'demo' ? null : stationCountry(id);
       const provider = country ? getProviders(country).stations : null;
@@ -1809,8 +1812,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
           }
           settle({ id, status: 'found', station });
           // The link is about this station: the map behind it opens there,
-          // as it does for a link that carries the position.
-          if (linked && !searchMovedRef.current) {
+          // as it does for a link that carries the position. Once the page is
+          // closed, the map in front of the reader stays where it is.
+          if (linked && lookupIdRef.current === id && !searchMovedRef.current) {
             searchMovedRef.current = true;
             setSearchPos({ lat: station.lat, lng: station.lng });
           }
@@ -1822,7 +1826,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
   );
   // An answer lasts as long as the page: opening it again asks again
   useEffect(() => {
-    if (screen !== 'detail') setDetailLookup(null);
+    if (screen === 'detail') return;
+    lookupIdRef.current = null;
+    setDetailLookup(null);
   }, [screen]);
 
   // ── Favorite prices (Favorites tab)────────────────────────────────────────

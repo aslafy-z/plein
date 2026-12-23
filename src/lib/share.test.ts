@@ -60,7 +60,7 @@ describe('stationShareData', () => {
       m.share_station_priced({ name: 'Station U', fuel: 'Gazole', price: fmtPrice(1.679) }),
     )
     expect(stationShareData({ id: 'su', name: 'Station U', city: 'Toulouse', ...AT }, origin).text).toBe(
-      m.share_station_plain_city({ name: 'Station U', city: 'Toulouse', ...AT }),
+      m.share_station_plain_city({ name: 'Station U', city: 'Toulouse' }),
     )
   })
 

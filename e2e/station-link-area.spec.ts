@@ -1,4 +1,4 @@
-import { test, expect } from './fixtures'
+import { test, expect, desktopOnly } from './fixtures'
 
 // A station link opened by someone whose last area is elsewhere. The source
 // answers by area, like the real flux: the station only exists in the answers
@@ -70,4 +70,38 @@ test('a station the source does not know says so and opens the map', async ({ pa
   await page.goto('/station/fr-99999999')
   await expect(page.getByText('Station not found')).toBeVisible({ timeout: 15_000 })
   await expect.poll(() => new URL(page.url()).pathname).toBe('/')
+})
+
+test.describe('left while it loads', () => {
+  // On a phone the loading page covers the navigation
+  desktopOnly()
+
+  test('leaving the page before the station is known keeps the map where it is', async ({ page }) => {
+    let answer = () => {}
+    const held = new Promise<void>((resolve) => (answer = resolve))
+    let asked = false
+    const areas: string[] = []
+    await page.route('**/proxy/fr/**', async (route) => {
+      const where = new URL(route.request().url()).searchParams.get('where') ?? ''
+      if (/id in \(/.test(where)) {
+        asked = true
+        await held
+      } else areas.push(where)
+      return route.fallback()
+    })
+
+    await page.goto(PATH)
+    await expect.poll(() => asked, { timeout: 15_000 }).toBe(true)
+    await page.getByText('Favorites', { exact: true }).first().click({ timeout: 5_000 })
+    await expect.poll(() => new URL(page.url()).pathname).toBe('/favorites')
+
+    const answered = page.waitForResponse((r) =>
+      /id in \(/.test(new URL(r.url()).searchParams.get('where') ?? ''),
+    )
+    answer()
+    await answered
+    // Longer than the debounce before a new area is fetched
+    await page.waitForTimeout(1_000)
+    expect(areas.filter((w) => w.includes('POINT(1.4'))).toEqual([])
+  })
 })
