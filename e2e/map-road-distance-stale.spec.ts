@@ -128,3 +128,38 @@ test('moving away from the measured area drops its road distances', async ({ pag
   await page.getByText('Favorites', { exact: true }).click()
   await expect(favRow).toContainText('465.8 km')
 })
+
+test('a move the matrix cannot measure falls back to the estimate at once', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.getByText('The best choice near you')).toBeVisible({ timeout: 15_000 })
+
+  const favRow = page.locator('button[aria-label="Show Rivegauche on the map"]')
+  await page.getByText('Favorites', { exact: true }).click()
+  await expect(favRow).toContainText('12.0 km')
+
+  // 20 km south of the station: still within routing reach, so the matrix is
+  // asked again. It hangs first, then the server refuses.
+  let refuse = () => {}
+  const refused = new Promise<void>((resolve) => (refuse = resolve))
+  let asked = 0
+  await page.route('**/proxy/osrm/table/**', async (route) => {
+    asked++
+    await refused
+    await route.fulfill({ status: 429, body: '' })
+  })
+  await page.getByText('Map', { exact: true }).click()
+  await page.evaluate(() => {
+    window.__pos = { lat: 43.4447, lng: 1.4442 }
+  })
+  await page.getByRole('button', { name: 'Recentre on my position' }).click()
+  await expect.poll(() => asked).toBeGreaterThan(0)
+
+  // Straight line from the new position × 1.3, while the call is pending…
+  await page.getByText('Favorites', { exact: true }).click()
+  await expect(favRow).toContainText('26.0 km')
+  // …and after it failed
+  const answered = page.waitForResponse('**/proxy/osrm/table/**')
+  refuse()
+  await answered
+  await expect(favRow).toContainText('26.0 km')
+})
