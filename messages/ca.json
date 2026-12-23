@@ -171,8 +171,8 @@
         "countPlural"
       ],
       "match": {
-        "countPlural=one": "Filtres, {count} benzinera",
-        "countPlural=other": "Filtres, {count} benzineres"
+        "countPlural=one": "Filtres, {count} actiu",
+        "countPlural=other": "Filtres, {count} actius"
       }
     }
   ],

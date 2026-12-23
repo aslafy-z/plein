@@ -169,8 +169,8 @@
         "countPlural"
       ],
       "match": {
-        "countPlural=one": "Filters, {count} station",
-        "countPlural=other": "Filters, {count} stations"
+        "countPlural=one": "Filters, {count} active",
+        "countPlural=other": "Filters, {count} active"
       }
     }
   ],

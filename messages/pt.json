@@ -171,8 +171,8 @@
         "countPlural"
       ],
       "match": {
-        "countPlural=one": "Filtros, {count} posto",
-        "countPlural=other": "Filtros, {count} postos"
+        "countPlural=one": "Filtros, {count} ativo",
+        "countPlural=other": "Filtros, {count} ativos"
       }
     }
   ],
