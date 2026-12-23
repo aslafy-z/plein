@@ -65,9 +65,35 @@
   "vehicle_motorcycle": "Moto",
   "brand_independent": "Indépendants & autres",
   "hours_open_24h": "Ouvert 24/24",
-  "hours_open_until": "Ouvert · ferme à {time}",
+  "hours_open_until": [
+    {
+      "declarations": [
+        "input time",
+        "input hour"
+      ],
+      "selectors": [
+        "hour"
+      ],
+      "match": {
+        "hour=*": "Ouvert · ferme à {time}"
+      }
+    }
+  ],
   "hours_closed_today": "Fermé aujourd'hui",
-  "hours_opens_at": "Fermé · ouvre à {time}",
+  "hours_opens_at": [
+    {
+      "declarations": [
+        "input time",
+        "input hour"
+      ],
+      "selectors": [
+        "hour"
+      ],
+      "match": {
+        "hour=*": "Fermé · ouvre à {time}"
+      }
+    }
+  ],
   "hours_closed": "Fermé",
   "hours_unknown": "horaires inconnus",
   "hours_short_open_24h": "ouvert 24/24",
@@ -407,8 +433,36 @@
   "ribbon_plan_buy": "≈ {litres} L à acheter · {cost} €",
   "ribbon_litres_short": "≈ {litres} L",
   "ribbon_stop_open": "Ouvert à votre arrivée (≈ {time})",
-  "ribbon_stop_open_until": "Ouvert à votre arrivée (≈ {time}), ferme à {close}",
-  "ribbon_stop_opens_at": "Fermé à votre arrivée (≈ {time}), ouvre à {open}",
+  "ribbon_stop_open_until": [
+    {
+      "declarations": [
+        "input time",
+        "input close",
+        "input hour"
+      ],
+      "selectors": [
+        "hour"
+      ],
+      "match": {
+        "hour=*": "Ouvert à votre arrivée (≈ {time}), ferme à {close}"
+      }
+    }
+  ],
+  "ribbon_stop_opens_at": [
+    {
+      "declarations": [
+        "input time",
+        "input open",
+        "input hour"
+      ],
+      "selectors": [
+        "hour"
+      ],
+      "match": {
+        "hour=*": "Fermé à votre arrivée (≈ {time}), ouvre à {open}"
+      }
+    }
+  ],
   "ribbon_stop_closed": "Fermé à votre arrivée (≈ {time})",
   "ribbon_closed_short": "fermé à l'arrivée",
   "ribbon_no_stop_needed": "Aucun arrêt carburant nécessaire",
