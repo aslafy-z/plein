@@ -714,6 +714,8 @@ export default function SheetShell({
           style={{
             flexShrink: 0,
             marginTop: 'auto',
+            // Over the body's own lifted controls (ActionPill)
+            zIndex: 2,
             background: C.surface,
             transform: `translateY(${-restTy}px)`,
             willChange: 'transform',
