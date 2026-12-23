@@ -78,6 +78,13 @@ test('the two endpoints split one line, departure left, destination right', asyn
 test.describe('window', () => {
   desktopOnly('the inline fields with an attached dropdown are the desktop arrangement')
 
+  test('the main button puts the cursor in the destination', async ({ page }) => {
+    await gotoMap(page)
+    await page.getByText('Route', { exact: true }).click()
+    await page.getByRole('button', { name: 'Where to?' }).click()
+    await expect(page.getByPlaceholder('Destination')).toBeFocused()
+  })
+
   test('the route fields show the search in progress and clear themselves', async ({ page }) => {
     await gotoMap(page)
     await page.getByText('Route', { exact: true }).click()
@@ -152,17 +159,23 @@ test.describe('phone', () => {
     ).toBeVisible()
   })
 
-  test('the route preferences ride the map overlay, at hand before any pick', async ({ page }) => {
+  test('the trip options are in the head of the sheet, at hand before any pick', async ({ page }) => {
     await gotoMap(page)
     await page.getByText('Route', { exact: true }).click()
 
-    // Picking a destination computes right away, so the avoid toggles must be
-    // reachable BEFORE the pick — over the map, no sheet expansion needed.
-    // (The sheet's form holds a second copy; scope to the overlay row.)
+    // Picking a destination computes right away, so the toggles must be
+    // reachable BEFORE the pick, with the sheet folded
     const chips = page.getByTestId('route-pref-chips')
-    const tolls = chips.getByRole('button', { name: 'Avoid tolls' })
-    await expect(tolls).toBeVisible()
-    await expect(chips.getByRole('button', { name: 'Avoid motorways' })).toBeVisible()
+    const tolls = chips.getByRole('button', { name: 'No tolls' })
+    const motorways = chips.getByRole('button', { name: 'No motorways' })
+    const tank = chips.getByRole('button', { name: 'Tank 70 %' })
+    const boxes = []
+    for (const chip of [tank, motorways, tolls]) {
+      const box = (await chip.boundingBox())!
+      expect(box.height).toBeGreaterThanOrEqual(44)
+      boxes.push(box)
+    }
+    expect(new Set(boxes.map((b) => Math.round(b.y))).size, 'one line').toBe(1)
 
     // The toggle state lives in aria-pressed (and the fill) — the label
     // itself never changes, so the chip keeps its width
@@ -171,15 +184,24 @@ test.describe('phone', () => {
     await tolls.click()
     await expect(tolls).toHaveAttribute('aria-pressed', 'false')
 
-    // The tank chip is the map tab's radius-chip idiom: it names the value
-    // (70 % is the default departure tank) and opens the sheet on the slider
-    const tank = chips.getByRole('button', { name: 'Tank 70 %' })
-    await expect(tank).toBeVisible()
+    // The tank chip names the value (70 % is the default departure tank) and
+    // opens the sheet on the slider, which then stands for it
     await tank.click()
     await expect(
       page.getByRole('button', { name: /the route details/ }),
     ).toHaveAttribute('aria-expanded', 'true')
-    await expect(page.getByRole('slider', { name: 'Tank at departure' })).toBeVisible()
+    await expect(page.getByRole('slider', { name: 'Tank at departure' })).toBeInViewport()
+    await expect(tank).toHaveCount(0)
+    await expect(page.getByText('Diesel', { exact: true })).toHaveCount(1)
+    await expect(page.getByRole('button', { name: 'No tolls' })).toHaveCount(1)
+  })
+
+  test('the main button asks for the destination', async ({ page }) => {
+    await gotoMap(page)
+    await page.getByText('Route', { exact: true }).click()
+    await page.getByRole('button', { name: 'Where to?' }).click()
+    await expect(page.getByTestId('search-panel')).toBeVisible()
+    await expect(page.getByPlaceholder('Destination')).toBeFocused()
   })
 
   test('picking a place fills the field it was opened for', async ({ page }) => {

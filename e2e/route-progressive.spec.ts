@@ -161,7 +161,7 @@ async function gotoRoute(page: Page) {
   await page.goto('/')
   await page.getByText('Route', { exact: true }).click()
   await expect(
-    page.getByRole('button', { name: 'Compare the stations along the route' }),
+    page.getByRole('button', { name: 'Where to?' }),
   ).toBeVisible()
 }
 
