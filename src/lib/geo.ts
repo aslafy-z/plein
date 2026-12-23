@@ -7,6 +7,14 @@ export interface GeoPoint {
 
 const R_EARTH_KM = 6371;
 
+/**
+ * A point on a coarser grid, for what leaves the device. The largest move is
+ * about 0.8 km with 2 decimals, 80 m with 3, 8 m with 4.
+ */
+export function roundPoint(p: GeoPoint, decimals: number): GeoPoint {
+  return { lat: Number(p.lat.toFixed(decimals)), lng: Number(p.lng.toFixed(decimals)) };
+}
+
 export function haversineKm(a: GeoPoint, b: GeoPoint): number {
   const dLat = ((b.lat - a.lat) * Math.PI) / 180;
   const dLng = ((b.lng - a.lng) * Math.PI) / 180;

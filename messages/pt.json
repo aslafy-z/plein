@@ -630,6 +630,7 @@
   "settings_geo_value_denied": "recusada",
   "settings_geo_value_none": "não encontrada",
   "settings_location_hint": "Sem localização, o mapa abre na última área consultada.",
+  "settings_location_privacy": "Os serviços de preços e de itinerários recebem uma posição arredondada. O Plein não a recolhe.",
   "settings_appearance_section": "Aparência",
   "settings_theme_title": "Tema",
   "settings_theme_auto": "Tema do navegador",

@@ -73,3 +73,13 @@ test('a shared link carries the AdBlue filter, and an unknown tag never applies'
   await page.goto('/?ll=43.6047,1.4442&z=13&f=diesel&r=5&s=hydrogenPump')
   await expect(page.getByTestId('zone-count')).toHaveText('6 stations', { timeout: 15_000 })
 })
+
+test.describe('around the user', () => {
+  const HOME = { lat: 43.604529, lng: 1.444092 }
+  test.use({ seed: { sourceId: 'demo', onboarded: true, lastPos: HOME, lastFix: HOME } })
+
+  test('the link gives the neighbourhood, not the door', async ({ page }) => {
+    await gotoMap(page)
+    await expect.poll(() => params(page).get('ll')).toBe('43.605,1.444')
+  })
+})

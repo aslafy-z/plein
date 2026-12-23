@@ -99,6 +99,8 @@ Each country brings its own official feeds for prices and geocoding, picked from
 
 The app has **no backend**: the browser queries these public services directly. Offline or when a feed is down, it keeps the last loaded stations with a banner saying so, and retries once the connection returns. When a country's geocoder does not answer, Photon stands in; if that fails too, the search says which countries are missing.
 
+**Your position** reaches these services rounded: to about 1 km for French prices, by province or district for Spanish and Portuguese ones, to about 10 m for routing. Place names go to the geocoders as typed, and the map asks for the tiles on screen. The app collects none of it.
+
 ## 🛠️ Built with
 
 **Vite · React 18 · strict TypeScript · Leaflet**, plus MapLibre GL for the vector basemap (loaded on demand). The production build is static assets served by a Cloudflare Worker.

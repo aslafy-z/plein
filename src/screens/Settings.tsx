@@ -1031,6 +1031,8 @@ export default function Settings() {
               </button>
               <div style={{ fontSize: 11.5, color: C.mut, padding: '10px 16px', lineHeight: 1.5 }}>
                 {m.settings_location_hint()}
+                <br />
+                {m.settings_location_privacy()}
               </div>
             </FoldSection>
 

@@ -99,6 +99,8 @@ Cada país aporta els seus propis fluxos oficials de preus i de geocodificació,
 
 L'app no té **cap backend**: el navegador consulta directament aquests serveis públics. Sense connexió o amb un flux caigut, conserva les últimes estacions carregades amb un bàner que ho indica, i ho torna a provar quan torna la connexió. Quan el geocodificador d'un país no respon, Photon el substitueix; si també falla, la cerca indica quins països falten.
 
+**La teva posició** arriba arrodonida a aquests serveis: a 1 km aproximadament per als preus francesos, per província o districte per als espanyols i portuguesos, a uns 10 m per a les rutes. Els llocs cercats arriben tal qual als geocodificadors, i el mapa demana les tessel·les en pantalla. L'app no en recull res.
+
 ## 🛠️ Construït amb
 
 **Vite · React 18 · TypeScript estricte · Leaflet**, més MapLibre GL per al mapa base vectorial (carregat sota demanda). La compilació de producció són recursos estàtics servits per un Cloudflare Worker.
