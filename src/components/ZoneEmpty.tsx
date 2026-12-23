@@ -1,14 +1,19 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { C, accentPill } from '../theme';
 import { SERVICE_TAGS } from '../data/types';
+import type { NearbyStation } from '../data/types';
 import { useIsDesktop } from '../lib/layout';
 import {
   useApp,
+  effectiveFuel,
+  effectivePrice,
+  selectNearestOutside,
   selectZoneFuels,
   selectZoneHasStations,
   selectZoneLoading,
   selectZoneOutageCount,
 } from '../state/store';
+import { distLabel, fmtPrice } from '../lib/format';
 import { brandGroupLabel, countriesLabel, fuelLabel, serviceTagLabel } from '../lib/labels';
 import { m } from '../paraglide/messages.js';
 
@@ -52,6 +57,8 @@ export default function ZoneEmpty() {
   // send the user looking for a fuel that is merely gone for now
   const outageCount = selectZoneOutageCount(app);
 
+  const nearest = selectNearestOutside(app);
+
   // Stations around, but none sells the selected fuel (no E10/E85 outside
   // France…) — name the culprit and offer what IS sold
   if (soldFuels.length > 0 || outageCount > 0) {
@@ -73,6 +80,12 @@ export default function ZoneEmpty() {
               </button>
             ))}
           </div>
+        )}
+        {nearest && (
+          <>
+            <NearestLine station={nearest.station} />
+            <WidenButton radiusKm={nearest.radiusKm} />
+          </>
         )}
       </Block>
     );
@@ -114,10 +127,41 @@ export default function ZoneEmpty() {
   return (
     <Block title={m.sheet_no_match()}>
       <ActiveFilters />
-      <button className="press" onClick={() => app.setFiltersOpen(true)} style={actionStyle}>
-        {m.sheet_adjust_filters()}
-      </button>
+      {nearest && <NearestLine station={nearest.station} />}
+      <div style={chipRow}>
+        {nearest && <WidenButton radiusKm={nearest.radiusKm} />}
+        <button
+          className="press"
+          onClick={() => app.setFiltersOpen(true)}
+          style={nearest ? secondaryStyle : actionStyle}
+        >
+          {m.sheet_adjust_filters()}
+        </button>
+      </div>
     </Block>
+  );
+}
+
+/** What lies just past the circle: fuel, price and distance from its center */
+function NearestLine({ station }: { station: NearbyStation }) {
+  const { fuel } = useApp();
+  return (
+    <div data-testid="zone-nearest" style={{ color: C.body, fontSize: 14 }}>
+      {m.sheet_nearest({
+        fuel: fuelLabel(effectiveFuel(station, fuel) ?? fuel),
+        price: fmtPrice(effectivePrice(station, fuel)?.value),
+        distance: distLabel(station.searchKm, true),
+      })}
+    </div>
+  );
+}
+
+function WidenButton({ radiusKm }: { radiusKm: number }) {
+  const app = useApp();
+  return (
+    <button className="press" onClick={() => app.setRadius(radiusKm)} style={actionStyle}>
+      {m.sheet_widen({ km: radiusKm })}
+    </button>
   );
 }
 
@@ -215,6 +259,14 @@ const chipRow: CSSProperties = {
 
 /** The way out — the only accent the block spends, so it reads as the action */
 const actionStyle: CSSProperties = accentPill(14.5, '12px 22px');
+
+const secondaryStyle: CSSProperties = {
+  ...actionStyle,
+  background: C.surface3,
+  color: C.body,
+  border: `1px solid ${C.border09}`,
+  boxShadow: 'none',
+};
 
 /** A fuel the zone does sell: one tap switches to it */
 const fuelChipStyle: CSSProperties = {
