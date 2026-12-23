@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
+import { getLocale, overwriteGetLocale } from '../paraglide/runtime.js'
 import { placeSublabel, serviceLabel, serviceList, serviceTagLabel, stopHoursLabel } from './labels'
 import { SERVICE_TAGS, type GeocodeResult } from '../data/types'
 
@@ -41,6 +42,9 @@ describe('serviceTagLabel', () => {
 })
 
 describe('serviceList', () => {
+  const locale = getLocale()
+  afterEach(() => overwriteGetLocale(() => locale))
+
   it('says each idea once, in the words of the app', () => {
     const published = [
       'Boutique alimentaire',
@@ -57,9 +61,47 @@ describe('serviceList', () => {
     ])
   })
 
+  it('translates every service the French source publishes', () => {
+    // The values of its `services_service` facet
+    const published = [
+      'Boutique alimentaire',
+      'Boutique non alimentaire',
+      'Carburant additivé',
+      "Vente d'additifs carburants",
+      'Station de gonflage',
+      'Lavage automatique',
+      'Lavage manuel',
+      'Vente de gaz domestique (Butane, Propane)',
+      'Automate CB 24/24',
+      'Piste poids lourds',
+      'DAB (Distributeur automatique de billets)',
+      'Toilettes publiques',
+      'Relais colis',
+      'Restauration à emporter',
+      'Laverie',
+      'Location de véhicule',
+      'Wifi',
+      'Services réparation / entretien',
+      'Restauration sur place',
+      'Bornes électriques',
+      'Vente de fioul domestique',
+      'Vente de pétrole lampant',
+      'Espace bébé',
+      'Bar',
+      'Douches',
+      'Aire de camping-cars',
+      'GNV',
+    ]
+    overwriteGetLocale(() => 'en')
+    const english = published.map(serviceLabel)
+    // « Bar » is the one word both languages share
+    expect(published.filter((p, i) => english[i] === p)).toEqual(['Bar'])
+    expect(new Set(english).size).toBe(published.length - 2)
+  })
+
   it('leaves a service it does not know as published', () => {
-    expect(serviceList(['Piste poids lourds'])).toEqual([
-      { id: 'Piste poids lourds', label: 'Piste poids lourds' },
+    expect(serviceList(['Station de lavage pour chiens'])).toEqual([
+      { id: 'Station de lavage pour chiens', label: 'Station de lavage pour chiens' },
     ])
   })
 })
