@@ -3881,7 +3881,8 @@ function rankPrice(app: AppStore, s: NearbyStation): number {
  * round trip exceeds the tank (effective price Infinity) sinks to the
  * bottom. It is a plain ordering of `effectiveLiterPrice`, without
  * `selectRecommended`'s tie margin — inside that margin the crowned row may
- * sit second, still wearing its « recommended » flag.
+ * sit second, still wearing its « recommended » flag. A station known to be
+ * closed comes after the others, whatever its price.
  */
 export const selectSorted = cached((app: AppStore): NearbyStation[] => {
   const sort = selectEffectiveSort(app);
@@ -3889,7 +3890,10 @@ export const selectSorted = cached((app: AppStore): NearbyStation[] => {
   if (sort === 'distance')
     return [...selectVisible(app)].sort((a, b) => a.distKm - b.distKm);
   const eff = (s: NearbyStation) => rankPrice(app, s);
+  const at = new Date(app.hoursAt);
+  const shut = (s: NearbyStation) => Number(knownClosed(s, at));
   return [...selectVisible(app)].sort((a, b) => {
+    if (shut(a) !== shut(b)) return shut(a) - shut(b);
     const ea = eff(a);
     const eb = eff(b);
     if (ea === eb) return a.distKm - b.distKm;
