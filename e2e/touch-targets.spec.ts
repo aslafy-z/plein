@@ -52,6 +52,15 @@ test('the zone card favorite star and deselect control are full touch targets', 
 /** A box on paper is not a target if a neighbour paints over part of it:
     every point of a 3×3 grid across the box must hit-test to the control. */
 async function expectUncovered(control: import('@playwright/test').Locator) {
+  // A sheet slides in: a box read on the way is somewhere else by the time it is probed
+  await control.evaluate((el) =>
+    Promise.all(
+      document
+        .getAnimations()
+        .filter((a) => (a.effect as KeyframeEffect | null)?.target?.contains(el))
+        .map((a) => a.finished),
+    ),
+  )
   const box = await control.boundingBox()
   if (!box) throw new Error('control has no box')
   const handle = await control.elementHandle()
