@@ -18,7 +18,7 @@
 // (« Directions › ») and the wording of the empty state.
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { C, kicker, FIELD_RADIUS } from '../theme';
+import { C, kicker, FIELD_RADIUS, CHIP_RADIUS } from '../theme';
 import { m } from '../paraglide/messages.js';
 import type { GeocodeCountry, GeocodeResult } from '../data/types';
 import { countriesLabel, placeSublabel } from '../lib/labels';
@@ -601,7 +601,7 @@ export default function PlaceField(props: PlaceFieldProps) {
                 fontWeight: 700,
                 color: C.accent,
                 border: `1px solid ${C.accentBorder}`,
-                borderRadius: 14,
+                borderRadius: CHIP_RADIUS,
                 padding: phone ? '8px 12px' : '6px 10px',
                 cursor: 'pointer',
                 whiteSpace: 'nowrap',

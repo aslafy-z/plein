@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useApp } from '../state/store';
-import { C, ctaStyle, display } from '../theme';
+import { C, ctaStyle, display, BUTTON_RADIUS } from '../theme';
 import { ALL_FUELS, type FuelId } from '../data/types';
 import { fuelLabel } from '../lib/labels';
 import { useIsDesktop } from '../lib/layout';
@@ -195,7 +195,7 @@ export default function Onboarding() {
             background: fuel ? C.surface2 : 'transparent',
             border: `1px solid ${C.border12}`,
             cursor: fuel ? 'pointer' : 'default',
-            borderRadius: 26,
+            borderRadius: BUTTON_RADIUS,
             padding: '14px 0',
           }}
         >

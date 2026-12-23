@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
-import { C, pillGlass } from '../theme';
+import { C, pillGlass, BUTTON_RADIUS } from '../theme';
 import { m } from '../paraglide/messages.js';
 import { fmtPrice } from '../lib/format';
 import { haversineKm, radiusBounds, type GeoPoint } from '../lib/geo';
@@ -1208,7 +1208,7 @@ export default function MapCanvas({
               bottom: bottomEdge.bottom + 52,
               width: 44,
               height: 44,
-              borderRadius: '50%',
+              borderRadius: BUTTON_RADIUS,
               ...pillGlass,
               boxShadow: `inset 0 1px 0 ${C.glassEdge}, 0 6px 18px ${C.shadow45}`,
               display: 'flex',
@@ -1238,7 +1238,7 @@ export default function MapCanvas({
               ...bottomEdge,
               width: 44,
               height: 44,
-              borderRadius: '50%',
+              borderRadius: BUTTON_RADIUS,
               ...pillGlass,
               border: `1px solid ${locateActive ? C.accentBorderStrong : C.glassBorder}`,
               boxShadow: `inset 0 1px 0 ${C.glassEdge}, 0 6px 18px ${C.shadow45}`,

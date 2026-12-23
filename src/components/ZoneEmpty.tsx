@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactNode } from 'react';
-import { C, accentPill } from '../theme';
+import { C, accentPill, CHIP_RADIUS } from '../theme';
 import { SERVICE_TAGS } from '../data/types';
 import type { NearbyStation } from '../data/types';
 import { useIsDesktop } from '../lib/layout';
@@ -279,7 +279,7 @@ const fuelChipStyle: CSSProperties = {
   color: C.accent,
   background: C.surface2,
   padding: '6px 12px',
-  borderRadius: 14,
+  borderRadius: CHIP_RADIUS,
   border: `1px solid ${C.border}`,
   whiteSpace: 'nowrap',
 };
@@ -291,7 +291,7 @@ const filterChipStyle: CSSProperties = {
   color: C.body,
   background: C.surface2,
   padding: '6px 12px',
-  borderRadius: 14,
+  borderRadius: CHIP_RADIUS,
   border: `1px solid ${C.border}`,
   whiteSpace: 'nowrap',
 };

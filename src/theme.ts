@@ -154,6 +154,10 @@ export const kicker = (color: string = C.mut): CSSProperties => ({
 
 /** Corners of a field to type in. Its list hangs squared under it. */
 export const FIELD_RADIUS = 12;
+/** Corners of a full-width button, and of a square one over the map */
+export const BUTTON_RADIUS = 12;
+/** Corners of a chip, and of a button of that height */
+export const CHIP_RADIUS = 9;
 
 /**
  * Compact accent pill — ctaStyle's smaller relatives (the zone card's « Go
@@ -167,7 +171,7 @@ export const accentPill = (fontSizePx: number, padding: string): CSSProperties =
   fontSize: fontSizePx,
   fontWeight: 800,
   letterSpacing: '.01em',
-  borderRadius: 22,
+  borderRadius: CHIP_RADIUS,
   padding,
   textAlign: 'center',
   cursor: 'pointer',
@@ -191,7 +195,7 @@ export const sortChipStyle = (active: boolean): CSSProperties => ({
   color: active ? C.onAccent : C.mut,
   background: active ? C.accent : C.surface2,
   padding: '5px 11px',
-  borderRadius: 14,
+  borderRadius: CHIP_RADIUS,
   whiteSpace: 'nowrap',
   // transform rides along for .press — same note as accentPill
   transition:
@@ -289,7 +293,7 @@ export const ctaStyle = (enabled = true): CSSProperties => ({
   fontSize: 15.5,
   fontWeight: 800,
   letterSpacing: '.01em',
-  borderRadius: 26,
+  borderRadius: BUTTON_RADIUS,
   padding: '16px 0',
   textAlign: 'center',
   cursor: enabled ? 'pointer' : 'default',

@@ -1,6 +1,6 @@
 import { Component, type ReactNode } from 'react';
 import { m } from '../paraglide/messages.js';
-import { C } from '../theme';
+import { C, BUTTON_RADIUS } from '../theme';
 
 interface Props {
   /** Shown in place of the part that failed */
@@ -57,7 +57,7 @@ export function AppCrashed() {
           marginTop: 8,
           background: C.accent,
           color: C.onAccent,
-          borderRadius: 999,
+          borderRadius: BUTTON_RADIUS,
           padding: '14px 28px',
           fontSize: 15,
           fontWeight: 800,

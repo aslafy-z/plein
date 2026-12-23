@@ -10,7 +10,7 @@
 // silent recompute), the timeline / computing / error states otherwise.
 import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
-import { C, ctaStyle, kicker, mono, priceInk, priceTag } from '../theme';
+import { C, ctaStyle, kicker, mono, priceInk, priceTag, CHIP_RADIUS } from '../theme';
 import type { GeocodeResult } from '../data/types';
 import { fmtPrice, durationLabel } from '../lib/format';
 import { countriesLabel } from '../lib/labels';
@@ -161,7 +161,7 @@ const chipSkin = (desktop: boolean, on = false): CSSProperties => ({
   fontSize: desktop ? 12 : 12.5,
   fontWeight: 700,
   padding: desktop ? '9px 6px' : '9px 10px',
-  borderRadius: 18,
+  borderRadius: CHIP_RADIUS,
   border: `1px solid ${on ? C.accent : C.border15}`,
   whiteSpace: 'nowrap',
   transition:
@@ -428,7 +428,7 @@ function RouteLead({
           display: 'flex',
           alignItems: 'center',
           padding: '0 12px',
-          borderRadius: 14,
+          borderRadius: CHIP_RADIUS,
           background: C.surface2,
           border: `1px solid ${C.border12}`,
           color: C.body,

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ACCENT_SWATCH, C, FONT, display, kicker, mono } from '../theme';
+import { ACCENT_SWATCH, C, CHIP_RADIUS, FONT, display, kicker, mono } from '../theme';
 import { ALL_FUELS, type DataSourceId, type VehicleId } from '../data/types';
 import { useApp, MAPS_SITE_IDS, mapsSiteLabel, VEHICLE_PRESETS } from '../state/store';
 import {
@@ -676,7 +676,7 @@ export default function Settings() {
                         fontSize: 13.5,
                         fontWeight: 700,
                         padding: '10px 0',
-                        borderRadius: 16,
+                        borderRadius: CHIP_RADIUS,
                         border: active ? `1px solid ${C.accent}` : `1px solid ${C.border12}`,
                         cursor: 'pointer',
                         textAlign: 'center',
@@ -714,7 +714,7 @@ export default function Settings() {
                         fontSize: 13,
                         fontWeight: 700,
                         padding: '8px 14px',
-                        borderRadius: 16,
+                        borderRadius: CHIP_RADIUS,
                         border: active ? `1px solid ${C.accent}` : `1px solid ${C.border12}`,
                         cursor: 'pointer',
                         whiteSpace: 'nowrap',
@@ -798,7 +798,7 @@ export default function Settings() {
                         fontSize: 13,
                         fontWeight: 700,
                         padding: '8px 14px',
-                        borderRadius: 16,
+                        borderRadius: CHIP_RADIUS,
                         border: active ? `1px solid ${C.accent}` : `1px solid ${C.border12}`,
                         cursor: 'pointer',
                         whiteSpace: 'nowrap',
@@ -836,7 +836,7 @@ export default function Settings() {
                         fontSize: 13,
                         fontWeight: 700,
                         padding: '8px 14px 8px 10px',
-                        borderRadius: 16,
+                        borderRadius: CHIP_RADIUS,
                         border: active ? `1px solid ${C.accent}` : `1px solid ${C.border12}`,
                         cursor: 'pointer',
                         whiteSpace: 'nowrap',
@@ -894,7 +894,7 @@ export default function Settings() {
                         fontSize: 13,
                         fontWeight: 700,
                         padding: '8px 14px',
-                        borderRadius: 16,
+                        borderRadius: CHIP_RADIUS,
                         border: active ? `1px solid ${C.accent}` : `1px solid ${C.border12}`,
                         cursor: 'pointer',
                         whiteSpace: 'nowrap',
@@ -940,7 +940,7 @@ export default function Settings() {
                         fontSize: 13,
                         fontWeight: 700,
                         padding: '8px 14px',
-                        borderRadius: 16,
+                        borderRadius: CHIP_RADIUS,
                         border: active ? `1px solid ${C.accent}` : `1px solid ${C.border12}`,
                         cursor: 'pointer',
                         whiteSpace: 'nowrap',

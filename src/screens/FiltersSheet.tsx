@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { C, ctaStyle, display, kicker, mono } from '../theme';
+import { C, ctaStyle, display, kicker, mono, CHIP_RADIUS } from '../theme';
 import { SERVICE_TAGS } from '../data/types';
 import {
   useApp,
@@ -308,7 +308,7 @@ export default function FiltersSheet() {
                               fontSize: 12.5,
                               fontWeight: 600,
                               padding: '6px 11px',
-                              borderRadius: 15,
+                              borderRadius: CHIP_RADIUS,
                               border: `1px solid ${on ? C.accentBorderStrong : C.border12}`,
                               whiteSpace: 'nowrap',
                               transition:
@@ -365,7 +365,7 @@ export default function FiltersSheet() {
                   fontSize: 13.5,
                   fontWeight: 600,
                   padding: '9px 15px',
-                  borderRadius: 18,
+                  borderRadius: CHIP_RADIUS,
                   border: `1px solid ${on ? C.accent : C.border12}`,
                   whiteSpace: 'nowrap',
                   transition:

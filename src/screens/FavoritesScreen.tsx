@@ -9,6 +9,7 @@ import {
   priceInk,
   priceTag,
   sortChipStyle,
+  CHIP_RADIUS,
 } from '../theme';
 import {
   useApp,
@@ -392,7 +393,7 @@ function FavoritesOnMap({
                 fontWeight: 700,
                 height: 34,
                 padding: '0 13px',
-                borderRadius: 18,
+                borderRadius: CHIP_RADIUS,
                 whiteSpace: 'nowrap',
                 background: C.accent,
                 color: C.onAccent,
