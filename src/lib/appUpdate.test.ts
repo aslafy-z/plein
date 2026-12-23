@@ -152,7 +152,7 @@ describe('watchForUpdate', () => {
     fetchMock.mockImplementation(async () => versionResponse('test'));
     const onUpdate = vi.fn();
     watchForUpdate(onUpdate);
-    await vi.advanceTimersByTimeAsync(3 * HOUR);
+    await vi.advanceTimersByTimeAsync(3 * HOUR + 1_000);
     expect(fetchMock).toHaveBeenCalledTimes(4);
 
     doc.visibilityState = 'hidden';
