@@ -122,3 +122,27 @@ test('zooming in gives a price to every station that has room for it', async ({ 
     )
     .toMatchObject({ dots: 0 })
 })
+
+test('only the pins in view or near it are in the page', async ({ page }) => {
+  const pins = page.locator('.leaflet-marker-icon[data-pin]')
+  await expect(pins).toHaveCount(TOTAL)
+
+  const stage = (await page.locator('.leaflet-container').first().boundingBox())!
+  const x = stage.x + stage.width / 2
+  const y = stage.y + stage.height / 2
+  for (let i = 0; i < 5; i++) {
+    await page.mouse.dblclick(x, y)
+    await page.waitForTimeout(500)
+  }
+  await expect.poll(() => pins.count()).toBeLessThan(TOTAL / 2)
+
+  // One drag, the button still down, longer than the margin around the view
+  const shown = () => pins.evaluateAll((els) => els.map((el) => (el as HTMLElement).dataset.pin).sort().join())
+  for (let i = 0; i < 2; i++) await page.mouse.wheel(0, 200).then(() => page.waitForTimeout(500))
+  const before = await shown()
+  await page.mouse.move(x, stage.y + 150)
+  await page.mouse.down()
+  for (let i = 1; i <= 20; i++) await page.mouse.move(x, stage.y + 150 + (stage.height * i) / 20)
+  await expect.poll(shown).not.toBe(before)
+  await page.mouse.up()
+})
