@@ -1470,11 +1470,20 @@ export function AppProvider({ children }: { children: ReactNode }) {
   // Set when the next nav must swap the current entry instead of stacking one
   // (see `back()`: leaving a URL that can't be popped).
   const replaceNavRef = useRef(false);
+  // `history.back()` lands later: a second close in the meantime (a double
+  // click) still reads the entry being left, and would pop one more
+  const popping = useRef(false);
+  const popEntry = useCallback(() => {
+    if (popping.current) return;
+    popping.current = true;
+    window.history.back();
+  }, []);
 
   useEffect(() => {
     const onPop = (e: PopStateEvent) => {
       const st = e.state as NavHistoryState | null;
       popNavRef.current = true;
+      popping.current = false;
       if (st?.plein && st.screen) {
         setScreen(st.screen);
         setDetailId(st.detailId ?? null);
@@ -2398,7 +2407,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const cur = window.history.state as NavHistoryState | null;
     if (cur?.plein && cur.screen === 'detail') {
       if ((cur.idx ?? 0) > 0) {
-        window.history.back();
+        popEntry();
         return;
       }
       // Entry 0: the app was opened directly on this fiche (deep link, fresh
@@ -2407,15 +2416,15 @@ export function AppProvider({ children }: { children: ReactNode }) {
       replaceNavRef.current = true;
     }
     setScreen(prevScreen);
-  }, [prevScreen]);
+  }, [prevScreen, popEntry]);
 
   // Closing a map sheet from the UI pops the entry its opening pushed, so a
   // later back press doesn't re-close an already-closed sheet.
   const setMapSheetNav = useCallback((sheet: MapSheet | null) => {
     const cur = window.history.state as NavHistoryState | null;
-    if (!sheet && cur?.plein && cur.mapSheet) window.history.back();
+    if (!sheet && cur?.plein && cur.mapSheet) popEntry();
     else setMapSheet(sheet);
-  }, []);
+  }, [popEntry]);
 
   // The What's new sheet works the same way. Opening it IS reading the news,
   // so it also stamps the log as seen — the map's sparkle goes with it.
@@ -2436,10 +2445,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
     (view: WhatsNewView | null) => {
       const cur = window.history.state as NavHistoryState | null;
       if (view) markChangelogSeen();
-      if (!view && cur?.plein && cur.whatsNewOpen) window.history.back();
+      if (!view && cur?.plein && cur.whatsNewOpen) popEntry();
       else setWhatsNewOpen(view);
     },
-    [markChangelogSeen],
+    [markChangelogSeen, popEntry],
   );
 
   // Same for the place search: closing it from the UI (✕, Escape, a picked
@@ -2447,9 +2456,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
   // one that Back would then have to walk.
   const setSearchOpenNav = useCallback((target: SearchTarget | null) => {
     const cur = window.history.state as NavHistoryState | null;
-    if (target == null && cur?.plein && navSearchTarget(cur) != null) window.history.back();
+    if (target == null && cur?.plein && navSearchTarget(cur) != null) popEntry();
     else setSearchOpen(target);
-  }, []);
+  }, [popEntry]);
 
   const setRadius = useCallback((r: number) => {
     setRadiusState(r);

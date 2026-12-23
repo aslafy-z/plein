@@ -1,4 +1,4 @@
-import { test, expect, gotoMap, mapZoom, openZoneList, phoneOnly, ZONE_HEADING, fuelChip } from './fixtures'
+import { test, expect, gotoMap, mapZoom, openZoneList, phoneOnly, ZONE_HEADING, fuelChip, pickFuel } from './fixtures'
 
 test.beforeEach(async ({ page }) => {
   await gotoMap(page)
@@ -37,6 +37,24 @@ test('the fuel list closes on Escape and on Back, and keeps the fuel', async ({ 
   await page.goBack()
   await expect(list).toHaveCount(0)
   await expect(chip).toBeVisible()
+})
+
+test('a double click on a fuel stays in the app', async ({ page }) => {
+  await fuelChip(page, 'Diesel').click()
+  // Both clicks land before the first one's way back in the history does
+  await page
+    .getByRole('dialog', { name: 'Fuel' })
+    .getByRole('button', { name: /^E85/ })
+    .evaluate((row: HTMLElement) => {
+      row.click()
+      row.click()
+    })
+  await expect(page.getByRole('dialog', { name: 'Fuel' })).toHaveCount(0)
+  await expect(fuelChip(page, 'E85')).toBeVisible()
+
+  // …and the list still opens and closes afterwards
+  await pickFuel(page, 'Diesel')
+  await expect(fuelChip(page, 'Diesel')).toBeVisible()
 })
 
 test('searching a place moves the zone, reset returns to my position', async ({ page }) => {
