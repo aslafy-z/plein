@@ -67,7 +67,8 @@ export function pricePinHtml(label: string, opts: PricePinOptions = {}): string 
     `<div style="transform:translate(-50%,-100%);display:flex;flex-direction:column;` +
     `align-items:center;cursor:pointer;filter:${shadow}">` +
     `<div class="pin-bubble${tierClass}${recoClass}" style="background:${bg};color:${fg};font:${font};` +
-    `padding:${pad};border:${border}">${recommended ? drop : ''}${label}</div>` +
+    `padding:${pad};border:${border}${recommended ? ';display:flex;align-items:center;gap:5px' : ''}">` +
+    `${recommended ? drop : ''}${label}</div>` +
     `<div class="pin-tip" style="border-top:${TIP_PX}px solid ${tip}"></div></div>`
   );
 }
