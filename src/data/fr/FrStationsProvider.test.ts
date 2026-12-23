@@ -680,6 +680,72 @@ describe('getStationsNear', () => {
     expect(onCapped).toHaveBeenCalledWith(0);
   });
 
+  /** Holds the answers matching `held` until `release()` */
+  function hold(held: (url: URL) => boolean) {
+    const answer = globalThis.fetch as unknown as (url: string) => Promise<unknown>;
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    const asked: string[] = [];
+    vi.stubGlobal('fetch', async (input: string) => {
+      const url = new URL(String(input), 'http://localhost');
+      asked.push(url.searchParams.get('offset') ?? url.pathname);
+      if (held(url)) await gate;
+      return answer(input);
+    });
+    return { asked, release };
+  }
+
+  it('publishes the nearest hundred while the next pages, asked together, are awaited', async () => {
+    stubFlux(rows(509, 0.0001));
+    const { asked, release } = hold((url) => ['100', '200'].includes(url.searchParams.get('offset') ?? ''));
+    const onPartial = vi.fn();
+
+    const done = new FrStationsProvider().getStationsNear(PARIS, 25, { onPartial });
+    await vi.waitFor(() => expect(asked).toEqual(expect.arrayContaining(['100', '200'])));
+
+    expect(onPartial).toHaveBeenCalledTimes(1);
+    const [stations, coveredKm] = onPartial.mock.calls[0] as [{ id: string }[], number];
+    expect(stations).toHaveLength(100);
+    // As far as the hundredth station, and no farther
+    expect(coveredKm).toBeGreaterThan(1);
+    expect(coveredKm).toBeLessThan(1.3);
+
+    release();
+    expect(await done).toHaveLength(300);
+  });
+
+  it('asks for no page past the total', async () => {
+    const calls = stubFlux(rows(150));
+    expect(await new FrStationsProvider().getStationsNear(PARIS, 25)).toHaveLength(150);
+    expect(calls.map((u) => u.searchParams.get('offset'))).toEqual(['0', '100']);
+  });
+
+  it('publishes a complete zone without waiting for the brand index', async () => {
+    stubFlux(rows(2));
+    const { release } = hold((url) => url.pathname === '/brands-fr.json');
+    const onPartial = vi.fn();
+
+    const done = new FrStationsProvider().getStationsNear(PARIS, 25, { onPartial });
+    await vi.waitFor(() => expect(onPartial).toHaveBeenCalledTimes(1));
+
+    expect(onPartial.mock.calls[0][0]).toHaveLength(2);
+    expect(onPartial.mock.calls[0][1]).toBe(25);
+    release();
+    await done;
+  });
+
+  it('publishes nothing in upstream order: no part of the disc is known to be complete', async () => {
+    stubFlux(rows(150), { rejectOrder: true });
+    const { asked, release } = hold((url) => url.searchParams.get('offset') === '100');
+    const onPartial = vi.fn();
+
+    const done = new FrStationsProvider().getStationsNear(PARIS, 25, { onPartial });
+    await vi.waitFor(() => expect(asked).toContain('100'));
+    expect(onPartial).not.toHaveBeenCalled();
+    release();
+    await done;
+  });
+
   it('still fails on any other transport error', async () => {
     vi.stubGlobal('fetch', async () => ({ ok: false, status: 503 }));
     await expect(new FrStationsProvider().getStationsNear(PARIS, 25)).rejects.toThrow('HTTP 503');

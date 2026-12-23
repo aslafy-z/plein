@@ -321,6 +321,11 @@ export interface StationsState {
    */
   area?: StationsArea;
   /**
+   * `data` is the nearest part of an answer whose rest has not arrived, or
+   * never did: nothing is known past `area` (see `selectZoneUnknown`).
+   */
+  partial?: boolean;
+  /**
    * Areas of the same source painted earlier this session, newest first.
    * They are kept so panning from one area into the next does not wipe the
    * first one's pins: what they add is `others`.
@@ -533,6 +538,14 @@ export type StationsEvent =
       /** Countries that did not answer */
       missing?: StationCountry[];
     }
+  | {
+      /** The nearest stations of a fetch still running, the rest behind them */
+      kind: 'partial';
+      data: Station[];
+      source: DataSourceId;
+      fetchedAt: number;
+      area: StationsArea;
+    }
   | { kind: 'failure'; source: DataSourceId; error: StationsErrorKind }
   | {
       kind: 'superseded';
@@ -577,6 +590,18 @@ export function nextStationsState(prev: StationsState, ev: StationsEvent): Stati
         missing: ev.missing,
         fetchedAt: ev.fetchedAt,
         refreshing: false,
+      };
+    case 'partial':
+      // A standing failure is only cleared by the whole answer
+      return {
+        status: 'ready',
+        ...paintArea(prev, ev),
+        activeSource: ev.source,
+        lastError: prev.lastError,
+        missing: prev.missing,
+        fetchedAt: ev.fetchedAt,
+        refreshing: true,
+        partial: true,
       };
     case 'failure': {
       // Keep what is on screen — unless it belongs to another source: after a
@@ -1630,6 +1655,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   // nothing to fetch at all — slight map moves re-use the stations already
   // loaded, exactly like the prefetched basemap tiles.
   const stationsReq = useRef(0);
+  const brandSelRef = useRef(brandSel);
+  brandSelRef.current = brandSel;
   // Area whose stations currently sit in memory. Live circle drags update
   // searchPos several times a second — when the zone still fits inside this
   // area with fresh data there is nothing to load at all (no localStorage
@@ -1785,6 +1812,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         // area is as old as the oldest one behind it, not as this call.
         let sourcedAt = Infinity;
         let missing: StationCountry[] | undefined;
+        let early: { stations: Station[]; fetchedAt: number } | null = null;
         const answer = await bundle.stations.getStationsNear(searchPos, MAX_RADIUS_KM, {
           lowPriority: cached != null,
           force,
@@ -1797,12 +1825,29 @@ export function AppProvider({ children }: { children: ReactNode }) {
           onMissing: (countries) => {
             missing = countries;
           },
+          onPartial: (stations, partialKm) => {
+            if (reqId !== stationsReq.current) return;
+            early = { stations, fetchedAt: Math.min(Date.now(), sourcedAt) };
+            // A painted cache already holds more. Otherwise the card names the
+            // cheapest station of the circle: not before the whole circle is
+            // known, nor while a brand filter would hide the brandless rows.
+            if (cached || partialKm < radius || brandSelRef.current.length > 0) return;
+            loadedArea.current = null;
+            dispatchStations({
+              kind: 'partial',
+              data: stations,
+              source: sourceId,
+              fetchedAt: early.fetchedAt,
+              area: { center: searchPos, radiusKm: partialKm },
+            });
+          },
         });
         if (reqId !== stationsReq.current) return;
         const answeredAt = Math.min(Date.now(), sourcedAt);
         const { stations: data, fetchedAt } = carryMissing(
           { stations: answer, fetchedAt: answeredAt },
-          cached,
+          // A country may also fail after its nearest stations were shown
+          cached ?? early,
           missing ?? [],
           searchPos,
           coveredKm,
@@ -3493,12 +3538,27 @@ function passesBrand(app: AppStore, s: NearbyStation): boolean {
 }
 
 /**
+ * Does the circle ask for more than a partial answer knows? Past its reach a
+ * cheaper station may exist, and its stations may lack their brand: the zone
+ * then names none, rather than the wrong one. The pins stay on the map.
+ */
+export function selectZoneUnknown(
+  app: Pick<AppStore, 'stations' | 'searchPos' | 'radius' | 'brandSel'>,
+): boolean {
+  const { partial, area } = app.stations;
+  if (!partial || !area) return false;
+  return (
+    app.brandSel.length > 0 || haversineKm(area.center, app.searchPos) + app.radius > area.radiusKm
+  );
+}
+
+/**
  * Zone stations with the brand selection IGNORED — the population the
  * « Brands » counts are grouped from, and the shared base of the
  * brand-filtered zone.
  */
 const selectZoneAllBrands = cached((app: AppStore): NearbyStation[] =>
-  selectTagged(app).filter((s) => s.searchKm <= app.radius),
+  selectZoneUnknown(app) ? [] : selectTagged(app).filter((s) => s.searchKm <= app.radius),
 );
 
 /** Zone stations passing every filter EXCEPT the fuel one */
@@ -3778,7 +3838,8 @@ export function selectZoneLead(app: AppStore): NearbyStation | null {
 
 /** true while the zone has no answer yet — first load, or a reload in flight */
 export function selectZoneLoading(app: AppStore): boolean {
-  return app.stations.status === 'idle' || app.stations.status === 'loading';
+  const { status, refreshing } = app.stations;
+  return status === 'idle' || status === 'loading' || (refreshing && selectZoneUnknown(app));
 }
 
 // ── Price tiers: « good deals » vs expensive stations ────────────────────────

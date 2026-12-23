@@ -247,6 +247,62 @@ describe('AutoStationsProvider — a failed source', () => {
   })
 })
 
+describe('AutoStationsProvider — stations known so far', () => {
+  const BIARRITZ = { lat: 43.4832, lng: -1.5586 }
+
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  /** France publishes one station, then waits; Spain answers on `land` */
+  function start() {
+    let land!: (stations: Station[]) => void
+    let fail!: (reason: Error) => void
+    let finish!: () => void
+    vi.spyOn(FrStationsProvider.prototype, 'getStationsNear').mockImplementation(
+      (_center, _radius, opts) => {
+        opts?.onPartial?.([station('fr-1', 0)], 8)
+        return new Promise((resolve) => {
+          finish = () => resolve([station('fr-1', 0), station('fr-2', 0)])
+        })
+      },
+    )
+    vi.spyOn(EsStationsProvider.prototype, 'getStationsNear').mockImplementation(
+      () =>
+        new Promise((resolve, reject) => {
+          land = resolve
+          fail = reject
+        }),
+    )
+    const onPartial = vi.fn()
+    const done = new AutoStationsProvider().getStationsNear(BIARRITZ, 25, { onPartial })
+    return { onPartial, done, land, fail, finish: () => finish() }
+  }
+
+  it('waits for every country in reach, then publishes what they all cover', async () => {
+    const { onPartial, done, land, finish } = start()
+    expect(onPartial).not.toHaveBeenCalled()
+
+    land([station('es-1', 0)])
+    await vi.waitFor(() => expect(onPartial).toHaveBeenCalledTimes(1))
+    const [stations, coveredKm] = onPartial.mock.calls[0] as [Station[], number]
+    expect(stations.map((st) => st.id)).toEqual(['fr-1', 'es-1'])
+    expect(coveredKm).toBe(8)
+
+    finish()
+    expect((await done).map((st) => st.id)).toEqual(['fr-1', 'fr-2', 'es-1'])
+    expect(onPartial).toHaveBeenCalledTimes(1)
+  })
+
+  it('publishes nothing once a country has failed', async () => {
+    const { onPartial, done, fail, finish } = start()
+    fail(new Error('es down'))
+    finish()
+    await done
+    expect(onPartial).not.toHaveBeenCalled()
+  })
+})
+
 describe('mergeAsTheyLand', () => {
   const place = (label: string): GeocodeResult => ({
     label,
