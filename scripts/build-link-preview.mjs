@@ -12,9 +12,9 @@ const drop = /<path[^>]* d="([^"]+)"/.exec(readFileSync(new URL('public/icons/ic
 
 /** Made-up prices, coloured as on the map */
 const PINS = [
-  { price: '1,729', color: '#eef1f3', x: 900, y: 118, size: 38 },
-  { price: '1,659', color: '#3ddc84', x: 800, y: 268, size: 62 },
-  { price: '1,899', color: '#f0915f', x: 950, y: 458, size: 38 },
+  { price: '1,73', color: '#eef1f3', x: 900, y: 118, size: 38 },
+  { price: '1,66', color: '#3ddc84', x: 800, y: 268, size: 62 },
+  { price: '1,90', color: '#f0915f', x: 950, y: 458, size: 38 },
 ];
 
 const html = `<!doctype html><meta charset="utf-8"><style>
