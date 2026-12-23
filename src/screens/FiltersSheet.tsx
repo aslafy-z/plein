@@ -156,7 +156,7 @@ export default function FiltersSheet() {
             display: 'flex',
             justifyContent: 'space-between',
             fontSize: 11.5,
-            color: C.faint,
+            color: C.mut,
             marginTop: 2,
           }}
         >
@@ -181,7 +181,7 @@ export default function FiltersSheet() {
                   textAlign: 'right',
                   fontSize: 12.5,
                   fontWeight: 600,
-                  color: app.brandSel.length ? C.accent : C.faint,
+                  color: app.brandSel.length ? C.accent : C.mut,
                   overflow: 'hidden',
                   textOverflow: 'ellipsis',
                   whiteSpace: 'nowrap',
@@ -206,7 +206,7 @@ export default function FiltersSheet() {
               // else in the app arrives with one, so an instant pop reads as
               // a glitch here
               <div className="anim-fade" style={{ marginTop: 8 }}>
-                <div style={{ fontSize: 12, color: C.faint, marginBottom: 6 }}>
+                <div style={{ fontSize: 12, color: C.mut, marginBottom: 6 }}>
                   {m.filters_brands_hint()}
                 </div>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
@@ -232,7 +232,7 @@ export default function FiltersSheet() {
                             height: 20,
                             borderRadius: 6,
                             background: on ? C.accent : 'transparent',
-                            border: `2px solid ${on ? C.accent : C.border25}`,
+                            border: `2px solid ${on ? C.accent : C.controlRing}`,
                             transition:
                               'background .2s var(--ease-snap), border-color .2s var(--ease-snap)',
                             display: 'flex',
@@ -275,14 +275,14 @@ export default function FiltersSheet() {
                         >
                           {brandGroupLabel(brand)}
                         </span>
-                        <span style={{ fontSize: 12, color: C.faint }}>{count}</span>
+                        <span style={{ fontSize: 12, color: C.mut }}>{count}</span>
                       </button>
                     );
                   })}
                 </div>
                 {outOfZone.length > 0 && (
                   <>
-                    <div style={{ fontSize: 11.5, color: C.faint, margin: '10px 0 8px' }}>
+                    <div style={{ fontSize: 11.5, color: C.mut, margin: '10px 0 8px' }}>
                       {m.filters_brands_out_of_zone()}
                     </div>
                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 7 }}>
@@ -338,7 +338,7 @@ export default function FiltersSheet() {
         ) : (
           <>
             <div style={{ ...sectionLabel, marginBottom: 6 }}>{m.filters_brands_section()}</div>
-            <div style={{ fontSize: 12, color: C.faint }}>{m.filters_brands_unknown()}</div>
+            <div style={{ fontSize: 12, color: C.mut }}>{m.filters_brands_unknown()}</div>
           </>
         )}
       </div>
@@ -380,12 +380,12 @@ export default function FiltersSheet() {
             one section up. */}
         {adBlueAnswerable
           ? app.serviceTags.adBlue && (
-              <div style={{ fontSize: 12, color: C.faint, marginTop: 8 }}>
+              <div style={{ fontSize: 12, color: C.mut, marginTop: 8 }}>
                 {m.filters_adblue_hint()}
               </div>
             )
           : (
-            <div style={{ fontSize: 12, color: C.faint, marginTop: 8 }}>
+            <div style={{ fontSize: 12, color: C.mut, marginTop: 8 }}>
               {m.filters_adblue_unknown()}
             </div>
           )}

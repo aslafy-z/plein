@@ -474,7 +474,7 @@ export default function PlaceField(props: PlaceFieldProps) {
             <div style={{ fontSize: phone ? 15 : 14.5, fontWeight: 600, color: C.ink }}>
               {m.route_from_current_position()}
             </div>
-            <div style={{ fontSize: 12, color: C.faint, marginTop: 1 }}>
+            <div style={{ fontSize: 12, color: C.mut, marginTop: 1 }}>
               {m.search_my_position_hint()}
             </div>
           </button>
@@ -553,7 +553,7 @@ export default function PlaceField(props: PlaceFieldProps) {
             <div
               style={{
                 fontSize: 12,
-                color: C.faint,
+                color: C.mut,
                 marginTop: 1,
                 overflow: 'hidden',
                 textOverflow: 'ellipsis',

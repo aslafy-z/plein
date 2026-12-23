@@ -85,7 +85,6 @@
   --c-body-2: #aab2b7;
   --c-mut: #8a949a;
   --c-faint: #5c666c;
-  --c-ghost: #3a4147;
   --c-warn: #e07a5f;
   --c-border: rgba(255, 255, 255, 0.07);
   --c-border-08: rgba(255, 255, 255, 0.08);
@@ -94,7 +93,7 @@
   --c-border-15: rgba(255, 255, 255, 0.15);
   --c-border-18: rgba(255, 255, 255, 0.18);
   --c-border-20: rgba(255, 255, 255, 0.2);
-  --c-border-25: rgba(255, 255, 255, 0.25);
+  --c-control-ring: rgba(255, 255, 255, 0.35);
   --c-divider: rgba(255, 255, 255, 0.06);
   --c-accent-border: rgba(var(--c-accent-rgb), 0.25);
   --c-accent-border-strong: rgba(var(--c-accent-rgb), 0.35);
@@ -119,7 +118,9 @@
   --c-warn-border-35: rgba(224, 122, 95, 0.35);
   --c-warn-deep: #2a130c;
   --c-warn-text: #e8b3a4;
-  --c-toggle-off: #2a3136;
+  --c-toggle-off: #6a747a;
+  --c-rail: #2a3136;
+  --c-pin-high: var(--c-warn);
   --c-overlay: rgba(16, 18, 20, 0.85);
   --c-scrim: rgba(0, 0, 0, 0.55);
   --c-scrim-soft: rgba(6, 9, 11, 0.35);
@@ -225,9 +226,8 @@
    Every text pair clears WCAG AA 4.5:1 on the surface it lands on, including
    the ones the first version missed: the white CTA label on the green
    (4.15 → 6.05), a price in accent green (3.78 → 5.19), the same green on its
-   own soft tint (3.36 → 4.53), `--c-faint` placeholders and inactive tab
-   icons (2.82 → 5.39), the `--c-ghost` credit link (1.99 → 4.63), and the off
-   toggle track, which a component boundary needs at 3:1 (1.33 → 3.02). The
+   own soft tint (3.36 → 4.53), `--c-faint` inactive tab icons
+   (2.82 → 5.39), and the off toggle track, which a component boundary needs at 3:1 (1.33 → 3.02). The
    green itself is deepened AND de-saturated (#0d8f4f → #0e7146): its
    luminance contrast has to go UP for the label to be legible, so what gets
    removed is the chroma vibration against the surrounding paper, not the
@@ -252,7 +252,6 @@
   --c-body-2: #3b433f;
   --c-mut: #4d5551;
   --c-faint: #5a625e;
-  --c-ghost: #646c68;
   --c-warn: #a8421c;
   /* hairlines between rows — decorative, no WCAG floor */
   --c-border: rgba(12, 30, 22, 0.14);
@@ -264,7 +263,7 @@
   --c-border-15: rgba(12, 30, 22, 0.58);
   --c-border-18: rgba(12, 30, 22, 0.62);
   --c-border-20: rgba(12, 30, 22, 0.66);
-  --c-border-25: rgba(12, 30, 22, 0.74);
+  --c-control-ring: rgba(12, 30, 22, 0.74);
   --c-accent-border: rgba(var(--c-accent-rgb), 0.7);
   --c-accent-border-strong: rgba(var(--c-accent-rgb), 0.9);
   --c-accent-border-30: rgba(var(--c-accent-rgb), 0.75);
@@ -289,6 +288,8 @@
   --c-warn-deep: #ffffff;
   --c-warn-text: #8a3417;
   --c-toggle-off: #818b85;
+  --c-rail: var(--c-toggle-off);
+  --c-pin-high: #9a3a17;
   --c-overlay: rgba(233, 239, 235, 0.9);
   --c-scrim: rgba(14, 22, 18, 0.45);
   --c-scrim-soft: rgba(14, 22, 18, 0.25);
@@ -368,7 +369,6 @@
   --c-body-2: #3a4345;
   --c-mut: #4c5557;
   --c-faint: #596264;
-  --c-ghost: #636c6e;
   --c-border: rgba(8, 29, 35, 0.14);
   --c-border-08: rgba(8, 29, 35, 0.16);
   --c-divider: rgba(8, 29, 35, 0.12);
@@ -377,7 +377,7 @@
   --c-border-15: rgba(8, 29, 35, 0.58);
   --c-border-18: rgba(8, 29, 35, 0.62);
   --c-border-20: rgba(8, 29, 35, 0.66);
-  --c-border-25: rgba(8, 29, 35, 0.74);
+  --c-control-ring: rgba(8, 29, 35, 0.74);
   --c-toggle-off: #7f8a8e;
   --c-overlay: rgba(232, 239, 241, 0.9);
   --c-scrim: rgba(13, 22, 24, 0.45);
@@ -424,7 +424,6 @@
   --c-body-2: #3d4148;
   --c-mut: #4f535a;
   --c-faint: #5c6067;
-  --c-ghost: #666a71;
   --c-border: rgba(18, 26, 39, 0.14);
   --c-border-08: rgba(18, 26, 39, 0.16);
   --c-divider: rgba(18, 26, 39, 0.12);
@@ -433,7 +432,7 @@
   --c-border-15: rgba(18, 26, 39, 0.58);
   --c-border-18: rgba(18, 26, 39, 0.62);
   --c-border-20: rgba(18, 26, 39, 0.66);
-  --c-border-25: rgba(18, 26, 39, 0.74);
+  --c-control-ring: rgba(18, 26, 39, 0.74);
   --c-toggle-off: #838991;
   --c-overlay: rgba(234, 237, 243, 0.9);
   --c-scrim: rgba(16, 20, 26, 0.45);
@@ -480,7 +479,6 @@
   --c-body-2: #414047;
   --c-mut: #535259;
   --c-faint: #605f66;
-  --c-ghost: #6a6970;
   --c-border: rgba(26, 23, 38, 0.14);
   --c-border-08: rgba(26, 23, 38, 0.16);
   --c-divider: rgba(26, 23, 38, 0.12);
@@ -489,7 +487,7 @@
   --c-border-15: rgba(26, 23, 38, 0.58);
   --c-border-18: rgba(26, 23, 38, 0.62);
   --c-border-20: rgba(26, 23, 38, 0.66);
-  --c-border-25: rgba(26, 23, 38, 0.74);
+  --c-control-ring: rgba(26, 23, 38, 0.74);
   --c-toggle-off: #888791;
   --c-overlay: rgba(237, 236, 243, 0.9);
   --c-scrim: rgba(20, 19, 26, 0.45);
@@ -573,7 +571,7 @@ input[type='search'] {
   outline: none;
 }
 input::placeholder {
-  color: var(--c-faint);
+  color: var(--c-mut);
 }
 
 button {
@@ -862,8 +860,8 @@ button,
 }
 .leaflet-control-attribution {
   background: var(--c-attribution-bg) !important;
-  color: var(--c-faint) !important;
-  font-size: 9px !important;
+  color: var(--c-mut) !important;
+  font-size: 10px !important;
 }
 .leaflet-control-attribution a {
   color: var(--c-mut) !important;

@@ -36,8 +36,7 @@ export const C = {
   body: 'var(--c-body)', // secondary text on chips
   body2: 'var(--c-body-2)', // between body and mut (fiche secondary lines)
   mut: 'var(--c-mut)', // muted text
-  faint: 'var(--c-faint)', // faintest text
-  ghost: 'var(--c-ghost)', // footer text
+  faint: 'var(--c-faint)', // icons and rings, never text
   warn: 'var(--c-warn)', // orange (expensive / destination / limits)
   border: 'var(--c-border)',
   border08: 'var(--c-border-08)',
@@ -46,7 +45,7 @@ export const C = {
   border15: 'var(--c-border-15)',
   border18: 'var(--c-border-18)', // sheet drag handles
   border20: 'var(--c-border-20)',
-  border25: 'var(--c-border-25)', // radio / checkbox rings
+  controlRing: 'var(--c-control-ring)', // checkbox, radio and « + » outlines
   divider: 'var(--c-divider)', // hairline between list rows
   accentBorder: 'var(--c-accent-border)',
   accentBorderStrong: 'var(--c-accent-border-strong)',
@@ -72,6 +71,8 @@ export const C = {
   warnDeep: 'var(--c-warn-deep)', // ring around the destination dot
   warnText: 'var(--c-warn-text)', // body text on a warnSoft banner
   toggleOff: 'var(--c-toggle-off)',
+  rail: 'var(--c-rail)', // the trip's line, past the point already covered
+  pinHigh: 'var(--c-pin-high)', // an expensive price on its pin
   overlay: 'var(--c-overlay)', // bg at ~85% — rows over the fiche mini-map
   scrim: 'var(--c-scrim)', // dialog backdrop
   scrimSoft: 'var(--c-scrim-soft)', // map dimmed under a sheet

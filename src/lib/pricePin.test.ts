@@ -28,7 +28,7 @@ describe('pricePinHtml', () => {
   it('tints an expensive pin without changing its surface', () => {
     const html = pricePinHtml('1,95', { tier: 'high' })
     expect(html).toContain('background:var(--c-surface-3)')
-    expect(html).toContain('color:var(--c-warn)')
+    expect(html).toContain('color:var(--c-pin-high)')
     expect(html).toContain('class="pin-bubble pin-bubble--high"')
   })
 
@@ -40,7 +40,7 @@ describe('pricePinHtml', () => {
     expect(mid).toContain('background:var(--c-surface-3);color:var(--c-ink)')
     expect(mid).toContain('border:1.5px solid var(--c-ink)')
     const high = pricePinHtml('1,95', { tier: 'high', recommended: true })
-    expect(high).toContain('color:var(--c-warn)')
+    expect(high).toContain('color:var(--c-pin-high)')
     expect(high).toContain('border:1.5px solid var(--c-warn)')
     expect(pricePinHtml('1,70', { tier: 'deal', recommended: true })).toContain(
       'background:var(--c-accent)',

@@ -111,14 +111,25 @@ describe('accent presets', () => {
           })
         }
 
-        // The light text ramp is the one the re-tint touches (the dark greys
-        // are shared, and the dark `--c-faint` is a placeholder tone by design)
-        it('keeps the text tones readable on the page', () => {
-          const ramp = theme === 'light' ? ['--c-ink', '--c-body', '--c-mut', '--c-faint'] : ['--c-ink', '--c-body', '--c-mut']
-          for (const text of ramp) {
-            for (const surface of ['--c-bg', '--c-surface']) {
+        it('keeps the text tones readable wherever text sits', () => {
+          for (const text of ['--c-ink', '--c-body', '--c-mut']) {
+            for (const surface of ['--c-bg', '--c-surface', '--c-surface-2', '--c-card', '--c-nav-bg']) {
               expect(contrast(hex(p[text]), hex(p[surface])), `${text} on ${surface}`).toBeGreaterThanOrEqual(4.5)
             }
+          }
+        })
+
+        it('keeps the price of an expensive pin readable', () => {
+          const high = p[/^var\((.+)\)$/.exec(p['--c-pin-high'])?.[1] ?? '--c-pin-high']
+          expect(contrast(hex(high), hex(p['--c-surface-3']))).toBeGreaterThanOrEqual(4.5)
+        })
+
+        it('keeps the outline of a control visible (WCAG 1.4.11)', () => {
+          for (const surface of ['--c-bg', '--c-surface', '--c-card']) {
+            const under = hex(p[surface])
+            expect(contrast(hex(p['--c-toggle-off']), under), `switch on ${surface}`).toBeGreaterThanOrEqual(3)
+            const [r, g, b, alpha] = p['--c-control-ring'].match(/[\d.]+/g)!.map(Number)
+            expect(contrast(over([r, g, b], alpha, under), under), `ring on ${surface}`).toBeGreaterThanOrEqual(3)
           }
         })
 

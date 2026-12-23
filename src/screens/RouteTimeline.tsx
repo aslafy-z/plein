@@ -282,7 +282,7 @@ export function RouteAwaited() {
           bottom: 8,
           width: 4,
           borderRadius: 2,
-          background: C.toggleOff,
+          background: C.rail,
         }}
       />
       {departureNode(
@@ -380,7 +380,7 @@ export default function RouteTimeline() {
       borderRadius: '50%',
       background: inRun ? C.accent : 'transparent',
       color: inRun ? C.onAccent : C.mut,
-      border: inRun ? `1.5px solid ${C.accent}` : `1.5px solid ${C.border20}`,
+      border: inRun ? `1.5px solid ${C.accent}` : `1.5px solid ${C.controlRing}`,
       display: 'flex',
       alignItems: 'center',
       justifyContent: 'center',
@@ -634,15 +634,15 @@ export default function RouteTimeline() {
         height: Math.max(0, rail.end - railTop),
         background:
           rail.split != null
-            ? `linear-gradient(${C.accent} 0 ${rail.split - railTop}px, ${C.toggleOff} ${rail.split - railTop}px)`
+            ? `linear-gradient(${C.accent} 0 ${rail.split - railTop}px, ${C.rail} ${rail.split - railTop}px)`
             : analysis.needsStop
-              ? `linear-gradient(${C.accent} 0 ${limitPct}%, ${C.toggleOff} ${limitPct}%)`
+              ? `linear-gradient(${C.accent} 0 ${limitPct}%, ${C.rail} ${limitPct}%)`
               : C.accent,
       }
     : {
         top: railTop,
         bottom: railTop,
-        background: `linear-gradient(${C.accent} 0 ${limitPct}%, ${C.toggleOff} ${limitPct}%)`,
+        background: `linear-gradient(${C.accent} 0 ${limitPct}%, ${C.rail} ${limitPct}%)`,
       };
 
   return (

@@ -110,7 +110,7 @@ const SECTION_TITLE: React.CSSProperties = {
  */
 function AreaCacheSection({ value }: { value: DebugSnapshot['areaCache'] }) {
   const tierColor = (tier: string) =>
-    tier === 'fresh' ? C.faint : tier === 'revalidate' ? C.body : C.warn;
+    tier === 'fresh' ? C.mut : tier === 'revalidate' ? C.body : C.warn;
   return (
     <div style={{ margin: '6px 0' }}>
       <div style={{ wordBreak: 'break-word' }}>
@@ -121,7 +121,7 @@ function AreaCacheSection({ value }: { value: DebugSnapshot['areaCache'] }) {
         </span>
       </div>
       {value.areas.length === 0 ? (
-        <div style={{ color: C.faint, paddingLeft: 8 }}>no cached areas</div>
+        <div style={{ color: C.mut, paddingLeft: 8 }}>no cached areas</div>
       ) : (
         <div
           style={{
@@ -139,9 +139,9 @@ function AreaCacheSection({ value }: { value: DebugSnapshot['areaCache'] }) {
               <span style={{ color: C.body }}>
                 {a.center.lat},{a.center.lng}
               </span>
-              <span style={{ color: C.faint }}>r{a.fetchRadiusKm}</span>
+              <span style={{ color: C.mut }}>r{a.fetchRadiusKm}</span>
               <span style={{ color: C.ink, textAlign: 'right' }}>{a.stationCount} st</span>
-              <span style={{ color: C.faint, textAlign: 'right' }}>{fmtBytes(a.bytes)}</span>
+              <span style={{ color: C.mut, textAlign: 'right' }}>{fmtBytes(a.bytes)}</span>
               <span style={{ color: tierColor(a.tier) }}>
                 {a.age} {a.tier}
                 {a.payloadInMemory ? ' · mem' : ''}
@@ -474,7 +474,7 @@ export default function DebugOverlay() {
       </div>
       <div style={{ overflow: 'auto', padding: '4px 12px 10px', minHeight: 0 }}>
         {snapshot == null ? (
-          <div style={{ color: C.faint, padding: '12px 0' }}>Collecting…</div>
+          <div style={{ color: C.mut, padding: '12px 0' }}>Collecting…</div>
         ) : (
           SECTION_ORDER.map((section) => {
             if (section === 'areaCache') {

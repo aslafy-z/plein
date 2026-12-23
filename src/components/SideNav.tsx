@@ -172,7 +172,7 @@ export default function SideNav() {
           </div>
         )}
 
-        <div style={{ fontSize: 11, color: C.ghost, padding: '0 8px' }}>v{APP_VERSION}</div>
+        <div style={{ fontSize: 11, color: C.mut, padding: '0 8px' }}>v{APP_VERSION}</div>
       </div>
     </nav>
   );

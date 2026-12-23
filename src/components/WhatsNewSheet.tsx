@@ -79,7 +79,7 @@ export default function WhatsNewSheet() {
       }}
     >
       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-        <time dateTime={e.id.slice(0, 10)} style={{ fontSize: 12, color: C.faint }}>
+        <time dateTime={e.id.slice(0, 10)} style={{ fontSize: 12, color: C.mut }}>
           {calendarDateLabel(changelogDate(e.id))}
         </time>
         {e.details && (
