@@ -13,6 +13,7 @@ import type {
   ServiceTag,
   VehicleId,
 } from '../data/types';
+import { normalizeStationId } from '../data/stationIds';
 import { SERVICE_TAGS } from '../data/types';
 
 const LS_KEY = 'plein.settings.v1';
@@ -271,10 +272,12 @@ function validList<T>(raw: unknown, valid: (entry: unknown) => T | null): T[] | 
 function validFavorite(raw: unknown): FavoriteStation | null {
   if (!isRecord(raw)) return null;
   const point = validPoint(raw);
-  const id = validString(raw.id);
-  if (!point || id == null || typeof raw.name !== 'string' || typeof raw.init !== 'string') {
+  const rawId = validString(raw.id);
+  if (!point || rawId == null || typeof raw.name !== 'string' || typeof raw.init !== 'string') {
     return null;
   }
+  // Pinned before the `fr-` prefix, a favorite holds a bare French id
+  const id = normalizeStationId(rawId);
   const out = { ...raw, id, name: raw.name, init: raw.init, ...point } as FavoriteStation;
   if (typeof raw.city !== 'string') delete out.city;
   return out;
@@ -388,10 +391,21 @@ export function markOnboarded(): Partial<PersistedSettings> {
   return { ...loadPersisted(), onboarded: true };
 }
 
-export function savePersisted(p: Partial<PersistedSettings>) {
+/** False when the browser refuses to store (private mode, full): non-fatal */
+export function savePersisted(p: Partial<PersistedSettings>): boolean {
   try {
     localStorage.setItem(LS_KEY, JSON.stringify({ ...loadPersisted(), ...p }));
+    return true;
   } catch {
-    /* private mode etc. — non-fatal */
+    return false;
   }
+}
+
+/** Another tab saved a setting, or cleared them. Returns the cleanup. */
+export function onPersistedChange(listener: () => void): () => void {
+  const onStorage = (e: StorageEvent) => {
+    if (e.key === LS_KEY || e.key === null) listener();
+  };
+  window.addEventListener('storage', onStorage);
+  return () => window.removeEventListener('storage', onStorage);
 }

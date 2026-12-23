@@ -833,6 +833,52 @@ describe('getStationsAlong', () => {
       .map((p, i) => ({ id: 1000 + i, lat: p.lat, lng: p.lng }));
   }
 
+  it('reads along a route everything it reads of a station fetched by id', async () => {
+    const jour = { '@id': '1', '@ferme': '', horaire: { '@ouverture': '08.00', '@fermeture': '19.30' } };
+    const fuels = ['gazole', 'e10', 'sp98', 'sp95', 'e85', 'gplc'];
+    const record: Record<string, unknown> = {
+      id: 31000001,
+      latitude: '4360000',
+      longitude: '144000',
+      geom: { lat: 43.6, lon: 1.44 },
+      cp: '31000',
+      pop: 'A',
+      adresse: '1 rue du Test',
+      ville: 'Toulouse',
+      horaires: JSON.stringify({ '@automate-24-24': '1', jour: [jour] }),
+      horaires_automate_24_24: 'Oui',
+      services: '{"service":["Boutique alimentaire"]}',
+      prix: null,
+      ...Object.fromEntries(
+        fuels.flatMap((f, i) => [
+          // Half of them priced, the other half out of stock
+          [`${f}_prix`, i % 2 ? null : '1.80'],
+          [`${f}_maj`, i % 2 ? null : '2026-12-20T08:00:00+00:00'],
+          [`${f}_rupture_type`, i % 2 ? 'temporaire' : null],
+          [`${f}_rupture_debut`, i % 2 ? '2026-12-21T08:00:00+00:00' : null],
+        ]),
+      ),
+    };
+    vi.stubGlobal('fetch', async (input: string) => {
+      const url = new URL(String(input), 'http://localhost');
+      if (url.pathname.endsWith('/records'))
+        return { ok: true, status: 200, json: async () => ({ total_count: 1, results: [record] }) };
+      if (!url.pathname.endsWith('/exports/json')) throw new Error('offline');
+      // The export answers the columns it was asked for, and no other
+      const row = Object.fromEntries(
+        (url.searchParams.get('select') ?? '').split(',').map((col) => [col, record[col]]),
+      );
+      return { ok: true, status: 200, json: async () => [row] };
+    });
+
+    const provider = new FrStationsProvider();
+    const [byId] = await provider.getStationsByIds(['fr-31000001']);
+    const [along] = await provider.getStationsAlong(syntheticRoute(5), 5);
+
+    expect(Object.keys(byId.outages ?? {}).sort()).toEqual(['e10', 'lpg', 'unleaded95']);
+    expect(along).toMatchObject(byId);
+  });
+
   it('answers a city-dense stretch in one request, however many stations it holds', async () => {
     // 250 stations packed around the middle of a short route — three pages of
     // the paged endpoint, one export

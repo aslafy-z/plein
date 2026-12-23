@@ -167,6 +167,7 @@ import { distinctNames } from '../lib/stationNames';
 import { isOldPrice, isOutdatedPrice } from '../lib/priceAge';
 import { knownClosed, stationClockMinutes, stationOpenStatus, type OpenStatus } from '../lib/hours';
 import { carryMissing } from '../data/partialArea';
+import { useSharedList } from './sharedList';
 import { normalizeStationId, stationCountry, type StationCountry } from '../data/stationIds';
 import {
   installReady,
@@ -501,12 +502,14 @@ function usePersisted<K extends keyof PersistedSettings>(key: K, value: Persiste
 // compute the next value from the previous one and do nothing else, so running
 // them twice is indistinguishable from running them once.
 
-/** Star `s`, or unstar it when it is already pinned */
-export function toggleFavoriteIn(
+/** Pin `s`, or unpin it. No change when the list already says so. */
+export function setFavoriteIn(
   prev: FavoriteStation[],
   s: FavoriteStation,
+  pinned: boolean,
 ): FavoriteStation[] {
-  return prev.some((f) => f.id === s.id) ? prev.filter((f) => f.id !== s.id) : [...prev, s];
+  if (prev.some((f) => f.id === s.id) === pinned) return prev;
+  return pinned ? [...prev, s] : prev.filter((f) => f.id !== s.id);
 }
 
 /** Select `label` in the brand filter, or deselect it when already selected */
@@ -974,6 +977,8 @@ export type NavHistoryState = {
   plein?: boolean;
   screen?: Screen;
   detailId?: string | null;
+  /** Where the station page was opened from: what stands beside it */
+  prevScreen?: Screen;
   mapSheet?: MapSheet | null;
   whatsNewOpen?: WhatsNewView | null;
   /** Which search field the entry holds open — entries written before the
@@ -1212,15 +1217,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       'geolocation' in navigator,
   );
 
-  // Favorites pinned before the `fr-` prefix hold bare French ids — migrate
-  // them, or they would stop matching the stations we load (star, sort, fiche).
-  const [favorites, setFavorites] = useState<FavoriteStation[]>(() =>
-    (persisted.favorites ?? []).map((f) => ({ ...f, id: normalizeStationId(f.id) })),
-  );
-  usePersisted('favorites', favorites);
-  const toggleFavorite = useCallback((s: FavoriteStation) => {
-    setFavorites((prev) => toggleFavoriteIn(prev, s));
-  }, []);
+  const [favorites, editFavorites] = useSharedList('favorites', persisted.favorites ?? []);
   // The id set the opportunistic price capture reads — a ref, so a fetch
   // landing mid-render records against the current list without retriggering
   // loadStations. The compact store follows the list: unstarring prunes.
@@ -1229,6 +1226,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
     favoriteIds.current = new Set(favorites.map((f) => f.id));
     pruneFavoritePrices(favoriteIds.current);
   }, [favorites]);
+  const toggleFavorite = useCallback(
+    (s: FavoriteStation) => {
+      // The star on screen says what the tap asks for, not the stored list
+      const pinned = !favoriteIds.current.has(s.id);
+      editFavorites((stored) => setFavoriteIn(stored, s, pinned));
+    },
+    [editFavorites],
+  );
   const [favoritePrices, setFavoritePrices] = useState<Record<string, FavoritePriceEntry>>({});
   const favPricesReq = useRef(0);
   /** When each favorite was last refreshed by the Favorites tab this session —
@@ -1245,14 +1250,17 @@ export function AppProvider({ children }: { children: ReactNode }) {
   // The one place history of the app — the map's search and the two route
   // fields all feed and read it (persist.ts folds the retired trip
   // « Recent » into it on the way in).
-  const [searchHistory, setSearchHistory] = useState<SearchedPlace[]>(
+  const [searchHistory, editSearchHistory] = useSharedList(
+    'searchHistory',
     persisted.searchHistory ?? [],
   );
-  usePersisted('searchHistory', searchHistory);
-  const rememberSearchedPlace = useCallback((place: GeocodeResult) => {
-    const at = Date.now();
-    setSearchHistory((prev) => pushSearchIn(prev, place, at));
-  }, []);
+  const rememberSearchedPlace = useCallback(
+    (place: GeocodeResult) => {
+      const at = Date.now();
+      editSearchHistory((stored) => pushSearchIn(stored, place, at));
+    },
+    [editSearchHistory],
+  );
   const [canInstall, setCanInstall] = useState(installReady());
   const [installDismissed, setInstallDismissed] = useState(persisted.installDismissed ?? false);
   const [stations, setStations] = useState<StationsState>({
@@ -1506,6 +1514,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       if (st?.plein && st.screen) {
         setScreen(st.screen);
         setDetailId(st.detailId ?? null);
+        setPrevScreen(st.prevScreen ?? 'map');
         setMapSheet(st.mapSheet ?? null);
         setWhatsNewOpen(st.whatsNewOpen ?? null);
         setSearchOpen(navSearchTarget(st));
@@ -1665,6 +1674,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       plein: true,
       screen,
       detailId,
+      prevScreen,
       mapSheet,
       whatsNewOpen,
       searchOpen,
@@ -1684,7 +1694,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         if (((window.history.state as NavHistoryState | null)?.idx ?? 0) === idx) write();
       }, wait);
     }
-  }, [screen, detailId, mapSheet, whatsNewOpen, searchOpen, mapQuery, routeQuery, detailQuery, debugMode]);
+  }, [screen, detailId, prevScreen, mapSheet, whatsNewOpen, searchOpen, mapQuery, routeQuery, detailQuery, debugMode]);
 
   // ── Stations near me (fetch at MAX radius, filter client-side) ─────────────
   // Stale-while-revalidate: a cached area paints instantly (refreshing: true)
@@ -2506,16 +2516,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
     savePersisted({ vehicle: v, tank: preset.tank, consumption: preset.consumption });
   }, []);
 
-  const setAvoidMotorway = useCallback((v: boolean) => {
-    setAvoidMotorwayState(v);
-    savePersisted({ avoidMotorway: v });
-  }, []);
-
-  const setAvoidToll = useCallback((v: boolean) => {
-    setAvoidTollState(v);
-    savePersisted({ avoidToll: v });
-  }, []);
-
   const setStartTankPct = useCallback((v: number) => {
     setStartTankPctState(v);
     savePersisted({ startTankPct: v });
@@ -2652,6 +2652,22 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setToPoint(userPos);
     setRouteReady(false);
   }, [dropStart, userPos]);
+
+  // Another road: the trip on screen no longer answers the form, as when an
+  // end changes
+  const setAvoidMotorway = useCallback((v: boolean) => {
+    setAvoidMotorwayState(v);
+    savePersisted({ avoidMotorway: v });
+    dropStart();
+    setRouteReady(false);
+  }, [dropStart]);
+
+  const setAvoidToll = useCallback((v: boolean) => {
+    setAvoidTollState(v);
+    savePersisted({ avoidToll: v });
+    dropStart();
+    setRouteReady(false);
+  }, [dropStart]);
 
   const startRoute = useCallback(async (
     toPick?: RouteDestinationPick,
@@ -3535,17 +3551,17 @@ export function selectTripOriginKnown(
 /**
  * Distance & drive time to a station, from where the trip to it would start:
  * the user's position (road-measured when the reach matrix covered it), or
- * the search center once the searched area is out of reach. One rule for
+ * the search center when there is no trip origin. One rule for
  * every surface — the zone selectors and the fiche read it here, so the card,
  * the rows and the place chip can never disagree on what a distance means.
  */
 export function stationTrip(
-  app: Pick<AppStore, 'userPos' | 'searchPos' | 'roadReach'>,
+  app: Pick<AppStore, 'userPos' | 'searchPos' | 'roadReach' | 'hasKnownPos'>,
   s: Pick<Station, 'id' | 'lat' | 'lng'>,
-  outOfReach: boolean = searchOutOfReach(app),
+  fromZone: boolean = !selectTripOriginKnown(app),
 ): StationTrip {
   const p = { lat: s.lat, lng: s.lng };
-  if (outOfReach) return roadReachOf(haversineKm(app.searchPos, p));
+  if (fromZone) return roadReachOf(haversineKm(app.searchPos, p));
   return roadReachOf(haversineKm(app.userPos, p), app.roadReach[s.id]);
 }
 
@@ -3554,9 +3570,9 @@ export function stationTrip(
  * filter always uses crow-flies from the search center — it describes the
  * search area, not a drive.
  */
-function enrichDistance(app: AppStore, s: Station, outOfReach: boolean): NearbyStation {
+function enrichDistance(app: AppStore, s: Station, fromZone: boolean): NearbyStation {
   const searchKm = haversineKm(app.searchPos, { lat: s.lat, lng: s.lng });
-  return { ...s, ...stationTrip(app, s, outOfReach), searchKm };
+  return { ...s, ...stationTrip(app, s, fromZone), searchKm };
 }
 
 /**
@@ -3567,8 +3583,8 @@ function enrichDistance(app: AppStore, s: Station, outOfReach: boolean): NearbyS
  */
 const selectEnriched = cached((app: AppStore): NearbyStation[] => {
   // Hoisted out of the loop: the answer is per-search, not per-station
-  const outOfReach = searchOutOfReach(app);
-  return app.stations.data.map((s) => enrichDistance(app, s, outOfReach));
+  const fromZone = !selectTripOriginKnown(app);
+  return app.stations.data.map((s) => enrichDistance(app, s, fromZone));
 });
 
 /**
@@ -3831,10 +3847,10 @@ export function selectNearestOutside(
 export const selectMapStations = cached((app: AppStore): NearbyStation[] => {
   const others = app.stations.others ?? [];
   if (!others.length) return selectAreaPins(app);
-  const outOfReach = searchOutOfReach(app);
+  const fromZone = !selectTripOriginKnown(app);
   const extra = withTags(
     app,
-    others.map((s) => enrichDistance(app, s, outOfReach)),
+    others.map((s) => enrichDistance(app, s, fromZone)),
   ).filter((s) => effectivePrice(s, app.fuel) != null && passesBrand(app, s));
   return [...selectAreaPins(app), ...extra];
 });
@@ -3865,6 +3881,15 @@ export function selectEffectiveSort(app: AppStore): SortMode {
 }
 
 /**
+ * The €/L « Recommended » ranks a station on: the trip to it folded in. With
+ * no known position there is no trip to count, and it is the displayed price.
+ */
+function rankPrice(app: AppStore, s: NearbyStation): number {
+  const price = effectivePrice(s, app.fuel)!.value;
+  return app.hasKnownPos ? effectiveLiterPrice(app, price, s.distKm) : priceCents(price) / 100;
+}
+
+/**
  * Zone stations in the order the active sort chip asks for. « Recommended »
  * (the default) ranks on the effective per-litre price — the comparator the
  * Favorites « Recommended » sort uses (`sortFavoriteRows`), with the same
@@ -3879,9 +3904,7 @@ export const selectSorted = cached((app: AppStore): NearbyStation[] => {
   if (sort === 'price') return selectByPrice(app);
   if (sort === 'distance')
     return [...selectVisible(app)].sort((a, b) => a.distKm - b.distKm);
-  const f = app.fuel;
-  const eff = (s: NearbyStation) =>
-    effectiveLiterPrice(app, effectivePrice(s, f)!.value, s.distKm);
+  const eff = (s: NearbyStation) => rankPrice(app, s);
   return [...selectVisible(app)].sort((a, b) => {
     const ea = eff(a);
     const eb = eff(b);
@@ -3971,8 +3994,8 @@ export const selectRecommended = cached((app: AppStore): NearbyStation | null =>
   const visible = selectVisible(app);
   const open = visible.filter((s) => !knownClosed(s, at));
   const zone = comparable(open.length ? open : visible, f, app.hoursAt);
-  const eff = (s: NearbyStation) =>
-    priceCents(effectiveLiterPrice(app, effectivePrice(s, f)!.value, s.distKm));
+  const eff = (s: NearbyStation) => priceCents(rankPrice(app, s));
+  const margin = app.hasKnownPos ? RECO_TIE_CENTS : 0;
   let min = Infinity;
   for (const s of zone) min = Math.min(min, eff(s));
   let pick: NearbyStation | null = null;
@@ -3981,7 +4004,7 @@ export const selectRecommended = cached((app: AppStore): NearbyStation | null =>
     // station — every effective price is Infinity, which never satisfies the
     // tie test (Infinity − Infinity is NaN), yet an empty card would read as
     // « no stations » when the map clearly shows some.
-    const tied = Number.isFinite(min) ? eff(s) - min <= RECO_TIE_CENTS : true;
+    const tied = Number.isFinite(min) ? eff(s) - min <= margin : true;
     if (tied && (!pick || s.distKm < pick.distKm)) pick = s;
   }
   return pick;
@@ -4156,7 +4179,7 @@ export function loadedStationTier(app: AppStore, id: string): PriceTier {
   const earlier = app.stations.others?.find(byId);
   const station =
     selectEnriched(app).find(byId) ??
-    (earlier && enrichDistance(app, earlier, searchOutOfReach(app)));
+    (earlier && enrichDistance(app, earlier, !selectTripOriginKnown(app)));
   return station ? stationTier(app, station, selectPriceStats(app)) : 'mid';
 }
 
