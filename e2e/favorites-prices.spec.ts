@@ -16,7 +16,7 @@ const parisStation = {
   lng: PARIS.lng,
   address: '1 rue de Rivoli',
   city: 'Paris',
-  prices: { diesel: { value: 1.612, updatedAt: new Date(Date.now() - 3_600_000).toISOString() } },
+  prices: { diesel: { value: 1.612, updatedAt: new Date(Date.now() - 30 * 3_600_000).toISOString() } },
   tags: [],
   services: [],
   highway: false,
@@ -50,8 +50,9 @@ test('favorites in two areas show both prices at once', async ({ page }) => {
   // The live demo price and the cached out-of-zone price, side by side
   await expect(page.getByText('1.67 €')).toBeVisible()
   await expect(page.getByText('1.61 €')).toBeVisible()
-  // The out-of-zone row voices the age of its price instead of a dash
+  // From one day on, a price gives its age; a price of the day does not
   const parisRow = page.getByRole('button', { name: 'Show Station · Paris on the map' })
   await expect(parisRow).toContainText(/Upd\./)
   await expect(parisRow).not.toContainText('—')
+  await expect(page.getByRole('button', { name: 'Show Station U · Croix-Blanche on the map' })).not.toContainText(/Upd\./)
 })
