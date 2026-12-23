@@ -31,7 +31,7 @@ test.describe('with a 20 % departure tank', () => {
     // stating the litres to buy there
     await expect(page.getByText('Recommended stop').first()).toBeVisible({ timeout: 30_000 })
     await openRouteSheet(page)
-    await expect(page.getByRole('button', { name: /^Details for/ })).toContainText(
+    await expect(page.getByTestId('stop-station')).toContainText(
       "Leclerc · Valence-d'Agen",
     )
     await expect(page.getByText(/L to buy/).first()).toBeVisible()
@@ -43,7 +43,7 @@ test.describe('with a 20 % departure tank', () => {
 
     // « Least detour » → the on-motorway station wins despite its price
     await page.getByText('Least detour').click()
-    await expect(page.getByRole('button', { name: /^Details for/ })).toContainText(
+    await expect(page.getByTestId('stop-station')).toContainText(
       'Total Relais · A62',
     )
 
@@ -90,7 +90,7 @@ test.describe('with a small 15 L tank', () => {
     await expect(page.getByText('Stop 1/2').first()).toBeVisible({ timeout: 30_000 })
     await openRouteSheet(page)
     await expect(page.getByText('Stop 2/2')).toBeVisible()
-    const stops = page.getByRole('button', { name: /^Details for/ })
+    const stops = page.getByTestId('stop-station')
     await expect(stops.nth(0)).toContainText('Total Access · Tournefeuille')
     await expect(stops.nth(1)).toContainText("Leclerc · Valence-d'Agen")
   })
@@ -126,7 +126,7 @@ test('a low departure tank caps the autonomy and plans a reachable stop', async 
   await openRouteSheet(page)
 
   // The plan MUST open before the limit: Grisolles (KM ~43), one honest fill
-  await expect(page.getByRole('button', { name: /^Details for/ })).toContainText(
+  await expect(page.getByTestId('stop-station')).toContainText(
     'Intermarché · Grisolles',
   )
   // The dry-point marker still sits on the timeline

@@ -71,7 +71,7 @@ test('the zone list floats over the map, and a row selects on it', async ({ page
 
   // One click on a row: its page opens beside the list, which stays put,
   // and closing it hands the zone card back
-  await page.locator('button[aria-label^="Open the "][aria-label$=" sheet"]').nth(1).click()
+  await page.getByTestId('zone-row').nth(1).click()
   await expect(page.getByText('Services')).toBeVisible()
   await expect(list).toBeVisible()
   // The rail still says where the reader is
@@ -161,7 +161,7 @@ test('a station page leaves the list and the menu in sight', async ({ page }) =>
 })
 
 test('comparing stations leaves one fiche to close, not a pile', async ({ page }) => {
-  const rows = page.locator('button[aria-label^="Open the "][aria-label$=" sheet"]')
+  const rows = page.getByTestId('zone-row')
   const depth = await page.evaluate(() => history.length)
 
   await rows.nth(0).click()
@@ -183,7 +183,7 @@ test('comparing stations leaves one fiche to close, not a pile', async ({ page }
 })
 
 test('browser back leaves the fiche instead of replaying the stations read', async ({ page }) => {
-  const rows = page.locator('button[aria-label^="Open the "][aria-label$=" sheet"]')
+  const rows = page.getByTestId('zone-row')
 
   await rows.nth(0).click()
   await expect(page.getByText('Services')).toBeVisible()
@@ -402,4 +402,21 @@ test.describe('the station page and the list', () => {
     const l = await box(page.getByTestId('zone-list'))
     expect((await box(page.getByRole('button', { name: 'Close the station page' }))).y).toBeGreaterThan(l.y + l.height - 1)
   })
+})
+
+test('the arrows move the map after a click, and leave a keyboard reader in the list', async ({ page }) => {
+  const map = page.locator('.leaflet-container').first()
+  const sort = page.getByRole('button', { name: 'Price', exact: true })
+  await sort.click()
+  await page.keyboard.press('ArrowDown')
+  await expect(map).toBeFocused()
+
+  await sort.click()
+  // Tab goes by « Distance » and the scrolling list itself, a stop in Chromium
+  const row = page.getByTestId('zone-row').first()
+  const onRow = () => row.evaluate((el) => el === document.activeElement)
+  for (let i = 0; i < 4 && !(await onRow()); i++) await page.keyboard.press('Tab')
+  await expect(row).toBeFocused()
+  await page.keyboard.press('ArrowDown')
+  await expect(row).toBeFocused()
 })

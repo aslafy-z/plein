@@ -44,8 +44,8 @@ test('route comparison: map-first shell, tour, station detail and history', asyn
   const startTrip = page.getByTestId('route-start-trip')
   await expect(startTrip).toHaveText('Start the trip · 1 stop')
   // pin the planned stop: the toggle flips, the trip keeps its one stop
-  await page.getByRole('button', { name: 'Add to the trip' }).first().click()
-  await expect(page.getByRole('button', { name: 'Remove from the trip' }).first()).toBeVisible()
+  await page.getByRole('button', { name: /^Add .+ to the trip$/ }).first().click()
+  await expect(page.getByRole('button', { name: /^Remove .+ from the trip$/ }).first()).toBeVisible()
   await expect(startTrip).toHaveText('Start the trip · 1 stop')
   await page.evaluate(() => {
     const w = window as unknown as { __opened: string[] }
@@ -65,7 +65,7 @@ test('route comparison: map-first shell, tour, station detail and history', asyn
   expect(opened[0]).not.toContain('origin=')
 
   // ── Station detail from the planned stop ──
-  await page.getByRole('button', { name: /Details for/ }).first().click()
+  await page.getByTestId('stop-station').first().click()
   // « Services » is the fiche section both arrangements render — the desktop
   // fiche has no mini-map
   await expect(page.getByText('Services')).toBeVisible()
