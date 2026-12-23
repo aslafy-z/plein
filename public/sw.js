@@ -67,7 +67,7 @@ const TILE_MAX_ENTRIES = 600;
 // never overwrite the previous one, so without a cap the asset cache would
 // keep every build ever visited. Entries go in in deploy order, so evicting
 // the head drops the oldest deploy first; a current asset that gets evicted
-// is simply refetched once. The ~40 brand logos share this budget — stable
+// is simply refetched once. The ~35 brand logos share this budget — stable
 // URLs, so they survive deploys, but they have to fit next to a few builds'
 // worth of chunks for an offline list to keep its avatars.
 const ASSET_MAX_ENTRIES = 160;
@@ -177,7 +177,7 @@ async function basemapAssetFromCache(event, req) {
   return hit;
 }
 
-// The brand index is a ~110 kB build-time snapshot that changes between
+// The brand index is a ~125 kB build-time snapshot that changes between
 // deploys but never between two loads: serve the cached copy at once and
 // refresh it behind the page. Without it an offline reload loses every
 // enseigne name, and the list falls back to bare initials.

@@ -81,8 +81,10 @@ describe('polyline helpers', () => {
     const p = { lat: line[2].lat + 0.018, lng: line[2].lng }
     const near = nearestOnPolyline(p, line)
     expect(near.index).toBe(2)
-    expect(near.alongKm).toBeCloseTo(total / 2, 0)
-    expect(near.distKm).toBeCloseTo(2, 0)
+    // The road runs north-west there: it passes closer, a little further on
+    expect(near.distKm).toBeLessThan(2)
+    expect(near.alongKm - total / 2).toBeGreaterThan(0)
+    expect(near.alongKm - total / 2).toBeLessThan(2)
   })
 
   it('nearestOnPolyline answers the empty line without measuring anything', () => {
@@ -97,6 +99,22 @@ describe('polyline helpers', () => {
       { lat: 44, lng: 1 },
     ]
     expect(nearestOnPolyline({ lat: 45, lng: 1 }, v).index).toBe(0)
+  })
+
+  it('nearestOnPolyline measures to the road between two vertices', () => {
+    // A 10 km straight, the station 100 m beside it and 4 km from its start
+    const start = { lat: 44, lng: 1 }
+    const end = { lat: 44 + 10 / 111.195, lng: 1 }
+    const beside = { lat: 44 + 4 / 111.195, lng: 1 + 0.1 / 80 }
+    for (const line of [[start, end], [end, start], [{ lat: 43.9, lng: 1 }, start, end]]) {
+      expect(nearestOnPolyline(beside, line).distKm).toBeCloseTo(0.1, 2)
+    }
+    expect(nearestOnPolyline(beside, [start, end]).alongKm).toBeCloseTo(4, 2)
+    expect(nearestOnPolyline(beside, [end, start]).alongKm).toBeCloseTo(6, 2)
+    // Beyond the end, the end is the nearest
+    expect(nearestOnPolyline({ lat: 44.2, lng: 1 }, [start, end]).alongKm).toBeCloseTo(10, 2)
+    // The same vertex twice is a segment of no length
+    expect(nearestOnPolyline(beside, [start, start, end]).distKm).toBeCloseTo(0.1, 2)
   })
 
   // The index below (blocks + enclosing radii) may only ever be a faster way to
@@ -135,7 +153,10 @@ describe('polyline helpers', () => {
     for (const line of shapes) {
       for (let t = 0; t < 40; t++) {
         const p = { lat: 40 + rnd() * 12, lng: -4 + rnd() * 12 }
-        expect(nearestOnPolyline(p, line)).toEqual(fullScan(p, line))
+        const near = nearestOnPolyline(p, line)
+        const vertex = fullScan(p, line)
+        expect(near.index).toBe(vertex.index)
+        expect(near.distKm).toBeLessThanOrEqual(vertex.distKm)
       }
     }
   })

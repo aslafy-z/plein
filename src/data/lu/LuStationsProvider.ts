@@ -53,18 +53,20 @@ type Prices = Partial<Record<FuelId, number>>;
 
 /**
  * The prices in force on `today` (YYYY-MM-DD). A change is announced the day
- * before, so a row can be dated tomorrow.
+ * before, so a row can be dated tomorrow. The service separates its columns
+ * with semicolons for a browser in French, with commas for the others.
  */
 export function pricesOn(csv: string, today: string): Prices {
   const [head = '', ...lines] = csv.replace(/^\uFEFF/, '').split(/\r?\n/);
-  const columns = head.split(',');
+  const separator = head.includes(';') ? ';' : ',';
+  const columns = head.split(separator);
   const at = (name: string) => columns.indexOf(name);
   const [product, day, value] = [at('MOTOR_ENERGY'), at('TIME_PERIOD'), at('OBS_VALUE')];
   if (product < 0 || day < 0 || value < 0) throw new Error('lu prices: unknown columns');
   const prices: Prices = {};
   const since: Partial<Record<FuelId, string>> = {};
   for (const line of lines) {
-    const cells = line.split(',');
+    const cells = line.split(separator);
     const fuel = FUELS[cells[product]];
     const price = Number(cells[value]);
     if (!fuel || !(price >= MIN_PRICE && price <= MAX_PRICE)) continue;

@@ -66,6 +66,7 @@
   "vehicle_motorcycle": "Motorcycle",
   "brand_independent": "Independents & others",
   "hours_open_24h": "Open 24/7",
+  "hours_open": "Open",
   "hours_open_until": [
     {
       "declarations": [
@@ -107,7 +108,7 @@
   "source_auto_title": "Automatic",
   "source_auto_sub": "France + Spain + Andorra + Portugal + Luxembourg combined, following the area on screen",
   "source_fr_title": "France · prix-carburants.gouv.fr",
-  "source_fr_sub": "official Ministry of the Economy · updated every 10 min",
+  "source_fr_sub": "official Ministry of the Economy · updated every 15 min",
   "source_es_title": "Spain · geoportalgasolineras.es",
   "source_es_sub": "official MITECO · updated every 30 min",
   "source_ad_title": "Andorra · sig.govern.ad",
