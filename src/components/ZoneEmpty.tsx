@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactNode } from 'react';
-import { C, TYPE, accentPill } from '../theme';
+import { C, TYPE, accentPill, secondButton } from '../theme';
 import { SERVICE_TAGS } from '../data/types';
 import type { NearbyStation } from '../data/types';
 import { useIsDesktop } from '../lib/layout';
@@ -264,14 +264,11 @@ const chipRow: CSSProperties = {
 };
 
 /** The way out — the only accent the block spends, so it reads as the action */
-const actionStyle: CSSProperties = accentPill(TYPE.name, '12px 22px');
+const actionStyle: CSSProperties = accentPill();
 
 const secondaryStyle: CSSProperties = {
   ...actionStyle,
-  background: C.surface3,
-  color: C.body,
-  border: `1px solid ${C.border09}`,
-  boxShadow: 'none',
+  ...secondButton,
 };
 
 /** A fuel the zone does sell: one tap switches to it */

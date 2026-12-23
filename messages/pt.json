@@ -665,6 +665,7 @@
   "settings_discounts_hint": "Subtraídos dos preços, das classificações e do custo das viagens.",
   "settings_discounts_less_aria": "Reduzir o desconto {brand}",
   "settings_discounts_more_aria": "Aumentar o desconto {brand}",
+  "settings_discounts_remove_aria": "Remover o desconto {brand}",
   "settings_discounts_none": "nenhum",
   "price_listed": "preço oficial {price} €",
   "price_maximum": "preço máximo",

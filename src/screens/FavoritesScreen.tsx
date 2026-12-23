@@ -335,7 +335,7 @@ function NoFavorites() {
         className="press enter-up"
         onClick={() => app.go('map')}
         style={{
-          ...accentPill(TYPE.name, '11px 22px'),
+          ...accentPill(),
           marginTop: 6,
           ['--stagger' as string]: '270ms',
         }}

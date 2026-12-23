@@ -3,6 +3,7 @@ import { askToInstall, dismissInstallBanner, useInstallBanner } from '../state/i
 import { useIsDesktop } from '../lib/layout';
 import { m } from '../paraglide/messages.js';
 import { C, TYPE } from '../theme';
+import CrossIcon from './CrossIcon';
 
 /**
  * Offer to add the app to the home screen — the PHONE arrangement.
@@ -53,9 +54,10 @@ export default function InstallPrompt() {
         onClick={dismissInstallBanner}
         aria-label={m.install_dismiss_aria()}
         title={m.install_dismiss_aria()}
-        style={{ color: C.mut, fontWeight: 700, fontSize: TYPE.text, padding: '0 2px', flexShrink: 0 }}
+        className="reach"
+        style={{ display: 'flex', padding: 3, flexShrink: 0 }}
       >
-        ✕
+        <CrossIcon color={C.mut} size={12} />
       </button>
     </div>
   );

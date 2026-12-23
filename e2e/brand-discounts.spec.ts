@@ -39,6 +39,15 @@ test('a discount entered in Settings decides the best choice', async ({ page }) 
   await expect(page.getByTestId('lead-fuel')).toContainText('1.82')
 })
 
+test('the cross of a line takes its brand out', async ({ page }) => {
+  await gotoMap(page)
+  await page.getByRole('button', { name: 'Settings', exact: true }).click()
+  await unfold(page, 'discounts')
+  await page.getByRole('button', { name: 'Remove the TotalEnergies discount' }).click()
+  await expect(page.getByTestId('discount')).toHaveCount(0)
+  await expect(page.getByRole('combobox', { name: 'Add a brand' })).toBeFocused()
+})
+
 test.describe('shared', () => {
   phoneOnly('a window opens a card, which carries no price')
 

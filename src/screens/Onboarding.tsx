@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useApp } from '../state/store';
-import { C, TYPE, ctaStyle, display } from '../theme';
+import { C, TYPE, ctaStyle, display, secondButton } from '../theme';
 import { ALL_FUELS, type FuelId } from '../data/types';
 import { fuelLabel } from '../lib/labels';
 import { useIsDesktop } from '../lib/layout';
@@ -183,19 +183,9 @@ export default function Onboarding() {
           disabled={!fuel}
           aria-describedby={fuel ? undefined : 'onboarding-fuel'}
           style={{
-            // Secondary pill mirroring the CTA's geometry: it must READ as a
-            // button (a bare text link here was missed), while the surface2 +
-            // hairline look keeps it clearly second to the green CTA
-            width: '100%',
-            textAlign: 'center',
-            fontSize: TYPE.name,
-            fontWeight: 700,
-            color: fuel ? C.body : C.mut,
-            background: fuel ? C.surface2 : 'transparent',
-            border: `1px solid ${C.border12}`,
-            cursor: fuel ? 'pointer' : 'default',
-            borderRadius: 26,
-            padding: '14px 0',
+            ...ctaStyle(!!fuel),
+            ...secondButton,
+            ...(fuel ? null : { background: 'transparent', color: C.mut }),
           }}
         >
           {m.onboarding_skip_location()}
