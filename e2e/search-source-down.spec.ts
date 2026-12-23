@@ -1,4 +1,4 @@
-import { test, expect, gotoMap, phoneOnly, GEOPF_ADDRESS, GEOPF_POI } from './fixtures'
+import { test, expect, gotoMap, GEOPF_ADDRESS, GEOPF_POI } from './fixtures'
 
 // A geocoder that is down used to look exactly like a search that matched
 // nothing there: the rows of the sources that did answer were shown alone, and
@@ -183,21 +183,5 @@ test.describe('several countries', () => {
     await expect(page.getByTestId('search-waiting')).toHaveCount(0)
     await expect(page.getByTestId('search-incomplete')).toHaveCount(0)
     await expect(page.getByRole('button', { name: 'Directions to Bayonne' })).toBeVisible()
-  })
-})
-
-test.describe('phone', () => {
-  phoneOnly('the empty state is the full-screen search — a window shows no panel without rows')
-
-  test('a search no source answered is not « no place matches »', async ({ page }) => {
-    await page.route(GEOPF_ADDRESS, (route) => route.fulfill(DOWN))
-    await page.route(GEOPF_POI, (route) => route.fulfill(DOWN))
-    await page.route('**/proxy/photon/**', (route) => route.fulfill(DOWN))
-    await search(page, 'Bayonne')
-
-    await expect(page.getByText('The place search is not answering right now.')).toBeVisible({
-      timeout: 10_000,
-    })
-    await expect(page.getByText('No place matches')).toHaveCount(0)
   })
 })

@@ -264,6 +264,13 @@ export default function PlaceField(props: PlaceFieldProps) {
       they are waiting on instead of showing nothing. */
   const showsWaiting = searching && waitingCountries.length > 0;
   const hasList = rows.length > 0 || showsPosition || showsWaiting;
+  /** What a search that found nothing says: no such place, or nobody answered */
+  const answer =
+    searching || answeredQuery == null || rows.length > 0
+      ? null
+      : unanswered === 'none'
+        ? m.search_no_results()
+        : m.search_unavailable();
 
   /** What every pick does to the field itself, place or position alike */
   const closeAfterPick = () => {
@@ -342,6 +349,13 @@ export default function PlaceField(props: PlaceFieldProps) {
     borderBottom: `1px solid ${C.border08}`,
     color: C.mut,
     fontSize: 12,
+    lineHeight: 1.4,
+  });
+
+  const answerStyle = (phone: boolean): React.CSSProperties => ({
+    padding: phone ? '14px 18px' : '12px 16px',
+    color: C.mut,
+    fontSize: 14,
     lineHeight: 1.4,
   });
 
@@ -485,6 +499,13 @@ export default function PlaceField(props: PlaceFieldProps) {
               {m.search_my_position_hint()}
             </div>
           </button>
+        </div>
+      )}
+      {showsPosition && (
+        <div role="status">
+          {answer && (
+            <div style={{ ...answerStyle(phone), borderTop: `1px solid ${C.border}` }}>{answer}</div>
+          )}
         </div>
       )}
       {historyCount > 0 && (
@@ -798,13 +819,8 @@ export default function PlaceField(props: PlaceFieldProps) {
                   lineHeight: 1.5,
                 }}
               >
-                {searching
-                  ? null
-                  : panelText.trim().length < MIN_QUERY
-                    ? props.emptyHint
-                    : unanswered === 'none'
-                      ? m.search_no_results()
-                      : m.search_unavailable()}
+                {panelText.trim().length < MIN_QUERY && props.emptyHint}
+                <div role="status">{answer}</div>
               </div>
             )}
           </div>,
@@ -821,7 +837,27 @@ export default function PlaceField(props: PlaceFieldProps) {
   }
 
   // ── Window: the box, and a dropdown attached under it ──────────────────────
-  const showRows = hasList && (props.onClose != null || editing);
+  const dropped = props.onClose != null || editing;
+  const showRows = hasList && dropped;
+  /** With no row to go under, the answer is the whole dropdown */
+  const showAnswer = answer != null && !hasList && dropped;
+  const showBox = showRows || showAnswer;
+  const dropdownStyle: React.CSSProperties = {
+    position: 'absolute',
+    top: '100%',
+    left: -1,
+    right: -1,
+    zIndex: 1,
+    background: C.surface,
+    border: `1px solid ${C.border09}`,
+    borderTop: `1px solid ${C.border}`,
+    borderRadius: '0 0 22px 22px',
+    boxShadow: `0 14px 40px ${C.shadow55}`,
+    maxHeight: 'min(46vh, 320px)',
+    overflowY: 'auto',
+    overscrollBehavior: 'contain',
+    WebkitOverflowScrolling: 'touch',
+  };
   const clearable = editing ? text !== '' : props.value !== '' && props.onClear != null;
 
   return (
@@ -857,11 +893,11 @@ export default function PlaceField(props: PlaceFieldProps) {
           // An open dropdown must paint over its sibling (the route stands two
           // of these boxes side by side): the neighbour's own shadow spreads
           // wide enough to reach the list hanging below this one.
-          zIndex: showRows ? 2 : undefined,
+          zIndex: showBox ? 2 : undefined,
           background: C.surface,
           border: `1px solid ${props.wanted ? C.accent : C.border09}`,
           // The attached list squares the bar's bottom so the two read as one
-          borderRadius: showRows ? '22px 22px 0 0' : 22,
+          borderRadius: showBox ? '22px 22px 0 0' : 22,
           boxShadow: props.onClose ? undefined : `0 14px 40px ${C.shadow55}`,
           pointerEvents: 'auto',
         }}
@@ -907,26 +943,19 @@ export default function PlaceField(props: PlaceFieldProps) {
           <div
             data-testid="search-suggestions"
             className="anim-fade"
-            style={{
-              position: 'absolute',
-              top: '100%',
-              left: -1,
-              right: -1,
-              zIndex: 1,
-              background: C.surface,
-              border: `1px solid ${C.border09}`,
-              borderTop: `1px solid ${C.border}`,
-              borderRadius: '0 0 22px 22px',
-              boxShadow: `0 14px 40px ${C.shadow55}`,
-              maxHeight: 'min(46vh, 320px)',
-              overflowY: 'auto',
-              overscrollBehavior: 'contain',
-              WebkitOverflowScrolling: 'touch',
-            }}
+            style={dropdownStyle}
           >
             {listContent(false)}
           </div>
         )}
+        {/* Mounted before its text, or a screen reader says nothing */}
+        <div role="status">
+          {showAnswer && (
+            <div className="anim-fade" style={{ ...dropdownStyle, ...answerStyle(false) }}>
+              {answer}
+            </div>
+          )}
+        </div>
       </div>
     </>
   );
