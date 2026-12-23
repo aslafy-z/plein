@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { mapUrlQuery, parseMapUrl, type MapUrlView } from './mapUrl';
+import { mapUrlQuery, parseMapUrl, stationUrlQuery, type MapUrlView } from './mapUrl';
 
 const VIEW: MapUrlView = {
   center: { lat: 43.604652, lng: 1.444209 },
@@ -37,6 +37,14 @@ describe('mapUrlQuery', () => {
 
   it('drops the trailing zeros of round coordinates', () => {
     expect(mapUrlQuery({ ...VIEW, center: { lat: 43.6, lng: 1.4 } })).toContain('ll=43.6,1.4');
+  });
+});
+
+describe('stationUrlQuery', () => {
+  it('reads back as the area the station page opens on', () => {
+    const q = stationUrlQuery({ lat: 43.6101234, lng: 1.4519 });
+    expect(q).toBe('?ll=43.61012,1.4519');
+    expect(parseMapUrl(q).center).toEqual({ lat: 43.61012, lng: 1.4519 });
   });
 });
 

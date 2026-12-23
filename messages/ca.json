@@ -87,6 +87,7 @@
   "share_route_title": "Plein. — {from} → {to}",
   "share_route": "El trajecte {from} → {to}, amb on fer el ple al millor preu, a Plein.",
   "toast_address_not_found": "Adreça no trobada, concreta la destinació",
+  "toast_station_not_found": "Estació no trobada",
   "toast_position_unknown": "Posició desconeguda: activa la ubicació o indica un punt de partida",
   "toast_cache_cleared": "Dades sense connexió esborrades",
   "nav_map": "Mapa",

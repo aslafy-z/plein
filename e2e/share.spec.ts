@@ -64,7 +64,7 @@ test('the share button hands the fiche deep link to the native sheet', async ({ 
   const sheet = await shared(page)
   expect(sheet).toHaveLength(1)
   const data = sheet[0] as { title: string; text: string; url: string }
-  expect(data.url).toBe(`${new URL(page.url()).origin}/station/su`)
+  expect(data.url).toBe(`${new URL(page.url()).origin}/station/su?ll=43.6101,1.4519`)
   expect(data.title).toBe('Plein. — Station U · Croix-Blanche')
   expect(data.text).toContain('Diesel at 1.67 €/L')
   // The sheet carries the link; nothing is copied behind the user's back
@@ -99,7 +99,7 @@ test('without the Web Share API the link goes to the clipboard', async ({ page }
 
   // The toast is the only feedback there is — it must clear the fiche overlay
   await expectToastOnTop(page, 'Link copied')
-  expect(await copied(page)).toEqual([`${new URL(page.url()).origin}/station/su`])
+  expect(await copied(page)).toEqual([`${new URL(page.url()).origin}/station/su?ll=43.6101,1.4519`])
 })
 
 test('with neither API the button says so instead of failing silently', async ({ page }) => {
