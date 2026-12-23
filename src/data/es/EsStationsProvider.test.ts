@@ -299,6 +299,20 @@ describe('province fetch memo', () => {
     vi.useRealTimers()
   })
 
+  it('asks again for the one province a route lost', async () => {
+    const provider = await freshProvider()
+    const asked: string[] = []
+    vi.stubGlobal('fetch', async (url: string) => {
+      asked.push(url)
+      if (asked.length === 2) throw new Error('timeout')
+      return { ok: true, status: 200, json: async () => BODY } as Response
+    })
+    // Madrid to Zaragoza
+    const route = [MADRID, { lat: 41.0, lng: -2.3 }, { lat: 41.65, lng: -0.89 }]
+    expect((await provider.getStationsAlong(route, 5)).length).toBeGreaterThan(0)
+    expect(asked).toHaveLength(new Set(asked).size + 1)
+  })
+
   it('shares the request between a zone query and a route query', async () => {
     const route: GeoPoint[] = [MADRID, { lat: 40.5, lng: -3.6 }]
 
