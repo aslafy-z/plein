@@ -13,6 +13,7 @@ test.use({
 })
 
 const SOURCE_DOWN = 'Live source unavailable: the prices shown may be out of date.'
+const ZONE_DOWN = 'The stations for this area could not be loaded.'
 const OFFLINE = 'Offline: the prices shown may be out of date.'
 
 // Deterministic gouv flux: echo one station near the queried center.
@@ -59,12 +60,11 @@ test('a dead gouv source shows the source-down state, never demo data', async ({
   await page.route('**/proxy/fr/**', (route) => route.abort())
   await page.goto('/')
 
-  // The banner owns up and offers a retry
-  await expect(page.getByText(SOURCE_DOWN)).toBeVisible({ timeout: 30_000 })
-  await expect(page.getByRole('button', { name: 'Retry' }).first()).toBeVisible()
-
-  // The zone card explains the empty zone without blaming the filters
-  await expect(page.getByText('The stations for this area could not be loaded.')).toBeVisible()
+  // The zone card owns up and offers a retry, without blaming the filters
+  await expect(page.getByText(ZONE_DOWN)).toBeVisible({ timeout: 30_000 })
+  await expect(page.getByRole('button', { name: 'Retry' })).toHaveCount(1)
+  // No price on screen, so nothing about prices being out of date
+  await expect(page.getByText(SOURCE_DOWN)).toHaveCount(0)
   await expect(page.getByText('No station matches')).toHaveCount(0)
 
   // The demo dataset stays out of it
@@ -82,14 +82,14 @@ test('retry loads the real source once it answers again', async ({ page }) => {
   let dead = true
   await page.route('**/proxy/fr/**', (route) => (dead ? route.abort() : fulfillStations(route)))
   await page.goto('/')
-  await expect(page.getByText(SOURCE_DOWN)).toBeVisible({ timeout: 30_000 })
+  await expect(page.getByText(ZONE_DOWN)).toBeVisible({ timeout: 30_000 })
 
   dead = false
-  await page.getByRole('button', { name: 'Retry' }).first().click()
+  await page.getByRole('button', { name: 'Retry' }).click()
 
   await expect(page.getByText(/The best choice/)).toBeVisible({ timeout: 15_000 })
   await expect(page.getByText(/Testville/).first()).toBeVisible()
-  await expect(page.getByText(SOURCE_DOWN)).toHaveCount(0)
+  await expect(page.getByText(ZONE_DOWN)).toHaveCount(0)
 })
 
 test('going offline keeps the loaded stations and never resets the card', async ({ page }) => {
