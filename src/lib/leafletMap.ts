@@ -27,7 +27,8 @@ export interface LeafletShell {
   /** Epoch ms until which move/zoom events are the app's own, not the user's */
   programmaticUntilRef: MutableRefObject<number>;
   /** Inset-aware fit — pads past the floating panel, the bottom sheet and
-      the top overlay so the bounds land in the VISIBLE part of the map */
+      the top overlay so the bounds land in the VISIBLE part of the map. Asked
+      for while the map is zooming, it runs as soon as that zoom lands. */
   fitBounds(bounds: L.LatLngBounds, opts?: { pad?: number; maxZoom?: number }): void;
   /** Center of the VISIBLE map — the stage minus the floating panel */
   visibleCenterPoint(map: L.Map): L.Point;
@@ -84,6 +85,14 @@ export function useLeafletMap(options: LeafletShellOptions): LeafletShell {
   const optionsRef = useRef(options);
   optionsRef.current = options;
 
+  // Leaflet drops a view change asked for during an animated zoom, without a
+  // word (`_tryAnimatedZoom`), and `stop()` does not end that animation. Two
+  // fits in a row — the default area, then the position landing right behind —
+  // would leave the map on the first one, so the latest waits here instead.
+  /** An animated zoom of ours is running, or starts on the next frame */
+  const zoomingToFitRef = useRef(false);
+  const waitingFitRef = useRef<(() => void) | null>(null);
+
   const shellRef = useRef<LeafletShell | null>(null);
   if (!shellRef.current) {
     shellRef.current = {
@@ -94,14 +103,28 @@ export function useLeafletMap(options: LeafletShellOptions): LeafletShell {
       fitBounds(bounds, opts) {
         const map = mapRef.current;
         if (!map) return;
+        const animating = (map as L.Map & { _animatingZoom?: boolean })._animatingZoom;
+        if (zoomingToFitRef.current || animating) {
+          waitingFitRef.current = () => shell.fitBounds(bounds, opts);
+          return;
+        }
         const pad = opts?.pad ?? 26;
         // The fit's own move/zoom events must not read as a user takeover
         programmaticUntilRef.current = Date.now() + PROGRAMMATIC_MS;
+        // A pan, a jump or a view already right says so before `fitBounds`
+        // returns; an animated zoom starts on the next frame
+        let settled = false;
+        const onMove = () => {
+          settled = true;
+        };
+        map.on('movestart moveend', onMove);
         map.fitBounds(bounds, {
           paddingTopLeft: [pad + leftInsetRef.current, pad + topInsetRef.current],
           paddingBottomRight: [pad, pad + bottomInsetRef.current],
           ...(opts?.maxZoom != null ? { maxZoom: opts.maxZoom } : null),
         });
+        map.off('movestart moveend', onMove);
+        zoomingToFitRef.current = !settled;
       },
       visibleCenterPoint(map) {
         // Both insets count: the floating panel covers the LEFT edge on
@@ -164,6 +187,7 @@ export function useLeafletMap(options: LeafletShellOptions): LeafletShell {
     const domInteract = () => {
       userInteractedRef.current = true;
       programmaticUntilRef.current = 0;
+      waitingFitRef.current = null;
     };
     const onTouchStart = (e: TouchEvent) => {
       if (e.touches.length >= 2) domInteract(); // pinch, not a tap
@@ -214,6 +238,12 @@ export function useLeafletMap(options: LeafletShellOptions): LeafletShell {
     // itself as a user takeover — killing every auto-fit for good.
     map.on('dragstart', domInteract);
     map.on('zoomstart', markInteract);
+    map.on('zoomend', () => {
+      zoomingToFitRef.current = false;
+      const fit = waitingFitRef.current;
+      waitingFitRef.current = null;
+      fit?.();
+    });
 
     return () => {
       cleanup?.();
@@ -227,6 +257,8 @@ export function useLeafletMap(options: LeafletShellOptions): LeafletShell {
       // refs survive StrictMode remounts — the next mount starts untouched
       userInteractedRef.current = false;
       programmaticUntilRef.current = 0;
+      zoomingToFitRef.current = false;
+      waitingFitRef.current = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);

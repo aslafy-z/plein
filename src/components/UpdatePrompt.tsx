@@ -20,7 +20,7 @@ export default function UpdatePrompt({ partFailed }: { partFailed: boolean }) {
   // with the update: a region inserted together with its text is not
   // announced by several screen readers. Empty, it takes no room in the column.
   return (
-    <div role="status" style={{ flexShrink: 0, zIndex: 40 }}>
+    <div role="status" className="app-bar" style={{ flexShrink: 0, zIndex: 40 }}>
       {outdated ? (
         <ReloadBar message={m.update_available()} />
       ) : (
@@ -39,7 +39,7 @@ function ReloadBar({ message }: { message: string }) {
         color: C.ink,
         fontSize: 12,
         fontWeight: 600,
-        padding: '8px 14px',
+        padding: 'calc(8px + var(--safe-top)) 14px 8px',
         display: 'flex',
         alignItems: 'center',
         gap: 10,
