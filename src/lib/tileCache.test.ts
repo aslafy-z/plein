@@ -14,7 +14,7 @@ const OFM = 'https://tiles.openfreemap.org'
 
 describe('parseTileUrl', () => {
   it('parses OpenFreeMap vector tiles, whatever the weekly build', () => {
-    expect(parseTileUrl(`${OFM}/planet/20261115_080022_pt/12/2064/1495.pbf`)).toEqual({
+    expect(parseTileUrl(`${OFM}/planet/12/2064/1495.pbf`)).toEqual({
       style: 'vector',
       z: 12,
       x: 2064,
@@ -89,13 +89,13 @@ describe('cachedTileUrls', () => {
     vi.stubGlobal('caches', {
       open: async () => ({
         keys: async () => [
-          { url: `${OFM}/planet/20261115_080022_pt/5/16/11.pbf` },
-          { url: `${OFM}/planet/20261115_080022_pt/5/17/11.pbf` },
+          { url: `${OFM}/planet/5/16/11.pbf` },
+          { url: `${OFM}/planet/5/17/11.pbf` },
         ],
       }),
     })
     const urls = await cachedTileUrls()
-    expect(urls.has(`${OFM}/planet/20261115_080022_pt/5/16/11.pbf`)).toBe(true)
+    expect(urls.has(`${OFM}/planet/5/16/11.pbf`)).toBe(true)
     expect(urls.size).toBe(2)
   })
 
@@ -190,7 +190,7 @@ describe('readCachedTiles', () => {
     vi.stubGlobal('caches', {
       open: async () => ({
         keys: async () => [
-          { url: `${OFM}/planet/20261115_080022_pt/5/16/11.pbf` },
+          { url: `${OFM}/planet/5/16/11.pbf` },
           { url: `${OFM}/planet?probe=1` },
           { url: 'https://tile.openstreetmap.org/5/16/11.png' },
         ],

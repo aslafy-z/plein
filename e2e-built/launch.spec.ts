@@ -50,6 +50,27 @@ test('opens, then opens again without a network', async ({ page, context, host }
   await expect(page.getByText('Settings').first()).toBeVisible()
 })
 
+test('keeps every file of a first visit, the map included', async ({ page, host }) => {
+  // The map files are only asked for where WebGL answers, which a headless
+  // browser may not have
+  await page.addInitScript(() => {
+    const getContext = HTMLCanvasElement.prototype.getContext
+    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, ...args: unknown[]) {
+      return String(args[0]).startsWith('webgl') ? { getExtension: () => null } : getContext.apply(this, args as never)
+    } as never
+  })
+  await install(page, host.url)
+
+  const files = () =>
+    page.evaluate(async () => {
+      const cache = await caches.open('plein-assets-v2')
+      const kept = new Set((await cache.keys()).map((r) => r.url))
+      const loaded = performance.getEntriesByType('resource').filter((e) => e.name.startsWith(`${location.origin}/assets/`))
+      return { map: [...kept].some((u) => /maplibre-gl-[^/]*\.js$/.test(u)), missing: loaded.map((e) => e.name).filter((u) => !kept.has(u)) }
+    })
+  await expect.poll(files).toEqual({ map: true, missing: [] })
+})
+
 test('moves to a new version, and keeps it without a network', async ({ page, host }) => {
   const before = await install(page, host.url)
 

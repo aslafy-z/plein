@@ -12,6 +12,7 @@ import App from './App';
 import { AppCrashed, ErrorBoundary } from './components/ErrorBoundary';
 import { m } from './paraglide/messages.js';
 import { AppProvider } from './state/store';
+import { watchFirstVisit } from './lib/offlineAssets';
 
 // index.html ships the base locale; put the real one on <html> before the
 // first paint so screen readers and the browser's translate prompt agree with
@@ -24,6 +25,7 @@ applyFxMode();
 
 // Service worker: installability + offline shell (production only)
 if (!import.meta.env.DEV && 'serviceWorker' in navigator) {
+  watchFirstVisit();
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('/sw.js').catch(() => {
       /* offline shell is best-effort */

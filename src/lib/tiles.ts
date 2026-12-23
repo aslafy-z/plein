@@ -41,6 +41,8 @@ import { registerTileDebugSource, type TileLayerDebug } from './debugState';
 import { isForcedOffline, isOffline, onConnectivityChange } from './connectivity';
 import { pyramidTiles, tileUrl, vectorPyramidZooms, type TileCoords } from './tilePyramid';
 import { cachedTileUrls } from './tileCache';
+import { tileCacheKey } from './swCaches';
+import { keepOffline } from './offlineAssets';
 import { nameIn } from './basemapNames';
 import { DARK_OVERRIDES, restyle } from './basemapTone';
 import { currentLocale, onLocaleChange } from './locale';
@@ -353,8 +355,10 @@ function loadGl(): Promise<GlLayerFactory> {
  * says why).
  */
 function gateRequest(url: string, type?: ResourceType): RequestParameters {
-  if (type === 'Tile' || type === 'Glyphs') return { url: tileUrlFor(url, BLANK_PBF) };
-  return { url };
+  const gated = type === 'Tile' || type === 'Glyphs' ? tileUrlFor(url, BLANK_PBF) : url;
+  // The map's own workers may stay out of the service worker's reach
+  if (!isBlankTile(gated)) keepOffline(gated);
+  return { url: gated };
 }
 
 // ── The offline gate, across every mounted map ───────────────────────────────
@@ -873,7 +877,7 @@ async function prefetchPyramid(handle: BasemapHandle): Promise<void> {
   if (!handles.has(handle) || isOffline()) return; // both can change during the read
   for (const url of pyramidUrls(handle)) {
     // The cache keys are absolute; the dev proxy's template is relative.
-    if (held.has(new URL(url, location.href).href)) continue;
+    if (held.has(tileCacheKey(new URL(url, location.href).href))) continue;
     // Best effort: a failed warm-up changes nothing on screen, and the next
     // settled move simply tries again. priority:'low' keeps the burst behind
     // anything the page needs even when the idle timeout forced the run
