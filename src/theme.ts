@@ -37,7 +37,7 @@ export const C = {
   body2: 'var(--c-body-2)', // between body and mut (fiche secondary lines)
   mut: 'var(--c-mut)', // muted text
   faint: 'var(--c-faint)', // icons and rings, never text
-  warn: 'var(--c-warn)', // orange (expensive / destination / limits)
+  warn: 'var(--c-warn)', // orange, for problems only (expensive, out of range, closed, error)
   border: 'var(--c-border)',
   border08: 'var(--c-border-08)',
   border09: 'var(--c-border-09)',
@@ -68,7 +68,6 @@ export const C = {
   warnSoft14: 'var(--c-warn-soft-14)',
   warnBorder30: 'var(--c-warn-border-30)',
   warnBorder35: 'var(--c-warn-border-35)',
-  warnDeep: 'var(--c-warn-deep)', // ring around the destination dot
   warnText: 'var(--c-warn-text)', // body text on a warnSoft banner
   toggleOff: 'var(--c-toggle-off)',
   rail: 'var(--c-rail)', // the trip's line, past the point already covered
@@ -246,12 +245,6 @@ export const floatingPanelSlot: CSSProperties = {
   flexDirection: 'column',
   minHeight: 0,
   borderRadius: 18,
-};
-
-export const floatingPanelStyle: CSSProperties = {
-  ...floatingPanelSlot,
-  overflow: 'hidden',
-  ...glass,
 };
 
 /** The same glass on the small things that float over a map. Their shadow is

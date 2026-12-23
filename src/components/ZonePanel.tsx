@@ -7,7 +7,7 @@ import ZoneList from './ZoneList';
  *
  * Same card and same list as the phone's bottom sheet (ZoneCard / ZoneList),
  * minus the gesture. MapScreen owns the slot this fills (position, width,
- * glass surface — see floatingPanelStyle in theme.ts); the panel itself is
+ * glass surface — see StagePanel); the panel itself is
  * only the content, transparent over the glass. With a fiche open under the
  * list, `listOnly` drops the leading card: the fiche IS the lead then, and
  * the card would repeat it a few pixels above.

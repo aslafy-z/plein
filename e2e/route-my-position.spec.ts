@@ -13,19 +13,16 @@ test.use({ seed: { sourceId: 'demo', onboarded: true, lastFix: TOULOUSE } })
 const positionRow = (page: import('@playwright/test').Page) =>
   page.getByTestId('search-suggestions').getByText('My position')
 
-/** Placeholder of the input, aria-label of the phone's trigger button */
-const NAMES = {
-  from: { placeholder: 'From', trigger: 'Departure' },
-  to: { placeholder: 'Destination', trigger: 'Destination' },
-} as const
+/** The field, and the phone's trigger button that opens it */
+const NAMES = { from: 'Departure', to: 'Destination' } as const
 
 /** Open an endpoint's search WITHOUT typing: a dropdown under a focused input
     on a window, the full-screen panel on a phone. */
 async function openField(page: import('@playwright/test').Page, field: 'from' | 'to') {
-  const { placeholder, trigger } = NAMES[field]
-  const input = page.getByPlaceholder(placeholder)
+  const name = NAMES[field]
+  const input = page.getByRole('textbox', { name, exact: true })
   if ((await input.count()) === 0) {
-    await page.getByRole('button', { name: trigger, exact: true }).click()
+    await page.getByRole('button', { name, exact: true }).click()
     await expect(input).toBeVisible()
   } else {
     await input.click()
@@ -44,10 +41,10 @@ async function expectFieldValue(
   field: 'from' | 'to',
   value: string,
 ) {
-  const { placeholder, trigger } = NAMES[field]
-  const input = page.getByPlaceholder(placeholder)
+  const name = NAMES[field]
+  const input = page.getByRole('textbox', { name, exact: true })
   if ((await input.count()) > 0) await expect(input).toHaveValue(value)
-  else await expect(page.getByRole('button', { name: trigger, exact: true })).toContainText(value)
+  else await expect(page.getByRole('button', { name, exact: true })).toContainText(value)
 }
 
 test('the position is offered to one end at a time, and taken by either', async ({ page }) => {

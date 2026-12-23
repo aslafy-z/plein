@@ -60,6 +60,7 @@ test.beforeEach(async ({ page }) => {
 // button on a phone, an input on a window), so the two halves are measured
 // through their slots rather than through a role.
 test('the two endpoints split one line, departure left, destination right', async ({ page }) => {
+  test.skip((page.viewportSize()?.width ?? 0) >= 960, 'a window stacks them in its panel')
   await gotoMap(page)
   await page.getByText('Route', { exact: true }).click()
 
@@ -78,11 +79,38 @@ test('the two endpoints split one line, departure left, destination right', asyn
 test.describe('window', () => {
   desktopOnly('the inline fields with an attached dropdown are the desktop arrangement')
 
-  test('the main button puts the cursor in the destination', async ({ page }) => {
+  test('the panel holds the two fields and the options, no more', async ({ page }) => {
     await gotoMap(page)
     await page.getByText('Route', { exact: true }).click()
-    await page.getByRole('button', { name: 'Where to?' }).click()
-    await expect(page.getByPlaceholder('Destination')).toBeFocused()
+    const box = async (id: string) => (await page.getByTestId(id).boundingBox())!
+    const panel = await box('route-panel')
+    const from = await box('route-endpoint-from')
+    const to = await box('route-endpoint-to')
+    // One under the other, in the panel
+    // As far from its edge on the top as on the sides
+    expect(from.x - panel.x).toBeCloseTo(16, 0)
+    expect(from.y - panel.y).toBeCloseTo(16, 0)
+    expect(panel.x + panel.width - from.x - from.width).toBeCloseTo(16, 0)
+    expect(to.x).toBe(from.x)
+    expect(to.y - (from.y + from.height)).toBeCloseTo(8, 0)
+    // The options on one line, and the glass stops under them
+    const chips = page.getByTestId('route-pref-chips')
+    const middles = await chips.getByRole('button').evaluateAll((els) => els.map((e) => {
+        const b = e.getBoundingClientRect()
+        return Math.round((b.top + b.bottom) / 2)
+      }))
+    expect(middles).toHaveLength(4)
+    expect(new Set(middles).size).toBe(1)
+    expect(panel.height).toBeLessThan(200)
+
+    // The tank is one click behind its level
+    const tank = page.getByRole('button', { name: 'Tank 70 %' })
+    const slider = page.getByRole('slider', { name: 'Tank at departure' })
+    await expect(slider).toHaveCount(0)
+    await tank.click()
+    await expect(slider).toBeVisible()
+    await tank.click()
+    await expect(slider).toHaveCount(0)
   })
 
   test('the route fields show the search in progress and clear themselves', async ({ page }) => {
@@ -91,7 +119,7 @@ test.describe('window', () => {
 
     const spinner = page.getByRole('status', { name: 'Searching…' })
     const departure = page.getByPlaceholder('From')
-    const destination = page.getByPlaceholder('Destination')
+    const destination = page.getByRole('textbox', { name: 'Destination' })
     const clearDestination = page.getByRole('button', { name: 'Clear the destination' })
 
     await expect(spinner).toBeHidden()

@@ -64,3 +64,26 @@ export function mapsHandoffUrl(to: MapsHandoff, s: Station, from?: GeoPoint | nu
       return `https://www.google.com/maps/dir/?api=1&destination=${q ?? `${lat},${lng}`}&travelmode=driving`;
   }
 }
+
+export interface TripHandoff {
+  /** None when the trip starts where the user is: the maps app takes its own fix */
+  from?: GeoPoint | null;
+  to: GeoPoint;
+  stops: readonly GeoPoint[];
+  avoidMotorway?: boolean;
+  avoidToll?: boolean;
+}
+
+/** « Start the trip », always to Google Maps: the one site that takes several stops */
+export function tripHandoffUrl({ from, to, stops, avoidMotorway, avoidToll }: TripHandoff): string {
+  const at = (p: GeoPoint) => `${p.lat},${p.lng}`;
+  const avoid = [avoidToll && 'tolls', avoidMotorway && 'highways'].filter(Boolean).join('%2C');
+  return (
+    'https://www.google.com/maps/dir/?api=1' +
+    (from ? `&origin=${at(from)}` : '') +
+    `&destination=${at(to)}` +
+    (stops.length ? `&waypoints=${encodeURIComponent(stops.map(at).join('|'))}` : '') +
+    (avoid ? `&avoid=${avoid}` : '') +
+    '&travelmode=driving'
+  );
+}
