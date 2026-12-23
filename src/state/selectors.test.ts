@@ -1274,18 +1274,26 @@ describe('selectRouteAnalysis', () => {
     }
   })
 
-  it('says what a stop costs over the cheapest plan, and nothing on that plan', () => {
-    const detour = routeApp({ startTankPct: 10, routeMode: 'detour' })
-    const [stop] = selectRouteAnalysis(detour).planStops
-    const cheapest = selectRouteAnalysis({ ...detour, routeMode: 'price' }).plan!
-    const litres = cheapest.stops.reduce((sum, s) => sum + s.purchasedLitres, 0)
-    const average = Math.round(cheapest.totalPurchaseCostCents / litres)
-    expect(selectStopGap(detour, stop)).toBe(
-      (Math.round(effectivePrice(stop.station, 'diesel')!.value * 100) - average) / 100,
-    )
+  it('says what a stop costs over the stop of the cheapest plan, and nothing on that one', () => {
+    const stations = [corridorStation('on-road', 1.9, 40), corridorStation('off-road', 1.6, 40, 1)]
+    const detour = routeApp({ startTankPct: 20, routeMode: 'detour', routeState: readyState(stations) })
     const price = { ...detour, routeMode: 'price' as const }
-    for (const view of selectRouteAnalysis(price).planStops) {
-      expect(selectStopGap(price, view)).toBeNull()
+    const [dear] = selectRouteAnalysis(detour).planStops
+    const [cheap] = selectRouteAnalysis(price).planStops
+    expect([dear.station.id, cheap.station.id]).toEqual(['on-road', 'off-road'])
+    expect(selectStopGap(detour, dear)).toBe(0.3)
+    expect(selectStopGap(price, cheap)).toBeNull()
+  })
+
+  it('says no gap when a plan has several stops, the first one shared or not', () => {
+    const detour = routeApp({ startTankPct: 10, routeMode: 'detour' })
+    const price = { ...detour, routeMode: 'price' as const }
+    const [first] = selectRouteAnalysis(detour).planStops
+    const stops = selectRouteAnalysis(price).planStops
+    expect(stops.length).toBeGreaterThan(1)
+    expect(stops[0].station.id).toBe(first.station.id)
+    for (const [a, view] of [[detour, first], ...stops.map((v) => [price, v] as const)] as const) {
+      expect(selectStopGap(a, view)).toBeNull()
     }
   })
 

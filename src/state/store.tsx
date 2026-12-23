@@ -4266,19 +4266,19 @@ const selectRoutePlanFor = cached((app: AppStore, strategy: RouteMode, scope: Pl
 });
 
 /**
- * €/L a stop costs over what the cheapest plan pays on average. Null when that
- * is the plan shown, or when the stop costs no more.
+ * €/L a stop costs over the stop of the cheapest plan. Only said of two plans
+ * with one stop each: with more, a single price stands against no other one.
+ * Null too when both stop at the same place, or when the stop costs no more.
  */
 export function selectStopGap(app: AppStore, view: PlanStopView): number | null {
   const plan = selectRoutePlan(app);
   const cheapest = selectRoutePlanFor(app, 'price', 'picks');
-  if (!plan || cheapest?.status !== 'planned') return null;
-  const ids = (p: RoutePlan) => p.stops.map((s) => s.stationId).join();
+  if (plan?.stops.length !== 1 || cheapest?.stops.length !== 1) return null;
+  const other = app.routeState.stations.find((s) => s.id === cheapest.stops[0].stationId);
   const price = effectivePrice(view.station, app.fuel);
-  if (ids(plan) === ids(cheapest) || !price || isOldPrice(price, app.fuel, app.hoursAt)) return null;
-  const litres = cheapest.stops.reduce((sum, s) => sum + s.purchasedLitres, 0);
-  if (litres <= 0) return null;
-  const gap = priceCents(price.value) - Math.round(cheapest.totalPurchaseCostCents / litres);
+  const lowest = other && effectivePrice(other, app.fuel);
+  if (!price || !lowest || isOldPrice(price, app.fuel, app.hoursAt)) return null;
+  const gap = priceCents(price.value) - priceCents(lowest.value);
   return gap > 0 ? gap / 100 : null;
 }
 
