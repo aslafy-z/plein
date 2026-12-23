@@ -99,6 +99,8 @@ Chaque pays apporte ses propres flux officiels pour les prix et le géocodage, c
 
 L'app n'a **aucun backend** : le navigateur interroge directement ces services publics. Hors connexion ou quand un flux est indisponible, elle garde les dernières stations chargées avec une bannière qui le signale, et réessaie dès que la connexion revient. Quand le géocodeur d'un pays ne répond pas, Photon prend le relais ; s'il échoue aussi, la recherche indique quels pays manquent.
 
+**Votre position** parvient à ces services arrondie : à environ 1 km pour les prix français, par province ou district pour les prix espagnols et portugais, à environ 10 m pour les itinéraires. Les lieux cherchés partent tels quels vers les géocodeurs, et la carte demande les tuiles affichées. L'app n'en collecte rien.
+
 ## 🛠️ Construit avec
 
 **Vite · React 18 · TypeScript strict · Leaflet**, plus MapLibre GL pour le fond de carte vectoriel (chargé à la demande). Le build de production n'est que des assets statiques, servis par un Cloudflare Worker.

@@ -626,6 +626,7 @@
   "settings_geo_value_denied": "denied",
   "settings_geo_value_none": "not found",
   "settings_location_hint": "Without location, the map opens on the last area you viewed.",
+  "settings_location_privacy": "The price and routing services receive a rounded position. Plein does not collect it.",
   "settings_appearance_section": "Appearance",
   "settings_theme_title": "Theme",
   "settings_theme_auto": "Browser theme",

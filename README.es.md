@@ -99,6 +99,8 @@ Cada país aporta sus propios flujos oficiales de precios y geocodificación, el
 
 La app no tiene **ningún backend**: el navegador consulta directamente estos servicios públicos. Sin conexión o con un flujo caído, conserva las últimas estaciones cargadas con un banner que lo indica, y reintenta en cuanto vuelve la conexión. Cuando el geocodificador de un país no responde, Photon lo sustituye; si también falla, la búsqueda indica qué países faltan.
 
+**Tu posición** llega redondeada a estos servicios: a 1 km aproximadamente para los precios franceses, por provincia o distrito para los españoles y portugueses, a unos 10 m para las rutas. Los lugares buscados llegan tal cual a los geocodificadores, y el mapa pide las teselas en pantalla. La app no recopila nada de esto.
+
 ## 🛠️ Construido con
 
 **Vite · React 18 · TypeScript estricto · Leaflet**, más MapLibre GL para el mapa base vectorial (cargado bajo demanda). La compilación de producción son recursos estáticos servidos por un Cloudflare Worker.
