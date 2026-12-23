@@ -103,6 +103,35 @@ test.describe('while the app stays open', () => {
   })
 })
 
+test.describe('with a loyalty discount', () => {
+  test.use({
+    seed: {
+      sourceId: 'auto',
+      onboarded: true,
+      lastPos: PERPIGNAN,
+      brandDiscounts: { TotalEnergies: 5 },
+    },
+  })
+
+  test('the country that comes back does not take it off a second time', async ({ page }) => {
+    await page.clock.install()
+    const sources = await stubSources(page, PERPIGNAN)
+    await page.route('**/brands-fr.json', (r) =>
+      r.fulfill({
+        json: { v: 1, labels: ['TotalEnergies'], pois: [[PERPIGNAN.lat, PERPIGNAN.lng, 0]] },
+      }),
+    )
+    await page.goto('/')
+    await expect(notice(page)).toContainText(/Spain.*: no answer/)
+    await expect(page.getByTestId('zone-price')).toHaveText('1.65 €')
+
+    sources.recover()
+    await page.clock.runFor(60_000)
+    await expect(page.getByText(/Spain.*: no answer/)).toHaveCount(0)
+    await expect(page.getByTestId('zone-price')).toHaveText('1.65 €')
+  })
+})
+
 test.describe('in Figueres', () => {
   const FIGUERES = { lat: 42.2667, lng: 2.9619 }
 
