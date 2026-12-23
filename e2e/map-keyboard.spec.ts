@@ -50,28 +50,19 @@ test('a held arrow glides the map instead of stepping it', async ({ page }) => {
   // 600 ms of hold cover several screens' worth of Leaflet's 80 px step
   expect(Math.max(...xs) - Math.min(...xs)).toBeGreaterThan(250)
 
-  // …and they cover it CONTINUOUSLY: from the moment the ramp-up gets the map
-  // going, no frame stalls the way a step waiting for the next keypress did.
-  //
-  // The stall bound is the assertion that carries this — a 600 ms hold with no
-  // gap over 120 ms IS continuous motion. How MANY frames a machine manages in
-  // those 600 ms is not a property of the app: it fell from ~34 to ~12 on CI
-  // just by giving the desktop layout a map twice the area to paint, and
-  // brushed 8 once the map ran edge to edge under a blurred panel with the
-  // whole suite loading the machine — so the count below only guards against
-  // sampling nothing at all.
-  const moving = samples.filter((s, i) => i > 0 && s.x !== samples[i - 1].x && s.t < released)
-  expect(moving.length).toBeGreaterThan(5)
-  const stalls = moving.map((s, i) => (i === 0 ? 0 : s.t - moving[i - 1].t))
-  expect(Math.max(...stalls)).toBeLessThan(120)
-
-  // Per-frame DISPLACEMENT is not a third assertion worth having, and it is
-  // worth saying why: the sampler and the pan share the main thread, so a busy
-  // machine delivers fewer, longer frames — 68px in one frame on CI is the same
-  // velocity as 14px in one frame here. Only the two bounds above are about the
-  // app rather than the runner: over a 600ms hold, a stepped handler cannot
-  // cover 250px (it drops the repeats that arrive mid-animation) and cannot
-  // avoid the idle gaps between its steps.
+  // …and they cover it CONTINUOUSLY: once the map is going, every frame drawn
+  // until the release moves it. A stepped handler leaves runs of still frames
+  // where it waits for the next keypress. A single one is no gap: the pan
+  // moves by whole pixels, and a very short frame may not reach one. Counted in frames and not in milliseconds or
+  // frames per second, which only say how busy the machine is: the sampler
+  // and the pan share the main thread.
+  const held = samples.filter((s) => s.t < released)
+  const start = held.findIndex((s, i) => i > 0 && s.x !== held[i - 1].x)
+  const gliding = held.slice(start)
+  expect(start).toBeGreaterThan(0)
+  expect(gliding.length).toBeGreaterThan(2)
+  const still = gliding.map((s, i) => i > 0 && s.x === gliding[i - 1].x)
+  expect(still.filter((s, i) => s && still[i - 1])).toEqual([])
 })
 
 test('a tap on + zooms exactly one whole level', async ({ page }) => {
