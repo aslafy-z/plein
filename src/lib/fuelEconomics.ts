@@ -14,10 +14,9 @@ export const CROW_ROAD_FACTOR = 1.3;
 
 /**
  * Safety reserve: a leg may burn at most (1 − RESERVE_FRACTION) of the fuel
- * present when it starts. This is the same 20 % margin the route setup screen
- * has always shown (`limitKm = autonomyKm × 0.8`), made explicit: it covers
- * congestion, climbs and gauge optimism, and it means the tank can never be
- * planned to run dry.
+ * present when it starts. It covers congestion, climbs and gauge optimism, and
+ * it means the tank can never be planned to run dry. Every range the app
+ * states is what the tank does before this reserve.
  */
 export const RESERVE_FRACTION = 0.2;
 
