@@ -360,7 +360,7 @@ export default function PlaceField(props: PlaceFieldProps) {
     background: 'transparent',
     border: 'none',
     color: C.ink,
-    fontSize: TYPE.name,
+    fontSize: TYPE.lead,
     fontFamily: 'Archivo, sans-serif',
     padding: 0,
   };
