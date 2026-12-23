@@ -383,7 +383,7 @@ Anything that does not fit one of them does not get cached.
   loads at boot so the containment test runs in memory; a station array is read
   only when its area actually matches. `writeStationsCache` stays synchronous
   and `readStationsCache` is async — the `loadedArea` fast path in
-  `store.tsx` must stay synchronous or live circle drags start waiting on IO.
+  `useStations.ts` must stay synchronous or live circle drags start waiting on IO.
 - **Durability is best-effort.** `openCacheStore()` never rejects: a blocked
   open, a private window or a refusing browser yields the in-memory store, and
   the app behaves as before minus persistence. A `QuotaExceededError` sheds
