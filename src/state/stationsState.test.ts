@@ -484,5 +484,19 @@ describe('nextStationsState with a fetch still running', () => {
     const end = last(frames(idle, [partial, { kind: 'failure', source: 'fr', error: 'source' }]))
     expect(end).toMatchObject({ status: 'ready', refreshing: false, lastError: 'source' })
     expect(end.data).toHaveLength(1)
+    expect(end.partial).toBe(true)
+  })
+
+  it('stays partial through a new request, until a whole answer or a cached one', () => {
+    const request: StationsEvent = { kind: 'request', offlineHint: false }
+    const whole = { data: [station('a')], source: 'fr' as const, fetchedAt: 6_000, area }
+    expect(last(frames(idle, [partial, request])).partial).toBe(true)
+    expect(
+      last(frames(idle, [partial, { kind: 'superseded', standing: 'failed', source: 'fr' }])).partial,
+    ).toBe(true)
+    expect(last(frames(idle, [partial, { kind: 'success', ...whole }])).partial).toBeUndefined()
+    expect(
+      last(frames(idle, [partial, { kind: 'cache', revalidating: false, ...whole }])).partial,
+    ).toBeUndefined()
   })
 })
