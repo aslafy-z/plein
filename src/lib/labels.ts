@@ -233,6 +233,8 @@ export function openStatusLabel(status: OpenStatus): string {
   switch (status.kind) {
     case 'open24h':
       return m.hours_open_24h();
+    case 'open':
+      return m.hours_open();
     case 'openUntil':
       return m.hours_open_until({ time: boundary.label, hour: boundary.hour });
     case 'closedToday':
@@ -250,6 +252,7 @@ export function stopHoursLabel(status: OpenStatus, arrivalMinutes: number): stri
   const { label: boundary, hour } = clockTime(status);
   switch (status.kind) {
     case 'open24h':
+    case 'open':
       return m.ribbon_stop_open({ time });
     case 'openUntil':
       return m.ribbon_stop_open_until({ time, close: boundary, hour });

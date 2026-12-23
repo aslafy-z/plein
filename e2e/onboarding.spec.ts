@@ -49,4 +49,35 @@ test.describe('with geolocation granted', () => {
     await unfold(page, 'location')
     await expect(page.getByText('on: the map follows your position')).toBeVisible()
   })
+
+  test.describe('from a real source', () => {
+    test.use({ seed: { sourceId: 'fr' } })
+
+    test('nothing is asked behind the welcome screen, then only the area of the user', async ({ page }) => {
+      const asked: string[] = []
+      await page.route('**/brands-fr.json', (r) => r.fulfill({ json: { v: 1, labels: [], pois: [] } }))
+      await page.route('**/proxy/{osrm,valhalla}/**', (r) => r.fulfill({ status: 503, json: {} }))
+      await page.route('**/proxy/fr/**', (r) => {
+        asked.push(/POINT\(([^)]+)\)/.exec(new URL(r.request().url()).searchParams.get('where') ?? '')?.[1] ?? '')
+        return r.fulfill({
+          json: {
+            total_count: 1,
+            results: [
+              { id: '69000001', ville: 'Testville', adresse: '1 rue du Test', geom: { lat: 45.765, lon: 4.836 }, gazole_prix: '1.70' },
+            ],
+          },
+        })
+      })
+      await page.goto('/')
+      await expect(page.getByText('Pay a fair price at the pump.')).toBeVisible()
+      // Longer than the wait for a position once the map is open
+      await page.waitForTimeout(5_000)
+      expect(asked).toEqual([])
+
+      await leaveWelcome(page, 'Get started')
+      await expect(page.getByText(/^The (cheapest|best choice)/).first()).toBeVisible()
+      expect(asked.length).toBeGreaterThan(0)
+      for (const point of asked) expect(point).toMatch(/^4\.8\d* 45\.7/)
+    })
+  })
 })

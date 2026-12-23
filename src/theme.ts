@@ -230,7 +230,7 @@ export const glass: CSSProperties = {
 
 /**
  * The floating panel slot: left edge of the map stage, full height, panel
- * width. MapScreen puts the zone list or the fiche in it, RouteRibbon its
+ * width. MapScreen puts the zone list or the fiche in it, RouteScreen its
  * timeline — one geometry, so the two screens can never drift apart. The
  * children fill it (transparent background, their own scroll).
  */

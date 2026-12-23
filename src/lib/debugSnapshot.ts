@@ -15,7 +15,7 @@
 import type { DataSourceId } from '../data/types';
 import {
   stationsCacheDebug,
-  MAX_CACHE_AGE_MS,
+  isExpired,
   REVALIDATE_MS,
   STALE_MS,
 } from '../data/stationsCache';
@@ -39,7 +39,7 @@ export type CacheTier = 'fresh' | 'revalidate' | 'stale' | 'dropped';
 /** Which stationsCache tier data fetched at `fetchedAt` sits in right now */
 export function cacheTier(fetchedAt: number, now = Date.now()): CacheTier {
   const age = now - fetchedAt;
-  if (age > MAX_CACHE_AGE_MS) return 'dropped';
+  if (isExpired(fetchedAt, now)) return 'dropped';
   if (age > REVALIDATE_MS) return 'stale';
   if (age > STALE_MS) return 'revalidate';
   return 'fresh';

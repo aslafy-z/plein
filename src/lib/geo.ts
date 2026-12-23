@@ -110,10 +110,22 @@ function polylineIndex(line: GeoPoint[], cumKm?: number[]): PolylineIndex {
   return index;
 }
 
+/** Closest point to `p` on the segment a–b, and how far along it sits (0 to 1) */
+function nearestOnSegment(p: GeoPoint, a: GeoPoint, b: GeoPoint): { distKm: number; t: number } {
+  const cos = Math.cos((p.lat * Math.PI) / 180);
+  const dx = (b.lng - a.lng) * cos;
+  const dy = b.lat - a.lat;
+  const len2 = dx * dx + dy * dy;
+  const along = (p.lng - a.lng) * cos * dx + (p.lat - a.lat) * dy;
+  const t = len2 > 0 ? Math.min(1, Math.max(0, along / len2)) : 0;
+  return { distKm: haversineKm(p, lerpPoint(a, b, t)), t };
+}
+
 /**
- * For a point near a polyline: distance to the closest vertex (km) and the
- * km-along-route of that vertex. Vertex-level precision is plenty for
- * "station along a motorway corridor" purposes.
+ * For a point near a polyline: distance to the line (km), the km-along-route
+ * of the point it is measured to, and the closest vertex. The line is measured
+ * on the two segments around that vertex: a motorway straight can leave a
+ * kilometre between two vertices.
  *
  * `cumKm` only seeds the index the first time a line is measured against — it
  * is memoized from there on, so callers in a loop need not thread it through.
@@ -151,6 +163,17 @@ export function nearestOnPolyline(
         best.index = i;
         if (d < limit) limit = d;
       }
+    }
+  }
+
+  // A vertex given twice makes a segment of no length: go past it
+  let last = best.index + 1;
+  while (last < line.length - 1 && cum[last] === cum[best.index]) last++;
+  for (let i = Math.max(1, best.index); i <= Math.min(last, line.length - 1); i++) {
+    const { distKm, t } = nearestOnSegment(p, line[i - 1], line[i]);
+    if (distKm < best.distKm) {
+      best.distKm = distKm;
+      best.alongKm = cum[i - 1] + t * (cum[i] - cum[i - 1]);
     }
   }
   return best;
