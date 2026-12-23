@@ -73,7 +73,7 @@ function RouteFields() {
     />
   );
   const toIcon = (
-    <div style={{ width: 12, height: 12, borderRadius: 3, background: C.warn, flexShrink: 0 }} />
+    <div style={{ width: 12, height: 12, borderRadius: 3, background: C.ink, flexShrink: 0 }} />
   );
 
   // A phone owes its height to the map: the two endpoints share ONE line,

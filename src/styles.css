@@ -118,7 +118,6 @@
   --c-warn-soft-14: rgba(224, 122, 95, 0.14);
   --c-warn-border-30: rgba(224, 122, 95, 0.3);
   --c-warn-border-35: rgba(224, 122, 95, 0.35);
-  --c-warn-deep: #2a130c;
   --c-warn-text: #e8b3a4;
   --c-toggle-off: #6a747a;
   --c-rail: #2a3136;
@@ -298,7 +297,6 @@
   --c-warn-soft-14: rgba(168, 66, 28, 0.12);
   --c-warn-border-30: rgba(168, 66, 28, 0.45);
   --c-warn-border-35: rgba(168, 66, 28, 0.55);
-  --c-warn-deep: #ffffff;
   --c-warn-text: #8a3417;
   --c-toggle-off: #818b85;
   --c-rail: var(--c-toggle-off);

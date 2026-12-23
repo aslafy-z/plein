@@ -54,13 +54,13 @@ let savedRouteView: {
 /** Around the departure, as much as a country takes */
 const COUNTRY_KM = 500;
 
-/** Departure (accent circle) / arrival (warn square) marker markup */
+/** Departure (accent circle) / arrival (ink square) marker markup */
 function endpointHtml(kind: 'from' | 'to'): string {
-  const bg = kind === 'from' ? C.accent : C.warn;
-  const border = kind === 'from' ? C.accentDeep : C.warnDeep;
+  const bg = kind === 'from' ? C.accent : C.ink;
+  const border = kind === 'from' ? C.accentDeep : C.surface;
   const radius = kind === 'from' ? '50%' : '4px';
   return (
-    `<div style="width:16px;height:16px;border-radius:${radius};background:${bg};` +
+    `<div data-trip-end="${kind}" style="width:16px;height:16px;border-radius:${radius};background:${bg};` +
     `border:3px solid ${border};box-sizing:border-box"></div>`
   );
 }
