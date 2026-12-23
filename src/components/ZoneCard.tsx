@@ -17,7 +17,7 @@ import {
 } from '../state/store';
 import { fmtPrice, distLabel, agoLabel, durationLabel } from '../lib/format';
 import { fuelLabel, openStatusLabel, openStatusShort, zoneTagLabel } from '../lib/labels';
-import ListedPrice from './ListedPrice';
+import PriceNote from './PriceNote';
 import { m } from '../paraglide/messages.js';
 import { isOldPrice } from '../lib/priceAge';
 import { stationOpenStatus } from '../lib/hours';
@@ -138,10 +138,12 @@ export default function ZoneCard({ handle }: { handle?: ReactNode }) {
           >
             <BrandAvatar label={shown.brand ?? shown.name} init={shown.init} size={46} fontSize={15} />
             <div style={{ flex: 1, minWidth: 0, textAlign: 'left' }}>
-              <div style={{ display: 'flex', alignItems: 'baseline', gap: 12 }}>
+              {/* The bases are in the text's own size: enlarged, the price and
+                  its tag go under the name instead of squeezing it */}
+              <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', gap: '0 12px' }}>
                 <span
                   style={{
-                    flex: 1,
+                    flex: '1 1 7em',
                     minWidth: 0,
                     color: C.ink,
                     fontSize: 16,
@@ -166,8 +168,10 @@ export default function ZoneCard({ handle }: { handle?: ReactNode }) {
                   {fmtPrice(shownPrice?.value)} €
                 </span>
               </div>
-              <div style={{ display: 'flex', alignItems: 'baseline', gap: 12, marginTop: 1 }}>
-                <span style={{ flex: 1, minWidth: 0, color: C.mut, fontSize: 13 }}>
+              <div
+                style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', gap: '0 12px', marginTop: 1 }}
+              >
+                <span style={{ flex: '1 1 7em', minWidth: 0, color: C.mut, fontSize: 13 }}>
                   {[
                     tripOrigin ? distLabel(shown.distKm, shown.estimated) : undefined,
                     shownStatus?.open ? openStatusShort(shownStatus) : undefined,
@@ -175,7 +179,7 @@ export default function ZoneCard({ handle }: { handle?: ReactNode }) {
                     .filter(Boolean)
                     .join(' · ')}
                 </span>
-                <ListedPrice price={shownPrice} />
+                <PriceNote price={shownPrice} />
                 {zoneTag && (
                   <span data-testid="zone-tag" style={priceTag}>
                     {zoneTagLabel(zoneTag)}
@@ -195,7 +199,8 @@ export default function ZoneCard({ handle }: { handle?: ReactNode }) {
                   {oldPrice ? (
                     <OldPriceAge ago={agoLabel(shownPrice?.updatedAt)} />
                   ) : (
-                    m.sheet_updated_ago({ ago: agoLabel(shownPrice?.updatedAt) })
+                    shownPrice?.updatedAt &&
+                    m.sheet_updated_ago({ ago: agoLabel(shownPrice.updatedAt) })
                   )}
                 </div>
                 {/* Only when it is not the fuel asked for: Unleaded 95 when

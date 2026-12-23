@@ -482,9 +482,9 @@ export default function PlaceField(props: PlaceFieldProps) {
       {showsPosition && (
         <div
           style={{
-            position: 'relative',
             display: 'flex',
             alignItems: 'center',
+            gap: 10,
             padding: phone ? '2px 12px 2px 18px' : '4px 8px 4px 16px',
             // Where the app's own answer ends and the searched places begin
             ...(rows.length > 0 ? { borderBottom: `1px solid ${C.border}` } : null),
@@ -493,15 +493,12 @@ export default function PlaceField(props: PlaceFieldProps) {
           <span
             aria-hidden
             style={{
-              position: 'absolute',
-              left: phone ? 3 : 2,
-              top: '50%',
-              transform: 'translateY(-50%)',
+              flexShrink: 0,
               display: 'flex',
               color: C.accent,
             }}
           >
-            <LocateIcon color={C.accent} dot size={13} />
+            <LocateIcon color={C.accent} dot size={18} />
           </span>
           <button
             onClick={pickCurrentPosition}
@@ -689,6 +686,7 @@ export default function PlaceField(props: PlaceFieldProps) {
           <button
             onClick={props.onClear}
             aria-label={props.clearAria ?? m.search_clear_aria()}
+            className="reach"
             style={{
               flexShrink: 0,
               alignSelf: 'stretch',

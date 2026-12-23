@@ -193,6 +193,14 @@ describe('selectRouteCandidates', () => {
     expect(picked[0].projectionKm).toBeLessThan(83)
   })
 
+  it('keeps the stations on the road where every price is the same', () => {
+    const route = northRoute(100)
+    const far = Array.from({ length: 12 }, (_, i) => station(`a${i}`, 5 + i * 4, 1.55, 4))
+    const near = Array.from({ length: 6 }, (_, i) => station(`z${i}`, 7 + i * 8, 1.55, 0.1))
+    const kept = candidatesFor(route, [...far, ...near], { firstWindowKm: 60, maxCandidates: 6 })
+    expect(kept.map((c) => c.station.id).sort()).toEqual(near.map((s) => s.id))
+  })
+
   it('respects the matrix size cap', () => {
     const route = northRoute(500)
     const stations = Array.from({ length: 60 }, (_, i) =>

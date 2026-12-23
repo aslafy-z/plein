@@ -15,7 +15,7 @@ import type { GeocodeResult } from '../data/types';
 import { fmtPrice, durationLabel } from '../lib/format';
 import { countriesLabel } from '../lib/labels';
 import { useIsDesktop, usePanelInset } from '../lib/layout';
-import ListedPrice from '../components/ListedPrice';
+import PriceNote from '../components/PriceNote';
 import { m } from '../paraglide/messages.js';
 import {
   useApp,
@@ -468,10 +468,10 @@ function RouteLead({
       onClick={onTank}
       title={m.route_start_tank()}
       style={{
-        position: 'absolute',
-        top: -15,
-        right: 0,
+        position: 'relative',
+        flexShrink: 0,
         height: 44,
+        margin: '-15px 0',
         display: 'flex',
         alignItems: 'center',
         cursor: 'pointer',
@@ -499,9 +499,10 @@ function RouteLead({
   );
 
   const kickerLine = (text: string, recommended = false) => (
-    <div style={{ ...kicker(), display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
+    <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
       {recommended && <LogoGlyph size={15} color={C.ink} />}
-      {text}
+      <div style={{ ...kicker(), flex: 1, minWidth: 0 }}>{text}</div>
+      {phase === 'ready' && tankChip}
     </div>
   );
 
@@ -518,16 +519,16 @@ function RouteLead({
       const detourMin = analysis.detourMinById[first.station.id] ?? first.station.detourMin;
       const closed = analysis.hoursAtArrivalById[first.station.id]?.status.open === false;
       return (
-        <div style={{ position: 'relative' }}>
-          {tankChip}
+        <div>
           {kickerLine(
             count > 1
               ? m.ribbon_plan_stop_index({ index: 1, count })
               : m.ribbon_recommended_stop(),
             true,
           )}
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-            <div style={{ flex: 1, minWidth: 0 }}>
+          {/* The base is in the text's own size: enlarged, the price goes under */}
+          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '4px 12px' }}>
+            <div style={{ flex: '1 1 10em', minWidth: 0 }}>
               <div
                 style={{
                   fontSize: 17,
@@ -566,7 +567,7 @@ function RouteLead({
               >
                 {fmtPrice(price?.value)} €
               </div>
-              <ListedPrice price={price} />
+              <PriceNote price={price} />
               {gap != null && (
                 <div data-testid="route-lead-tag" style={priceTag}>
                   {m.sheet_row_delta({ delta: fmtPrice(gap) })}
@@ -580,8 +581,7 @@ function RouteLead({
     if (plan?.status === 'direct' || plan?.status === 'infeasible') {
       const infeasible = plan.status === 'infeasible';
       return (
-        <div style={{ position: 'relative' }}>
-          {tankChip}
+        <div>
           {kickerLine(m.ribbon_header())}
           <div style={{ fontSize: 17, fontWeight: 700, color: C.ink }}>
             {app.routeState.endpoints.from} → {app.routeState.endpoints.to}
@@ -603,8 +603,7 @@ function RouteLead({
     // and corridor commits, labelled with the endpoints the geometry was
     // computed for (a recompute keeps the previous trip under its own labels).
     return (
-      <div style={{ position: 'relative' }}>
-        {tankChip}
+      <div>
         {kickerLine(m.ribbon_header())}
         <div style={{ fontSize: 17, fontWeight: 700, color: C.ink }}>
           {route ? app.routeState.endpoints.from : routeFromLabel(app)} →{' '}

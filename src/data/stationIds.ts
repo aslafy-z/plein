@@ -4,9 +4,9 @@
 // attributable (source footer, SP95-for-E10 substitution) without asking the
 // provider. Demo ids ('su', 'r-a62'…) are deliberately outside that scheme.
 
-export type StationCountry = 'fr' | 'es' | 'ad' | 'pt';
+export type StationCountry = 'fr' | 'es' | 'ad' | 'pt' | 'lu';
 
-const PREFIXES: StationCountry[] = ['fr', 'es', 'ad', 'pt'];
+const PREFIXES: StationCountry[] = ['fr', 'es', 'ad', 'pt', 'lu'];
 
 /** Country that issued the id, or null for ids outside the scheme (demo) */
 export function stationCountry(id: string): StationCountry | null {

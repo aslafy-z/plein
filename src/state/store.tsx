@@ -1189,7 +1189,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   // persisted are already translated by persist.ts's migrate() before this.
   const [sourceId, setSourceIdState] = useState<DataSourceId>(() => {
     const saved = persisted.sourceId as string | undefined;
-    return saved === 'fr' || saved === 'es' || saved === 'ad' || saved === 'pt' || saved === 'demo'
+    return saved === 'fr' || saved === 'es' || saved === 'ad' || saved === 'pt' || saved === 'lu' || saved === 'demo'
       ? saved
       : 'auto';
   });
@@ -2291,7 +2291,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     // A source that answers by exact id (fr) refreshes all its favorites in
     // one request wherever they sit; the others fetch one circle per place.
     const byIdCountries = new Set(
-      (['fr', 'es', 'ad', 'pt'] as const).filter(
+      (['fr', 'es', 'ad', 'pt', 'lu'] as const).filter(
         (country) => getProviders(country).stations.getStationsByIds != null,
       ),
     );
@@ -3624,6 +3624,8 @@ export function priceGap(
   if (!price || !prices.length || isOldPrice(price, fuel, at)) return null;
   const gap = priceCents(price.value) - priceCents(Math.min(...prices));
   if (gap > 0) return gap / 100;
+  // One price for a whole country: none of its stations is the cheapest
+  if (price.maximum && prices.every((p) => priceCents(p) === priceCents(price.value))) return null;
   return others.length < set.length ? 0 : null;
 }
 
@@ -3914,7 +3916,7 @@ export function stationName(app: Pick<AppStore, 'stations'>, s: Pick<Station, 'i
 
 /** What the fuel list says beside a fuel */
 export type FuelOffer =
-  | { kind: 'price'; price: number; listed?: number; old: boolean }
+  | { kind: 'price'; price: number; listed?: number; maximum?: true; old: boolean }
   | { kind: 'loading' }
   /** The circle holds stations, and none of them has this fuel */
   | { kind: 'notSold' }
@@ -3927,7 +3929,8 @@ function lowestOffer(stations: Station[], fuel: FuelId, at: number): FuelOffer |
   const prices = comparable(stations, fuel, at).map((s) => effectivePrice(s, fuel)!);
   if (!prices.length) return null;
   const lowest = prices.reduce((a, b) => (b.value < a.value ? b : a));
-  return { kind: 'price', price: lowest.value, listed: lowest.listed, old: isOldPrice(lowest, fuel, at) };
+  const { value: price, listed, maximum } = lowest;
+  return { kind: 'price', price, listed, maximum, old: isOldPrice(lowest, fuel, at) };
 }
 
 /** Does a station deal in this fuel, priced or out of stock? */
@@ -4416,9 +4419,9 @@ export function selectZoneTag(app: AppStore, station: NearbyStation | null): Zon
   const gap = priceCents(price.value) - min;
   if (gap <= 0) {
     const nearest = visible.every((s) => s.distKm >= station.distKm);
-    return priceCents(range.max) === min && nearest && selectTripOriginKnown(app)
-      ? { kind: 'nearest' }
-      : { kind: 'cheapest' };
+    const same = priceCents(range.max) === min;
+    if (same && nearest && selectTripOriginKnown(app)) return { kind: 'nearest' };
+    return same && price.maximum ? null : { kind: 'cheapest' };
   }
   const at = new Date(app.hoursAt);
   const amount = gap / 100;

@@ -23,12 +23,13 @@ import { agoLabel, clockLabel, fmtDecimal, fmtPrice, durationLabel } from '../li
 import type { StationCountry } from '../data/stationIds';
 import { countriesLabel, fuelLabel, stopHoursLabel } from '../lib/labels';
 import { useIsDesktop } from '../lib/layout';
-import ListedPrice from '../components/ListedPrice';
+import PriceNote from '../components/PriceNote';
 import { m } from '../paraglide/messages.js';
 import { type RouteStation } from '../data/types';
 import type { InfeasibleDiagnostics, RoutePlan } from '../lib/routeOptimizer';
 import { isOldPrice } from '../lib/priceAge';
 import FuelButton, { tripFuelStyle } from '../components/FuelButton';
+import DottedLine from '../components/DottedLine';
 import OldPriceAge from '../components/OldPriceAge';
 import { LogoGlyph } from '../components/Logo';
 import { shareButton } from '../components/ShareCard';
@@ -524,7 +525,7 @@ export default function RouteTimeline() {
               <div style={{ font: mono(700, 22), color: isOld(st) ? C.mut : priceInk[routeStationTier(app, st)], whiteSpace: 'nowrap' }}>
                 {fmtPrice(effectivePrice(st, fuel)?.value)} €
               </div>
-              <ListedPrice price={effectivePrice(st, fuel)} />
+              <PriceNote price={effectivePrice(st, fuel)} />
               {gap != null && (
                 <div data-testid="stop-gap" style={priceTag}>
                   {m.sheet_row_delta({ delta: fmtPrice(gap) })}
@@ -600,6 +601,7 @@ export default function RouteTimeline() {
           <button
             data-opens-station={st.id}
             onClick={() => app.openStation(st.id)}
+            className="reach"
             style={{
               flex: 1,
               minWidth: 0,
@@ -634,7 +636,7 @@ export default function RouteTimeline() {
               <div style={{ font: mono(700, 15), color: isOld(st) ? C.mut : priceInk[routeStationTier(app, st)], whiteSpace: 'nowrap' }}>
                 {fmtPrice(effectivePrice(st, fuel)?.value)} €
               </div>
-              <ListedPrice price={effectivePrice(st, fuel)} />
+              <PriceNote price={effectivePrice(st, fuel)} />
             </div>
           </button>
           <button
@@ -778,47 +780,24 @@ export default function RouteTimeline() {
             <h2 style={{ ...display(22), margin: '4px 0 0' }}>
               {fromLabel} → {arrivalPlace}
             </h2>
-            <div
-              style={{
-                display: 'flex',
-                gap: 14,
-                marginTop: 6,
-                fontSize: 13,
-                color: C.mut,
-                flexWrap: 'wrap',
-              }}
-            >
-              <span>
-                {m.ribbon_distance_duration({
-                  km: Math.round(route.distanceKm),
-                  duration: durationLabel(route.durationMin),
-                })}
-              </span>
-              <span>·</span>
+            <DottedLine style={{ marginTop: 6, fontSize: 13, color: C.mut }}>
+              {m.ribbon_distance_duration({
+                km: Math.round(route.distanceKm),
+                duration: durationLabel(route.durationMin),
+              })}
               <FuelButton style={tripFuelStyle} />
-              <span>·</span>
-              <span>{m.ribbon_tank({ tank })}</span>
-              {purchase && (
-                <>
-                  <span>·</span>
-                  <span>{m.ribbon_trip_purchase(purchase)}</span>
-                  {/* The reserve rule makes plans arrive with different amounts
-                      left in the tank — without this figure, a plan that buys
-                      litres it delivers at the destination reads as « more
-                      expensive » than one arriving near empty */}
-                  {analysis.destinationFuelLitres != null && (
-                    <>
-                      <span>·</span>
-                      <span>
-                        {m.ribbon_fuel_at_destination({
-                          litres: litresLabel(analysis.destinationFuelLitres),
-                        })}
-                      </span>
-                    </>
-                  )}
-                  </>
-                )}
-            </div>
+              {m.ribbon_tank({ tank })}
+              {purchase && m.ribbon_trip_purchase(purchase)}
+              {/* The reserve rule makes plans arrive with different amounts
+                  left in the tank — without this figure, a plan that buys
+                  litres it delivers at the destination reads as « more
+                  expensive » than one arriving near empty */}
+              {purchase &&
+                analysis.destinationFuelLitres != null &&
+                m.ribbon_fuel_at_destination({
+                  litres: litresLabel(analysis.destinationFuelLitres),
+                })}
+            </DottedLine>
           </>
         )}
         {options.length > 0 && (
@@ -890,7 +869,7 @@ export default function RouteTimeline() {
       {routeState.geometry === 'error' ? (
         <div style={{ margin: '12px 22px 0', ...noticeStyle }}>
           <span style={{ flex: 1 }}>{m.ribbon_geometry_failed_notice()}</span>
-          <button onClick={() => app.retryRoute()} style={retryStyle}>
+          <button onClick={() => app.retryRoute()} className="reach" style={retryStyle}>
             {m.ribbon_retry()}
           </button>
         </div>
@@ -929,7 +908,7 @@ export default function RouteTimeline() {
               <span style={{ flex: 1 }}>
                 {routeState.corridorError ?? m.ribbon_corridor_failed()}
               </span>
-              <button onClick={() => app.retryCorridor()} style={retryStyle}>
+              <button onClick={() => app.retryCorridor()} className="reach" style={retryStyle}>
                 {m.ribbon_retry()}
               </button>
             </div>
@@ -948,7 +927,7 @@ export default function RouteTimeline() {
                           countries: countriesLabel(routeState.corridorMissing),
                         })}
                   </span>
-                  <button onClick={() => app.retryCorridor()} style={retryStyle}>
+                  <button onClick={() => app.retryCorridor()} className="reach" style={retryStyle}>
                     {m.ribbon_retry()}
                   </button>
                 </div>

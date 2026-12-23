@@ -1,8 +1,8 @@
 # Plein. — notes for agents
 
 PWA React 18 + TypeScript (strict) + Vite + Leaflet. Cheapest fuel stations
-around you and along a route (France · Spain · Andorra · Portugal), deployed
-on Cloudflare Workers. The app is localized: French is the source locale, and
+around you and along a route (France · Spain · Andorra · Portugal ·
+Luxembourg), deployed on Cloudflare Workers. The app is localized: French is the source locale, and
 it lives only in `messages/fr.json`.
 
 ## Language
@@ -351,7 +351,7 @@ Anything that does not fit one of them does not get cached.
 | durable, app-owned | settings, filters, favorites, `searchHistory`, `lastPos`, `lastFix`, `lastFixAt` | localStorage `plein.settings.v1` | none; shape migrations in `persist.ts` `migrate()` |
 | durable, app-owned | station arrays per fetched area | IndexedDB `plein.cache` (`src/data/cacheStore.ts`) | three tiers, below |
 | memory | province/district memos, `roadReach`, selector memos, brand POI index, geocode + route LRUs | JS maps | the session |
-| static, SW-owned | bundles, icons, fonts, shell, tiles, the basemap's style/sprite/glyphs, `/brands-fr.json`, `/brand-icons/*` | Cache Storage (`public/sw.js`) | cache-name version bump + FIFO caps; the tiles also fall to « Clear offline data » |
+| static, SW-owned | bundles, icons, fonts, shell, tiles, the basemap's style/sprite/glyphs, `/brands-fr.json`, `/stations-lu.json`, `/brand-icons/*` | Cache Storage (`public/sw.js`) | cache-name version bump + FIFO caps; the tiles also fall to « Clear offline data » |
 
 - **Where the map looks and where the user is are two different values.**
   `lastPos` is the area the map opened on — a searched place included — and

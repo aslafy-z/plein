@@ -25,7 +25,7 @@ import { fmtPrice, distLabel, agoLabel } from '../lib/format';
 import { fuelLabel, openStatusShort } from '../lib/labels';
 import { favoriteRows, lowestFavoriteCents, type FavoriteRow } from '../lib/favoriteRows';
 import { useIsDesktop, usePanelInset } from '../lib/layout';
-import ListedPrice from '../components/ListedPrice';
+import PriceNote from '../components/PriceNote';
 import { m } from '../paraglide/messages.js';
 import { DAY_MS } from '../lib/priceAge';
 import { stationOpenStatus } from '../lib/hours';
@@ -176,7 +176,7 @@ export default function FavoritesScreen() {
                       >
                         {price != null ? `${fmtPrice(price)} €` : '—'}
                       </div>
-                      {price != null && <ListedPrice price={{ value: price, listed: row.listed }} />}
+                      {price != null && <PriceNote price={row} />}
                       <div style={{ fontSize: 11, color: C.mut, whiteSpace: 'nowrap' }}>
                         {m.sheet_per_litre({ fuel: fuelLabel(app.fuel) })}
                       </div>
@@ -514,7 +514,7 @@ function PanelRow({
           >
             {price != null ? `${fmtPrice(price)} €` : '—'}
           </div>
-          {price != null && <ListedPrice price={{ value: price, listed: row.listed }} />}
+          {price != null && <PriceNote price={row} />}
           {(age || (!old && delta > 0)) && (
             <div style={{ ...priceTag, color: age ? C.warn : C.mut }}>
               {age ?? m.sheet_row_delta({ delta: fmtPrice(delta) })}

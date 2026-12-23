@@ -69,7 +69,7 @@ function discountsValue(discounts: BrandDiscounts): string {
 
 const CREDIT_LINK: React.CSSProperties = { color: C.mut, textDecoration: 'underline' };
 
-const SOURCES: DataSourceId[] = ['auto', 'fr', 'es', 'ad', 'pt', 'demo'];
+const SOURCES: DataSourceId[] = ['auto', 'fr', 'es', 'ad', 'pt', 'lu', 'demo'];
 
 const FEEDBACK_EMAIL = 'plein@zadkiel.fr';
 
@@ -737,7 +737,7 @@ export default function Settings() {
                   );
                 })}
               </div>
-              <div style={{ display: 'flex', alignItems: 'baseline', marginTop: 18, marginBottom: 6 }}>
+              <div style={{ display: 'flex', alignItems: 'baseline', gap: 12, marginTop: 18, marginBottom: 6 }}>
                 <span style={{ fontSize: 13, fontWeight: 700, color: C.ink, flex: 1 }}>
                   {m.settings_tank()}
                 </span>
@@ -754,7 +754,7 @@ export default function Settings() {
                 aria-valuetext={m.unit_litres({ litres: tank })}
                 style={{ width: '100%', cursor: 'pointer' }}
               />
-              <div style={{ display: 'flex', alignItems: 'baseline', marginTop: 18, marginBottom: 6 }}>
+              <div style={{ display: 'flex', alignItems: 'baseline', gap: 12, marginTop: 18, marginBottom: 6 }}>
                 <span style={{ fontSize: 13, fontWeight: 700, color: C.ink, flex: 1 }}>
                   {m.settings_consumption()}
                 </span>
@@ -1172,8 +1172,22 @@ export default function Settings() {
                 {m.settings_credits_addresses({ source: 'Photon · OpenStreetMap' })}
               </div>
               <div>
-                {m.settings_credits_misc()}{' '}
-                <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer" style={CREDIT_LINK}>OpenStreetMap</a> ·{' '}
+                {m.settings_credits_prices_lux()}{' '}
+                <a href="https://lustat.statec.lu" target="_blank" rel="noreferrer" style={CREDIT_LINK}>lustat.statec.lu</a>
+                {' '}
+                {m.settings_credits_lux_extra({ source: 'OpenStreetMap · Photon' })}
+              </div>
+              <div>
+                {m.settings_credits_routing()}{' '}
+                <a href="https://project-osrm.org" target="_blank" rel="noreferrer" style={CREDIT_LINK}>OSRM</a> ·{' '}
+                <a href="https://valhalla.openstreetmap.de" target="_blank" rel="noreferrer" style={CREDIT_LINK}>Valhalla (FOSSGIS)</a>
+                {' '}{m.settings_credits_search()}{' '}
+                <a href="https://photon.komoot.io" target="_blank" rel="noreferrer" style={CREDIT_LINK}>Photon</a>
+              </div>
+              <div>
+                {m.settings_credits_maps()}{' '}
+                <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer" style={CREDIT_LINK}>OpenStreetMap</a> (
+                <a href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noreferrer" style={CREDIT_LINK}>{m.settings_credits_fix_map()}</a>) ·{' '}
                 <a href="https://openmaptiles.org" target="_blank" rel="noreferrer" style={CREDIT_LINK}>OpenMapTiles</a> ·{' '}
                 <a href="https://openfreemap.org" target="_blank" rel="noreferrer" style={CREDIT_LINK}>OpenFreeMap</a> ·{' '}
                 <a href="https://carto.com/attributions" target="_blank" rel="noreferrer" style={CREDIT_LINK}>CARTO</a>

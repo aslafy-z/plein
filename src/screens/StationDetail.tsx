@@ -32,7 +32,7 @@ import { useIsDesktop } from '../lib/layout';
 import { returnFocus } from '../lib/focus';
 import { forgetListPlace } from '../lib/listPlace';
 import { pinInitialsHtml } from '../lib/text';
-import ListedPrice from '../components/ListedPrice';
+import PriceNote from '../components/PriceNote';
 import { m } from '../paraglide/messages.js';
 import { isOldPrice } from '../lib/priceAge';
 import { stationOpenStatus } from '../lib/hours';
@@ -300,7 +300,9 @@ export default function StationDetail() {
           ? m.detail_source_ad()
           : stationSource === 'pt'
             ? 'precoscombustiveis.dgeg.gov.pt'
-            : null;
+            : stationSource === 'lu'
+              ? 'STATEC (lustat.statec.lu)'
+              : null;
   const reportUrl = priceReportUrl(s.id);
   const footerText = sourceName
     ? m.detail_source({ source: sourceName })
@@ -396,6 +398,7 @@ export default function StationDetail() {
           <StationMiniMap station={s} tier={leadTier} />
           <button
             onClick={onViewOnMap}
+            className="reach"
             style={{
               position: 'absolute',
               right: 12,
@@ -569,7 +572,7 @@ export default function StationDetail() {
                   {fmtPrice(leadPrice.value)}
                   <span style={{ fontSize: 24 }}> €</span>
                 </div>
-                <ListedPrice price={leadPrice} />
+                <PriceNote price={leadPrice} />
               </div>
             ) : (
               <div
@@ -655,7 +658,7 @@ export default function StationDetail() {
                         ? outageNote(outage)
                         : m.detail_fuel_not_sold()}
                   </span>
-                  <ListedPrice price={info} />
+                  <PriceNote price={info} />
                   {info && (
                     <span
                       style={{

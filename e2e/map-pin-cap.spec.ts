@@ -140,9 +140,11 @@ test('only the pins in view or near it are in the page', async ({ page }) => {
   const shown = () => pins.evaluateAll((els) => els.map((el) => (el as HTMLElement).dataset.pin).sort().join())
   for (let i = 0; i < 2; i++) await page.mouse.wheel(0, 200).then(() => page.waitForTimeout(500))
   const before = await shown()
-  await page.mouse.move(x, stage.y + 150)
+  // Clear of the notices over the map and of their touch area
+  const from = stage.y + 200
+  await page.mouse.move(x, from)
   await page.mouse.down()
-  for (let i = 1; i <= 20; i++) await page.mouse.move(x, stage.y + 150 + (stage.height * i) / 20)
+  for (let i = 1; i <= 20; i++) await page.mouse.move(x, from + (stage.height * i) / 20)
   await expect.poll(shown).not.toBe(before)
   await page.mouse.up()
 })

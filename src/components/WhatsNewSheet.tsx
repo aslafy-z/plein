@@ -24,6 +24,7 @@ import { calendarDateLabel } from '../lib/format';
 import { m } from '../paraglide/messages.js';
 import { C, ctaStyle, display, glass } from '../theme';
 import ActionPill, { actionPillInk } from './ActionPill';
+import CrossIcon from './CrossIcon';
 import ExternalIcon from './ExternalIcon';
 import { useDialogFocus } from '../lib/focus';
 import ModalSheet from './ModalSheet';
@@ -185,6 +186,7 @@ export default function WhatsNewSheet() {
         <div
           ref={cardRef}
           role="dialog"
+          aria-modal="true"
           aria-label={m.whatsnew_title()}
           tabIndex={-1}
           className="anim-dialog"
@@ -205,7 +207,23 @@ export default function WhatsNewSheet() {
         >
           {/* Title and CTA stay put; only the entries scroll, inside their
               own margins, so nothing runs into the card's edges */}
-          <div style={{ flexShrink: 0, padding: '22px 24px 14px' }}>{title}</div>
+          <div
+            style={{
+              flexShrink: 0,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              padding: '22px 24px 14px',
+            }}
+          >
+            {title}
+            <ActionPill
+              tone="neutral"
+              onClick={close}
+              aria-label={m.whatsnew_close_aria()}
+              icon={<CrossIcon color={actionPillInk('neutral')} />}
+            />
+          </div>
           <div
             style={{
               minHeight: 0,

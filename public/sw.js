@@ -181,7 +181,7 @@ async function basemapAssetFromCache(event, req) {
 // deploys but never between two loads: serve the cached copy at once and
 // refresh it behind the page. Without it an offline reload loses every
 // enseigne name, and the list falls back to bare initials.
-async function brandIndexFromCache(event, req) {
+async function staticDataFromCache(event, req) {
   const cache = await caches.open(DATA_CACHE);
   const hit = await cache.match(req);
   const fromNetwork = fetch(req).then(async (res) => {
@@ -327,8 +327,8 @@ self.addEventListener('fetch', (event) => {
 
   if (url.origin !== self.location.origin) return; // other APIs: straight to network
 
-  if (url.pathname === '/brands-fr.json') {
-    event.respondWith(brandIndexFromCache(event, req));
+  if (url.pathname === '/brands-fr.json' || url.pathname === '/stations-lu.json') {
+    event.respondWith(staticDataFromCache(event, req));
     return;
   }
 
