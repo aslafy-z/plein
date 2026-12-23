@@ -83,9 +83,12 @@ jobs:
       # into the runner itself, and the suite's text measurements depend on
       # them being there.
       - name: Install Playwright system dependencies
-        run: npx playwright install-deps chromium
+        run: bash .github/install-playwright-deps.sh
       - name: Run e2e tests
         run: npx playwright test --shard=${{ matrix.shard }}/${{ strategy.job-total }}
+      - name: List the flaky tests
+        if: always()
+        run: node scripts/flakyTests.mjs playwright-report.json >> "$GITHUB_STEP_SUMMARY"
       - name: Upload report on failure
         if: failure()
         uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5.0.0
@@ -119,9 +122,12 @@ jobs:
         if: steps.browser.outputs.cache-hit != 'true'
         run: npx playwright install chromium
       - name: Install Playwright system dependencies
-        run: npx playwright install-deps chromium
+        run: bash .github/install-playwright-deps.sh
       - name: Run the built app's tests
         run: npm run e2e:built
+      - name: List the flaky tests
+        if: always()
+        run: node scripts/flakyTests.mjs playwright-report.json >> "$GITHUB_STEP_SUMMARY"
       - name: Upload report on failure
         if: failure()
         uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5.0.0
