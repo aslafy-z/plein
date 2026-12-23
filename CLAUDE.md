@@ -331,7 +331,7 @@ Anything that does not fit one of them does not get cached.
 
 | class | data | where | lifetime |
 | --- | --- | --- | --- |
-| durable, app-owned | settings, filters, favorites, `searchHistory`, `lastPos`, `lastFix` | localStorage `plein.settings.v1` | none; shape migrations in `persist.ts` `migrate()` |
+| durable, app-owned | settings, filters, favorites, `searchHistory`, `lastPos`, `lastFix`, `lastFixAt` | localStorage `plein.settings.v1` | none; shape migrations in `persist.ts` `migrate()` |
 | durable, app-owned | station arrays per fetched area | IndexedDB `plein.cache` (`src/data/cacheStore.ts`) | three tiers, below |
 | memory | province/district memos, `roadReach`, selector memos, brand POI index, geocode + route LRUs | JS maps | the session |
 | static, SW-owned | bundles, icons, fonts, shell, tiles, the basemap's style/sprite/glyphs, `/brands-fr.json`, `/brand-icons/*` | Cache Storage (`public/sw.js`) | cache-name version bump + FIFO caps; the tiles also fall to « Clear offline data » |
@@ -347,6 +347,12 @@ Anything that does not fit one of them does not get cached.
   asks for a fix rather than departing from the fallback area. Refused or
   still pending on a first visit, the app opens on the default area and
   claims nothing about it.
+- **A fix ages** (`src/lib/positionAge.ts`): past 5 min it is asked for again
+  when the app returns to the foreground, while it stays open, and before a
+  « My position » trip starts (4 s at most). Automatic requests go out only
+  where they cannot raise a permission prompt (`canLocateSilently`), and never
+  move a searched area. Past 10 min with nothing newer, `selectGeoNotice`
+  names it the last known position.
 - **Prices never go in the service worker.** `fetchedAt` per fetched area is
   the single source of truth about how old the numbers on screen are; an HTTP
   cache in front of a price API would age them without anything knowing.
