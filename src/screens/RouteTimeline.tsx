@@ -446,7 +446,12 @@ export default function RouteTimeline() {
     const stopFuel = effectiveFuel(st, fuel) ?? fuel;
     const inRun = !!app.plannedStops[st.id];
     return (
-      <div key={st.id} data-testid="plan-stop" style={{ position: 'relative', padding: '0 0 14px' }}>
+      <div
+        key={st.id}
+        data-testid="plan-stop"
+        data-station-id={st.id}
+        style={{ position: 'relative', padding: '0 0 14px' }}
+      >
         <div
           style={{
             position: 'absolute',
@@ -563,6 +568,7 @@ export default function RouteTimeline() {
       <div
         key={st.id}
         data-testid="plan-alternative"
+        data-station-id={st.id}
         style={{ position: 'relative', padding: '0 0 14px' }}
       >
         <div
@@ -655,7 +661,7 @@ export default function RouteTimeline() {
   for (const st of analysis.alternatives) {
     onLine.push({ km: st.kmAlong, rank: 1, node: plainNode(st) });
   }
-  if (analysis.needsStop) {
+  if (analysis.showLimit) {
     onLine.push({ km: analysis.limitKm, rank: 2, node: limitMarker(analysis.limitKm, markerRef) });
   }
   onLine.sort((a, b) => a.km - b.km || a.rank - b.rank);
@@ -670,7 +676,7 @@ export default function RouteTimeline() {
         background:
           rail.split != null
             ? `linear-gradient(${C.accent} 0 ${rail.split - railTop}px, ${C.rail} ${rail.split - railTop}px)`
-            : analysis.needsStop
+            : analysis.showLimit
               ? `linear-gradient(${C.accent} 0 ${limitPct}%, ${C.rail} ${limitPct}%)`
               : C.accent,
       }

@@ -1061,6 +1061,57 @@ button,
   border-color: var(--c-pin-dot-high-border);
 }
 
+/* The station of the row under the pointer (pinHover.ts). The pin grows from
+   its point on the map, which is the corner of its box. */
+.leaflet-marker-icon[data-pin] > div {
+  transform-origin: 0 0;
+  transition: scale 0.16s var(--ease-snap);
+}
+.leaflet-marker-icon[data-raised] {
+  z-index: 4000 !important;
+}
+.leaflet-marker-icon[data-raised] > div {
+  scale: 1.3;
+}
+.leaflet-marker-icon[data-raised] .pin-bubble {
+  box-shadow: 0 0 0 1.5px var(--c-ink), 0 6px 16px var(--c-shadow-50);
+}
+.leaflet-marker-icon[data-raised] > div:has(.pin-dot) {
+  scale: 1.7;
+}
+.leaflet-marker-icon[data-raised] .pin-dot {
+  border-color: var(--c-ink);
+}
+/* The name and price of the pin under the pointer */
+.pin-tag {
+  position: absolute;
+  z-index: 900;
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  max-width: 280px;
+  padding: 6px 10px;
+  border-radius: 9px;
+  background: var(--c-surface);
+  border: 1px solid var(--c-border-12);
+  box-shadow: 0 6px 18px var(--c-shadow-45);
+  color: var(--c-ink);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.pin-tag[hidden] {
+  display: none;
+}
+.pin-tag span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pin-tag b {
+  font: 700 13px 'Spline Sans Mono', ui-monospace, monospace;
+}
+
 /* Simple fade/slide for sheets and toast */
 @keyframes sheet-up {
   from {
