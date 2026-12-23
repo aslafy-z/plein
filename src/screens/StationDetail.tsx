@@ -126,20 +126,37 @@ export default function StationDetail() {
   // Opened from the route ribbon (or only known along the route) → all
   // comparisons are route-relative, not home-radius-relative.
   const isRoute = routeSt != null && (app.prevScreen === 'route' || !nearby);
-  const s = isRoute ? routeSt : (nearby ?? routeSt);
+  const lookup = app.detailLookup;
+  const s = isRoute
+    ? routeSt
+    : (nearby ?? routeSt ?? (lookup?.status === 'found' ? lookup.station : undefined));
 
   // A deep link (/station/:id) boots with `stations.data` still empty: the
   // station is only really unknown once the sources it could come from have
   // settled, otherwise the guard below would back out of every cold load.
-  const pending =
+  const settling =
     app.stations.status === 'idle' ||
     app.stations.status === 'loading' ||
     routeBusy(app.routeState);
+  const pending = settling || lookup == null || lookup.status === 'pending';
 
+  // Last station this page has shown: it leaving memory (the map moved on)
+  // closes the page, where one never seen is asked for by id first.
+  const shownId = useRef<string | null>(null);
   useEffect(() => {
-    if (!s && !pending) app.back();
+    if (s) {
+      shownId.current = s.id;
+      return;
+    }
+    if (settling || !app.detailId) return;
+    if (shownId.current === app.detailId) app.back();
+    else if (!lookup) app.lookupStation(app.detailId);
+    else if (lookup.status !== 'pending') {
+      if (lookup.status === 'missing') app.notify(m.toast_station_not_found());
+      app.back();
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [s, pending]);
+  }, [s, settling, lookup, app.detailId]);
 
   // Desktop: the fiche floats over the LIVE map (MapScreen keeps it mounted
   // behind) — select the station there so the map pans onto it and its pin
