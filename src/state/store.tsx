@@ -4495,7 +4495,8 @@ export interface RouteAnalysis {
    */
   otherCandidates: RouteStation[];
   limitKm: number;
-  needsStop: boolean;
+  /** The departure tank runs dry before the arrival */
+  showLimit: boolean;
   arrival: ArrivalEstimate | null;
   /** Stops the user picked by hand — constrained into the plan */
   plannedStops: RouteStation[];
@@ -4683,7 +4684,7 @@ export function selectRouteAnalysis(app: AppStore): RouteAnalysis {
     for (const s of alternatives) addHours(s, legs.origin[indexById.get(s.id)!]?.durationMin);
   }
 
-  const needsStop = plan ? plan.status !== 'direct' : !!route && route.distanceKm > limitKm;
+  const showLimit = !!route && limitKm < route.distanceKm && plan?.status !== 'direct';
 
   let arrival: ArrivalEstimate | null = null;
   if (route && plan) {
@@ -4709,7 +4710,7 @@ export function selectRouteAnalysis(app: AppStore): RouteAnalysis {
     alternatives,
     otherCandidates,
     limitKm,
-    needsStop,
+    showLimit,
     arrival,
     plannedStops: picked,
     tripStops:

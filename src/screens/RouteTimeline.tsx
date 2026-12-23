@@ -626,7 +626,7 @@ export default function RouteTimeline() {
   for (const st of analysis.alternatives) {
     onLine.push({ km: st.kmAlong, rank: 1, node: plainNode(st) });
   }
-  if (analysis.needsStop) {
+  if (analysis.showLimit) {
     onLine.push({ km: analysis.limitKm, rank: 2, node: limitMarker(analysis.limitKm, markerRef) });
   }
   onLine.sort((a, b) => a.km - b.km || a.rank - b.rank);
@@ -641,7 +641,7 @@ export default function RouteTimeline() {
         background:
           rail.split != null
             ? `linear-gradient(${C.accent} 0 ${rail.split - railTop}px, ${C.rail} ${rail.split - railTop}px)`
-            : analysis.needsStop
+            : analysis.showLimit
               ? `linear-gradient(${C.accent} 0 ${limitPct}%, ${C.rail} ${limitPct}%)`
               : C.accent,
       }
