@@ -6,6 +6,7 @@
 //
 //   gh run list … --json … | node scripts/promotion.mjs tests <sha>
 //   node scripts/promotion.mjs live <url> <sha>
+import { realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 /**
@@ -70,10 +71,14 @@ async function main([command, ...args]) {
   return 'usage: promotion.mjs tests <sha> | live <url> <sha>';
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+// `import.meta.url` is the real path, `argv[1]` the one typed: through a linked
+// folder they differ, and a check that does not run must not pass
+if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const problem = await main(process.argv.slice(2));
   if (problem) {
     console.log(`::error::${problem}`);
     process.exitCode = 1;
+  } else {
+    console.log(`Checked: ${process.argv.slice(2).join(' ')}`);
   }
 }
