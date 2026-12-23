@@ -133,7 +133,7 @@ import {
   fixAge,
   fixTime,
 } from '../lib/positionAge';
-import { mapUrlQuery, parseMapUrl } from '../lib/mapUrl';
+import { mapUrlQuery, parseMapUrl, stationUrlQuery } from '../lib/mapUrl';
 import { isLiveOutage } from '../lib/outages';
 import {
   coordinateLabel,
@@ -162,6 +162,7 @@ import {
   recordFavoritePrices,
   type FavoritePriceEntry,
 } from '../data/favoritePrices';
+import { stationClockMinutes, stationOpenStatus, type OpenStatus } from '../lib/hours';
 import { normalizeStationId, stationCountry, type StationCountry } from '../data/stationIds';
 import {
   installReady,
@@ -784,6 +785,10 @@ export interface AppStore {
 
   // detail
   detailId: string | null;
+  /** Answer of the last `lookupStation`, null when it was about another id */
+  detailLookup: StationLookup | null;
+  /** Ask for a station by its id, for a page whose station is not loaded */
+  lookupStation(id: string): void;
 
   // maps + toast
   toast: string | null;
@@ -827,6 +832,16 @@ export interface AppStore {
       still leads with them after opening it stamped them seen */
   whatsNewFresh: ReadonlySet<string>;
 }
+
+/**
+ * Outcome of asking for one station by id. `missing` is an answer (no such
+ * station); `failed` is the absence of one, so nothing may be said about the
+ * station itself.
+ */
+export type StationLookup = { id: string } & (
+  | { status: 'pending' | 'missing' | 'failed' }
+  | { status: 'found'; station: Station }
+);
 
 // ── URL routing (tabs survive a refresh) ────────────────────────────────────
 function pathFor(screen: Screen, detailId: string | null): string {
@@ -931,6 +946,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   ).current;
 
   const pathNav = navFromPath(window.location.pathname);
+  /** Station named by the address the app was opened on */
+  const linkedStationId = useRef(pathNav.detailId).current;
   const onRoutePath = pathNav.screen === 'route' || pathNav.screen === 'routeSetup';
   // A shared route link (`/route/results?d=…&f=…`) seeds the trip the same
   // way a map link seeds the view — and its completeness decides which route
@@ -988,6 +1005,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [detailId, setDetailId] = useState<string | null>(
     persisted.onboarded ? initialNav.detailId : null,
   );
+  const [detailLookupState, setDetailLookup] = useState<StationLookup | null>(null);
+  const detailLookup = detailLookupState?.id === detailId ? detailLookupState : null;
   // Endpoints seeded from the link: a label displays as itself, coordinates
   // without one display as coordinates — either alone is enough (a bare label
   // geocodes through the path `startRoute` already takes).
@@ -1426,6 +1445,20 @@ export function AppProvider({ children }: { children: ReactNode }) {
       }),
     [searchPos, mapZoom, fuel, radius, brandSel, activeServiceTags],
   );
+  // The station page's address says where the station is, so a reload or a
+  // copied address loads the right area. Until the station has loaded, the
+  // position the link came with stands.
+  const detailQuery = useMemo(() => {
+    if (!detailId) return '';
+    const byId = (s: Station) => s.id === detailId;
+    const point =
+      stations.data.find(byId) ??
+      stations.others?.find(byId) ??
+      routeState.stations.find(byId) ??
+      (detailLookup?.status === 'found' ? detailLookup.station : null) ??
+      (detailId === linkedStationId ? initialMap.center : null);
+    return point ? stationUrlQuery(point) : '';
+  }, [detailId, detailLookup, initialMap, linkedStationId, routeState.stations, stations]);
   // The trip + its assumptions, as they appear in the URL and in a share —
   // one view feeds both, so the share action produces exactly the link the
   // address bar shows. Route params change on user input, not several times
@@ -1496,7 +1529,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
           ? mapQuery
           : screen === 'route' || screen === 'routeSetup'
             ? routeQuery
-            : ''),
+            : screen === 'detail'
+              ? detailQuery
+              : ''),
       debugMode,
     );
     if (sameNav && url === window.location.pathname + window.location.search) return;
@@ -1551,7 +1586,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const wait = sameNav ? MAP_URL_MIN_MS - (Date.now() - urlWrite.current.at) : 0;
     if (wait <= 0) write();
     else urlWrite.current.timer = setTimeout(write, wait);
-  }, [screen, detailId, filtersOpen, whatsNewOpen, searchOpen, mapQuery, routeQuery, debugMode]);
+  }, [screen, detailId, filtersOpen, whatsNewOpen, searchOpen, mapQuery, routeQuery, detailQuery, debugMode]);
 
   // ── Stations near me (fetch at MAX radius, filter client-side) ─────────────
   // Stale-while-revalidate: a cached area paints instantly (refreshing: true)
@@ -1769,21 +1804,20 @@ export function AppProvider({ children }: { children: ReactNode }) {
   // the effective-price ranking. One matrix request fills real road km and
   // drive minutes for the stations nearest the user; everything else — and
   // any network failure — falls back to the CROW_ROAD_FACTOR estimate.
-  const [roadReach, setRoadReach] = useState<Record<string, ReachInfo>>({});
+  const [measuredReach, setMeasuredReach] = useState<MeasuredReach | null>(null);
+  const roadReach = useMemo(() => reachFrom(measuredReach, userPos), [measuredReach, userPos]);
   const reachKey = useRef<string | null>(null);
   // Reactive here so the effects below re-run when the switch flips — the
   // fetch paths themselves read `isForcedOffline()` at call time.
   const forcedOffline = useForcedOffline();
   useEffect(() => {
     const provider = getProviders(stations.activeSource).route;
-    // Nothing measurable this round → drop what the last round measured. Those
-    // numbers were measured from a position the user may since have left, and
-    // keeping them would show distances from there; crow-flies is the honest
-    // degradation. The key goes too, so the very same set can be measured
-    // again once it becomes reachable.
+    // Nothing measurable this round → drop what the last round measured;
+    // crow-flies is the honest degradation. The key goes too, so the very same
+    // set can be measured again once it becomes reachable.
     const dropReach = () => {
       reachKey.current = null;
-      setRoadReach((prev) => (Object.keys(prev).length ? {} : prev));
+      setMeasuredReach(null);
     };
     // Forced offline: no matrix request goes out, and crow-flies is the
     // honest degradation, exactly as when nothing is measurable. The demo
@@ -1817,16 +1851,17 @@ export function AppProvider({ children }: { children: ReactNode }) {
       )
       .then((reach) => {
         if (reachKey.current !== key) return;
-        const next: Record<string, ReachInfo> = {};
+        const byId: Record<string, ReachInfo> = {};
         candidates.forEach((s, i) => {
           const r = reach[i];
-          if (r) next[s.id] = r;
+          if (r) byId[s.id] = r;
         });
-        setRoadReach(next);
+        setMeasuredReach({ origin: userPos, byId });
       })
       .catch(() => {
-        // Crow-flies stays on screen; clearing the key lets the next data
-        // refresh retry instead of pinning the failure until the user moves
+        // Clearing the key lets the next data refresh retry instead of
+        // pinning the failure until the user moves. Numbers measured from this
+        // same place stay; `reachFrom` has already dropped any other.
         if (reachKey.current === key) reachKey.current = null;
       });
   }, [stations.activeSource, stations.data, userPos, forcedOffline]);
@@ -1865,6 +1900,60 @@ export function AppProvider({ children }: { children: ReactNode }) {
       document.removeEventListener('visibilitychange', onVisible);
     };
   }, [loadStations]);
+
+  // ── One station by id ──────────────────────────────────────────────────────
+  // For a station page no loaded area holds: a link without a position, or a
+  // page reached by Back after its area left memory.
+  /** Id the open page is waiting for, null once it is closed */
+  const lookupIdRef = useRef<string | null>(null);
+  const lookupStation = useCallback(
+    (id: string) => {
+      lookupIdRef.current = id;
+      const linked = id === linkedStationId;
+      const country = sourceId === 'demo' ? null : stationCountry(id);
+      const provider = country ? getProviders(country).stations : null;
+      if (!provider?.getStationsByIds) {
+        // Nothing to ask. The loaded area is then the only answer there is,
+        // and it speaks for the link alone: a station the app itself opened
+        // exists, wherever the map has gone since.
+        const answered = linked && stationsRef.current.lastError == null;
+        setDetailLookup({ id, status: answered ? 'missing' : 'failed' });
+        return;
+      }
+      if (isOffline()) {
+        setDetailLookup({ id, status: 'failed' });
+        return;
+      }
+      setDetailLookup({ id, status: 'pending' });
+      const settle = (next: StationLookup) =>
+        setDetailLookup((prev) => (prev?.id === id ? next : prev));
+      provider.getStationsByIds([id]).then(
+        (found) => {
+          const station = found.find((s) => s.id === id);
+          if (!station) {
+            settle({ id, status: 'missing' });
+            return;
+          }
+          settle({ id, status: 'found', station });
+          // The link is about this station: the map behind it opens there,
+          // as it does for a link that carries the position. Once the page is
+          // closed, the map in front of the reader stays where it is.
+          if (linked && lookupIdRef.current === id && !searchMovedRef.current) {
+            searchMovedRef.current = true;
+            setSearchPos({ lat: station.lat, lng: station.lng });
+          }
+        },
+        () => settle({ id, status: 'failed' }),
+      );
+    },
+    [linkedStationId, sourceId],
+  );
+  // An answer lasts as long as the page: opening it again asks again
+  useEffect(() => {
+    if (screen === 'detail') return;
+    lookupIdRef.current = null;
+    setDetailLookup(null);
+  }, [screen]);
 
   // ── Favorite prices (Favorites tab)────────────────────────────────────────
   // Three tiers, cheapest first, run when the tab opens (never on boot, never
@@ -2857,6 +2946,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
       accent,
       setAccent,
       detailId,
+      detailLookup,
+      lookupStation,
       installReady: canInstall && !isStandalone(),
       installBannerVisible: canInstall && !isStandalone() && !installDismissed,
       promptInstall,
@@ -2897,7 +2988,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       arrivalTankPct, setArrivalTankPct,
       setFiltersOpenNav, sourceId, setSourceId, mapsSite, setMapsSite,
       locale, localeIsExplicit, setLocale, theme, themeIsExplicit, setTheme,
-      accent, setAccent, detailId, toast, showToast,
+      accent, setAccent, detailId, detailLookup, lookupStation, toast, showToast,
       canInstall, installDismissed, promptInstall, dismissInstallBanner, geoFixed, fixIsOld, geoAsking,
       openInMaps, openTripInMaps, shareStation, shareMapView, shareRoute,
       finishOnboarding, sheetHint, consumeSheetHint,
@@ -3114,6 +3205,30 @@ export function selectReachCandidates(stations: Station[], userPos: GeoPoint): S
     .sort((a, b) => a.crowKm - b.crowKm)
     .slice(0, ROAD_REACH_MAX)
     .map((c) => c.s);
+}
+
+/** Road distances of one matrix answer, with the position they start from */
+export interface MeasuredReach {
+  origin: GeoPoint;
+  byId: Record<string, ReachInfo>;
+}
+
+/** How far the user may drift before measured distances stop being theirs —
+    just over the ~100 m step that makes the store measure again */
+const REACH_ORIGIN_KM = 0.15;
+const NO_REACH: Record<string, ReachInfo> = {};
+
+/**
+ * The measured distances that hold at `pos`: all of them where they were
+ * measured, none from anywhere else. Decided from the position alone, so they
+ * are gone the moment the user has moved, whatever the next call answers.
+ */
+export function reachFrom(
+  measured: MeasuredReach | null,
+  pos: GeoPoint,
+): Record<string, ReachInfo> {
+  if (!measured || haversineKm(measured.origin, pos) > REACH_ORIGIN_KM) return NO_REACH;
+  return measured.byId;
 }
 
 // CROW_ROAD_FACTOR (imported above, re-exported): only the ROAD_REACH_MAX
@@ -3817,6 +3932,16 @@ export const selectRoutePlan = cached((app: AppStore): RoutePlan | null => {
   });
 });
 
+/** Opening status of a station when the trip reaches it */
+export interface StopHours {
+  /**
+   * Estimated arrival there, leaving now, in minutes from midnight on the
+   * station's wall clock: the one its hours are written in.
+   */
+  arrivalMinutes: number;
+  status: OpenStatus;
+}
+
 /** One plan stop resolved to its display station */
 export interface PlanStopView {
   station: RouteStation;
@@ -3860,6 +3985,12 @@ export interface RouteAnalysis {
    * access; the plan rightly avoids it, the stale label says « no detour »).
    */
   detourMinById: Record<string, number>;
+  /**
+   * What the published hours say about each station shown (plan stops and
+   * alternatives), at the time a departure now would reach it. No entry when
+   * the source does not say.
+   */
+  hoursAtArrivalById: Record<string, StopHours>;
   /** Σ litres to buy across the plan */
   purchaseLitres: number | null;
   /** Σ purchases, integer cents — the only cash figure of the trip */
@@ -3992,6 +4123,24 @@ export function selectRouteAnalysis(app: AppStore): RouteAnalysis {
     });
   }
 
+  // A plan stop is reached after the stops before it; an alternative is timed
+  // straight from the departure, the one stop it would then be.
+  const now = Date.now();
+  const hoursAtArrivalById: Record<string, StopHours> = {};
+  const addHours = (station: RouteStation, minute: number | undefined) => {
+    if (minute == null) return;
+    const at = new Date(now + minute * 60000);
+    const status = stationOpenStatus(station, at);
+    if (status) {
+      hoursAtArrivalById[station.id] = { arrivalMinutes: stationClockMinutes(station, at), status };
+    }
+  };
+  for (const { station, stop } of planStops) addHours(station, stop.arrivalAtMinute);
+  if (legs) {
+    const indexById = new Map(candidates.map((c, i) => [c.station.id, i] as const));
+    for (const s of alternatives) addHours(s, legs.origin[indexById.get(s.id)!]?.durationMin);
+  }
+
   const needsStop = plan ? plan.status !== 'direct' : !!route && route.distanceKm > limitKm;
 
   let arrival: ArrivalEstimate | null = null;
@@ -4030,6 +4179,7 @@ export function selectRouteAnalysis(app: AppStore): RouteAnalysis {
           : null,
     invalidPlannedStopIds,
     detourMinById,
+    hoursAtArrivalById,
     purchaseLitres: plan ? plan.stops.reduce((a, s) => a + s.purchasedLitres, 0) : null,
     purchaseCostCents: plan ? plan.totalPurchaseCostCents : null,
     destinationFuelLitres: plan ? plan.destinationFuelLitres : null,

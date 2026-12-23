@@ -14,25 +14,27 @@ import type { RouteUrlView } from './routeUrl'
 // message functions (no locale is set, so that is the base locale, French)
 // instead of pinning sentences that belong to `messages/`.
 
+const AT = { lat: 43.6047, lng: 1.4442 }
+
 describe('stationShareData', () => {
   it('links to the /station/:id deep link the app boots on', () => {
-    const d = stationShareData({ id: 'fr-31000001', name: 'Station U' }, 'https://plein.app')
-    expect(d.url).toBe('https://plein.app/station/fr-31000001')
+    const d = stationShareData({ id: 'fr-31000001', name: 'Station U', ...AT }, 'https://plein.app')
+    expect(d.url).toBe('https://plein.app/station/fr-31000001?ll=43.6047,1.4442')
   })
 
   it('drops a trailing slash on the origin', () => {
-    const d = stationShareData({ id: 'su', name: 'Station U' }, 'http://localhost:5173/')
-    expect(d.url).toBe('http://localhost:5173/station/su')
+    const d = stationShareData({ id: 'su', name: 'Station U', ...AT }, 'http://localhost:5173/')
+    expect(d.url).toBe('http://localhost:5173/station/su?ll=43.6047,1.4442')
   })
 
   it('escapes ids so an odd one cannot break the path', () => {
-    const d = stationShareData({ id: 'a b/c', name: 'X' }, 'https://plein.app')
-    expect(d.url).toBe('https://plein.app/station/a%20b%2Fc')
+    const d = stationShareData({ id: 'a b/c', name: 'X', ...AT }, 'https://plein.app')
+    expect(d.url).toBe('https://plein.app/station/a%20b%2Fc?ll=43.6047,1.4442')
   })
 
   it('mentions the city and the priced fuel when both are known', () => {
     const d = stationShareData(
-      { id: 'su', name: 'Station U · Croix-Blanche', city: 'Toulouse' },
+      { id: 'su', name: 'Station U · Croix-Blanche', city: 'Toulouse', ...AT },
       'https://plein.app',
       { fuelLabel: 'Gazole', value: 1.679 },
     )
@@ -54,16 +56,16 @@ describe('stationShareData', () => {
   it('has a whole sentence for each of city × price', () => {
     const origin = 'https://plein.app'
     const price = { fuelLabel: 'Gazole', value: 1.679 }
-    expect(stationShareData({ id: 'su', name: 'Station U' }, origin, price).text).toBe(
+    expect(stationShareData({ id: 'su', name: 'Station U', ...AT }, origin, price).text).toBe(
       m.share_station_priced({ name: 'Station U', fuel: 'Gazole', price: fmtPrice(1.679) }),
     )
-    expect(stationShareData({ id: 'su', name: 'Station U', city: 'Toulouse' }, origin).text).toBe(
+    expect(stationShareData({ id: 'su', name: 'Station U', city: 'Toulouse', ...AT }, origin).text).toBe(
       m.share_station_plain_city({ name: 'Station U', city: 'Toulouse' }),
     )
   })
 
   it('stays readable without a price or a city', () => {
-    const d = stationShareData({ id: 'su', name: 'Station U' }, 'https://plein.app')
+    const d = stationShareData({ id: 'su', name: 'Station U', ...AT }, 'https://plein.app')
     expect(d.text).toBe(m.share_station_plain({ name: 'Station U' }))
   })
 })

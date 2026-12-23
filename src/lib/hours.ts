@@ -185,6 +185,14 @@ export function openStatus(
   return { open: false, kind: 'closed' };
 }
 
+/** Minutes from midnight of instant `at`, on the station's own wall clock */
+export function stationClockMinutes(
+  station: { id: string; lat: number; lng: number },
+  at: Date,
+): number {
+  return wallClock(at, stationTimeZone(station)).minutes;
+}
+
 /** `openStatus` of a station, on the wall clock its hours are written in */
 export function stationOpenStatus(
   station: { id: string; lat: number; lng: number; hours?: StationHours },

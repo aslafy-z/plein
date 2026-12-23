@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { FuelId, Route, RouteStation, Station } from '../data/types'
 import {
   beginGeometry,
@@ -20,6 +20,7 @@ import {
   fuelRange,
   priceCents,
   priceTier,
+  reachFrom,
   roadReachOf,
   selectAdBlueAnswerable,
   selectAutonomy,
@@ -532,6 +533,23 @@ describe('selectSorted', () => {
 })
 
 // ── Road-distance scale ──────────────────────────────────────────────────────
+describe('reachFrom', () => {
+  const byId = { a: { distanceKm: 2.6, durationMin: 5 } }
+  const measured = { origin: { lat: 43.6047, lng: 1.4442 }, byId }
+
+  it('keeps the measured distances through a GPS jitter', () => {
+    expect(reachFrom(measured, { lat: 43.6054, lng: 1.4442 })).toBe(byId)
+  })
+
+  it('drops them once the user has left the place they start from', () => {
+    expect(reachFrom(measured, { lat: 43.6247, lng: 1.4442 })).toEqual({})
+  })
+
+  it('has nothing before the first answer', () => {
+    expect(reachFrom(null, measured.origin)).toEqual({})
+  })
+})
+
 describe('roadReachOf', () => {
   it('measures when the matrix covered the station, estimates otherwise', () => {
     expect(roadReachOf(10, { distanceKm: 12.4, durationMin: 21 })).toEqual({
@@ -1372,5 +1390,60 @@ describe('priceCents', () => {
     expect(priceCents(1.896)).toBe(190)
     expect(priceCents(1.904)).toBe(190)
     expect(priceCents(1.905)).toBe(191)
+  })
+})
+
+describe('selectRouteAnalysis opening hours at arrival', () => {
+  // Leaving at 20:00. A device-clock station id: no country, no zone.
+  beforeEach(() => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date(2026, 11, 23, 20, 0))
+  })
+  afterEach(() => vi.useRealTimers())
+
+  const daily = (open: number, close: number) => ({
+    auto24: false,
+    days: Object.fromEntries(
+      [1, 2, 3, 4, 5, 6, 7].map((d) => [d, { closed: false, ranges: [{ open: open * 60, close: close * 60 }] }]),
+    ),
+  })
+  const at = (stations: RouteStation[], over: Partial<AppStore> = {}) =>
+    selectRouteAnalysis(routeApp({ routeState: readyState(stations), ...over }))
+
+  it('reads the hours when the plan stops there, not at departure', () => {
+    // Open now, closed by the time the trip is 130 km down the road
+    const stop = { ...corridorStation('closing', 1.5, 130), hours: daily(7, 21) }
+    const a = at([stop], { plannedStops: { closing: true } })
+    expect(a.planStops.map((p) => p.station.id)).toEqual(['closing'])
+    const hours = a.hoursAtArrivalById.closing
+    expect(hours.status).toEqual({ open: false, kind: 'closed' })
+    expect(hours.arrivalMinutes).toBe(20 * 60 + Math.floor(a.planStops[0].stop.arrivalAtMinute))
+  })
+
+  it('covers the alternatives and says nothing of unknown hours', () => {
+    const a = at(
+      [
+        { ...corridorStation('late', 1.6, 85), hours: daily(7, 23) },
+        corridorStation('silent', 1.6, 150),
+      ],
+      { startTankPct: 100 },
+    )
+    expect(a.alternatives.map((s) => s.id)).toEqual(['late', 'silent'])
+    expect(a.hoursAtArrivalById.late.status).toEqual({
+      open: true,
+      kind: 'openUntil',
+      atMinutes: 23 * 60,
+    })
+    expect(a.hoursAtArrivalById).not.toHaveProperty('silent')
+  })
+
+  it('tells the arrival on the clock of the station, across a zone border', () => {
+    vi.setSystemTime(new Date('2026-12-23T19:00:00Z'))
+    const hours = daily(7, 22)
+    const inSpain = { ...corridorStation('es-1', 1.5, 130), hours }
+    const inPortugal = { ...corridorStation('pt-1', 1.5, 130), hours }
+    const minutes = (s: RouteStation) =>
+      at([s], { plannedStops: { [s.id]: true } }).hoursAtArrivalById[s.id].arrivalMinutes
+    expect(minutes(inSpain) - minutes(inPortugal)).toBe(60)
   })
 })

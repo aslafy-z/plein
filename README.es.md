@@ -71,7 +71,7 @@ Cada país aporta sus propios flujos oficiales de precios y geocodificación, el
 
 | Dato | Fuente | Licencia |
 | --- | --- | --- |
-| Precios de carburantes, horarios y rótulos | [Precios de carburantes](https://geoportalgasolineras.es) (sedeaplicaciones.minetur.gob.es, MITECO); el flujo incluye el rótulo | Datos abiertos |
+| Precios de carburantes, horarios y rótulos | [Precios de carburantes](https://geoportalgasolineras.es) (energia.serviciosmin.gob.es, MITECO); el flujo incluye el rótulo | Datos abiertos |
 | Geocodificación y autocompletado | [CartoCiudad](https://www.cartociudad.es) (IGN) | CC BY 4.0 |
 | Geocodificación de respaldo, cuando CartoCiudad no responde | [Photon](https://photon.komoot.io), limitado a la España peninsular y Baleares | ODbL |
 

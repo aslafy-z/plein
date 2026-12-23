@@ -20,7 +20,7 @@ import {
 } from 'react';
 import { C, display, kicker, mono } from '../theme';
 import { clockLabel, fmtDecimal, fmtPrice, durationLabel } from '../lib/format';
-import { fuelLabel } from '../lib/labels';
+import { fuelLabel, stopHoursLabel } from '../lib/labels';
 import { useIsDesktop } from '../lib/layout';
 import { m } from '../paraglide/messages.js';
 import { type RouteStation } from '../data/types';
@@ -384,6 +384,26 @@ export default function RouteTimeline() {
   // the candidate set does not cover.
   const detourOf = (st: RouteStation) => analysis.detourMinById[st.id] ?? st.detourMin;
 
+  // Whether the pump will be open when the trip gets there. Closed is a
+  // warning: the plan stops where the tank needs it, not where it is handy.
+  const hoursLine = (st: RouteStation) => {
+    const hours = analysis.hoursAtArrivalById[st.id];
+    if (!hours) return null;
+    return (
+      <div
+        data-testid="stop-hours"
+        style={{
+          fontSize: 12,
+          color: hours.status.open ? C.mut : C.warn,
+          fontWeight: hours.status.open ? 400 : 700,
+          marginTop: 2,
+        }}
+      >
+        {stopHoursLabel(hours.status, hours.arrivalMinutes)}
+      </div>
+    );
+  };
+
   // ── Plan stop card ──────────────────────────────────────────────────────────
   const planStopNode = (view: PlanStopView, index: number, count: number) => {
     const st = view.station;
@@ -450,6 +470,7 @@ export default function RouteTimeline() {
                   cost: fmtPrice(view.stop.purchaseCostCents / 100),
                 })}
               </div>
+              {hoursLine(st)}
             </div>
             <div style={{ textAlign: 'right', flexShrink: 0 }}>
               <div style={{ font: mono(700, 22), color: C.accent, whiteSpace: 'nowrap' }}>
@@ -534,6 +555,7 @@ export default function RouteTimeline() {
             >
               {st.name}
             </div>
+            {hoursLine(st)}
           </button>
           <div style={{ font: mono(700, 15), color: C.body, whiteSpace: 'nowrap' }}>
             {fmtPrice(effectivePrice(st, fuel)?.value)} €
