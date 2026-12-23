@@ -62,20 +62,33 @@ export function sizeLabel(bytes: number): string {
   return f.format(mega ? bytes / (1024 * 1024) : Math.round(bytes / 1024));
 }
 
-/** 0.85 -> "850 m" ; 2.34 -> "2,3 km" */
-export function distLabel(km: number): string {
-  if (km < 1) return m.unit_metres({ metres: Math.round(km * 1000) });
-  return m.unit_kilometres({ km: fmtDecimal(km, 1) });
+/** « ≈ » in front of a figure worked out rather than measured */
+function about(value: string, estimated: boolean): string {
+  return estimated ? m.unit_about({ value }) : value;
 }
 
-/** 316 -> "5 h 16" ; 45 -> "45 min" */
-export function durationLabel(min: number): string {
+/** 0.85 -> "850 m" ; 2.34 -> "2,3 km", or "≈ 2,3 km" */
+export function distLabel(km: number, estimated = false): string {
+  return about(
+    km < 1
+      ? m.unit_metres({ metres: Math.round(km * 1000) })
+      : m.unit_kilometres({ km: fmtDecimal(km, 1) }),
+    estimated,
+  );
+}
+
+/** 316 -> "5 h 16" ; 45 -> "45 min", or "≈ 45 min" */
+export function durationLabel(min: number, estimated = false): string {
   const total = Math.round(min);
-  if (total < 60) return m.unit_minutes({ minutes: total });
-  return m.unit_hours_minutes({
-    hours: Math.floor(total / 60),
-    minutes: String(total % 60).padStart(2, '0'),
-  });
+  return about(
+    total < 60
+      ? m.unit_minutes({ minutes: total })
+      : m.unit_hours_minutes({
+          hours: Math.floor(total / 60),
+          minutes: String(total % 60).padStart(2, '0'),
+        }),
+    estimated,
+  );
 }
 
 /** Minutes from midnight as a wall-clock label — « 20 h 30 » is French for 20:30 */

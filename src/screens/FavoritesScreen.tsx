@@ -58,8 +58,8 @@ export default function FavoritesScreen() {
     const priceInfo = priced ? effectivePrice(priced, app.fuel) : undefined;
     // Read, and out of the selected fuel — not a price still to load
     const outOfStock = priced != null && fuelOutage(priced, app.fuel) != null;
-    const { distKm } = roadReachOf(haversineKm(app.userPos, f), app.roadReach[f.id]);
-    return { f, live, held, priceInfo, price: priceInfo?.value ?? null, outOfStock, distKm };
+    const { distKm, estimated } = roadReachOf(haversineKm(app.userPos, f), app.roadReach[f.id]);
+    return { f, live, held, priceInfo, price: priceInfo?.value ?? null, outOfStock, distKm, estimated };
   });
 
   // « Recommended » ranks on the effective per-litre price: the fuel burnt on
@@ -188,7 +188,7 @@ export default function FavoritesScreen() {
               marginTop: 14,
             }}
           >
-            {favs.map(({ f, live, held, priceInfo, price, outOfStock, distKm }) => {
+            {favs.map(({ f, live, held, priceInfo, price, outOfStock, distKm, estimated }) => {
               const liveStatus = live ? stationOpenStatus(live, new Date(app.hoursAt)) : null;
               const status = liveStatus ? openStatusShort(liveStatus) : undefined;
               // The source's own update stamp stays the thing shown; a source
@@ -236,7 +236,7 @@ export default function FavoritesScreen() {
                       </div>
                       <div style={{ fontSize: 12.5, color: C.mut, marginTop: 2 }}>
                         {[
-                          originKnown ? distLabel(distKm) : undefined,
+                          originKnown ? distLabel(distKm, estimated) : undefined,
                           status,
                           outOfStock
                             ? m.favorites_out_of_stock()

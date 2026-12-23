@@ -86,7 +86,7 @@ test('the reco and distances follow the road matrix, not crow-flies', async ({ p
   await expect(page.getByText('The best choice near you')).toBeVisible({ timeout: 15_000 })
   await expect(page.getByText('Station · Rivedroite').first()).toBeVisible()
   await expect(page.getByText('3.5 km').first()).toBeVisible()
-  await expect(page.getByRole('button', { name: /Go there · 6 min/ })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Go there · 6 min' })).toBeVisible()
 
   // The list defaults to the « Recommended » sort, so it leads with the same
   // road-aware pick as the card; crow-flies-close Rivegauche stays the
@@ -96,6 +96,7 @@ test('the reco and distances follow the road matrix, not crow-flies', async ({ p
   await expect(rows.first()).toContainText('Rivedroite')
   await expect(rows.first()).toContainText('recommended · +0.02')
   await expect(rows.first()).toContainText('3.5 km')
+  await expect(rows.first()).not.toContainText('≈')
   await expect(rows.nth(1)).toContainText('Rivegauche')
   await expect(rows.nth(1)).toContainText('best price')
   await expect(rows.nth(1)).toContainText('12.0 km')
@@ -132,6 +133,10 @@ test('the emphasized pin follows a matrix landing after the map settled', async 
   const deals = page.locator('.pin-bubble--deal')
   await expect(deals).toHaveCount(1)
   await expect(deals).toHaveText('1.85')
+  // Until the matrix answers, both figures say they are worked out
+  const go = page.getByRole('button', { name: /^Go there/ })
+  await expect(go).toHaveText(/^Go there · ≈\s\d+ min$/)
+  await expect(page.getByText(/≈\s2\.9 km/).first()).toBeVisible()
   // Let the load auto-fit finish: a pan/zoom of its own would rebuild the pins
   // and mask a missing dependency
   await page.waitForTimeout(1000)
@@ -142,6 +147,7 @@ test('the emphasized pin follows a matrix landing after the map settled', async 
   // their own. Rivegauche keeps the green of the cheapest sticker price,
   // Rivedroite takes the recommendation green.
   await expect(page.getByText('The best choice near you')).toBeVisible()
+  await expect(go).toHaveText('Go there · 6 min')
   await expect(page.locator('.pin-bubble--deal', { hasText: '1.87' })).toHaveCount(1)
   await expect(deals).toHaveCount(2)
 })
@@ -155,5 +161,5 @@ test('crow-flies fallback when the road matrix is unreachable', async ({ page })
   // drive — the same scale the matrix would have returned.
   await expect(page.getByText('The cheapest near you')).toBeVisible({ timeout: 15_000 })
   await expect(page.getByText('Station · Rivegauche').first()).toBeVisible()
-  await expect(page.getByText('2.9 km').first()).toBeVisible()
+  await expect(page.getByText(/≈\s2\.9 km/).first()).toBeVisible()
 })

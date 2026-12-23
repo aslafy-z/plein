@@ -139,7 +139,7 @@ export default function ZoneCard({ handle }: { handle?: ReactNode }) {
               <div style={{ color: C.ink, fontSize: 16, fontWeight: 600 }}>{shown.name}</div>
               <div style={{ color: C.mut, fontSize: 13, marginTop: 2 }}>
                 {[
-                  tripOrigin ? distLabel(shown.distKm) : undefined,
+                  tripOrigin ? distLabel(shown.distKm, shown.estimated) : undefined,
                   shownStatus?.open ? openStatusShort(shownStatus) : undefined,
                   m.sheet_updated_ago({
                     ago: agoLabel(effectivePrice(shown, app.fuel)?.updatedAt),
@@ -175,7 +175,7 @@ export default function ZoneCard({ handle }: { handle?: ReactNode }) {
               style={{ ...accentPill(15, '13px 0'), flex: 1 }}
             >
               {tripOrigin
-                ? m.sheet_go_there({ duration: durationLabel(shown.driveMin) })
+                ? m.sheet_go_there({ duration: durationLabel(shown.driveMin, shown.estimated) })
                 : m.sheet_go_there_no_eta()}
             </button>
             {zoneDelta != null && (
