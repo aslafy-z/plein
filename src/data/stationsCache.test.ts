@@ -304,6 +304,29 @@ describe('stationsCache', () => {
     ]);
   });
 
+  it('drops an area stamped by a clock that was ahead', async () => {
+    const store = spyStore();
+    const { writeStationsCache, flushStationsCache, readStationsCache } = await freshCache(store);
+    const MONTH = 30 * 24 * 3_600_000;
+    vi.setSystemTime(100_000 + MONTH);
+    writeStationsCache('fr', CENTER, 10, [station('fr-1')], Date.now());
+    await flushStationsCache();
+    vi.setSystemTime(100_000);
+    expect(await readStationsCache('fr', CENTER, 5)).toBeNull();
+
+    // …and after a reload, where it leaves the store too
+    const again = await freshCache(store);
+    expect(await again.readStationsCache('fr', CENTER, 5)).toBeNull();
+    await again.flushStationsCache();
+    expect([...(store.records.get('areas')?.keys() ?? [])]).toEqual([]);
+  });
+
+  it('keeps an area stamped a minute ahead, as a clock being set can do', async () => {
+    const { writeStationsCache, readStationsCache } = await freshCache(spyStore());
+    writeStationsCache('fr', CENTER, 10, [station('fr-1')], Date.now() + 60_000);
+    expect((await readStationsCache('fr', CENTER, 5))?.stations).toHaveLength(1);
+  });
+
   it('drops an expired area on hydration instead of carrying it', async () => {
     const store = spyStore();
     const first = await freshCache(store);
@@ -516,6 +539,35 @@ describe('stationsCache', () => {
     const hit = await second.readStationsCache('fr', CENTER, 5);
     expect(hit?.stations.map((s) => s.id)).toEqual(['new']);
     expect(hit?.fetchedAt).toBe(5_000);
+    expect(store.records.get('areas')?.size).toBe(1);
+  });
+
+  it('keeps an area written while the index is read again on tab return', async () => {
+    const page = Object.assign(new EventTarget(), { visibilityState: 'visible' });
+    vi.stubGlobal('window', new EventTarget());
+    vi.stubGlobal('document', page);
+    const store = spyStore();
+    const cache = await freshCache(store);
+    cache.writeStationsCache('fr', PARIS, 30, [station('gone')], 1_000);
+    await cache.flushStationsCache();
+    // Another tab cleared the store
+    store.records.get('areas')?.clear();
+    let answer!: () => void;
+    const held = new Promise<void>((resolve) => (answer = resolve));
+    const list = store.list;
+    store.list = async <T>(name: StoreName) => {
+      const read = await list<T>(name);
+      await held;
+      return read;
+    };
+
+    page.dispatchEvent(new Event('visibilitychange'));
+    cache.writeStationsCache('fr', CENTER, 30, [station('new')], 5_000);
+    answer();
+    await vi.runAllTimersAsync();
+
+    expect((await cache.readStationsCache('fr', CENTER, 5))?.stations).toHaveLength(1);
+    expect(await cache.readStationsCache('fr', PARIS, 5)).toBeNull();
     expect(store.records.get('areas')?.size).toBe(1);
   });
 

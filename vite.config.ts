@@ -192,8 +192,9 @@ function fetchJson(url: string): Promise<{ status: number; body: string }> {
       )
     })
   }
-  // Node asks for any language (`*`), which lustat.statec.lu answers with a 500
-  return fetch(url, { headers: { 'User-Agent': UA, 'Accept-Language': 'en' } }).then(async (res) => ({
+  // Node asks for any language (`*`), which lustat.statec.lu answers with a 500.
+  // French, like most readers: the same service has a format of its own for it.
+  return fetch(url, { headers: { 'User-Agent': UA, 'Accept-Language': 'fr' } }).then(async (res) => ({
     status: res.status,
     body: await res.text(),
   }))

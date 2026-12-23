@@ -147,6 +147,25 @@ describe('watchForUpdate', () => {
     expect(onUpdate).toHaveBeenCalledTimes(1);
   });
 
+  it('checks every hour in a tab left on screen, and not in a hidden one', async () => {
+    const HOUR = 3_600_000;
+    fetchMock.mockImplementation(async () => versionResponse('test'));
+    const onUpdate = vi.fn();
+    watchForUpdate(onUpdate);
+    await vi.advanceTimersByTimeAsync(3 * HOUR + 1_000);
+    expect(fetchMock).toHaveBeenCalledTimes(4);
+
+    doc.visibilityState = 'hidden';
+    await vi.advanceTimersByTimeAsync(3 * HOUR);
+    expect(fetchMock).toHaveBeenCalledTimes(4);
+
+    doc.visibilityState = 'visible';
+    fetchMock.mockImplementation(async () => versionResponse('next'));
+    await vi.advanceTimersByTimeAsync(HOUR);
+    expect(onUpdate).toHaveBeenCalledTimes(1);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
   it('stops for good after firing once', async () => {
     const onUpdate = vi.fn();
     watchForUpdate(onUpdate);

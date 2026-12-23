@@ -143,8 +143,11 @@ export class AutoStationsProvider implements StationsProvider {
     // cheapest station before having seen the other.
     const shares = asked.map(() => ({ stations: null as Station[] | null, coveredKm: radiusKm }));
     let landed = 0;
+    let cutShort = false;
     const publish = () => {
-      if (!opts?.onPartial || landed === asked.length) return;
+      // The whole answer follows at once, and holds more unless a country
+      // failed midway: only its first stations are known, and only from here
+      if (!opts?.onPartial || (landed === asked.length && !cutShort)) return;
       if (shares.some((share) => share.stations === null)) return;
       const all = shares.flatMap((share) => share.stations ?? []);
       const nearest = capNearest(all, center);
@@ -178,11 +181,11 @@ export class AutoStationsProvider implements StationsProvider {
           share.coveredKm = cappedKm;
           publish();
         },
-        // Its share stays empty: a merge lacking a country is only shown with
-        // the notice that names it, at the end
+        // A country that gave nothing keeps an empty share: a merge lacking it
+        // is only shown with the notice that names it, at the end
         () => {
           landed++;
-          share.stations = null;
+          if (share.stations) cutShort = true;
         },
       );
       return { country, task };

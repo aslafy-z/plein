@@ -66,6 +66,7 @@
   "vehicle_motorcycle": "Moto",
   "brand_independent": "Indépendants & autres",
   "hours_open_24h": "Ouvert 24/24",
+  "hours_open": "Ouvert",
   "hours_open_until": [
     {
       "declarations": [
@@ -107,7 +108,7 @@
   "source_auto_title": "Automatique",
   "source_auto_sub": "France + Espagne + Andorre + Portugal + Luxembourg combinés selon la zone affichée",
   "source_fr_title": "France · prix-carburants.gouv.fr",
-  "source_fr_sub": "officiel Ministère de l’Économie · mis à jour toutes les 10 min",
+  "source_fr_sub": "officiel Ministère de l’Économie · mis à jour toutes les 15 min",
   "source_es_title": "Espagne · geoportalgasolineras.es",
   "source_es_sub": "officiel MITECO · mis à jour toutes les 30 min",
   "source_ad_title": "Andorre · sig.govern.ad",

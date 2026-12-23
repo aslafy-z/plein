@@ -6,6 +6,7 @@ src/paraglide/
 *.tsbuildinfo
 test-results/
 playwright-report/
+playwright-report.json
 
 # wrangler files
 .wrangler
