@@ -30,40 +30,51 @@ async function expectFieldValue(
   }
 }
 
-test('the ribbon writes the trip into the URL, keeps up with the strategy, and survives a reload', async ({
-  page,
-}) => {
-  test.slow() // a route compute, a strategy switch and a second full boot
-  await gotoMap(page)
-  await page.getByText('Route', { exact: true }).click()
-  await pickRoutePlace(page, 'to', 'Bordeaux', 'Bordeaux centre')
-  await expect(page.getByText('No fuel stop needed').first()).toBeVisible({
-    timeout: 30_000,
+test.describe('on a trip with a stop to choose', () => {
+  test.use({
+    seed: {
+      sourceId: 'demo',
+      onboarded: true,
+      lastFix: { lat: 43.6047, lng: 1.4442 },
+      startTankPct: 20,
+    },
   })
 
-  // The computed ribbon owns its own path, and the query describes the trip
-  await expect.poll(() => new URL(page.url()).pathname).toBe('/route/results')
-  expect(params(page).get('d')).toBe('44.8378,-0.5792')
-  expect(params(page).get('dl')).toBe('Bordeaux centre')
-  expect(params(page).get('f')).toBe('diesel')
-  expect(params(page).get('m')).toBe('balanced')
-  expect(params(page).get('v')).toBe('car')
-  // A « My position » departure never writes where the sender was
-  expect(params(page).get('a')).toBeNull()
-  expect(params(page).get('al')).toBeNull()
+  test('the ribbon writes the trip into the URL, keeps up with the strategy, and survives a reload', async ({
+    page,
+  }) => {
+    test.slow() // a route compute, a strategy switch and a second full boot
+    await gotoMap(page)
+    await page.getByText('Route', { exact: true }).click()
+    await pickRoutePlace(page, 'to', 'Bordeaux', 'Bordeaux centre')
+    await expect(page.getByText('Recommended stop').first()).toBeVisible({
+      timeout: 30_000,
+    })
 
-  // The strategy toggle is visible in the URL
-  await openRouteSheet(page)
-  await page.getByText('Lowest price').click()
-  await expect.poll(() => params(page).get('m')).toBe('price')
+    // The computed ribbon owns its own path, and the query describes the trip
+    await expect.poll(() => new URL(page.url()).pathname).toBe('/route/results')
+    expect(params(page).get('d')).toBe('44.8378,-0.5792')
+    expect(params(page).get('dl')).toBe('Bordeaux centre')
+    expect(params(page).get('f')).toBe('diesel')
+    expect(params(page).get('m')).toBe('balanced')
+    expect(params(page).get('v')).toBe('car')
+    // A « My position » departure never writes where the sender was
+    expect(params(page).get('a')).toBeNull()
+    expect(params(page).get('al')).toBeNull()
 
-  // F5 on the ribbon returns to the ribbon — same trip, same strategy
-  await page.reload()
-  await expect(page.getByText('No fuel stop needed').first()).toBeVisible({
-    timeout: 30_000,
+    // The strategy toggle is visible in the URL
+    await openRouteSheet(page)
+    await page.getByText('Least detour').click()
+    await expect.poll(() => params(page).get('m')).toBe('detour')
+
+    // F5 on the ribbon returns to the ribbon — same trip, same strategy
+    await page.reload()
+    await expect(page.getByText('Recommended stop').first()).toBeVisible({
+      timeout: 30_000,
+    })
+    expect(new URL(page.url()).pathname).toBe('/route/results')
+    await expect.poll(() => params(page).get('m')).toBe('detour')
   })
-  expect(new URL(page.url()).pathname).toBe('/route/results')
-  await expect.poll(() => params(page).get('m')).toBe('price')
 })
 
 test('a shared trip link reopens the same trip, without touching the reader profile', async ({

@@ -33,8 +33,10 @@ test('route comparison: map-first shell, tour, station detail and history', asyn
   await openRouteSheet(page)
   await expect(page.getByText(/L to buy/).first()).toBeVisible()
 
-  // strategy switch → the plan recomputes (same single fill here)
-  await page.getByText('Lowest price').click()
+  // strategy switch → the plan recomputes. « Lowest price » stops at the same
+  // pump as « Best trade-off » here: one option stands for both
+  await expect(page.getByText('Lowest price')).toHaveCount(0)
+  await page.getByText('Least detour').click()
   await expect(page.getByText('Recommended stop').first()).toBeVisible()
 
   // The trip CTA on the bottom edge hands Maps the whole plan — its stop

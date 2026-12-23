@@ -221,8 +221,15 @@ function RouteForm({ withTitle }: { withTitle: boolean }) {
   const app = useApp();
   const { fuel, tank } = app;
 
+  // The form and the timeline share one scroller: start at the top, on the
+  // tank slider, wherever the timeline was scrolled to
+  const formRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    formRef.current?.parentElement?.scrollTo(0, 0);
+  }, []);
+
   return (
-    <div style={{ padding: withTitle ? '20px 22px 8px' : '4px 22px 8px' }}>
+    <div ref={formRef} style={{ padding: withTitle ? '20px 22px 8px' : '4px 22px 8px' }}>
       {withTitle && (
         <>
           <div style={display(24)}>{m.route_setup_title()}</div>
@@ -360,9 +367,48 @@ function RouteError() {
 /** What the collapsed sheet leads with, per phase — the recap during setup,
     the recommended stop once the route lands, the way ZoneCard leads the map
     sheet. Expanded is always the detail (the form, the timeline). */
-function RouteLead({ phase }: { phase: Phase }) {
+function RouteLead({ phase, onTank }: { phase: Phase; onTank: () => void }) {
   const app = useApp();
   const analysis = selectRouteAnalysis(app);
+
+  // The plan rests on the departure level, so it stays in view next to it. The
+  // press area runs past the pill, over the handle's end, to a full touch target.
+  const tankChip = (
+    <button
+      className="press"
+      data-testid="route-lead-tank"
+      onClick={onTank}
+      title={m.route_start_tank()}
+      style={{
+        position: 'absolute',
+        top: -15,
+        right: 0,
+        height: 44,
+        display: 'flex',
+        alignItems: 'center',
+        cursor: 'pointer',
+      }}
+    >
+      <span
+        style={{
+          height: 28,
+          boxSizing: 'border-box',
+          display: 'flex',
+          alignItems: 'center',
+          padding: '0 12px',
+          borderRadius: 14,
+          background: C.surface2,
+          border: `1px solid ${C.border12}`,
+          color: C.body,
+          fontSize: 12,
+          fontWeight: 600,
+          whiteSpace: 'nowrap',
+        }}
+      >
+        {m.route_tank_chip({ percent: app.startTankPct })}
+      </span>
+    </button>
+  );
 
   const kickerLine = (text: string, recommended = false) => (
     <div style={{ ...kicker(), display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
@@ -382,8 +428,10 @@ function RouteLead({ phase }: { phase: Phase }) {
       const price = effectivePrice(first.station, app.fuel);
       const gap = selectStopGap(app, first);
       const detourMin = analysis.detourMinById[first.station.id] ?? first.station.detourMin;
+      const closed = analysis.hoursAtArrivalById[first.station.id]?.status.open === false;
       return (
-        <div>
+        <div style={{ position: 'relative' }}>
+          {tankChip}
           {kickerLine(
             count > 1
               ? m.ribbon_plan_stop_index({ index: 1, count })
@@ -404,11 +452,17 @@ function RouteLead({ phase }: { phase: Phase }) {
               >
                 {first.station.name}
               </div>
-              <div style={{ fontSize: 12, color: C.mut, marginTop: 2 }}>
-                {m.ribbon_plan_buy({
-                  litres: litresLabel(first.stop.purchasedLitres),
-                  cost: fmtPrice(first.stop.purchaseCostCents / 100),
-                })}
+              <div
+                data-testid="route-lead-where"
+                style={{ fontSize: 13, color: C.body, marginTop: 2 }}
+              >
+                {m.ribbon_km_marker({ km: Math.round(first.station.kmAlong) })} ·{' '}
+                {detourLabel(detourMin)} ·{' '}
+                {closed ? (
+                  <span style={{ color: C.warn, fontWeight: 700 }}>{m.ribbon_closed_short()}</span>
+                ) : (
+                  m.ribbon_litres_short({ litres: litresLabel(first.stop.purchasedLitres) })
+                )}
               </div>
             </div>
             <div style={{ textAlign: 'right', flexShrink: 0 }}>
@@ -426,7 +480,7 @@ function RouteLead({ phase }: { phase: Phase }) {
               </div>
               {gap != null && (
                 <div data-testid="route-lead-tag" style={priceTag}>
-                  {m.sheet_row_delta({ delta: fmtPrice(gap) })} · {detourLabel(detourMin)}
+                  {m.sheet_row_delta({ delta: fmtPrice(gap) })}
                 </div>
               )}
             </div>
@@ -437,7 +491,8 @@ function RouteLead({ phase }: { phase: Phase }) {
     if (plan?.status === 'direct' || plan?.status === 'infeasible') {
       const infeasible = plan.status === 'infeasible';
       return (
-        <div>
+        <div style={{ position: 'relative' }}>
+          {tankChip}
           {kickerLine(m.ribbon_header())}
           <div style={{ fontSize: 17, fontWeight: 700, color: C.ink }}>
             {app.routeState.endpoints.from} → {app.routeState.endpoints.to}
@@ -459,7 +514,8 @@ function RouteLead({ phase }: { phase: Phase }) {
     // and corridor commits, labelled with the endpoints the geometry was
     // computed for (a recompute keeps the previous trip under its own labels).
     return (
-      <div>
+      <div style={{ position: 'relative' }}>
+        {tankChip}
         {kickerLine(m.ribbon_header())}
         <div style={{ fontSize: 17, fontWeight: 700, color: C.ink }}>
           {route ? app.routeState.endpoints.from : routeFromLabel(app)} →{' '}
@@ -575,6 +631,12 @@ export default function RouteScreen() {
     return () => ro.disconnect();
   }, [desktop]);
   const onCollapsedHeight = useCallback((h: number) => setSheetInset(h), []);
+
+  const { editRoute } = app;
+  const editTank = useCallback(() => {
+    editRoute();
+    setSheetOpen(true);
+  }, [editRoute]);
 
   // The submit acknowledges in place: the CTA goes busy while the addresses
   // geocode (the same spinner idiom as PlaceField), and `startRoute` guards
@@ -846,7 +908,7 @@ export default function RouteScreen() {
                     own trip header — repeating the lead right above it reads
                     as a doubled screen, not as a summary. The form keeps it:
                     its title and recap live here on a phone. */}
-                {(!sheetOpen || phase === 'form') && <RouteLead phase={phase} />}
+                {(!sheetOpen || phase === 'form') && <RouteLead phase={phase} onTank={editTank} />}
               </div>
             )}
             body={(scrollerRef, gestures) => (

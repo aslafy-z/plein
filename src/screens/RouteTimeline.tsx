@@ -38,6 +38,7 @@ import {
   routeToLabel,
   routeStationTier,
   selectRouteAnalysis,
+  selectRouteOptions,
   selectStopGap,
   effectiveFuel,
   effectivePrice,
@@ -47,12 +48,11 @@ import {
   type RouteState,
 } from '../state/store';
 
-const STRATEGIES: RouteMode[] = ['balanced', 'price', 'detour'];
-
-function strategyLabel(mode: RouteMode): string {
+/** `narrow`: three options share the width of a phone */
+function strategyLabel(mode: RouteMode, narrow: boolean): string {
   switch (mode) {
     case 'balanced':
-      return m.ribbon_strategy_balanced();
+      return narrow ? m.ribbon_strategy_balanced_short() : m.ribbon_strategy_balanced();
     case 'price':
       return m.ribbon_strategy_price();
     case 'detour':
@@ -325,6 +325,8 @@ export default function RouteTimeline() {
   const desktop = useIsDesktop();
   const { fuel, tank, routeMode, routeState } = app;
   const analysis = selectRouteAnalysis(app);
+  const options = selectRouteOptions(app);
+  const narrow = options.length > 2;
   const route = routeState.route;
   // A displayed result is always labelled with the endpoints it was computed
   // for; only a screen with no result yet shows what is being requested.
@@ -727,44 +729,60 @@ export default function RouteTimeline() {
               </>
             )}
         </div>
-        <div
-          style={{
-            display: 'flex',
-            gap: 6,
-            marginTop: 14,
-            marginBottom: 6,
-            flexWrap: 'wrap',
-          }}
-        >
-          {/* Tight enough that the three of them hold one line at the
-              panel's usual widths — wrapping stays the floor's fallback */}
-          {STRATEGIES.map((k) => {
-            const active = routeMode === k;
-            return (
-              <button
-                key={k}
-                className="press"
-                onClick={() => app.setRouteMode(k)}
-                aria-pressed={active}
-                style={{
-                  background: active ? C.accent : 'transparent',
-                  color: active ? C.onAccent : C.body,
-                  fontSize: 12,
-                  fontWeight: 700,
-                  padding: '7px 11px',
-                  borderRadius: 16,
-                  border: active ? `1px solid ${C.accent}` : `1px solid ${C.border15}`,
-                  cursor: 'pointer',
-                  whiteSpace: 'nowrap',
-                  transition:
-                    'background .25s var(--ease-snap), border-color .25s var(--ease-snap), color .25s var(--ease-snap), transform .16s var(--ease-snap)',
-                }}
-              >
-                {strategyLabel(k)}
-              </button>
-            );
-          })}
-        </div>
+        {options.length > 0 && (
+          <div style={{ display: 'flex', gap: 8, marginTop: 14, marginBottom: 6 }}>
+            {options.map(({ modes, price, detourMin }) => {
+              const active = modes.includes(routeMode);
+              return (
+                <button
+                  key={modes[0]}
+                  className="press"
+                  data-testid="route-option"
+                  onClick={() => app.setRouteMode(modes[0])}
+                  aria-pressed={active}
+                  style={{
+                    flex: '1 1 0',
+                    minWidth: 0,
+                    background: active ? C.accent : 'transparent',
+                    color: active ? C.onAccent : C.ink,
+                    padding: narrow ? '8px 8px 9px 10px' : '8px 12px 9px',
+                    borderRadius: 16,
+                    border: `1px solid ${active ? C.accent : C.border15}`,
+                    cursor: 'pointer',
+                    textAlign: 'left',
+                    transition:
+                      'background .25s var(--ease-snap), border-color .25s var(--ease-snap), color .25s var(--ease-snap), transform .16s var(--ease-snap)',
+                  }}
+                >
+                  <div style={{ fontSize: 13, fontWeight: 700 }}>
+                    {strategyLabel(modes[0], narrow)}
+                  </div>
+                  <div
+                    style={{
+                      display: 'flex',
+                      flexDirection: narrow ? 'column' : 'row',
+                      flexWrap: 'wrap',
+                      columnGap: 8,
+                      marginTop: 2,
+                      fontSize: 12,
+                      fontWeight: 500,
+                      color: active ? C.onAccent : C.body,
+                    }}
+                  >
+                    <span style={{ font: mono(700, 13), whiteSpace: 'nowrap' }}>
+                      {fmtPrice(price)} €
+                    </span>
+                    <span style={{ whiteSpace: 'nowrap' }}>
+                      {narrow
+                        ? m.ribbon_detour_short({ minutes: detourMin })
+                        : detourLabel(detourMin)}
+                    </span>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        )}
         {/* Routed matrix settled without cells → the plan runs on geometric
             estimates. Quiet while the matrix is still loading: flashing the
             notice before the answer had a chance to land would cry wolf. */}
