@@ -35,7 +35,7 @@ import {
 } from '../lib/colorScheme';
 import { useDebugMode, withDebugParam } from '../lib/debugMode';
 import { IS_ANDROID, IS_IOS } from '../lib/env';
-import { mapsHandoffUrl } from '../lib/mapsHandoff';
+import { mapsHandoffUrl, tripHandoffUrl } from '../lib/mapsHandoff';
 import {
   isForcedOffline,
   isOffline,
@@ -2898,24 +2898,24 @@ export function AppProvider({ children }: { children: ReactNode }) {
     [fixIsOld, geoStatus, mapsSite, showToast, userPos],
   );
 
+  // The options the trip on screen was computed with
+  const trip = routeState.trip;
   const openTripInMaps = useCallback(
     (stops: readonly Station[]) => {
       if (!toPoint) return;
-      // Multi-stop URLs are a Google Maps feature — used on every platform
-      // (Android/iOS open the Google Maps app via universal links when installed).
       showToast(m.toast_opening_maps({ site: m.maps_site_google() }));
-      const waypoints = stops.length
-        ? `&waypoints=${encodeURIComponent(stops.map((s) => `${s.lat},${s.lng}`).join('|'))}`
-        : '';
-      // « My position » leaves the origin out, so the maps app starts from
-      // its own live fix. `fromPoint` is only where the trip was computed
-      // from, and the user has driven on since (or it is the last trip's).
-      const origin =
-        !fromIsCurrentPosition && fromPoint ? `&origin=${fromPoint.lat},${fromPoint.lng}` : '';
-      const url = `https://www.google.com/maps/dir/?api=1${origin}&destination=${toPoint.lat},${toPoint.lng}${waypoints}&travelmode=driving`;
+      const url = tripHandoffUrl({
+        // `fromPoint` is only where a trip from « My position » was computed
+        // from, and the user has driven on since (or it is the last trip's).
+        from: fromIsCurrentPosition ? null : fromPoint,
+        to: toPoint,
+        stops,
+        avoidMotorway: trip?.avoidMotorway,
+        avoidToll: trip?.avoidToll,
+      });
       window.open(url, '_blank', 'noopener');
     },
-    [fromIsCurrentPosition, fromPoint, showToast, toPoint],
+    [fromIsCurrentPosition, fromPoint, showToast, toPoint, trip],
   );
 
   const copyShareLink = useCallback(
