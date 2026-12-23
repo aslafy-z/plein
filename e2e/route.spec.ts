@@ -85,3 +85,16 @@ test('route comparison: map-first shell, tour, station detail and history', asyn
   await expect(suggestions.getByText('Recent')).toBeVisible()
   await expect(suggestions.getByText('Bordeaux centre')).toBeVisible()
 })
+
+test('a trip dropped by another avoid option does not come back with Back', async ({ page }) => {
+  await page.goto('/route/results?d=44.8378,-0.5792&dl=Bordeaux')
+  await expect(page.getByTestId('route-start-trip')).toBeVisible({ timeout: 30_000 })
+  await page.getByRole('button', { name: 'Edit', exact: true }).click()
+  await page.getByRole('button', { name: 'No tolls' }).click()
+  await page.goBack()
+
+  // The address names the option: the trip computed without it is gone
+  await expect(page).toHaveURL(/x=toll/)
+  await expect(page.getByRole('button', { name: 'Compare the stations along the route' })).toBeVisible()
+  await expect(page.getByTestId('route-start-trip')).toHaveCount(0)
+})
