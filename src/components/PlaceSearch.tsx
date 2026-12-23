@@ -88,7 +88,8 @@ export default function PlaceSearch() {
           <span
             style={{
               color: app.searchLabel ? C.ink : C.mut,
-              fontSize: TYPE.name,
+              // In a window the field opens in place, at the size of its text
+              fontSize: desktop ? TYPE.lead : TYPE.name,
               fontWeight: app.searchLabel ? 600 : 400,
               flex: 1,
               textAlign: 'left',
