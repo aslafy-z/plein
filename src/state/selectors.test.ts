@@ -589,6 +589,36 @@ describe('selectByPrice / selectRecommended', () => {
 })
 
 // ── Zone list order ──────────────────────────────────────────────────────────
+describe('ranking without a known position', () => {
+  // userPos is the default area then, 4 km north of the zone on screen
+  const data = [
+    station({ id: 'cheap-far', ...north(-4), prices: diesel(1.801) }),
+    station({ id: 'cheap-center', ...north(-1), prices: diesel(1.804) }),
+    station({ id: 'near-default', ...north(3.5), prices: diesel(1.81) }),
+  ]
+  const zone = (over: Partial<AppStore> = {}) =>
+    app({
+      userPos: north(4),
+      searchPos: BASE,
+      hasKnownPos: false,
+      sort: 'recommended',
+      stations: { status: 'ready', data, activeSource: 'demo', refreshing: false },
+      ...over,
+    })
+  const ids = (a: AppStore) => selectSorted(a).map((s) => s.id)
+
+  it('follows the displayed price, the nearest to the zone centre first on a tie', () => {
+    const order = ['cheap-center', 'cheap-far', 'near-default']
+    expect(ids(zone())).toEqual(order)
+    expect(ids(zone({ sort: 'price' }))).toEqual(order)
+    expect(selectRecommended(zone())?.id).toBe('cheap-center')
+  })
+
+  it('counts the drive as soon as the position is known', () => {
+    expect(selectRecommended(zone({ hasKnownPos: true }))?.id).toBe('near-default')
+  })
+})
+
 describe('selectSorted', () => {
   const data = [
     station({ id: 'far-cheap', ...north(12), prices: diesel(1.85) }),
