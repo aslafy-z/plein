@@ -14,7 +14,7 @@ import {
   selectSearchedPlace,
 } from '../state/store';
 import { fmtPrice, distLabel, agoLabel, durationLabel } from '../lib/format';
-import { fuelLabel, openStatusShort } from '../lib/labels';
+import { fuelLabel, openStatusLabel, openStatusShort } from '../lib/labels';
 import { m } from '../paraglide/messages.js';
 import { stationOpenStatus } from '../lib/hours';
 import BrandAvatar from './BrandAvatar';
@@ -49,7 +49,7 @@ export default function ZoneCard({ handle }: { handle?: ReactNode }) {
   // (empty circle, or a station selected outside it) — then no chip at all,
   // « +1.67 €/L » against a nonexistent floor is just the price again
   const zoneDelta = selectZoneDelta(app, shown);
-  const shownStatus = shown ? stationOpenStatus(shown) : null;
+  const shownStatus = shown ? stationOpenStatus(shown, new Date(app.hoursAt)) : null;
   // No trip origin — the searched area is beyond any drive from the user, or
   // no position was ever known: no trip figure is honest, so the card shows
   // none — no distance in the meta line, no ETA on « Go there ». Their
@@ -140,7 +140,7 @@ export default function ZoneCard({ handle }: { handle?: ReactNode }) {
               <div style={{ color: C.mut, fontSize: 13, marginTop: 2 }}>
                 {[
                   tripOrigin ? distLabel(shown.distKm) : undefined,
-                  shownStatus ? openStatusShort(shownStatus) : undefined,
+                  shownStatus?.open ? openStatusShort(shownStatus) : undefined,
                   m.sheet_updated_ago({
                     ago: agoLabel(effectivePrice(shown, app.fuel)?.updatedAt),
                   }),
@@ -148,6 +148,14 @@ export default function ZoneCard({ handle }: { handle?: ReactNode }) {
                   .filter(Boolean)
                   .join(' · ')}
               </div>
+              {shownStatus && !shownStatus.open && (
+                <div
+                  data-testid="zone-closed"
+                  style={{ color: C.warn, fontSize: 13, fontWeight: 700, marginTop: 2 }}
+                >
+                  {openStatusLabel(shownStatus)}
+                </div>
+              )}
             </div>
             <div style={{ textAlign: 'right', flexShrink: 0 }}>
               <div style={{ font: mono(700, 22), color: C.accent, whiteSpace: 'nowrap' }}>

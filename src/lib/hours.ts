@@ -185,6 +185,17 @@ export function openStatus(
   return { open: false, kind: 'closed' };
 }
 
+/**
+ * Is the station known to be closed at `at`? Unknown hours are not a « no »:
+ * most stations publish none, and a 24 h automatic pump counts as open.
+ */
+export function knownClosed(
+  station: { id: string; lat: number; lng: number; hours?: StationHours },
+  at: Date,
+): boolean {
+  return stationOpenStatus(station, at)?.open === false;
+}
+
 /** Minutes from midnight of instant `at`, on the station's own wall clock */
 export function stationClockMinutes(
   station: { id: string; lat: number; lng: number },

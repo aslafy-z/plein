@@ -3,6 +3,7 @@ import {
   FUEL_UNIT_LITRES,
   MIN_PURCHASE_LITRES,
   planRoute,
+  planRouteOpenFirst,
   type OptimizerInput,
   type PlanQuality,
   type RouteStrategy,
@@ -775,5 +776,74 @@ describe('arrival floor', () => {
     )
     expect(plan.status).toBe('infeasible')
     expect(plan.diagnostics?.arrivalFloorUnmet).toBeUndefined()
+  })
+})
+
+describe('planRouteOpenFirst', () => {
+  // 600 km on a third of a tank: one stop at least, before KM ~200
+  const trip = (stations: SpecStation[], over: Partial<Spec> = {}) =>
+    buildInput({ routeKm: 600, startFuel: 18, tank: 60, cons: 6, stations, ...over })
+  const ids = (p: ReturnType<typeof planRoute>) => p.stops.map((s) => s.stationId)
+
+  it('stops at the open station rather than at the cheaper closed one', () => {
+    const input = trip([
+      { id: 'closed', km: 100, price: 1.5 },
+      { id: 'open', km: 110, price: 1.7 },
+    ])
+    expect(ids(planRoute(input))).toEqual(['closed'])
+    expect(ids(planRouteOpenFirst(input, (id) => id === 'closed'))).toEqual(['open'])
+  })
+
+  it('still answers when only a closed station makes the trip', () => {
+    const input = trip([
+      { id: 'closed', km: 100, price: 1.5 },
+      { id: 'too-far', km: 550, price: 1.5 },
+    ])
+    const plan = planRouteOpenFirst(input, (id) => id === 'closed')
+    expect(plan.status).toBe('planned')
+    expect(ids(plan)).toEqual(['closed'])
+    // The cost that holds it back never reaches the figures on screen
+    expect(plan.totalPurchaseCostCents).toBe(planRoute(input).totalPurchaseCostCents)
+  })
+
+  it('reads the hours at the time the stops before leave for that one', () => {
+    // 'b' is open for a straight drive (300 min), and shut by the time the
+    // first stop is made
+    const input = trip(
+      [
+        { id: 'a', km: 100, price: 1.9 },
+        { id: 'b', km: 500, price: 1.4 },
+        { id: 'c', km: 510, price: 1.6 },
+      ],
+      { routeKm: 1000 },
+    )
+    const closesAt = (id: string, minute: number) => id === 'b' && minute > 301
+    expect(ids(planRoute(input))).toEqual(['a', 'b'])
+    expect(ids(planRouteOpenFirst(input, closesAt))).toEqual(['a', 'c'])
+  })
+
+  it('keeps a stop the user picked, closed or not', () => {
+    const input = trip(
+      [
+        { id: 'picked', km: 100, price: 1.5 },
+        { id: 'open', km: 110, price: 1.7 },
+      ],
+      { required: ['picked'] },
+    )
+    expect(ids(planRouteOpenFirst(input, (id) => id === 'picked'))).toContain('picked')
+  })
+
+  it('holds the fewest closed stops when everything is closed', () => {
+    const stations = Array.from({ length: 30 }, (_, i) => ({
+      id: `s${String(i).padStart(2, '0')}`,
+      km: 40 + i * 30,
+      price: 1.5 + ((i * 7) % 30) / 100,
+    }))
+    const input = trip(stations, { routeKm: 950 })
+    const plan = planRouteOpenFirst(input, () => true)
+    expect(plan.status).toBe('planned')
+    // Two stops cost less, one leaves less to chance
+    expect(planRoute(input).stops).toHaveLength(2)
+    expect(plan.stops).toHaveLength(1)
   })
 })

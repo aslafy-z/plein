@@ -189,7 +189,7 @@ export default function FavoritesScreen() {
             }}
           >
             {favs.map(({ f, live, held, priceInfo, price, outOfStock, distKm }) => {
-              const liveStatus = live ? stationOpenStatus(live) : null;
+              const liveStatus = live ? stationOpenStatus(live, new Date(app.hoursAt)) : null;
               const status = liveStatus ? openStatusShort(liveStatus) : undefined;
               // The source's own update stamp stays the thing shown; a source
               // that doesn't stamp its prices falls back to when we read them

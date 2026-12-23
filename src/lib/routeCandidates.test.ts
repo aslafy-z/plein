@@ -55,6 +55,22 @@ const candidatesFor = (
 ) => selectRouteCandidates(route, projectCorridor(route, stations), dieselPrice, opts)
 
 describe('selectRouteCandidates', () => {
+  it('does not let closed stations take the places of open ones', () => {
+    const route = northRoute(200)
+    const stations = [
+      ...Array.from({ length: 12 }, (_, i) => station(`closed-${i}`, 20 + i, 1.5)),
+      station('open', 40, 1.9),
+    ]
+    const opts = { maxCandidates: 4, firstWindowKm: 100 }
+    const ids = (o: Parameters<typeof selectRouteCandidates>[3]) =>
+      candidatesFor(route, stations, o).map((c) => c.station.id)
+    expect(ids(opts)).not.toContain('open')
+    const night = { ...opts, isClosedAt: (s: Station) => s.id.startsWith('closed') }
+    expect(ids(night)).toContain('open')
+    // They stay in the set when there is room: a plan may need one
+    expect(ids(night)).toHaveLength(4)
+  })
+
   it('keeps only priced stations projected inside the route', () => {
     const route = northRoute(200)
     const stations = [

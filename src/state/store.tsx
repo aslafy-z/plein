@@ -101,7 +101,7 @@ import {
   type RouteCandidate,
 } from '../lib/routeCandidates';
 import {
-  planRoute,
+  planRouteOpenFirst,
   type PlanQuality,
   type PlannedFuelStop,
   type RoutePlan,
@@ -162,7 +162,7 @@ import {
   recordFavoritePrices,
   type FavoritePriceEntry,
 } from '../data/favoritePrices';
-import { stationClockMinutes, stationOpenStatus, type OpenStatus } from '../lib/hours';
+import { knownClosed, stationClockMinutes, stationOpenStatus, type OpenStatus } from '../lib/hours';
 import { normalizeStationId, stationCountry, type StationCountry } from '../data/stationIds';
 import {
   installReady,
@@ -179,6 +179,8 @@ export const MAX_RADIUS_KM = 25;
 const SAME_CENTER_KM = 0.011;
 /** How long a fix may take before the app says out loud that it is locating */
 const GEO_SPINNER_DELAY_MS = 350;
+/** Pace of `hoursAt`: each move may change the plan, and ask for its road legs again */
+const HOURS_TICK_MS = 5 * 60_000;
 /** Give up on a fix after this — past it the last known area is what we have */
 const GEO_TIMEOUT_MS = 10000;
 /** How long a trip departing from « My position » waits for a FRESH fix when an
@@ -431,6 +433,7 @@ function planCandidatesFor(
   vehicle: { tank: number; consumption: number; startTankPct: number },
   plannedStops: Record<string, boolean>,
   matrixMaxPoints: number | undefined,
+  hoursAt: number,
 ): RouteCandidate[] {
   const route = routeState.route;
   if (!route || routeState.stations.length === 0) return [];
@@ -443,6 +446,7 @@ function planCandidatesFor(
       usableRangeKm((vehicle.tank * vehicle.startTankPct) / 100, vehicle.consumption) /
       speedConsumptionFactor(route.durationMin > 0 ? (route.distanceKm / route.durationMin) * 60 : 0),
     requiredIds: Object.keys(plannedStops).filter((id) => plannedStops[id]),
+    isClosedAt: (s, minute) => knownClosed(s, new Date(hoursAt + minute * 60_000)),
   });
 }
 
@@ -644,6 +648,12 @@ export interface AppStore {
    * is actually waiting on the GPS — which is the whole point of showing it.
    */
   geoLocating: boolean;
+  /**
+   * The time opening hours are read at, epoch ms. One value for the whole app
+   * rather than a clock read per selector, so the plan, the stations it was
+   * picked from and what the cards say of them agree. Moves every few minutes.
+   */
+  hoursAt: number;
   /**
    * true when geolocation has actually located the user — this session, or a
    * past one (`lastFix`, persisted). False on a first visit refused or still
@@ -1105,6 +1115,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [geoFixed, setGeoFixed] = useState(persisted.lastFix != null);
   const [geoStatus, setGeoStatus] = useState<AppStore['geoStatus']>('pending');
   const [geoLocating, setGeoLocating] = useState(false);
+  const [hoursAt, setHoursAt] = useState(() => Date.now());
   const [lastFixAt, setLastFixAt] = useState<number | null>(persisted.lastFixAt ?? null);
   const [fixIsOld, setFixIsOld] = useState(
     () => fixAge(persisted.lastFixAt ?? null, Date.now()) > FIX_OLD_MS,
@@ -1866,6 +1877,19 @@ export function AppProvider({ children }: { children: ReactNode }) {
       });
   }, [stations.activeSource, stations.data, userPos, forcedOffline]);
 
+  // ── The clock opening hours are read at ────────────────────────────────────
+  useEffect(() => {
+    const tick = () => {
+      if (!document.hidden) setHoursAt(Date.now());
+    };
+    const iv = setInterval(tick, HOURS_TICK_MS);
+    document.addEventListener('visibilitychange', tick);
+    return () => {
+      clearInterval(iv);
+      document.removeEventListener('visibilitychange', tick);
+    };
+  }, []);
+
   // ── Auto-refresh: keep prices fresh while the app is open and online ───────
   const stationsRef = useRef(stations);
   stationsRef.current = stations;
@@ -2095,6 +2119,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     async (from: GeoPoint, to: GeoPoint, endpoints: RouteEndpoints) => {
       const key = routeKey(from, to, { source: sourceId, avoidMotorway, avoidToll, vehicle });
       const reqId = ++routeReq.current;
+      setHoursAt(Date.now());
       setRouteState((s) => beginGeometry(s, key));
 
       let route: Route;
@@ -2162,6 +2187,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       { tank, consumption, startTankPct },
       plannedStops,
       provider.travelMatrixMaxPoints,
+      hoursAt,
     );
     const getTravelMatrix = provider.getTravelMatrix?.bind(provider);
     if (!getTravelMatrix || !candidates.length) {
@@ -2234,7 +2260,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     // returns, exactly as it does while loading.
     clearTimeout(matrixTimer.current);
     matrixTimer.current = setTimeout(() => attempt(0), MATRIX_DEBOUNCE_MS);
-  }, [routeState, fuel, tank, consumption, startTankPct, plannedStops]);
+  }, [routeState, fuel, tank, consumption, startTankPct, plannedStops, hoursAt]);
 
   // ── Actions ────────────────────────────────────────────────────────────────
   const go = useCallback((s: Screen) => {
@@ -2872,6 +2898,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       userPos,
       geoStatus,
       geoLocating,
+      hoursAt,
       hasKnownPos: geoFixed,
       posIsOld: geoFixed && fixIsOld && !geoAsking,
       requestGeolocation,
@@ -2971,7 +2998,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     [
       screen, prevScreen, go, back, openStation, fuel, setFuel, cycleFuel, sort, radius, setRadius,
       brandSel, toggleBrand, serviceTags, filtersOpen, resetFilters, userPos, geoStatus,
-      geoLocating, requestGeolocation, searchPos, searchLabel, searchPin, setSearchArea, resetSearchToUser,
+      geoLocating, hoursAt, requestGeolocation, searchPos, searchLabel, searchPin, setSearchArea, resetSearchToUser,
       searchOpen, setSearchOpenNav,
       focusStationId, mapZoom, setMapZoom,
       favorites, toggleFavorite, favoritePrices, stations, roadReach, loadStations,
@@ -3610,10 +3637,16 @@ const RECO_TIE_CENTS = 1;
  * NEAREST tied station is picked, which also preserves selectByPrice's rule
  * that the recommendation never sends the user farther for a price
  * difference they cannot even see.
+ *
+ * A station known to be closed is only crowned when the whole zone is: a
+ * better price is no use at a pump that is shut.
  */
 export const selectRecommended = cached((app: AppStore): NearbyStation | null => {
   const f = app.fuel;
-  const zone = selectVisible(app);
+  const at = new Date(app.hoursAt);
+  const visible = selectVisible(app);
+  const open = visible.filter((s) => !knownClosed(s, at));
+  const zone = open.length ? open : visible;
   const eff = (s: NearbyStation) =>
     priceCents(effectiveLiterPrice(app, effectivePrice(s, f)!.value, s.distKm));
   let min = Infinity;
@@ -3858,6 +3891,7 @@ export const selectPlanCandidates = cached((app: AppStore): RouteCandidate[] =>
     // The standing trip's source, like the matrix effect — both must thin
     // the corridor to the same set, or the committed key never matches
     getProviders(app.routeState.trip?.source ?? app.sourceId).route.travelMatrixMaxPoints,
+    app.hoursAt,
   ),
 );
 
@@ -3898,6 +3932,8 @@ const selectPlanLegs = cached((app: AppStore): PlanLegs | null => {
  * User-picked stops (plannedStops) are constrained INTO the plan; the ones the
  * optimizer cannot place (no price for the fuel, off the corridor) surface in
  * `selectRouteAnalysis().invalidPlannedStopIds` instead of being ignored.
+ * A station closed when the trip gets there is a stop only when no plan does
+ * without, or when the user picked it.
  */
 export const selectRoutePlan = cached((app: AppStore): RoutePlan | null => {
   const { routeState } = app;
@@ -3911,25 +3947,29 @@ export const selectRoutePlan = cached((app: AppStore): RoutePlan | null => {
   const required = Object.keys(app.plannedStops).filter(
     (id) => app.plannedStops[id] && candidateIds.has(id),
   );
-  return planRoute({
-    stations: candidates.map((c) => ({
-      id: c.station.id,
-      positionKm: c.projectionKm,
-      priceMilli: c.priceMilli,
-      priceUpdatedAt: c.priceUpdatedAt,
-    })),
-    direct: legs.direct,
-    originLegs: legs.origin,
-    destinationLegs: legs.destination,
-    stationLegs: legs.between,
-    tankLitres: app.tank,
-    consumptionLitresPer100Km: app.consumption,
-    startFuelLitres: (app.tank * app.startTankPct) / 100,
-    minDestinationFuelLitres: (app.tank * app.arrivalTankPct) / 100,
-    strategy: app.routeMode,
-    requiredStationIds: required,
-    quality: legs.quality,
-  });
+  const stationById = new Map(candidates.map((c) => [c.station.id, c.station] as const));
+  return planRouteOpenFirst(
+    {
+      stations: candidates.map((c) => ({
+        id: c.station.id,
+        positionKm: c.projectionKm,
+        priceMilli: c.priceMilli,
+        priceUpdatedAt: c.priceUpdatedAt,
+      })),
+      direct: legs.direct,
+      originLegs: legs.origin,
+      destinationLegs: legs.destination,
+      stationLegs: legs.between,
+      tankLitres: app.tank,
+      consumptionLitresPer100Km: app.consumption,
+      startFuelLitres: (app.tank * app.startTankPct) / 100,
+      minDestinationFuelLitres: (app.tank * app.arrivalTankPct) / 100,
+      strategy: app.routeMode,
+      requiredStationIds: required,
+      quality: legs.quality,
+    },
+    (id, minute) => knownClosed(stationById.get(id)!, new Date(app.hoursAt + minute * 60_000)),
+  );
 });
 
 /** Opening status of a station when the trip reaches it */
@@ -4087,23 +4127,36 @@ export function selectRouteAnalysis(app: AppStore): RouteAnalysis {
   }
   const planIds = new Set(plan?.stops.map((s) => s.stationId) ?? []);
   const legs = plan ? selectPlanLegs(app) : null;
+  const closedAt = (s: RouteStation, minute = 0) =>
+    knownClosed(s, new Date(app.hoursAt + minute * 60_000));
   const ranked = !legs
     ? []
     : candidates
-        .map((c, i) => ({ c, detour: alternativeDetour(legs, i) }))
+        .map((c, i) => ({
+          c,
+          detour: alternativeDetour(legs, i),
+          minute: legs.origin[i]?.durationMin,
+        }))
         .filter((e) => !planIds.has(e.c.station.id) && e.detour != null)
         .map((e) => ({
           station: e.c.station,
           score: alternativeScore(app, e.c.priceMilli, e.detour!),
+          closed: closedAt(e.c.station, e.minute),
         }))
-        // The strategy score is the ONLY ranking. Sorting the departure tank's
+        // Closed when the trip gets there comes last; among the others the
+        // strategy score is the ONLY ranking. Sorting the departure tank's
         // reach ahead of it looks prudent and is not: on a 20 % tank it fills
         // the list with whatever sits in the first 120 km — two pumps 20 min
         // off the road beat an on-corridor bargain further on — and an
         // alternative is something to swap INTO the plan, reached after the
         // stops that precede it. The timeline's « range limit » marker
         // is what says where the dry point falls.
-        .sort((a, b) => a.score - b.score || (a.station.id < b.station.id ? -1 : 1))
+        .sort(
+          (a, b) =>
+            Number(a.closed) - Number(b.closed) ||
+            a.score - b.score ||
+            (a.station.id < b.station.id ? -1 : 1),
+        )
         .map((e) => e.station);
   const alternatives = spreadAlongRoute(ranked, MAX_ALTERNATIVES).sort(
     (a, b) => a.kmAlong - b.kmAlong,
@@ -4125,11 +4178,10 @@ export function selectRouteAnalysis(app: AppStore): RouteAnalysis {
 
   // A plan stop is reached after the stops before it; an alternative is timed
   // straight from the departure, the one stop it would then be.
-  const now = Date.now();
   const hoursAtArrivalById: Record<string, StopHours> = {};
   const addHours = (station: RouteStation, minute: number | undefined) => {
     if (minute == null) return;
-    const at = new Date(now + minute * 60000);
+    const at = new Date(app.hoursAt + minute * 60000);
     const status = stationOpenStatus(station, at);
     if (status) {
       hoursAtArrivalById[station.id] = { arrivalMinutes: stationClockMinutes(station, at), status };

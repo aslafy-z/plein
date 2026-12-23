@@ -262,7 +262,7 @@ export default function StationDetail() {
 
   // Address line already shows the city; the third chip adds brand or context
   const thirdChip = s.brand ?? (s.highway ? m.detail_highway() : s.address ? null : s.city);
-  const status = stationOpenStatus(s);
+  const status = stationOpenStatus(s, new Date(app.hoursAt));
 
   const onViewOnMap = () => {
     keepFocusRef.current = true;
