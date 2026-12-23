@@ -452,3 +452,51 @@ describe('nextStationsState with a country missing', () => {
     expect(end.missing).toBeUndefined()
   })
 })
+
+describe('nextStationsState with a fetch still running', () => {
+  const area = { center: { lat: 43.6, lng: 1.44 }, radiusKm: 6 }
+  const partial: StationsEvent = {
+    kind: 'partial',
+    data: [station('a')],
+    source: 'fr',
+    fetchedAt: 5_000,
+    area,
+  }
+
+  it('shows the first stations as a refresh in progress, then the whole answer', () => {
+    const chain = frames(idle, [
+      { kind: 'request', offlineHint: false },
+      partial,
+      {
+        kind: 'success',
+        data: [station('a'), station('b')],
+        source: 'fr',
+        fetchedAt: 6_000,
+        area: { ...area, radiusKm: 30 },
+      },
+    ])
+    expect(chain[2]).toMatchObject({ status: 'ready', refreshing: true, area })
+    expect(last(chain)).toMatchObject({ status: 'ready', refreshing: false, retained: [], others: [] })
+    expect(last(chain).data).toHaveLength(2)
+  })
+
+  it('keeps them when the rest fails', () => {
+    const end = last(frames(idle, [partial, { kind: 'failure', source: 'fr', error: 'source' }]))
+    expect(end).toMatchObject({ status: 'ready', refreshing: false, lastError: 'source' })
+    expect(end.data).toHaveLength(1)
+    expect(end.partial).toBe(true)
+  })
+
+  it('stays partial through a new request, until a whole answer or a cached one', () => {
+    const request: StationsEvent = { kind: 'request', offlineHint: false }
+    const whole = { data: [station('a')], source: 'fr' as const, fetchedAt: 6_000, area }
+    expect(last(frames(idle, [partial, request])).partial).toBe(true)
+    expect(
+      last(frames(idle, [partial, { kind: 'superseded', standing: 'failed', source: 'fr' }])).partial,
+    ).toBe(true)
+    expect(last(frames(idle, [partial, { kind: 'success', ...whole }])).partial).toBeUndefined()
+    expect(
+      last(frames(idle, [partial, { kind: 'cache', revalidating: false, ...whole }])).partial,
+    ).toBeUndefined()
+  })
+})

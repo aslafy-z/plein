@@ -4,7 +4,7 @@
 // and raw coordinates are sometimes scaled by 1e5. We parse very defensively and
 // throw on transport failure so the store can fall back to demo data.
 import { IS_DEV } from '../../lib/env';
-import { enrichWithBrands, fuelPoisAlong, fuelPoisNear, LINK_KM } from './osmBrands';
+import { enrichWithBrands, fuelPoisAlong, fuelPoisNear, LINK_KM, type FuelPoi } from './osmBrands';
 import type { GeoPoint } from '../../lib/geo';
 import { haversineKm, nearestOnPolyline, samplePolyline } from '../../lib/geo';
 import type { DayHours, StationHours } from '../../lib/hours';
@@ -624,48 +624,67 @@ export class FrStationsProvider implements StationsProvider {
     opts?: StationsFetchOptions,
   ): Promise<Station[]> {
     // The static OSM brand index loads concurrently with the price pages
-    const poisPromise = fuelPoisNear(center, radiusKm).catch(() => []);
+    let pois: FuelPoi[] | null = null;
+    const poisPromise = fuelPoisNear(center, radiusKm)
+      .catch(() => [])
+      .then((found) => (pois = found));
     // Keyed by id: a row the flux moves between two pages must not show twice
     const byId = new Map<string, Station>();
-    let nearestFirst = true;
-    // More rows upstream than the cap lets through
-    let capped = false;
-    for (let offset = 0; offset < NEAR_CAP; offset += PAGE) {
-      let page: Page;
-      try {
-        page = await fetchPageWithTotal(
-          buildUrl(center, radiusKm, PAGE, offset, nearestFirst),
-          opts?.lowPriority,
-        );
-      } catch (err) {
-        // A flux that refuses the ordering clause still answers the plain
-        // query: restart on it rather than lose the whole zone. What comes
-        // back is then in upstream order, and claims no coverage if capped.
-        if (!(nearestFirst && offset === 0 && err instanceof FluxHttpError && err.status === 400)) {
-          throw err;
-        }
-        nearestFirst = false;
-        offset = -PAGE;
-        continue;
-      }
+    const collect = (page: Page) => {
       for (const r of page.results) {
         if (r && typeof r === 'object') {
           const st = parseRecord(r as Raw);
           if (st && !byId.has(st.id)) byId.set(st.id, st);
         }
       }
-      if (page.results.length < PAGE) break;
-      if (offset + PAGE >= NEAR_CAP) capped = page.total == null || page.total > NEAR_CAP;
+    };
+    /** Distance of the farthest station so far: what a nearest-first answer covers */
+    const reachKm = () =>
+      Math.min(
+        radiusKm,
+        Math.max(0, ...[...byId.values()].map((st) => haversineKm(center, st))),
+      );
+    const publish = (coveredKm: number) =>
+      opts?.onPartial?.(enrichWithBrands([...byId.values()], pois ?? []), coveredKm);
+
+    let nearestFirst = true;
+    const fetchAt = (offset: number) =>
+      fetchPageWithTotal(
+        buildUrl(center, radiusKm, PAGE, offset, nearestFirst),
+        opts?.lowPriority,
+      );
+    let first: Page;
+    try {
+      first = await fetchAt(0);
+    } catch (err) {
+      // A flux that refuses the ordering clause still answers the plain
+      // query: restart on it rather than lose the whole zone. What comes
+      // back is then in upstream order, and claims no coverage if capped.
+      if (!(err instanceof FluxHttpError && err.status === 400)) throw err;
+      nearestFirst = false;
+      first = await fetchAt(0);
     }
+    collect(first);
+
+    // More rows upstream than the cap lets through
+    let capped = false;
+    if (first.results.length >= PAGE) {
+      if (nearestFirst) publish(reachKm());
+      const offsets: number[] = [];
+      for (let offset = PAGE; offset < Math.min(NEAR_CAP, first.total ?? NEAR_CAP); offset += PAGE) {
+        offsets.push(offset);
+      }
+      const rest = await Promise.all(offsets.map(fetchAt));
+      rest.forEach(collect);
+      const total = first.total;
+      capped = total == null ? rest.every((p) => p.results.length >= PAGE) : total > NEAR_CAP;
+    }
+    // The disc is only complete up to the farthest station kept — and not at
+    // all when the rows could not be asked for nearest first.
+    const coveredKm = !capped ? radiusKm : nearestFirst ? reachKm() : 0;
+    if (capped) opts?.onCapped?.(coveredKm);
+    if (pois === null) publish(coveredKm);
     const stations = [...byId.values()];
-    if (capped) {
-      // The disc is only complete up to the farthest station kept — and not
-      // at all when the rows could not be asked for nearest first.
-      const reachKm = nearestFirst
-        ? Math.max(0, ...stations.map((st) => haversineKm(center, { lat: st.lat, lng: st.lng })))
-        : 0;
-      opts?.onCapped?.(Math.min(radiusKm, reachKm));
-    }
     return enrichWithBrands(stations, await poisPromise);
   }
 

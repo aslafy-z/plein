@@ -205,6 +205,13 @@ export interface StationsFetchOptions {
    * them: their stations are absent from the result, not absent on the ground.
    */
   onMissing?: (countries: StationCountry[]) => void;
+  /**
+   * Stations known SO FAR, published while the rest is on its way: a slow
+   * network shows the nearest prices without waiting for the farthest ones, nor
+   * for names and brands, which may still be absent here. `coveredRadiusKm` is
+   * how far from the center the list is complete.
+   */
+  onPartial?: (stations: Station[], coveredRadiusKm: number) => void;
 }
 
 export interface StationsProvider {
