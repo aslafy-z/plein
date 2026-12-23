@@ -179,6 +179,25 @@ describe('stationsCache', () => {
     expect(hit?.center).toEqual(nearby);
   });
 
+  it('paints an area one country is missing from, but never as a complete one', async () => {
+    const store = spyStore();
+    const first = await freshCache(store);
+    first.writeStationsCache('auto', CENTER, 30, [station('a')], 1_000, ['es']);
+    await first.flushStationsCache();
+
+    // Still known after a reload
+    const reloaded = await freshCache(store);
+    const hit = await reloaded.readStationsCache('auto', CENTER, 5);
+    expect(hit?.stations.map((s) => s.id)).toEqual(['a']);
+    expect(hit?.covers).toBe(false);
+    expect(hit?.missing).toEqual(['es']);
+
+    reloaded.writeStationsCache('auto', CENTER, 30, [station('a')], 2_000);
+    const complete = await reloaded.readStationsCache('auto', CENTER, 5);
+    expect(complete?.covers).toBe(true);
+    expect(complete?.missing).toBeUndefined();
+  });
+
   it('coalesces a burst of writes into a single flush', async () => {
     const store = spyStore();
     const { writeStationsCache } = await freshCache(store);

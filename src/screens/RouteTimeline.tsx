@@ -20,7 +20,8 @@ import {
 } from 'react';
 import { C, display, kicker, mono } from '../theme';
 import { clockLabel, fmtDecimal, fmtPrice, durationLabel } from '../lib/format';
-import { fuelLabel, stopHoursLabel } from '../lib/labels';
+import type { StationCountry } from '../data/stationIds';
+import { countriesLabel, fuelLabel, stopHoursLabel } from '../lib/labels';
 import { useIsDesktop } from '../lib/layout';
 import { m } from '../paraglide/messages.js';
 import { type RouteStation } from '../data/types';
@@ -64,7 +65,10 @@ export const litresLabel = (litres: number) => fmtDecimal(litres, litres < 10 ? 
 export function infeasibleTitle(
   diag: InfeasibleDiagnostics | undefined,
   arrivalTankPct: number,
+  missing?: readonly StationCountry[],
 ): string {
+  // The trip may well be possible on the stations nobody could list
+  if (missing) return m.ribbon_plan_incomplete_title();
   return diag?.arrivalFloorUnmet
     ? m.ribbon_infeasible_arrival_title({ percent: arrivalTankPct })
     : m.ribbon_infeasible_title();
@@ -120,7 +124,9 @@ export function stageSentence(s: RouteState, plan?: RoutePlan | null): string {
     if (s.matrix !== 'loading' && plan) {
       if (plan.status === 'direct') return m.ribbon_stage_plan_direct();
       if (plan.status === 'planned') return m.ribbon_stage_plan_stops({ count: plan.stops.length });
-      return m.ribbon_stage_plan_infeasible();
+      return s.corridorMissing
+        ? m.ribbon_plan_incomplete({ countries: countriesLabel(s.corridorMissing) })
+        : m.ribbon_stage_plan_infeasible();
     }
     return m.ribbon_stage_stations({ count: s.stations.length });
   }
@@ -801,6 +807,24 @@ export default function RouteTimeline() {
           </div>
         ) : (
           <>
+            {routeState.corridorMissing && (
+              <div style={{ position: 'relative', padding: '0 0 14px' }}>
+                <div style={noticeStyle} data-testid="corridor-missing">
+                  <span style={{ flex: 1 }}>
+                    {plan?.status === 'infeasible'
+                      ? m.ribbon_plan_incomplete({
+                          countries: countriesLabel(routeState.corridorMissing),
+                        })
+                      : m.ribbon_corridor_missing({
+                          countries: countriesLabel(routeState.corridorMissing),
+                        })}
+                  </span>
+                  <button onClick={() => app.retryCorridor()} style={retryStyle}>
+                    {m.ribbon_retry()}
+                  </button>
+                </div>
+              </div>
+            )}
             {plan?.status === 'direct' && (
               <div style={{ position: 'relative', padding: '0 0 14px' }} data-testid="plan-direct">
                 <div
@@ -824,7 +848,7 @@ export default function RouteTimeline() {
                 </div>
               </div>
             )}
-            {plan?.status === 'infeasible' && (
+            {plan?.status === 'infeasible' && !routeState.corridorMissing && (
               <div
                 style={{ position: 'relative', padding: '0 0 14px' }}
                 data-testid="plan-infeasible"

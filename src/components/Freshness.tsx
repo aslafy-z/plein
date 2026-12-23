@@ -16,7 +16,10 @@ export default function Freshness() {
     const iv = setInterval(tick, 30_000);
     return () => clearInterval(iv);
   }, []);
-  const { status, refreshing, fetchedAt, lastError } = app.stations;
+  const { status, refreshing, fetchedAt, missing } = app.stations;
+  // A country that did not answer is the notice's to name: the others did
+  // refresh, and the age below already counts any price kept from before.
+  const lastError = missing ? undefined : app.stations.lastError;
   if (status !== 'ready') return null;
 
   if (refreshing) {

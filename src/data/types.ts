@@ -1,4 +1,5 @@
 // Data contracts — every provider (real or demo) speaks these types.
+import type { StationCountry } from './stationIds';
 import type { GeoPoint } from '../lib/geo';
 import type { StationHours } from '../lib/hours';
 
@@ -197,6 +198,11 @@ export interface StationsFetchOptions {
    * complete result — the caller then records the radius it asked for.
    */
   onCapped?: (coveredRadiusKm: number) => void;
+  /**
+   * Called when a source merging several countries answers without some of
+   * them: their stations are absent from the result, not absent on the ground.
+   */
+  onMissing?: (countries: StationCountry[]) => void;
 }
 
 export interface StationsProvider {
@@ -205,7 +211,11 @@ export interface StationsProvider {
   /** Stations within radiusKm of a point (any fuel). */
   getStationsNear(center: GeoPoint, radiusKm: number, opts?: StationsFetchOptions): Promise<Station[]>;
   /** Stations within corridorKm of a route polyline. */
-  getStationsAlong(polyline: GeoPoint[], corridorKm: number): Promise<Station[]>;
+  getStationsAlong(
+    polyline: GeoPoint[],
+    corridorKm: number,
+    opts?: Pick<StationsFetchOptions, 'onMissing'>,
+  ): Promise<Station[]>;
   /**
    * Stations by exact id, for a source that can answer cheaper than any geo
    * query — the French ODS flux filters `id in (…)` server-side, so N ids

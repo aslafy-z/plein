@@ -1,5 +1,6 @@
 import { useApp } from '../state/store';
 import { useForcedOffline, useIsOnline } from '../lib/connectivity';
+import { countriesLabel } from '../lib/labels';
 import { m } from '../paraglide/messages.js';
 import { C } from '../theme';
 
@@ -59,7 +60,9 @@ function FallbackNotice() {
           ? m.banner_forced_offline()
           : offline
             ? m.banner_offline()
-            : m.banner_source_down()}
+            : stations.missing
+              ? m.banner_source_missing({ countries: countriesLabel(stations.missing) })
+              : m.banner_source_down()}
       </span>
       {!forced && (
         <button

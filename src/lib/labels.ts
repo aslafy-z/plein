@@ -15,7 +15,7 @@ import type {
 import { EXTRA_PRODUCT_IDS, SERVICE_TAGS } from '../data/types';
 import { INDEPENDENT_BRAND_ID } from './brandIcons';
 import type { Accent, Theme } from './colorScheme';
-import { clockLabel, dayMonthLabel, minutesLabel } from './format';
+import { clockLabel, dayMonthLabel, listLabel, minutesLabel } from './format';
 import type { GeoNotice } from '../state/store';
 import type { OpenStatus } from './hours';
 import { outageStart } from './outages';
@@ -97,6 +97,11 @@ export function countryName(country: GeocodeCountry): string {
     case 'pt':
       return m.place_portugal();
   }
+}
+
+/** Several countries in one phrase: « Spain and Portugal » */
+export function countriesLabel(countries: readonly GeocodeCountry[]): string {
+  return listLabel(countries.map(countryName));
 }
 
 /**

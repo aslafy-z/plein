@@ -86,3 +86,31 @@ test('a searched place keeps its pin through a pan, and the pin leads back to it
   await pill.getByRole('button', { name: 'Back to my position' }).click()
   await expect(page.locator(PIN)).toHaveCount(0)
 })
+
+test('a tap on the pin right after a pan keeps the name', async ({ page }) => {
+  await gotoMap(page)
+  await page.getByLabel('Search for a place').click()
+  await page.getByPlaceholder('Town, address…').fill('capitole')
+  await page.getByText('Capitole').first().click()
+  const pill = page.locator('.search-box')
+  await expect(pill).toContainText('Capitole')
+  await expect(page.locator(PIN)).toHaveCount(1)
+  await page.waitForTimeout(1500)
+
+  const stage = (await page.locator('.leaflet-container').boundingBox())!
+  const x = stage.x + stage.width / 2 + 60
+  const y = stage.y + stage.height / 2 - 90
+  await page.mouse.move(x, y)
+  await page.mouse.down()
+  await page.mouse.move(x - 110, y + 40, { steps: 3 })
+  // Held still before the release: no momentum, so the pin does not move
+  await page.waitForTimeout(300)
+  const pin = (await page.locator(PIN).boundingBox())!
+  await page.mouse.up()
+  // Raw mouse, without the checks of a locator click: the tap has to land
+  // inside the time the map waits before settling the zone
+  await page.mouse.click(pin.x + pin.width / 2, pin.y + pin.height / 2)
+
+  await page.waitForTimeout(1000)
+  await expect(pill).toContainText('Capitole')
+})

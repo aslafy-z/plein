@@ -23,6 +23,7 @@
 // one record instead of re-serializing every cached area.
 import { haversineKm, type GeoPoint } from '../lib/geo';
 import { isQuotaError, openCacheStore, type CacheStore } from './cacheStore';
+import type { StationCountry } from './stationIds';
 import type { DataSourceId, Station } from './types';
 
 // Every localStorage generation this store replaces. They are all deleted on
@@ -93,17 +94,22 @@ interface AreaMeta {
   stationCount: number;
   /** Estimated payload size, for the budget and the Settings readout */
   bytes: number;
+  /** Countries that did not answer: the area is painted, never taken as complete */
+  missing?: StationCountry[];
 }
 
 export interface StationsCacheHit {
   stations: Station[];
   fetchedAt: number;
-  /** The requested zone (center + radius) lies fully inside the cached area */
+  /** The requested zone (center + radius) lies fully inside the cached area,
+      and every country of that area answered */
   covers: boolean;
-  /** Geometry of the covering area (set when `covers`) — lets the store
+  /** Geometry of the area containing the zone, when one does — lets the store
       answer later containment checks in memory, without re-reading here */
   center?: GeoPoint;
   fetchRadiusKm?: number;
+  /** Countries whose stations the area lacks or holds from an earlier fetch */
+  missing?: StationCountry[];
 }
 
 export interface StationsCacheStats {
@@ -498,11 +504,12 @@ export async function readStationsCache(
     ? {
         stations,
         fetchedAt: covering.fetchedAt,
-        covers: true,
+        covers: !covering.missing?.length,
         center: covering.center,
         fetchRadiusKm: covering.fetchRadiusKm,
+        missing: covering.missing,
       }
-    : { stations, fetchedAt: match.fetchedAt, covers: false };
+    : { stations, fetchedAt: match.fetchedAt, covers: false, missing: match.missing };
 }
 
 /**
@@ -555,6 +562,7 @@ function adopt(
   fetchRadiusKm: number,
   stations: Station[],
   fetchedAt: number,
+  missing?: StationCountry[],
 ): void {
   // Same source, same place → one area; the newer fetch replaces the older
   for (const meta of [...index.values()]) {
@@ -569,6 +577,7 @@ function adopt(
     fetchedAt,
     stationCount: stations.length,
     bytes: estimateBytes(stations),
+    ...(missing?.length ? { missing } : {}),
   });
   payloads.set(key, stations);
   pendingDeletes.delete(key);
@@ -582,8 +591,9 @@ export function writeStationsCache(
   fetchRadiusKm: number,
   stations: Station[],
   fetchedAt: number,
+  missing?: StationCountry[],
 ): void {
-  adopt(source, center, fetchRadiusKm, stations, fetchedAt);
+  adopt(source, center, fetchRadiusKm, stations, fetchedAt, missing);
   queueFlush();
 }
 
