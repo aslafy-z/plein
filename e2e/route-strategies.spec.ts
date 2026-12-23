@@ -97,7 +97,7 @@ test.describe('with a small 15 L tank', () => {
 })
 
 test('a sufficient tank crosses without any stop — stations stay optional', async ({ page }) => {
-  // Default seed: 70 % of 50 L ≈ 538 km of autonomy for ~264 km of route
+  // Default seed: 70 % of 50 L ≈ 430 km of range for ~264 km of route
   await computeBordeauxRoute(page)
   await expect(page.getByText('No fuel stop needed').first()).toBeVisible({
     timeout: 30_000,
@@ -118,7 +118,8 @@ test('a low departure tank caps the autonomy and plans a reachable stop', async 
   // The tank slider lives in the sheet's expanded form on a phone — reveal
   // it; the CTA stays reachable either way (pinned to the bottom edge).
   await openRouteSheet(page)
-  // « Tank at departure » 10 % → 5 L / 6.5 L/100 km ≈ 77 km, limit 60 km
+  // « Tank at departure » 10 % → 5 L / 6.5 L/100 km ≈ 77 km, less the
+  // reserve and the motorway's extra consumption
   await page.getByRole('slider', { name: 'Tank at departure' }).fill('10')
   // The expanded sheet covers the endpoint fields on a phone — fold it back
   await closeRouteSheet(page)
@@ -126,13 +127,15 @@ test('a low departure tank caps the autonomy and plans a reachable stop', async 
   await expect(page.getByText('Recommended stop').first()).toBeVisible({ timeout: 30_000 })
   await openRouteSheet(page)
 
-  await expect(page.getByText('Tank 10 % · range ≈ 77 km')).toBeVisible()
   // The plan MUST open before the limit: Grisolles (KM ~43), one honest fill
   await expect(page.getByRole('button', { name: /^Details for/ })).toContainText(
     'Intermarché · Grisolles',
   )
   // The dry-point marker still sits on the timeline
-  await expect(page.getByText(/range limit without stopping/)).toBeVisible()
+  const limit = await page.getByText(/range limit without stopping/).textContent()
+  // …where the range given at the departure ends
+  const km = limit!.match(/KM (\d+)/)![1]
+  await expect(page.getByText(`Tank 10 % · range ≈ ${km} km`)).toBeVisible()
 
   // One road from departure to arrival: the plan's stop, the alternatives
   // and the dry point in kilometre order, nothing listed past the arrival
