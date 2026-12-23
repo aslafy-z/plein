@@ -717,8 +717,9 @@ export default function MapCanvas({
       const price = effectivePrice(s, app.fuel)!.value;
       const tier = stationTier(app, s, stats);
       const deal = tier === 'deal';
+      const old = isOldPrice(effectivePrice(s, app.fuel), app.fuel, app.hoursAt);
       // The name is part of the signature: it feeds the pin's accessible name
-      const sig = `${price}|${tier}|${best}|${focused}|${dot}|${s.name}`;
+      const sig = `${price}|${tier}|${best}|${focused}|${dot}|${old}|${s.name}`;
       wanted.add(s.id);
       const existing = markers.get(s.id);
       if (existing && existing.sig === sig) continue;
@@ -730,6 +731,7 @@ export default function MapCanvas({
             tier,
             recommended: best,
             focused,
+            old,
           });
       const icon = L.divIcon({ className: '', html, iconSize: [0, 0], iconAnchor: [0, 0] });
       // Deals float above their tier-mates (green dots above gray dots, green

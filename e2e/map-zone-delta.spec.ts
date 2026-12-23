@@ -31,10 +31,12 @@ async function mockStations(page: Page, pins: { price: number; km: number }[]) {
   await expect(page.getByText(ZONE_HEADING)).toBeVisible({ timeout: 15_000 })
 }
 
-/** Select a station by the price its pin announces. The event goes straight to
-    the pin: a dot may lie under the label of a cheaper station. */
+/** Select a station by tapping its pin, a label or a dot */
 async function selectPin(page: Page, price: string) {
-  await page.getByRole('button', { name: `${price} per litre` }).dispatchEvent('click')
+  await page
+    .getByRole('button', { name: `${price} per litre` })
+    .locator('.pin-bubble, .pin-dot')
+    .click()
   await expect(page.getByText('Selected station')).toBeVisible()
 }
 

@@ -17,7 +17,6 @@ import {
   CROW_ROAD_FACTOR,
   effectiveFuel,
   effectivePrice,
-  fuelRange,
   priceCents,
   priceTier,
   reachFrom,
@@ -25,7 +24,6 @@ import {
   selectAdBlueAnswerable,
   selectAutonomy,
   selectByPrice,
-  selectCheapest,
   selectFocusStation,
   selectMapStations,
   selectPriceRange,
@@ -53,6 +51,7 @@ import {
   selectZoneHasList,
   selectZoneRows,
   selectZoneTag,
+  loadedStationTier,
   routeStationTier,
   selectZoneFuels,
   stationTier,
@@ -133,31 +132,6 @@ describe('effectiveFuel', () => {
     const espE10 = station({ id: 'es-2', prices: { e10: { value: 1.55 } } })
     expect(effectiveFuel(espE10, 'unleaded95')).toBeNull()
     expect(effectivePrice(es, 'e10')?.value).toBe(1.6)
-  })
-})
-
-// ── Comparison range (fiche: « the lowest », saving on a fill-up) ────────────
-describe('fuelRange', () => {
-  it('compares E10 on the Spanish SP95 prices instead of coming back empty', () => {
-    const zone = [
-      station({ id: 'es-1', prices: { unleaded95: { value: 1.6 } } }),
-      station({ id: 'es-2', prices: { unleaded95: { value: 1.75 } } }),
-      station({ id: 'es-3', prices: { unleaded95: { value: 1.68 }, diesel: { value: 1.5 } } }),
-    ]
-    // Not one Spanish pump serves E10 — reading the raw prices left the fiche
-    // with no maximum and a 0,00 € saving on every station
-    expect(zone.every((s) => s.prices.e10 == null)).toBe(true)
-    expect(fuelRange(zone, 'e10', Date.now())).toEqual({ min: 1.6, max: 1.75 })
-    // (1,75 − 1,60) × 50 L = 7,50 € saved on a tank at the cheapest station
-    expect((fuelRange(zone, 'e10', Date.now())!.max - 1.6) * 50).toBeCloseTo(7.5, 5)
-  })
-
-  it('holds a single-station range and nulls out a fuel nobody sells', () => {
-    const zone = [station({ id: 'fr-1', prices: diesel(1.82) })]
-    expect(fuelRange(zone, 'diesel', Date.now())).toEqual({ min: 1.82, max: 1.82 })
-    // No substitution towards SP95 in France — the E10 range stays empty
-    expect(fuelRange(zone, 'e10', Date.now())).toBeNull()
-    expect(fuelRange([], 'diesel', Date.now())).toBeNull()
   })
 })
 
@@ -400,7 +374,6 @@ describe('selector memoization', () => {
     // Roughly what one MapSheet + MapCanvas render pass costs
     selectVisible(store)
     selectSorted(store)
-    selectCheapest(store)
     selectRecommended(store)
     selectMapStations(store)
     selectPriceStats(store)
@@ -831,6 +804,37 @@ describe('selectZoneTag', () => {
     expect(tag(a, 'open')).toEqual({ kind: 'dearer', amount: 0.03, gain: { kind: 'open' } })
     // Hours nobody published promise nothing
     expect(tag(a, 'unknown')).toMatchObject({ gain: { kind: 'closer' } })
+    // Being open is no gain while another open one has the lowest price
+    const tied = zone([at('shut', 2, 1.7, shut), at('far', 4.4, 1.7, open), at('open', 1, 1.73, open)])
+    expect(tag(tied, 'open')).toEqual({ kind: 'dearer', amount: 0.03, gain: { kind: 'closer', km: 4 } })
+  })
+})
+
+describe('loadedStationTier', () => {
+  it('gives a station the color of its pin, in the area on screen or an earlier one', () => {
+    const at = (id: string, km: number, price: number) =>
+      station({ id, ...north(km), prices: diesel(price) })
+    const a = app({
+      stations: {
+        status: 'ready',
+        data: [at('low', 1, 1.7), at('mid', 2, 1.8), at('high', 3, 1.95)],
+        others: [at('earlier-low', 40, 1.5), at('earlier-high', 41, 2.1)],
+        activeSource: 'demo',
+        refreshing: false,
+      },
+    })
+    const tiers = Object.fromEntries(selectMapStations(a).map((s) => [s.id, loadedStationTier(a, s.id)]))
+    expect(tiers).toEqual({
+      low: 'deal',
+      mid: 'mid',
+      high: 'high',
+      'earlier-low': 'deal',
+      'earlier-high': 'high',
+    })
+    for (const s of selectMapStations(a)) {
+      expect(tiers[s.id]).toBe(stationTier(a, s, selectPriceStats(a)))
+    }
+    expect(loadedStationTier(a, 'nowhere')).toBe('mid')
   })
 })
 
@@ -1233,9 +1237,9 @@ describe('selectRouteAnalysis', () => {
     const [stop] = selectRouteAnalysis(detour).planStops
     const cheapest = selectRouteAnalysis({ ...detour, routeMode: 'price' }).plan!
     const litres = cheapest.stops.reduce((sum, s) => sum + s.purchasedLitres, 0)
-    expect(selectStopGap(detour, stop)).toBeCloseTo(
-      effectivePrice(stop.station, 'diesel')!.value - cheapest.totalPurchaseCostCents / litres / 100,
-      1,
+    const average = Math.round(cheapest.totalPurchaseCostCents / litres)
+    expect(selectStopGap(detour, stop)).toBe(
+      (Math.round(effectivePrice(stop.station, 'diesel')!.value * 100) - average) / 100,
     )
     const price = { ...detour, routeMode: 'price' as const }
     for (const view of selectRouteAnalysis(price).planStops) {
@@ -1642,6 +1646,12 @@ describe('priceGap', () => {
     expect(gap(c, [a])).toBeCloseTo(0.05, 10)
     expect(gap(station({ id: 'dry' }), [a])).toBeNull()
   })
+
+  it('compares E10 with the SP95 that stands in for it', () => {
+    const fr = station({ id: 'fr-1', prices: { e10: { value: 1.75 } } })
+    const es = station({ id: 'es-1', prices: { unleaded95: { value: 1.6 } } })
+    expect(priceGap(fr, 'e10', [fr, es], 0)).toBeCloseTo(0.15, 10)
+  })
 })
 
 // ── Old prices ───────────────────────────────────────────────────────────────
@@ -1662,12 +1672,21 @@ describe('old prices', () => {
   it('win nothing over a fresher price, and stay listed', () => {
     const a = zone(priced('old', 1, 1.5, 8), priced('fresh', 1, 1.7, 1), priced('dear', 1, 1.9, 1))
     expect(selectRecommended(a)?.id).toBe('fresh')
-    expect(selectCheapest(a)?.id).toBe('fresh')
     expect(selectPriceRange(a)).toEqual({ min: 1.7, max: 1.9 })
     expect(selectVisible(a)).toHaveLength(3)
     const old = selectVisible(a).find((s) => s.id === 'old')!
     expect(stationTier(a, old, selectPriceStats(a))).toBe('mid')
     expect(selectZoneTag(a, old)).toBeNull()
+  })
+
+  it('leave a lone fresh price with nothing to be compared with', () => {
+    const a = zone(priced('old', 2, 1.5, 12), priced('fresh', 1, 1.7, 1))
+    const fresh = selectVisible(a).find((s) => s.id === 'fresh')!
+    expect(selectZoneTag(a, fresh)).toBeNull()
+    const two = zone(priced('old', 2, 1.5, 12), priced('fresh', 1, 1.7, 1), priced('dear', 1, 1.9, 1))
+    expect(selectZoneTag(two, selectVisible(two).find((s) => s.id === 'fresh')!)).toEqual({
+      kind: 'cheapest',
+    })
   })
 
   it('are crowned when there is nothing fresher', () => {
@@ -1683,7 +1702,7 @@ describe('old prices', () => {
         prices: { e85: { value, updatedAt: new Date(NOW - days * 86_400_000).toISOString() } },
       })
     const a = { ...zone(e85('still', 0.7, 20), e85('fresh', 0.8, 1)), fuel: 'e85' as const }
-    expect(selectCheapest(a)?.id).toBe('still')
+    expect(selectPriceRange(a)?.min).toBe(0.7)
   })
 
   it('gives a station page no gap to state', () => {
@@ -1697,9 +1716,10 @@ describe('old prices', () => {
   })
 
   it('are not the comparison of a station page either', () => {
-    expect(
-      fuelRange([priced('old', 1, 1.5, 8), priced('fresh', 1, 1.7, 1)], 'diesel', NOW),
-    ).toEqual({ min: 1.7, max: 1.7 })
+    const [old, fresh] = [priced('old', 1, 1.5, 8), priced('fresh', 1, 1.8, 1)]
+    // Only old prices around: like the card, the page has nothing to say
+    expect(priceGap(fresh, 'diesel', [old, fresh], NOW)).toBeNull()
+    expect(priceGap(fresh, 'diesel', [old], NOW)).toBeNull()
   })
 })
 
