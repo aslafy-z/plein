@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { C, accentPill, display, mono, priceInk, sortChipStyle } from '../theme';
 import {
   useApp,
@@ -14,7 +14,7 @@ import { fmtPrice, distLabel, agoLabel } from '../lib/format';
 import { fuelLabel, openStatusShort } from '../lib/labels';
 import { useIsDesktop } from '../lib/layout';
 import { m } from '../paraglide/messages.js';
-import { isOldPrice } from '../lib/priceAge';
+import { DAY_MS, isOldPrice } from '../lib/priceAge';
 import { stationOpenStatus } from '../lib/hours';
 import OldPriceAge from '../components/OldPriceAge';
 import { fuelOutage } from '../lib/outages';
@@ -200,6 +200,8 @@ export default function FavoritesScreen() {
                 priceInfo?.updatedAt ??
                 (price != null && held ? new Date(held.fetchedAt).toISOString() : undefined);
               const ago = updatedAt ? agoLabel(updatedAt) : null;
+              // A price of the day needs no date
+              const dated = updatedAt != null && app.hoursAt - Date.parse(updatedAt) >= DAY_MS;
               const old = priceInfo != null && isOldPrice({ ...priceInfo, updatedAt }, app.fuel, app.hoursAt);
               return (
                 <div
@@ -243,14 +245,20 @@ export default function FavoritesScreen() {
                           status,
                           outOfStock
                             ? m.favorites_out_of_stock()
-                            : ago && !old
+                            : ago && dated && !old
                               ? m.sheet_updated_ago({ ago })
                               : !ago && price == null
                                 ? m.favorites_tap_to_load()
                                 : undefined,
                         ]
                           .filter(Boolean)
-                          .join(' · ')}
+                          // The line breaks between two facts, not inside one
+                          .map((fact, i) => (
+                            <Fragment key={i}>
+                              {i > 0 && ' · '}
+                              <span style={{ whiteSpace: 'nowrap' }}>{fact}</span>
+                            </Fragment>
+                          ))}
                       </div>
                       {old && <OldPriceAge ago={ago} />}
                     </div>

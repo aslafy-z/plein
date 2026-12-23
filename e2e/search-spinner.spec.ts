@@ -55,6 +55,6 @@ test('a loading indicator spins while the place search runs', async ({ page }) =
   await page.getByPlaceholder('Town, address…').fill('Toulouse')
   await expect(spinner).toBeVisible()
 
-  await expect(page.getByText('see the stations here').first()).toBeVisible({ timeout: 10_000 })
+  await expect(page.getByTestId('place-row').first()).toBeVisible({ timeout: 10_000 })
   await expect(spinner).toBeHidden()
 })

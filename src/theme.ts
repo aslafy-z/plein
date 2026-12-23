@@ -146,6 +146,8 @@ export const kicker = (color: string = C.mut): CSSProperties => ({
   fontSize: 11.5,
   fontWeight: 700,
   letterSpacing: '.1em',
+  // Without it the tracking swallows the face's thin space
+  wordSpacing: '.08em',
   textTransform: 'uppercase',
   color,
 });

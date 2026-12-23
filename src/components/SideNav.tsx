@@ -5,7 +5,7 @@ import { LogoLockup } from './Logo';
 import WhatsNewButton from './WhatsNewButton';
 import { geoNoticeLabel } from '../lib/labels';
 import { selectGeoNotice, useApp } from '../state/store';
-import { TABS, TabIcon, tabIsActive, tabLabel, tabTarget } from './NavBar';
+import { TABS, TabIcon, stationPageOnRoute, tabIsActive, tabLabel, tabTarget } from './NavBar';
 
 /**
  * Desktop navigation: a rail down the side, always visible.
@@ -27,6 +27,9 @@ export default function SideNav() {
   const app = useApp();
 
   const geoNotice = selectGeoNotice(app);
+  // A station page opens inside one of the tabs, which stays lit
+  const shown =
+    app.screen === 'detail' ? (stationPageOnRoute(app.prevScreen) ? 'route' : 'map') : app.screen;
 
   return (
     <nav
@@ -51,7 +54,7 @@ export default function SideNav() {
       </button>
 
       {TABS.map((tab) => {
-        const active = tabIsActive(tab, app.screen);
+        const active = tabIsActive(tab, shown);
         return (
           <button
             key={tab}

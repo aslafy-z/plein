@@ -141,7 +141,6 @@ export default function PlaceSearch() {
         aria: (place) => m.search_route_to_aria({ place }),
         pick: pickRoute,
       }}
-      rowHint={m.search_see_stations_here()}
       emptyHint={m.search_hint()}
     />
   );
