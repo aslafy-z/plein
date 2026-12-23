@@ -31,8 +31,16 @@ export type { Locale };
  */
 let persisting = false;
 
+/**
+ * The saved choice, read from the blob once. Every message resolves the locale
+ * again, hundreds of times for one map pan, and the blob is parsed whole at
+ * each read. A choice made in another tab applies here at the next load.
+ */
+let chosen: string | undefined = loadPersisted().locale;
+
 defineCustomClientStrategy('custom-appSettings', {
-  getLocale: () => loadPersisted().locale,
+  // Paraglide throws on a locale it does not know, for every message
+  getLocale: () => explicitLocale() ?? undefined,
   setLocale: (locale) => {
     if (persisting) savePersisted({ locale });
   },
@@ -43,8 +51,7 @@ export const LOCALES: readonly Locale[] = locales;
 
 /** The explicit choice made in Settings, or null while the browser decides */
 export function explicitLocale(): Locale | null {
-  const saved = loadPersisted().locale;
-  return isLocale(saved) ? saved : null;
+  return isLocale(chosen) ? chosen : null;
 }
 
 /** Locale the browser asks for, ignoring any explicit choice */
@@ -69,6 +76,7 @@ export function currentLocale(): Locale {
  * search survives the switch.
  */
 export function applyLocale(locale: Locale): void {
+  chosen = locale;
   persisting = true;
   try {
     paraglideSetLocale(locale, { reload: false });
@@ -80,6 +88,7 @@ export function applyLocale(locale: Locale): void {
 
 /** Drop the explicit choice and follow the browser again */
 export function followBrowserLocale(): Locale {
+  chosen = undefined;
   savePersisted({ locale: undefined });
   const next = detectedLocale();
   paraglideSetLocale(next, { reload: false });
