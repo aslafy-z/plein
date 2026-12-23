@@ -619,6 +619,7 @@ export default function SheetShell({
       tabIndex={0}
       aria-expanded={expanded}
       aria-label={expanded ? collapseAria : expandAria}
+      className="reach"
       onClick={() => {
         if (g.current.toggled) {
           g.current.toggled = false;

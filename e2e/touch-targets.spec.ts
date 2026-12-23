@@ -2,6 +2,7 @@ import {
   test,
   expect,
   gotoMap,
+  openZoneList,
   openRouteSheet,
   pickRoutePlace,
   phoneOnly,
@@ -96,6 +97,37 @@ test('the route header share and edit controls are full touch targets', async ({
   await page.touchscreen.tap(box.x + box.width - 4, box.y + box.height - 4)
   await expect(edit).toBeHidden()
   await expect(page.getByRole('button', { name: 'Compare the stations along the route' })).toBeVisible()
+})
+
+/** The visible buttons a finger reaches over less than 32 px, by name. Probed
+    point by point: the area is larger than the box, and stops at a neighbour. */
+const smallTargets = (page: import('@playwright/test').Page) =>
+  page.evaluate(() => {
+    const owns = (el: Element, x: number, y: number) =>
+      el.contains(document.elementFromPoint(x, y))
+    const reach = (el: Element, x: number, y: number, dx: number, dy: number) => {
+      let n = 0
+      while (n < 22 && owns(el, x + dx * (n + 1), y + dy * (n + 1))) n++
+      return n
+    }
+    return [...document.querySelectorAll('button, [role=button]')].flatMap((el) => {
+      const b = el.getBoundingClientRect()
+      const [x, y] = [b.x + b.width / 2, b.y + b.height / 2]
+      if (!b.width || !owns(el, x, y)) return []
+      const w = reach(el, x, y, -1, 0) + reach(el, x, y, 1, 0) + 1
+      const h = reach(el, x, y, 0, -1) + reach(el, x, y, 0, 1) + 1
+      return w < 32 || h < 32 ? [`${el.getAttribute('aria-label') ?? el.textContent} ${w}x${h}`] : []
+    })
+  })
+
+test('small controls answer around their drawing', async ({ page }) => {
+  await gotoMap(page)
+  await expect.poll(() => smallTargets(page)).toEqual([])
+  await openZoneList(page)
+  await expect.poll(() => smallTargets(page)).toEqual([])
+  await page.goto('/')
+  await page.getByTitle('Filters').first().click()
+  await expect.poll(() => smallTargets(page)).toEqual([])
 })
 
 test('the filters sheet « Reset » is a full touch target', async ({ page }) => {

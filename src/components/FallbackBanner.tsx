@@ -34,6 +34,9 @@ function FallbackNotice() {
   const { stations, screen } = app;
   if (screen === 'onboarding') return null;
   if (!forced && stations.lastError == null) return null;
+  // With nothing loaded there is no price to warn about, and the zone already
+  // says what failed, with its own retry (ZoneEmpty)
+  if (!forced && screen === 'map' && stations.data.length === 0) return null;
 
   // The failure kind was recorded when the fetch failed; the live `offline`
   // reading covers connectivity lost since then.
@@ -67,6 +70,7 @@ function FallbackNotice() {
       {!forced && (
         <button
           onClick={() => app.reloadStations()}
+          className="reach"
           style={{ color: C.accent, fontWeight: 800, fontSize: 12, cursor: 'pointer' }}
         >
           {m.banner_retry()}
