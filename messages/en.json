@@ -66,6 +66,7 @@
   "vehicle_motorcycle": "Motorcycle",
   "brand_independent": "Independents & others",
   "hours_open_24h": "Open 24/7",
+  "hours_open": "Open",
   "hours_open_until": [
     {
       "declarations": [

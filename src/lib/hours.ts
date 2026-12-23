@@ -29,6 +29,8 @@ export interface StationHours {
  */
 export type OpenStatusKind =
   | 'open24h'
+  /** Open for more than a day yet: a bare closing time would read as today's */
+  | 'open'
   /** Open, and `atMinutes` is when it closes */
   | 'openUntil'
   | 'closedToday'
@@ -48,6 +50,11 @@ const DAY_MIN = 24 * 60;
 /** ISO day (1 = Monday … 7 = Sunday) for a JS Date */
 function isoDay(d: Date): number {
   return ((d.getDay() + 6) % 7) + 1;
+}
+
+/** ISO day `offset` days after `day` */
+function isoDayAfter(day: number, offset: number): number {
+  return ((day - 1 + offset) % 7) + 1;
 }
 
 /** ISO day before `day` — weekday arithmetic, so a 23 h or 25 h DST day cannot skip or repeat one */
@@ -146,6 +153,28 @@ function normalized(day: DayHours | undefined): HoursRange[] {
 }
 
 /**
+ * Status of a station open at `nowMin` of `day` in a range ending at `close`
+ * (both in minutes from that day's midnight). The closing time is the end of
+ * the last range reached without a gap, the following days' included.
+ */
+function openThrough(hours: StationHours, day: number, nowMin: number, close: number): OpenStatus {
+  while (close - nowMin < 7 * DAY_MIN) {
+    const offset = Math.floor(close / DAY_MIN);
+    const minute = close - offset * DAY_MIN;
+    const next = normalized(hours.days[isoDayAfter(day, offset)]).find(
+      (r) => r.open <= minute && minute < r.close,
+    );
+    if (!next) {
+      return close - nowMin > DAY_MIN
+        ? { open: true, kind: 'open' }
+        : { open: true, kind: 'openUntil', atMinutes: close };
+    }
+    close = offset * DAY_MIN + next.close;
+  }
+  return { open: true, kind: 'open24h' };
+}
+
+/**
  * Open/closed right now, or null when the source doesn't say.
  * A day listed as open but without time ranges counts as unknown.
  * `timeZone` is the zone the hours are written in (`stationTimeZone`); without
@@ -165,7 +194,7 @@ export function openStatus(
   // A range from yesterday can spill past midnight (e.g. 22 h – 6 h)
   for (const r of normalized(hours.days[previousIsoDay(day)])) {
     if (r.close > DAY_MIN && nowMin < r.close - DAY_MIN) {
-      return { open: true, kind: 'openUntil', atMinutes: r.close };
+      return openThrough(hours, day, nowMin, r.close - DAY_MIN);
     }
   }
 
@@ -177,7 +206,7 @@ export function openStatus(
 
   for (const r of ranges) {
     if (nowMin >= r.open && nowMin < r.close) {
-      return { open: true, kind: 'openUntil', atMinutes: r.close };
+      return openThrough(hours, day, nowMin, r.close);
     }
   }
   const next = ranges.filter((r) => r.open > nowMin).sort((a, b) => a.open - b.open)[0];
