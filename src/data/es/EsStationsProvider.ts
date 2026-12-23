@@ -117,12 +117,13 @@ function toStr(v: unknown): string | undefined {
   return typeof v === 'string' && v.trim() ? v.trim() : undefined;
 }
 
-// Left column: our fuel id. The right one is the flux's own header.
-const FUEL_COLS: ReadonlyArray<readonly [FuelId, string]> = [
+// Left column: our fuel id. Middle: the flux's own header. Right: the premium
+// grade, which stands in when a station sells only that one.
+const FUEL_COLS: ReadonlyArray<readonly [FuelId, string, string?]> = [
   ['diesel', 'Precio Gasoleo A'],
   ['e10', 'Precio Gasolina 95 E10'],
   ['unleaded98', 'Precio Gasolina 98 E5'],
-  ['unleaded95', 'Precio Gasolina 95 E5'],
+  ['unleaded95', 'Precio Gasolina 95 E5', 'Precio Gasolina 95 E5 Premium'],
   ['e85', 'Precio Gasolina 95 E85'],
   ['lpg', 'Precio Gases licuados del petróleo'],
 ];
@@ -133,6 +134,7 @@ const FUEL_COLS: ReadonlyArray<readonly [FuelId, string]> = [
 // names it, so the parse layer translates nothing.
 const EXTRA_PRODUCTS: ReadonlyArray<readonly [string, ExtraProductId]> = [
   ['Precio Gasoleo Premium', 'dieselPremium'],
+  ['Precio Gasolina 95 E5 Premium', 'petrolPremium'],
   ['Precio Gasoleo B', 'agriculturalDiesel'],
   ['Precio Adblue', 'adBlue'],
   ['Precio Gas Natural Comprimido', 'cng'],
@@ -221,6 +223,10 @@ export function parseOpeningHours(v: unknown): StationHours | undefined {
   return { auto24: false, days };
 }
 
+/** What stations without a brand write in its place */
+const NO_BRAND =
+  /^(\(?sin r[oó]tulo\)?|sin (determinar|asignar)|no( r[oó]tulo| tiene| hay)?|ninguno|libre|blanca|-+)$/i;
+
 // ── Record → Station ─────────────────────────────────────────────────────────
 /** @internal exported for unit tests */
 export function parseRecord(rec: Raw, updatedAt: string | undefined): Station | null {
@@ -229,14 +235,14 @@ export function parseRecord(rec: Raw, updatedAt: string | undefined): Station | 
   if (lat == null || lng == null || Math.abs(lat) > 90 || Math.abs(lng) > 180) return null;
 
   const prices: Partial<Record<FuelId, FuelPrice>> = {};
-  for (const [fuel, col] of FUEL_COLS) {
-    const v = toNum(rec[col]);
+  for (const [fuel, col, premium] of FUEL_COLS) {
+    const v = toNum(rec[col]) ?? (premium ? toNum(rec[premium]) : null);
     if (v != null && v >= MIN_PRICE && v <= MAX_PRICE) prices[fuel] = { value: v, updatedAt };
   }
 
   // "ESTACIÓN DE SERVICIO..." rótulos stay readable once title-cased
   const rotulo = toStr(rec['Rótulo']);
-  const brand = rotulo ? titleCase(rotulo) : undefined;
+  const brand = rotulo && !NO_BRAND.test(rotulo) ? titleCase(rotulo) : undefined;
   const city = toStr(rec['Municipio']) ?? toStr(rec['Localidad']) ?? '';
   const address = toStr(rec['Dirección']) ?? '';
   const hours = parseOpeningHours(rec['Horario']);
@@ -251,8 +257,8 @@ export function parseRecord(rec: Raw, updatedAt: string | undefined): Station | 
     services.push(product);
     extraPrices[product] = { value: v, updatedAt };
   }
-  // AdBlue / Gasóleo Premium are what the « additives » filter looks for
-  if (services.some((s) => s === 'adBlue' || s === 'dieselPremium')) tags.push('additives');
+  // AdBlue and the premium grades are what the « additives » filter looks for
+  if (services.some((s) => s === 'adBlue' || s === 'dieselPremium' || s === 'petrolPremium')) tags.push('additives');
   // …and AdBlue is filterable on its own: this source declares the products on
   // sale, so its silence really does mean the pump isn't there
   if (services.includes('adBlue')) tags.push('adBlue');

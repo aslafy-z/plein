@@ -22,6 +22,11 @@ describe('pricesOn', () => {
     expect(pricesOn(csv, '2026-12-24').e10).toBe(1.601);
   });
 
+  it('reads the semicolons a French browser is answered with', () => {
+    const csv = [HEAD, row('DIE', '2026-12-19', '1.745')].join('\r\n').replace(/,/g, ';');
+    expect(pricesOn(csv, '2026-12-23')).toEqual({ diesel: 1.745 });
+  });
+
   it('ignores a missing price and refuses a table it does not know', () => {
     expect(pricesOn([HEAD, row('DIE', '2026-12-19', '')].join('\n'), '2026-12-23')).toEqual({});
     expect(() => pricesOn('<html>', '2026-12-23')).toThrow('unknown columns');

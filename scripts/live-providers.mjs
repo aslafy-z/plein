@@ -46,6 +46,7 @@ globalThis.fetch = async (url) => {
   const { stdout } = await pexec(
     'curl',
     ['-sS', '--compressed', '--connect-timeout', '10', '--max-time', '25', '-A', 'plein-live-check/1', '-H', `Origin: ${ORIGIN}`,
+      '-H', 'Accept-Language: fr',
       '-D', headers, '-w', '\n__STATUS__%{http_code}', String(url)],
     { maxBuffer: 64e6 },
   ).catch((err) => {
