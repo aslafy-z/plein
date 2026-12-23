@@ -159,10 +159,41 @@ function extraProductLabel(id: ExtraProductId): string {
   }
 }
 
+/** The services the gouv flux publishes, as free text in French */
+const FRENCH_SERVICES = new Map<string, () => string>([
+  ['Boutique alimentaire', () => m.service_shop()],
+  ['Boutique non alimentaire', () => m.service_shop()],
+  ['Carburant additivé', () => m.service_additives()],
+  ["Vente d'additifs carburants", () => m.service_additives()],
+  ['Station de gonflage', () => m.service_air_pump()],
+  ['Lavage automatique', () => m.service_auto_wash()],
+  ['Lavage manuel', () => m.service_hand_wash()],
+  ['Vente de gaz domestique (Butane, Propane)', () => m.service_bottled_gas()],
+  ['Automate CB 24/24', () => m.service_card_24h()],
+  ['Piste poids lourds', () => m.service_truck_lane()],
+  ['DAB (Distributeur automatique de billets)', () => m.service_cash_machine()],
+  ['Toilettes publiques', () => m.service_toilets()],
+  ['Relais colis', () => m.service_parcels()],
+  ['Restauration à emporter', () => m.service_takeaway()],
+  ['Laverie', () => m.service_laundry()],
+  ['Location de véhicule', () => m.service_car_rental()],
+  ['Wifi', () => m.service_wifi()],
+  ['Services réparation / entretien', () => m.service_repairs()],
+  ['Restauration sur place', () => m.service_restaurant()],
+  ['Bornes électriques', () => m.service_ev_charging()],
+  ['Vente de fioul domestique', () => m.service_heating_oil()],
+  ['Vente de pétrole lampant', () => m.service_paraffin()],
+  ['Espace bébé', () => m.service_baby_area()],
+  ['Bar', () => m.service_bar()],
+  ['Douches', () => m.service_showers()],
+  ['Aire de camping-cars', () => m.service_motorhomes()],
+  ['GNV', () => m.service_cng()],
+]);
+
 /**
  * A `Station.services` entry: a known service or product id becomes catalog
- * copy, and so do the usual free texts of the gouv flux. One that is not in
- * the list passes straight through.
+ * copy, and so do the free texts of the gouv flux. One that is not in the list
+ * passes straight through.
  */
 export function serviceLabel(raw: string): string {
   if (EXTRA_PRODUCT_IDS.includes(raw as ExtraProductId)) {
@@ -172,24 +203,7 @@ export function serviceLabel(raw: string): string {
     // The chip has room for the full sentence here, unlike the filter pill
     return raw === 'open24h' ? m.service_open24h_filter() : serviceTagLabel(raw as ServiceTag);
   }
-  switch (raw) {
-    case 'Boutique alimentaire':
-    case 'Boutique non alimentaire':
-      return m.service_shop();
-    case 'Carburant additivé':
-    case "Vente d'additifs carburants":
-      return m.service_additives();
-    case 'Station de gonflage':
-      return m.service_air_pump();
-    case 'Lavage automatique':
-      return m.service_auto_wash();
-    case 'Lavage manuel':
-      return m.service_hand_wash();
-    case 'Vente de gaz domestique (Butane, Propane)':
-      return m.service_bottled_gas();
-    default:
-      return raw;
-  }
+  return FRENCH_SERVICES.get(raw)?.() ?? raw;
 }
 
 /** The services of a station in words, each idea once */
