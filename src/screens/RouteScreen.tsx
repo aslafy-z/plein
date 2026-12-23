@@ -543,6 +543,8 @@ export default function RouteScreen() {
     measure();
     const ro = new ResizeObserver(measure);
     ro.observe(el);
+    // A notice bar above the stage shortens it, and moves the fields up in it
+    ro.observe(stage);
     return () => ro.disconnect();
   }, [desktop]);
   const onCollapsedHeight = useCallback((h: number) => setSheetInset(h), []);
@@ -681,7 +683,7 @@ export default function RouteScreen() {
                 position: 'absolute',
                 left: 16,
                 right: 16,
-                top: 14,
+                top: 'calc(14px + var(--safe-top))',
                 maxWidth: OVERLAY_MAX_WIDTH,
                 zIndex: 1010,
                 display: 'flex',

@@ -723,6 +723,16 @@ button,
 }
 
 /* The screens themselves, beside the desktop navigation or above the tab bar */
+/* The status bar's height where the page runs under it (an installed iPhone).
+   Whatever sits at the top of .app-main pads itself with it: the first notice
+   bar when there is one, and then nothing below that bar has to. */
+:root {
+  --safe-top: env(safe-area-inset-top, 0px);
+}
+.app-bar ~ * {
+  --safe-top: 0px;
+}
+
 .app-main {
   position: relative;
   flex: 1;

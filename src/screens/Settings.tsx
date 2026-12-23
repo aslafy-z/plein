@@ -550,7 +550,7 @@ export default function Settings() {
           maxWidth: CONTENT_MAX_WIDTH,
           width: '100%',
           margin: '0 auto',
-          padding: desktop ? '26px 32px 40px' : '16px 20px 20px',
+          padding: desktop ? '26px 32px 40px' : 'calc(16px + var(--safe-top)) 20px 20px',
           boxSizing: 'border-box',
         }}
       >

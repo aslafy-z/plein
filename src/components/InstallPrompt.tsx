@@ -25,13 +25,14 @@ export default function InstallPrompt() {
 
   return (
     <div
+      className="app-bar"
       style={{
         background: C.accentSoft09,
         borderBottom: `1px solid ${C.accentBorder}`,
         color: C.body,
         fontSize: 12,
         fontWeight: 600,
-        padding: '8px 14px',
+        padding: 'calc(8px + var(--safe-top)) 14px 8px',
         display: 'flex',
         alignItems: 'center',
         gap: 10,

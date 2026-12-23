@@ -85,7 +85,7 @@ export default function FavoritesScreen() {
     <div style={{ flex: 1, minHeight: 0, overflow: 'auto' }}>
       <div
         style={{
-          padding: desktop ? '26px 32px 32px' : '14px 20px 18px',
+          padding: desktop ? '26px 32px 32px' : 'calc(14px + var(--safe-top)) 20px 18px',
           maxWidth: FAV_MAX_WIDTH,
           margin: '0 auto',
           width: '100%',

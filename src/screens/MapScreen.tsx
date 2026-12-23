@@ -210,7 +210,7 @@ export default function MapScreen() {
                 position: 'absolute',
                 left: 16,
                 right: 16,
-                top: 14,
+                top: 'calc(14px + var(--safe-top))',
                 maxWidth: OVERLAY_MAX_WIDTH,
                 zIndex: 1010,
                 display: 'flex',

@@ -40,7 +40,10 @@ export default function Onboarding() {
             }
           : // The phone CTA block sits on the bottom edge, so the gesture bar
             // must be padded out like every other bottom-edge chrome
-            { padding: '26px 26px calc(22px + env(safe-area-inset-bottom, 0px))' }),
+            {
+              padding:
+                'calc(26px + var(--safe-top)) 26px calc(22px + env(safe-area-inset-bottom, 0px))',
+            }),
       }}
     >
       {/* Logo row — « 2a Goutte-repère ». The screen is the app's one

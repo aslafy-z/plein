@@ -39,6 +39,7 @@ function FallbackNotice() {
   const offline = !online || stations.lastError === 'offline';
   return (
     <div
+      className="app-bar"
       data-testid="fallback-banner"
       style={{
         background: C.warnSoft,
@@ -46,7 +47,7 @@ function FallbackNotice() {
         color: C.warnText,
         fontSize: 12,
         fontWeight: 600,
-        padding: '8px 14px',
+        padding: 'calc(8px + var(--safe-top)) 14px 8px',
         display: 'flex',
         alignItems: 'center',
         gap: 10,

@@ -1,0 +1,57 @@
+import { test, expect, phoneOnly, gotoMap } from './fixtures'
+
+// An installed iPhone draws the page under its status bar. Everything a thumb
+// or an eye needs has to start below it.
+
+phoneOnly()
+
+const INSET = 59
+
+test.use({
+  seed: {
+    sourceId: 'demo',
+    onboarded: true,
+    lastFix: { lat: 43.6047, lng: 1.4442 },
+  },
+})
+
+test.beforeEach(async ({ page }) => {
+  const cdp = await page.context().newCDPSession(page)
+  await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: INSET, bottom: 34 } })
+})
+
+const top = async (l: import('@playwright/test').Locator) => {
+  await expect(l).toBeVisible({ timeout: 15_000 })
+  return (await l.boundingBox())!.y
+}
+
+test('the top of every screen clears the status bar', async ({ page }) => {
+  await gotoMap(page)
+  const search = page.getByText('Search a place or a route…').first()
+  expect(await top(search)).toBeGreaterThanOrEqual(INSET)
+
+  await page.getByText('Route', { exact: true }).click()
+  expect(await top(page.getByText('My position').first())).toBeGreaterThanOrEqual(INSET)
+  await page.getByText('Favorites', { exact: true }).click()
+  expect(await top(page.getByText('Favorites', { exact: true }).first())).toBeGreaterThanOrEqual(INSET)
+
+  await page.goto('/station/su')
+  for (const name of ['Back', 'Share the station', 'Add to favorites'])
+    expect(await top(page.getByRole('button', { name })), name).toBeGreaterThanOrEqual(INSET)
+})
+
+test.describe('under a notice bar', () => {
+  test.use({ expectedErrors: /dynamically imported module|error occurred in/ })
+
+  test('the bar takes the inset for what sits below it', async ({ page }) => {
+    // The shortest way to a bar on the demo data: a lazy part that fails
+    await page.route('**/components/DebugOverlay*', (route) => route.abort())
+    await page.goto('/?debug=1')
+    const text = page.getByText('Part of the app could not be loaded.')
+    expect(await top(text)).toBeGreaterThanOrEqual(INSET)
+
+    const bar = (await page.locator('.app-bar').boundingBox())!
+    const search = page.getByText('Search a place or a route…').first()
+    expect((await top(search)) - (bar.y + bar.height)).toBeLessThan(INSET)
+  })
+})
