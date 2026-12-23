@@ -351,7 +351,57 @@ debug overlay) to force the upstream path makes support trivial.
   backend snapshot older than 7 days exactly as to a cached area — which
   it does if `asOf` feeds `fetchedAt`.
 
-## 10. A phased path
+## 10. Germany, the country that needs the backend
+
+The four sources above work without a backend. Germany does not, which
+makes it the strongest functional argument for one. A client-side version
+was written and closed unmerged (#183): its parser, brand groups and
+German place search can be reused, its access model cannot.
+
+What the source imposes (Tankerkönig, the free CC BY 4.0 relay of the
+federal MTS-K price feed, read in October 2026):
+
+| Constraint | Consequence |
+| --- | --- |
+| A personal key, which must never be published | The app cannot call it. The key lives in the ingester. |
+| One request a minute per key on the free tier | A key shared by every user is exhausted by two of them. |
+| 25 km radius at most, bulk retrieval forbidden | Covering the country takes at least 220 circles, close to four hours a cycle, and the terms rule it out anyway. |
+| No time on a price | The cycle's own `asOf` is the only age there is. |
+| Prices may rise once a day, at 12:00 (since April 2026), and fall at any time | A morning snapshot is wrong after noon. One cycle has to run just after 12:00, German time. |
+| Diesel, E10 and E5 only | The app has to say « not published here » for the other fuels, which is not « no station sells it ». |
+
+So the free tier cannot feed the tiles, whatever the code. Three ways out,
+in the order to try them:
+
+1. **Ask the operator** for a periodic server-side copy, naming the
+   volume: one reader, one full pass per cycle, attribution on screen.
+2. **Their paid service**, a dedicated server without the radius and rate
+   limits. The price is not published.
+3. **Register with the Bundeskartellamt** as a consumer information
+   service and read MTS-K directly: 6 to 12 months, and a duty to relay
+   user complaints.
+
+With any of the three, Germany is one more parser in the ingester. About
+14,000 stations would bring the dataset from 24,000 to 38,000, still small
+for every store in section 6, and the tile format does not change.
+
+**One promise of this study does not hold there: the fallback.** Without
+the key, the client has no upstream to hand over to. When the backend is
+down, Germany keeps the areas already cached on the device, within the
+usual tiers, and is otherwise unavailable. Two things follow:
+
+- A failing country must not take its neighbours with it. The « Automatic »
+  source covers Strasbourg, Metz and Mulhouse with France and would add
+  Germany there: its failure has to leave the French stations on screen.
+  This is needed before Germany, and useful without it.
+- The settings row has to say that Germany depends on the service, where
+  the other countries do not.
+
+A price history of German stations is a separate question to put in the
+same request: the operator's own archive is under a non-commercial licence
+(BY-NC-SA 4.0), unlike the live data.
+
+## 11. A phased path
 
 1. **Measure before building.** Turn on the numbers the study assumed:
    sessions a day, area loads a session, upstream failure and timeout
@@ -369,9 +419,12 @@ debug overlay) to force the upstream path makes support trivial.
    station sheet gets a 30-day sparkline; the route optimizer can start
    using « usually cheaper here » — the first feature the upstreams could
    never give.
-5. **Routing and geocoding**, separately: a larger, different study.
+5. **Germany**, any time after phase 2, once the operator has agreed to a
+   server-side copy (section 10). The request can go out now: its answer
+   decides whether this phase exists.
+6. **Routing and geocoding**, separately: a larger, different study.
 
-## 11. Open questions for the maintainer
+## 12. Open questions for the maintainer
 
 - Where should the ingester live: the app's own Worker (one `main` next
   to the static assets, one cron, the $5 plan) or GitHub Actions (free,
@@ -381,8 +434,10 @@ debug overlay) to force the upstream path makes support trivial.
   developer-only? (The study assumes the honest version.)
 - Is price history a goal? It is the only thing here that needs a
   database, and it decides phase 4 and the D1-versus-Durable-Object choice.
+- Is Germany worth a written request to Tankerkönig, and a paid tier if
+  the free one is refused?
 
-## 12. How the numbers were obtained
+## 13. How the numbers were obtained
 
 All measurements ran on 2026-09-17 from the Claude Code sandbox
 (4 vCPU, Node 22), through the session's egress proxy:
