@@ -93,7 +93,7 @@ function ShareCardBody({ card }: { card: Card }) {
         visibility: place ? undefined : 'hidden',
         width: SHARE_CARD_WIDTH,
         zIndex: 1300,
-        padding: 12,
+        padding: 8,
         borderRadius: 18,
         ...glass,
         background: C.glassBgStrong,
@@ -125,11 +125,11 @@ function ShareCardBody({ card }: { card: Card }) {
         <div
           style={{
             background: '#fff',
-            borderRadius: 10,
+            borderRadius: 11,
             padding: 16,
             aspectRatio: '1',
             boxSizing: 'border-box',
-            marginBottom: 12,
+            marginBottom: 8,
           }}
         >
           <Suspense fallback={null}>
@@ -155,7 +155,9 @@ function ShareCardBody({ card }: { card: Card }) {
           }}
         />
       ) : (
-        <div style={{ padding: '0 4px 2px' }}>
+        // In the light theme the tile melts into the card: the room under the
+        // text matches the room over the code
+        <div style={{ padding: '0 8px 15px' }}>
           <div
             style={{
               display: 'flex',
