@@ -18,7 +18,7 @@
 //     exactly as areas are.
 //
 // Writes are synchronous with a queued flush, mirroring `writeStationsCache`:
-// the `loadedArea` fast path in store.tsx must never start waiting on IO
+// the `loadedArea` fast path in useStations.ts must never start waiting on IO
 // during a live circle drag.
 import type { GeoPoint } from '../lib/geo';
 import { haversineKm } from '../lib/geo';

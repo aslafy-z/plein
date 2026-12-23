@@ -6,7 +6,7 @@
 /**
  * How the stations on screen were produced. The distinction the overlay
  * exists to make visible: `memory` is the synchronous `loadedArea` fast path
- * (no IO at all — the rule store.tsx protects for live circle drags),
+ * (no IO at all — the rule useStations.ts protects for live circle drags),
  * `cache` an async IndexedDB paint, `cache-revalidate` the same paint with a
  * live fetch running behind it, `network` a committed live fetch, `error` a
  * failed one.
