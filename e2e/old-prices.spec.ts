@@ -28,6 +28,10 @@ test('a price of 12 days is grey, dated and never the best', async ({ page }) =>
   await expect(page.getByText('1.70 €').first()).toBeVisible()
   await expect(page.getByTestId('old-price')).toHaveCount(0)
 
+  // On the map it is a dot, so that no price contradicts the card
+  await expect(page.locator('.pin-bubble', { hasText: '1.70' })).toHaveCount(1)
+  await expect(page.locator('.pin-bubble', { hasText: '1.50' })).toHaveCount(0)
+
   await openZoneList(page)
   const old = page.locator('[data-station-id="fr-31000001"]')
   await expect(old).toContainText('12 days ago')

@@ -52,7 +52,7 @@ export default function ZoneCard({ handle }: { handle?: ReactNode }) {
   // « +1.67 €/L » against a nonexistent floor is just the price again
   const zoneDelta = selectZoneDelta(app, shown);
   const shownPrice = shown ? effectivePrice(shown, app.fuel) : undefined;
-  const oldPrice = isOldPrice(shownPrice, app.hoursAt);
+  const oldPrice = isOldPrice(shownPrice, app.fuel, app.hoursAt);
   const shownStatus = shown ? stationOpenStatus(shown, new Date(app.hoursAt)) : null;
   // No trip origin — the searched area is beyond any drive from the user, or
   // no position was ever known: no trip figure is honest, so the card shows

@@ -8,14 +8,22 @@ const aged = (days: number) => ({
 })
 
 describe('price age', () => {
-  it('is old past 7 days and outdated past 30', () => {
-    expect([1, 7, 8, 30, 31].map((d) => isOldPrice(aged(d), NOW))).toEqual([false, false, true, true, true])
-    expect([8, 30, 31].map((d) => isOutdatedPrice(aged(d), NOW))).toEqual([false, false, true])
+  it.each(['diesel', 'e10', 'unleaded98', 'unleaded95'] as const)(
+    'is old past 7 days and outdated past 30 for %s',
+    (fuel) => {
+      expect([7, 8].map((d) => isOldPrice(aged(d), fuel, NOW))).toEqual([false, true])
+      expect([30, 31].map((d) => isOutdatedPrice(aged(d), fuel, NOW))).toEqual([false, true])
+    },
+  )
+
+  it.each(['e85', 'lpg'] as const)('is old past 30 days and outdated past 90 for %s', (fuel) => {
+    expect([30, 31].map((d) => isOldPrice(aged(d), fuel, NOW))).toEqual([false, true])
+    expect([90, 91].map((d) => isOutdatedPrice(aged(d), fuel, NOW))).toEqual([false, true])
   })
 
   it('says nothing of a price without a readable date', () => {
-    expect(isOldPrice({ value: 1.7 }, NOW)).toBe(false)
-    expect(isOldPrice({ value: 1.7, updatedAt: 'soon' }, NOW)).toBe(false)
-    expect(isOldPrice(undefined, NOW)).toBe(false)
+    expect(isOldPrice({ value: 1.7 }, 'diesel', NOW)).toBe(false)
+    expect(isOldPrice({ value: 1.7, updatedAt: 'soon' }, 'diesel', NOW)).toBe(false)
+    expect(isOldPrice(undefined, 'diesel', NOW)).toBe(false)
   })
 })

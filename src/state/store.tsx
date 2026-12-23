@@ -443,7 +443,7 @@ export type { RouteState };
 function heldBackAt(s: RouteStation, fuel: FuelId, departureAt: number, minute: number): boolean {
   return (
     knownClosed(s, new Date(departureAt + minute * 60_000)) ||
-    isOutdatedPrice(effectivePrice(s, fuel), departureAt)
+    isOutdatedPrice(effectivePrice(s, fuel), fuel, departureAt)
   );
 }
 
@@ -3342,7 +3342,7 @@ function comparable<S extends Pick<Station, 'id' | 'prices'>>(
 ): S[] {
   const fresh = stations.filter((s) => {
     const price = effectivePrice(s, fuel);
-    return price != null && !isOldPrice(price, at);
+    return price != null && !isOldPrice(price, fuel, at);
   });
   return fresh.length ? fresh : stations;
 }
@@ -3677,6 +3677,21 @@ const selectAreaPins = cached((app: AppStore): NearbyStation[] =>
 );
 
 /**
+ * The way out of an empty circle: the nearest loaded station passing the
+ * filters, and the radius that reaches it. Null when the largest circle would
+ * not reach any.
+ */
+export function selectNearestOutside(
+  app: AppStore,
+): { station: NearbyStation; radiusKm: number } | null {
+  let station: NearbyStation | null = null;
+  for (const s of selectAreaPins(app)) if (!station || s.searchKm < station.searchKm) station = s;
+  if (!station) return null;
+  const radiusKm = Math.ceil(station.searchKm);
+  return radiusKm > app.radius && radiusKm <= MAX_RADIUS_KM ? { station, radiusKm } : null;
+}
+
+/**
  * Every pin the map draws: the painted area's, then those of the areas
  * painted earlier this session (`StationsState.others`), under the same
  * filters. Panning out of one area into the next keeps the first one's pins.
@@ -3982,7 +3997,7 @@ export function stationTier(
   stats: PriceStats | null,
 ): PriceTier {
   const price = effectivePrice(s, app.fuel);
-  if (!price || isOldPrice(price, app.hoursAt)) return 'mid';
+  if (!price || isOldPrice(price, app.fuel, app.hoursAt)) return 'mid';
   return priceTier(price.value, stats, s.searchKm <= app.radius);
 }
 
@@ -4036,7 +4051,7 @@ export function selectZoneDelta(app: AppStore, station: NearbyStation | null): Z
   if (!station) return null;
   const range = selectPriceRange(app);
   const price = effectivePrice(station, app.fuel);
-  if (!range || station.searchKm > app.radius || isOldPrice(price, app.hoursAt)) return null;
+  if (!range || station.searchKm > app.radius || isOldPrice(price, app.fuel, app.hoursAt)) return null;
   const min = priceCents(range.min);
   if (selectCheapest(app)?.id === station.id) {
     return { amount: (priceCents(range.max) - min) / 100, best: true };

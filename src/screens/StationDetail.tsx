@@ -522,7 +522,7 @@ export default function StationDetail() {
             let note = '';
             let noteColor: string = C.mut;
             const outage = fuelOutage(s, f);
-            const old = isOldPrice(s.prices[f], app.hoursAt);
+            const old = isOldPrice(s.prices[f], f, app.hoursAt);
             if (outage) {
               note = outageNote(outage);
               noteColor = C.warn;
@@ -636,7 +636,7 @@ export default function StationDetail() {
             pump or a fuel it doesn't sell saves nothing on a fill-up, and a
             « 0.00 € » card would read as a comparison that was made. Nor for
             an old price, which may not be the one at the pump. */}
-        {cur != null && !isOldPrice(curPrice, app.hoursAt) && (
+        {cur != null && !isOldPrice(curPrice, app.fuel, app.hoursAt) && (
           <div
             style={{
               background: C.accentSoft09,

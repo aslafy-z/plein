@@ -8,6 +8,7 @@ import { useIsDesktop } from '../lib/layout';
 import { useLeafletMap, type LeafletShell } from '../lib/leafletMap';
 import { setMarkerLabel } from '../lib/markerLabel';
 import { pricePinDotHtml, pricePinHtml } from '../lib/pricePin';
+import { isOldPrice } from '../lib/priceAge';
 import { USER_DOT_CLASS, USER_DOT_SIZE, userDotHtml } from '../lib/userDot';
 import { PLACE_PIN_ANCHOR, PLACE_PIN_BOX, PLACE_PIN_CLASS, placePinHtml } from '../lib/placePin';
 import { zoneCircle } from '../lib/zoneCircle';
@@ -702,8 +703,12 @@ export default function MapCanvas({
     for (const s of pins) {
       const best = reco?.id === s.id;
       const focused = app.focusStationId === s.id;
-      const dot = !priced.has(s.id) && !focused;
-      const price = effectivePrice(s, app.fuel)!.value;
+      const shown = effectivePrice(s, app.fuel)!;
+      const price = shown.value;
+      // An old price wins nothing: written beside a dearer « cheapest », it
+      // would read as a mistake of the card
+      const old = isOldPrice(shown, app.fuel, app.hoursAt) && !best;
+      const dot = (old || !priced.has(s.id)) && !focused;
       const tier = stationTier(app, s, stats);
       // The recommended pin wears the deal green whatever its tier — it must
       // agree with its green sheet card

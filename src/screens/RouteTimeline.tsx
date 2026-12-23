@@ -394,7 +394,7 @@ export default function RouteTimeline() {
 
   // Whether the pump will be open when the trip gets there. Closed is a
   // warning: the plan stops where the tank needs it, not where it is handy.
-  const isOld = (st: RouteStation) => isOldPrice(effectivePrice(st, fuel), app.hoursAt);
+  const isOld = (st: RouteStation) => isOldPrice(effectivePrice(st, fuel), fuel, app.hoursAt);
   const hoursLine = (st: RouteStation) => {
     const hours = analysis.hoursAtArrivalById[st.id];
     if (!hours) return null;
