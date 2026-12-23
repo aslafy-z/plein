@@ -618,7 +618,7 @@ describe('getStationsNear', () => {
     expect(new Set(stations.map((s) => s.id)).size).toBe(101);
   });
 
-  it('reports the radius actually covered when the disc overflows the cap', async () => {
+  it('without the export, reports the radius the pages cover', async () => {
     // Central Paris: 509 stations within 25 km, 300 let through — here packed
     // 11 m apart, so the 300th sits ~3.3 km out
     const calls = stubFlux(rows(509, 0.0001));
@@ -633,6 +633,55 @@ describe('getStationsNear', () => {
     const [coveredKm] = onCapped.mock.calls[0] as [number];
     expect(coveredKm).toBeGreaterThan(3.2);
     expect(coveredKm).toBeLessThan(3.5);
+  });
+
+  /** The export of the disc, beside the pages of `stubFlux` */
+  function stubExport(answer: Record<string, unknown>[] | number) {
+    const pages = globalThis.fetch as unknown as (url: string) => Promise<unknown>;
+    const asked: URL[] = [];
+    vi.stubGlobal('fetch', async (input: string) => {
+      const url = new URL(String(input), 'http://localhost');
+      if (!url.pathname.endsWith('/exports/json')) return pages(input);
+      asked.push(url);
+      return typeof answer === 'number'
+        ? { ok: false, status: answer }
+        : { ok: true, status: 200, json: async () => answer };
+    });
+    return asked;
+  }
+
+  it('takes a dense disc whole, in one more request', async () => {
+    const all = rows(509, 0.0001);
+    const calls = stubFlux(all);
+    const asked = stubExport([...all].reverse());
+    const onCapped = vi.fn();
+    const onPartial = vi.fn();
+
+    const stations = await new FrStationsProvider().getStationsNear(PARIS, 25, { onCapped, onPartial });
+
+    expect(stations).toHaveLength(509);
+    expect(onCapped).not.toHaveBeenCalled();
+    // The nearest hundred still show first
+    expect(onPartial.mock.calls[0][0]).toHaveLength(100);
+    expect(calls).toHaveLength(1);
+    expect(asked.map((u) => u.searchParams.get('where'))).toEqual([
+      "within_distance(geom, geom'POINT(2.35220 48.85660)', 25km)",
+    ]);
+  });
+
+  it('asks page by page when the export fails or comes back short', async () => {
+    for (const answer of [503, rows(150)]) {
+      const calls = stubFlux(rows(509, 0.0001));
+      const asked = stubExport(answer);
+      const onCapped = vi.fn();
+
+      const stations = await new FrStationsProvider().getStationsNear(PARIS, 25, { onCapped });
+
+      expect(asked).toHaveLength(1);
+      expect(calls).toHaveLength(3);
+      expect(stations).toHaveLength(300);
+      expect(onCapped).toHaveBeenCalledTimes(1);
+    }
   });
 
   it('never claims more than the radius it was asked for', async () => {

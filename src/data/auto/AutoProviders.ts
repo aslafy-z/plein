@@ -8,6 +8,7 @@
 // when no station came back at all, which hands over to the store's failure
 // path (painted data kept, error shown).
 import type { GeoPoint } from '../../lib/geo';
+import { NEAR_CAP } from '../nearCap';
 import { haversineKm, nearestOnPolyline } from '../../lib/geo';
 import type {
   GeocodeCountry,
@@ -66,13 +67,8 @@ export function frCoversAlong(polyline: GeoPoint[], corridorKm: number): boolean
 }
 
 // ── Stations ─────────────────────────────────────────────────────────────────
-// Every source caps its own near-query (300 in fr and es), but the merge used
-// to just concatenate them: a zone where two coverage areas overlap — Le
-// Perthus, Irún, the Pas de la Case, i.e. exactly what « auto » exists for —
-// returned up to ~660 stations where a single source returns 300. That payload
-// then flows through every selector pass, the marker diff in MapCanvas and the
-// JSON.stringify of writeStationsCache, so the merge caps like a source does.
-const NEAR_CAP = 300;
+// Where two coverage areas overlap (Le Perthus, Irún, the Pas de la Case) the
+// merge can hold more than any single source, so it is capped the same way.
 
 /** One country's share of a merged query. */
 interface SourceTask {
