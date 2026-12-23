@@ -1,4 +1,4 @@
-import { test, expect, gotoMap, ZONE_HEADING, leaveWelcome, filtersChip } from './fixtures'
+import { test, expect, gotoMap, ZONE_HEADING, leaveWelcome, filtersChip, emptyFavorites } from './fixtures'
 
 // URL routing (`pathFor` / `navFromPath` and the history effects in the store):
 // every screen owns a URL, a refresh lands back on the screen it was taken on,
@@ -6,7 +6,7 @@ import { test, expect, gotoMap, ZONE_HEADING, leaveWelcome, filtersChip } from '
 // deep links have their own file (deeplink.spec.ts).
 
 const TABS = [
-  { path: '/favorites', marker: 'The stations you use, at today\'s price.' },
+  { path: '/favorites', marker: 'No favorites yet' },
   { path: '/route', marker: 'Where to?' },
   { path: '/settings', marker: 'Default fuel' },
 ]
@@ -40,7 +40,7 @@ test('the map keeps its shareable view across a refresh', async ({ page }) => {
 test('/list, the pre-Favorites URL, still opens Favorites', async ({ page }) => {
   await page.goto('/list')
 
-  await expect(page.getByText('The stations you use, at today\'s price.')).toBeVisible({
+  await expect(emptyFavorites(page)).toBeVisible({
     timeout: 15_000,
   })
   // …under the current URL: the legacy entry is rewritten, not kept alive
