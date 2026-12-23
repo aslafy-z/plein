@@ -22,7 +22,7 @@ import { useIsDesktop } from '../lib/layout';
 import { CHANGELOG, changelogDate, splitChangelog, type ChangelogEntry } from '../lib/changelog';
 import { calendarDateLabel } from '../lib/format';
 import { m } from '../paraglide/messages.js';
-import { C, ctaStyle, glass } from '../theme';
+import { C, ctaStyle, display, glass } from '../theme';
 import ActionPill, { actionPillInk } from './ActionPill';
 import ExternalIcon from './ExternalIcon';
 import ModalSheet from './ModalSheet';
@@ -122,7 +122,7 @@ export default function WhatsNewSheet() {
   );
 
   const title = (
-    <h2 style={{ fontSize: 22, fontWeight: 800, color: C.ink, margin: 0 }}>{m.whatsnew_title()}</h2>
+    <h2 style={{ ...display(22), margin: 0 }}>{m.whatsnew_title()}</h2>
   );
   const entries = (
     <>

@@ -84,7 +84,7 @@ function StationMiniMap({ station, tier }: { station: Station; tier: PriceTier }
         `<div style="width:23px;height:23px;background:url('${iconSrc}') center/contain no-repeat"></div>` +
         `</div>`
       : `<div class="pin-bubble" style="background:${tier === 'deal' ? C.accent : C.surface3};color:${ink};` +
-        `font:700 13px 'Spline Sans Mono',monospace;padding:5px 9px;border:1px solid ${frame}">` +
+        `font:${mono(700, 13)};padding:5px 9px;border:1px solid ${frame}">` +
         `${pinInitialsHtml(station.init)}</div>`;
     const html =
       `<div style="transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center">` +

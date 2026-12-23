@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ACCENT_SWATCH, C, display, kicker, mono } from '../theme';
+import { ACCENT_SWATCH, C, FONT, display, kicker, mono } from '../theme';
 import { ALL_FUELS, type DataSourceId, type VehicleId } from '../data/types';
 import { useApp, MAPS_SITE_IDS, mapsSiteLabel, VEHICLE_PRESETS } from '../state/store';
 import {
@@ -50,6 +50,9 @@ import { bugReportUrl, environmentLines } from '../lib/issueReport';
 const SECTION_LABEL: React.CSSProperties = { ...kicker(), marginBottom: 10 };
 
 /** Credits links — dimmer than the body text, they sit in the footer */
+/** The mark at the end of a row that opens something. The size is stated: inside
+    a button the browser would set its own. */
+const CHEVRON: React.CSSProperties = { color: C.faint, fontSize: 16 };
 const CREDIT_LINK: React.CSSProperties = { color: C.mut, textDecoration: 'underline' };
 
 const SOURCES: DataSourceId[] = ['auto', 'fr', 'es', 'ad', 'pt', 'demo'];
@@ -457,7 +460,7 @@ function CachedData({ onCleared }: { onCleared: () => void }) {
         <span
           aria-hidden="true"
           style={{
-            color: C.faint,
+            ...CHEVRON,
             transform: detailsOpen ? 'rotate(90deg)' : 'none',
             transition: 'transform .25s var(--ease-snap)',
             flexShrink: 0,
@@ -484,7 +487,7 @@ function CachedData({ onCleared }: { onCleared: () => void }) {
         <span style={{ flex: 1, fontSize: 14.5, fontWeight: 600, color: C.ink }}>
           {m.settings_cache_clear()}
         </span>
-        <span style={{ color: C.faint }}>›</span>
+        <span style={CHEVRON}>›</span>
       </button>
     </>
   );
@@ -1130,14 +1133,14 @@ export default function Settings() {
                       color: C.mut,
                       marginTop: 2,
                       fontFamily: row.mono
-                        ? "'Spline Sans Mono', ui-monospace, monospace"
+                        ? FONT.mono
                         : undefined,
                     }}
                   >
                     {row.sub}
                   </div>
                 </div>
-                <span style={{ color: C.faint }}>{row.external ? '↗' : '›'}</span>
+                <span style={CHEVRON}>{row.external ? '↗' : '›'}</span>
               </a>
             ))}
           </div>
@@ -1176,7 +1179,7 @@ export default function Settings() {
                   {m.settings_whatsnew_sub()}
                 </div>
               </div>
-              <span style={{ color: C.faint }}>›</span>
+              <span style={CHEVRON}>›</span>
             </button>
             {app.installReady && (
               <button
