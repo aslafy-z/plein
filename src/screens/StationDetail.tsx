@@ -316,7 +316,7 @@ export default function StationDetail() {
           style={{
             display: 'flex',
             alignItems: 'center',
-            padding: '12px 16px 0',
+            padding: '16px 16px 0',
             flexShrink: 0,
           }}
         >
