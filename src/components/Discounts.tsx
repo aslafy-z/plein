@@ -47,7 +47,8 @@ export default function Discounts() {
           <span style={{ fontSize: TYPE.name, fontWeight: 600, color: C.ink }}>{brand}</span>
           <button
             className="press"
-            style={{ display: 'grid', placeItems: 'center', width: 44, height: 44 }}
+            // On the right edge, under the chevrons of the rows around
+            style={{ display: 'grid', placeItems: 'center end', width: 44, height: 44 }}
             aria-label={m.settings_discounts_remove_aria({ brand })}
             title={m.settings_discounts_remove_aria({ brand })}
             onClick={() => {
