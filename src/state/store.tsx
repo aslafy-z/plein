@@ -154,6 +154,7 @@ import {
   readStationsCache,
   writeStationsCache,
   isExpired,
+  MAX_CACHE_AGE_MS,
   STALE_MS,
 } from '../data/stationsCache';
 import {
@@ -380,7 +381,7 @@ function retainAreas(
       : [];
   return [...current, ...earlier]
     .filter((a) => !next.area || haversineKm(a.center, next.area.center) > SAME_AREA_KM)
-    .filter((a) => !isExpired(a.fetchedAt, next.fetchedAt))
+    .filter((a) => next.fetchedAt - a.fetchedAt <= MAX_CACHE_AGE_MS)
     .sort((a, b) => b.fetchedAt - a.fetchedAt)
     .slice(0, MAX_RETAINED_AREAS);
 }

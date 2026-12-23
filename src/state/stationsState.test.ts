@@ -347,6 +347,24 @@ describe('nextStationsState: earlier areas stay on the map', () => {
     expect(end.others).toEqual([])
   })
 
+  it('keeps an area read hours after the one painted next', () => {
+    const HOUR = 3_600_000
+    const end = last(
+      frames(idle, [
+        success([at('tls', TOULOUSE)], disc(TOULOUSE), 3 * HOUR),
+        {
+          kind: 'cache',
+          data: [at('mtb', MONTAUBAN)],
+          source: 'fr',
+          fetchedAt: HOUR,
+          revalidating: true,
+          area: disc(MONTAUBAN),
+        },
+      ]),
+    )
+    expect(end.others?.map((s) => s.id)).toEqual(['tls'])
+  })
+
   it('keeps as many areas as the durable cache, newest first', () => {
     const areas = Array.from({ length: MAX_RETAINED_AREAS + 3 }, (_, i) => ({
       lat: 43 + i * 0.5,
