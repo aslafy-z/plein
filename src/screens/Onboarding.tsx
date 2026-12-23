@@ -1,6 +1,8 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useApp } from '../state/store';
-import { C, ctaStyle, display, mono } from '../theme';
+import { C, ctaStyle, display } from '../theme';
+import { ALL_FUELS, type FuelId } from '../data/types';
+import { fuelLabel } from '../lib/labels';
 import { useIsDesktop } from '../lib/layout';
 import { m } from '../paraglide/messages.js';
 import { LogoLockup } from '../components/Logo';
@@ -13,11 +15,7 @@ export default function Onboarding() {
   // The map comes right after this screen: start its renderer and style now,
   // so it draws as soon as the pitch is dismissed (lib/tiles.ts)
   useEffect(() => preloadBasemap(), []);
-  const steps = [
-    { n: '01', title: m.onboarding_step1_title(), sub: m.onboarding_step1_sub() },
-    { n: '02', title: m.onboarding_step2_title(), sub: m.onboarding_step2_sub() },
-    { n: '03', title: m.onboarding_step3_title(), sub: m.onboarding_step3_sub() },
-  ];
+  const [fuel, setFuel] = useState<FuelId | null>(null);
 
   return (
     <div
@@ -49,7 +47,7 @@ export default function Onboarding() {
       {/* Logo row — « 2a Goutte-repère ». The screen is the app's one
           first-impression moment, so it gets the one choreographed entrance
           (enter-up + --stagger, styles.css): logo → headline → intro →
-          steps → actions, every element settled within ~0.9s. Every other
+          actions, every element settled within ~0.9s. Every other
           screen mounts instantly on purpose. */}
       <div className="enter-up" style={{ ['--stagger' as string]: '0ms' }}>
         <LogoLockup />
@@ -89,33 +87,11 @@ export default function Onboarding() {
         {m.onboarding_intro()}
       </div>
 
-      {/* Steps */}
-      <div
-        className="enter-up"
-        style={{
-          marginTop: 34,
-          display: 'flex',
-          flexDirection: 'column',
-          gap: 20,
-          ['--stagger' as string]: '270ms',
-        }}
-      >
-        {steps.map((s) => (
-          <div key={s.n} style={{ display: 'flex', gap: 16, alignItems: 'baseline' }}>
-            <span style={{ font: mono(700, 15), color: C.accent }}>{s.n}</span>
-            <div>
-              <div style={{ fontSize: 15.5, fontWeight: 700, color: C.ink }}>{s.title}</div>
-              <div style={{ fontSize: 13, color: C.mut, marginTop: 2 }}>{s.sub}</div>
-            </div>
-          </div>
-        ))}
-      </div>
-
       {/* Bottom */}
       <div
         className="enter-up"
         style={{
-          ['--stagger' as string]: '380ms',
+          ['--stagger' as string]: '270ms',
           // Pushed to the bottom edge on a phone; part of the centered card
           // on a window, where `auto` would strand it a screen further down
           marginTop: desktop ? 34 : 'auto',
@@ -125,6 +101,46 @@ export default function Onboarding() {
           paddingTop: 24,
         }}
       >
+        <div id="onboarding-fuel" style={{ ...display(17), fontWeight: 700 }}>
+          {m.onboarding_fuel_title()}
+        </div>
+        <div
+          role="group"
+          aria-labelledby="onboarding-fuel"
+          style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
+            gap: 10,
+            marginBottom: 12,
+          }}
+        >
+          {ALL_FUELS.map((f) => {
+            const on = fuel === f;
+            return (
+              <button
+                key={f}
+                className="press"
+                onClick={() => setFuel(f)}
+                aria-pressed={on}
+                style={{
+                  minHeight: 48,
+                  padding: '4px 6px',
+                  borderRadius: 24,
+                  fontSize: 15,
+                  fontWeight: 700,
+                  lineHeight: 1.15,
+                  textWrap: 'balance',
+                  background: on ? C.accent : C.surface2,
+                  color: on ? C.onAccent : C.ink,
+                  border: `1px solid ${on ? C.accent : C.border15}`,
+                }}
+              >
+                {fuelLabel(f)}
+              </button>
+            );
+          })}
+        </div>
+
         {/* Plain row on purpose: with both actions below now drawn as pills,
             a third boxed rectangle here made the bottom stack read as three
             competing controls — the box language belongs to the buttons */}
@@ -154,14 +170,18 @@ export default function Onboarding() {
 
         <button
           className="press"
-          onClick={() => app.finishOnboarding(true)}
-          style={ctaStyle()}
+          onClick={() => fuel && app.finishOnboarding(fuel, true)}
+          disabled={!fuel}
+          aria-describedby={fuel ? undefined : 'onboarding-fuel'}
+          style={ctaStyle(!!fuel)}
         >
           {m.onboarding_start()}
         </button>
         <button
           className="press"
-          onClick={() => app.finishOnboarding(false)}
+          onClick={() => fuel && app.finishOnboarding(fuel, false)}
+          disabled={!fuel}
+          aria-describedby={fuel ? undefined : 'onboarding-fuel'}
           style={{
             // Secondary pill mirroring the CTA's geometry: it must READ as a
             // button (a bare text link here was missed), while the surface2 +
@@ -170,9 +190,10 @@ export default function Onboarding() {
             textAlign: 'center',
             fontSize: 14,
             fontWeight: 700,
-            color: C.body,
-            background: C.surface2,
+            color: fuel ? C.body : C.mut,
+            background: fuel ? C.surface2 : 'transparent',
             border: `1px solid ${C.border12}`,
+            cursor: fuel ? 'pointer' : 'default',
             borderRadius: 26,
             padding: '14px 0',
           }}

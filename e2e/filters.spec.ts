@@ -1,4 +1,4 @@
-import { test, expect, gotoMap, openZoneList, closeZoneList, phoneOnly, ZONE_HEADING } from './fixtures'
+import { test, expect, gotoMap, openZoneList, closeZoneList, phoneOnly, ZONE_HEADING, fuelChip, pickFuel } from './fixtures'
 import type { Page } from '@playwright/test'
 
 // The zone-count math is unit-tested (selectVisible) — these tests check the
@@ -75,9 +75,9 @@ test('service filters narrow the live count and « Reset » restores it', async 
 })
 
 test('brand rows count with the other filters applied, never promising an empty map', async ({ page }) => {
-  await page.getByText('Filters · 6').click()
+  await pickFuel(page, 'E85')
+  await page.getByText(/^Filters · \d+$/).click()
   // 4 of the 6 zone stations sell E85 — BP · Rocade Est and Garage Morel don't
-  await page.getByRole('button', { name: 'E85', exact: true }).click()
   await expect(page.getByText('Show 4 stations')).toBeVisible()
 
   await page.getByRole('button', { name: /^Brands/ }).click()
@@ -144,8 +144,8 @@ test('the fiche prices AdBlue where the source declares one', async ({ page }) =
 
 test('a fuel nobody sells in the zone names itself and offers what IS sold', async ({ page }) => {
   // No station within 5 km sells LPG (the demo LPG pumps sit farther out)
-  await page.getByText('Filters · 6').click()
-  await page.getByRole('button', { name: 'LPG', exact: true }).click()
+  await pickFuel(page, 'LPG')
+  await page.getByText('Filters · 0').click()
   // The count goes through CLDR plural rules: English selects `other` for 0
   // (« Show 0 stations »), which the hand-rolled plural helper this replaced
   // got wrong
@@ -159,7 +159,7 @@ test('a fuel nobody sells in the zone names itself and offers what IS sold', asy
   // …and its chips switch straight to a fuel the zone actually sells
   await page.getByRole('button', { name: 'Diesel', exact: true }).click()
   await expect(page.getByText(ZONE_HEADING)).toBeVisible()
-  await expect(page.getByText('Diesel ↻')).toBeVisible()
+  await expect(fuelChip(page, 'Diesel')).toBeVisible()
 })
 
 // Both frames are dialogs to a keyboard: opening one moves focus into it, and

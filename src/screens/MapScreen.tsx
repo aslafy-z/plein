@@ -4,6 +4,7 @@ import { SERVICE_TAGS } from '../data/types';
 import { fuelLabel, geoNoticeLabel } from '../lib/labels';
 import { forgetListPlace, listPlace } from '../lib/listPlace';
 import { PANEL_GAP, useIsDesktop, usePanelInset } from '../lib/layout';
+import { FUEL_CHIP_ID } from './FuelSheet';
 import { m } from '../paraglide/messages.js';
 import { useApp, selectGeoNotice, selectVisible, selectZoneHasList } from '../state/store';
 import MapCanvas from '../components/MapCanvas';
@@ -104,20 +105,35 @@ export default function MapScreen() {
     <>
       <button
         className="press"
-        onClick={() => app.cycleFuel()}
-        title={m.map_cycle_fuel_title()}
+        id={FUEL_CHIP_ID}
+        onClick={() => app.setMapSheet('fuel')}
+        aria-haspopup="dialog"
+        aria-label={m.map_fuel_aria({ fuel: fuelLabel(app.fuel) })}
         style={{
           ...chipBase,
+          display: 'flex',
+          alignItems: 'center',
+          gap: 7,
           background: C.accent,
           color: C.onAccent,
           fontWeight: 700,
         }}
       >
-        {fuelLabel(app.fuel)} ↻
+        {fuelLabel(app.fuel)}
+        <svg width="10" height="7" viewBox="0 0 10 7" aria-hidden>
+          <path
+            d="M1 1.2 5 5.5l4-4.3"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
       </button>
       <button
         className="press"
-        onClick={() => app.setFiltersOpen(true)}
+        onClick={() => app.setMapSheet('filters')}
         title={m.filters_title()}
         style={{
           ...chipBase,
@@ -131,7 +147,7 @@ export default function MapScreen() {
       </button>
       <button
         className="press"
-        onClick={() => app.setFiltersOpen(true)}
+        onClick={() => app.setMapSheet('filters')}
         aria-label={m.map_filters_aria({ count: nbVisible })}
         title={m.filters_title()}
         style={{

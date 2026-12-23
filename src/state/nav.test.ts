@@ -9,14 +9,14 @@ const entry = (over: Partial<NavHistoryState> = {}): NavHistoryState => ({
   plein: true,
   screen: 'detail',
   detailId: 'su',
-  filtersOpen: false,
+  mapSheet: null,
   idx: 1,
   ...over,
 })
 
 describe('isFicheSwap', () => {
   it('swaps when one fiche replaces another', () => {
-    expect(isFicheSwap(entry(), { screen: 'detail', detailId: 'in', filtersOpen: false })).toBe(true)
+    expect(isFicheSwap(entry(), { screen: 'detail', detailId: 'in', mapSheet: null })).toBe(true)
   })
 
   it('stacks when the fiche is opened from another screen', () => {
@@ -24,34 +24,34 @@ describe('isFicheSwap', () => {
       isFicheSwap(entry({ screen: 'map', detailId: null }), {
         screen: 'detail',
         detailId: 'su',
-        filtersOpen: false,
+        mapSheet: null,
       }),
     ).toBe(false)
   })
 
   it('stacks when the fiche is left for another screen', () => {
-    expect(isFicheSwap(entry(), { screen: 'map', detailId: null, filtersOpen: false })).toBe(false)
+    expect(isFicheSwap(entry(), { screen: 'map', detailId: null, mapSheet: null })).toBe(false)
   })
 
   it('is not a swap when the station does not change', () => {
-    expect(isFicheSwap(entry(), { screen: 'detail', detailId: 'su', filtersOpen: false })).toBe(
+    expect(isFicheSwap(entry(), { screen: 'detail', detailId: 'su', mapSheet: null })).toBe(
       false,
     )
   })
 
   it('is not a swap when the filters sheet opens or closes with it', () => {
-    expect(isFicheSwap(entry(), { screen: 'detail', detailId: 'in', filtersOpen: true })).toBe(false)
+    expect(isFicheSwap(entry(), { screen: 'detail', detailId: 'in', mapSheet: 'filters' })).toBe(false)
     expect(
-      isFicheSwap(entry({ filtersOpen: true }), {
+      isFicheSwap(entry({ mapSheet: 'filters' }), {
         screen: 'detail',
         detailId: 'in',
-        filtersOpen: false,
+        mapSheet: null,
       }),
     ).toBe(false)
   })
 
   it('never swaps an entry the app does not own', () => {
-    const foreign = { screen: 'detail', detailId: 'in', filtersOpen: false } as const
+    const foreign = { screen: 'detail', detailId: 'in', mapSheet: null } as const
     expect(isFicheSwap(null, foreign)).toBe(false)
     expect(isFicheSwap(entry({ plein: undefined }), foreign)).toBe(false)
   })

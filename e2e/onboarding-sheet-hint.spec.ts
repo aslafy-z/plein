@@ -1,4 +1,4 @@
-import { test, expect, phoneOnly, ZONE_HEADING } from './fixtures'
+import { test, expect, phoneOnly, ZONE_HEADING, leaveWelcome } from './fixtures'
 
 // The bounce lives for about a second and a half, which a polling locator can
 // miss entirely on a loaded machine. A MutationObserver installed before boot
@@ -38,7 +38,7 @@ test.describe('a newcomer', () => {
     test.setTimeout(60_000)
     await watchHint(page)
     await page.goto('/')
-    await page.getByText('Continue without location').click()
+    await leaveWelcome(page)
 
     // The zone holds several stations → the collapsed sheet shows it pulls up
     await expect(played(page)).toHaveCount(1, { timeout: 15_000 })

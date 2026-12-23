@@ -1,4 +1,4 @@
-import { test, expect, ZONE_HEADING } from './fixtures'
+import { test, expect, ZONE_HEADING, leaveWelcome } from './fixtures'
 
 // A shared /station/<id> link is often someone's first contact with the app,
 // so it lands on the onboarding walkthrough. The destination must survive it —
@@ -10,7 +10,7 @@ test('a station link followed before onboarding opens after it', async ({ page }
   await page.goto('/station/su')
   await expect(page.getByText('Pay a fair price at the pump.')).toBeVisible()
 
-  await page.getByText('Continue without location').click()
+  await leaveWelcome(page)
 
   await expect(page.getByText('Station U · Croix-Blanche').first()).toBeVisible({ timeout: 15_000 })
   expect(new URL(page.url()).pathname).toBe('/station/su')
@@ -22,7 +22,7 @@ test('the link survives a refresh in the middle of the walkthrough', async ({ pa
 
   await page.reload()
   await expect(page.getByText('Pay a fair price at the pump.')).toBeVisible()
-  await page.getByText('Continue without location').click()
+  await leaveWelcome(page)
 
   await expect(page.getByText('Station U · Croix-Blanche').first()).toBeVisible({ timeout: 15_000 })
 })
@@ -31,7 +31,7 @@ test('a tab link followed before onboarding opens after it', async ({ page }) =>
   await page.goto('/favorites')
   await expect(page.getByText('Pay a fair price at the pump.')).toBeVisible()
 
-  await page.getByText('Continue without location').click()
+  await leaveWelcome(page)
 
   await expect(page.getByText("The stations you use, at today's price.")).toBeVisible({
     timeout: 15_000,
@@ -43,7 +43,7 @@ test('onboarding opened on / still lands on the map', async ({ page }) => {
   await page.goto('/')
   await expect(page.getByText('Pay a fair price at the pump.')).toBeVisible()
 
-  await page.getByText('Continue without location').click()
+  await leaveWelcome(page)
 
   await expect(page.getByText(ZONE_HEADING)).toBeVisible({ timeout: 15_000 })
   expect(new URL(page.url()).pathname).toBe('/')
@@ -51,7 +51,7 @@ test('onboarding opened on / still lands on the map', async ({ page }) => {
 
 test('back from a fiche reached through onboarding stays in the app', async ({ page }) => {
   await page.goto('/station/su')
-  await page.getByText('Continue without location').click()
+  await leaveWelcome(page)
   await expect(page.getByText('Station U · Croix-Blanche').first()).toBeVisible({ timeout: 15_000 })
 
   await page.getByRole('button', { name: /^(Back|Close the station page)$/ }).click()

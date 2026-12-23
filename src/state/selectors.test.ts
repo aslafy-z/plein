@@ -54,6 +54,7 @@ import {
   selectZoneTag,
   loadedStationTier,
   routeStationTier,
+  selectFuelOffer,
   selectZoneFuels,
   stationTier,
   selectZoneLoading,
@@ -322,6 +323,46 @@ describe('selectVisible', () => {
     // …and the brand/service filters narrow it like any other zone selector
     expect(selectZoneFuels(app({ ...base, brandSel: ['Shell'] }))).toEqual(['diesel', 'e85'])
     expect(selectZoneFuels(app({ ...base, serviceTags: { carWash: true } }))).toEqual(['unleaded98'])
+  })
+
+  it('selectFuelOffer gives the lowest price the map would show for each fuel', () => {
+    const data = [
+      station({ id: 'a', ...north(1), prices: { diesel: { value: 1.75 }, unleaded95: { value: 1.6 } }, brand: 'Shell' }),
+      station({ id: 'b', ...north(2), prices: { diesel: { value: 1.7 } } }),
+      // Out of the circle: neither its Diesel nor its LPG counts
+      station({ id: 'c', ...north(30), prices: { diesel: { value: 1.5 }, lpg: { value: 0.99 } } }),
+    ]
+    const base = app({ stations: { status: 'ready', data, activeSource: 'demo', refreshing: false } })
+    expect(selectFuelOffer(base, 'diesel')).toEqual({ kind: 'price', price: 1.7, old: false })
+    expect(selectFuelOffer(app({ ...base, brandSel: ['Shell'] }), 'diesel')).toMatchObject({ price: 1.75 })
+    expect(selectFuelOffer(base, 'lpg')).toEqual({ kind: 'notSold' })
+  })
+
+  it('selectFuelOffer only says « not sold » of a fuel no station here has', () => {
+    const data = [
+      station({ id: 'a', ...north(1), prices: { diesel: { value: 1.7 }, e85: { value: 0.9 } }, brand: 'Shell' }),
+      station({ id: 'b', ...north(2), prices: {}, outages: { e10: { since: new Date().toISOString() } } }),
+    ]
+    const ready = { status: 'ready', data, activeSource: 'demo', refreshing: false } as const
+    const base = app({ stations: ready })
+    // Out of stock, or hidden by a filter: the fuel is sold here all the same
+    expect(selectFuelOffer(base, 'e10')).toEqual({ kind: 'unknown' })
+    expect(selectFuelOffer(app({ ...base, brandSel: ['Avia'] }), 'e85')).toEqual({ kind: 'unknown' })
+    expect(selectFuelOffer(app({ stations: { ...ready, data: [] } }), 'e85')).toEqual({ kind: 'unknown' })
+    expect(selectFuelOffer(app({ stations: { ...ready, status: 'loading', data: [] } }), 'e85')).toEqual({
+      kind: 'loading',
+    })
+  })
+
+  it('selectFuelOffer leaves an old price out unless there is nothing fresher', () => {
+    const old = new Date(Date.now() - 20 * 24 * 3600_000).toISOString()
+    const now = new Date().toISOString()
+    const a = station({ id: 'a', ...north(1), prices: { diesel: { value: 1.5, updatedAt: old } } })
+    const b = station({ id: 'b', ...north(2), prices: { diesel: { value: 1.7, updatedAt: now } } })
+    const zone = (data: Station[]) =>
+      app({ stations: { status: 'ready', data, activeSource: 'demo', refreshing: false } })
+    expect(selectFuelOffer(zone([a, b]), 'diesel')).toEqual({ kind: 'price', price: 1.7, old: false })
+    expect(selectFuelOffer(zone([a]), 'diesel')).toEqual({ kind: 'price', price: 1.5, old: true })
   })
 
   it('selectZoneOutageCount counts live shortages of the selected fuel in the zone', () => {

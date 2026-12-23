@@ -1,4 +1,4 @@
-import { test, expect, gotoMap, ZONE_HEADING } from './fixtures'
+import { test, expect, gotoMap, ZONE_HEADING, leaveWelcome } from './fixtures'
 
 // URL routing (`pathFor` / `navFromPath` and the history effects in the store):
 // every screen owns a URL, a refresh lands back on the screen it was taken on,
@@ -125,7 +125,7 @@ test.describe('leaving onboarding', () => {
     await expect(page.getByText('Pay a fair price at the pump.')).toBeVisible()
     const depth = await page.evaluate(() => history.length)
 
-    await page.getByText('Continue without location').click()
+    await leaveWelcome(page)
     await expect(page.getByText(ZONE_HEADING)).toBeVisible({ timeout: 15_000 })
 
     // The walkthrough's entry was swapped for the map, not stacked under it —

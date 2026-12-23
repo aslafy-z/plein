@@ -31,7 +31,7 @@ test('the chosen language reaches the map chips and the sheet card', async ({ pa
   await page.getByRole('button', { name: 'Carte', exact: true }).click()
 
   // In French the diesel chip reads « Gazole » — the fuel label is catalog copy
-  await expect(page.getByText('Gazole ↻')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Carburant : Gazole, changer' })).toBeVisible()
   await expect(page.getByText(/^Filtres · \d+$/)).toBeVisible()
   await expect(page.getByText('Le meilleur choix dans cette zone')).toBeVisible()
 })

@@ -9,6 +9,7 @@ import RouteScreen from './screens/RouteScreen';
 import Settings from './screens/Settings';
 import StationDetail from './screens/StationDetail';
 import FiltersSheet from './screens/FiltersSheet';
+import FuelSheet from './screens/FuelSheet';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import NavBar from './components/NavBar';
 import SideNav from './components/SideNav';
@@ -75,7 +76,8 @@ export default function App() {
           {/* Last so the phone's full-screen fiche covers the tab bar above */}
           {screen === 'detail' && !desktop && <StationDetail />}
         </div>
-        {app.filtersOpen && <FiltersSheet />}
+        {app.mapSheet === 'filters' && <FiltersSheet />}
+        {app.mapSheet === 'fuel' && <FuelSheet />}
         {app.whatsNewOpen && <WhatsNewSheet />}
         <Toast />
         {/* Portalled to <body> by the component — position in the tree only

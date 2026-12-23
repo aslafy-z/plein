@@ -1,4 +1,4 @@
-import { test, expect, gotoMap, desktopOnly, ZONE_HEADING } from './fixtures'
+import { test, expect, gotoMap, desktopOnly, ZONE_HEADING, leaveWelcome } from './fixtures'
 
 // The What's new log (src/lib/changelog.ts). Every other spec seeds it as
 // read; here the mark is dropped, which is what a blob written before the log
@@ -93,7 +93,7 @@ test.describe('a newcomer', () => {
 
   test('is never told about the app they just met', async ({ page }) => {
     await page.goto('/')
-    await page.getByText('Continue without location').click()
+    await leaveWelcome(page)
     await expect(page.getByText(ZONE_HEADING)).toBeVisible({ timeout: 15_000 })
     await expect(sparkle(page)).toHaveCount(0)
 

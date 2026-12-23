@@ -292,3 +292,25 @@ export async function mapZoom(page: import('@playwright/test').Page) {
 }
 
 export { expect }
+
+/** The map's fuel chip, while it shows this fuel */
+export const fuelChip = (page: import('@playwright/test').Page, fuel: string) =>
+  page.getByRole('button', { name: `Fuel: ${fuel}, change`, exact: true })
+
+/** Choose a fuel in the list the map's chip opens */
+export async function pickFuel(page: import('@playwright/test').Page, fuel: string) {
+  await page.getByRole('button', { name: /^Fuel: .*, change$/ }).click()
+  const list = page.getByRole('dialog', { name: 'Fuel' })
+  await list.getByText(fuel, { exact: true }).click()
+  await expect(list).toHaveCount(0)
+}
+
+/** Leave the welcome screen the way a newcomer does: a fuel, then a button */
+export async function leaveWelcome(
+  page: import('@playwright/test').Page,
+  button: 'Get started' | 'Continue without location' = 'Continue without location',
+  fuel = 'Diesel',
+) {
+  await page.getByRole('button', { name: fuel, exact: true }).click()
+  await page.getByRole('button', { name: button, exact: true }).click()
+}
