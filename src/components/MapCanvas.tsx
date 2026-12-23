@@ -347,6 +347,8 @@ export default function MapCanvas({
     // only once the map settles. In-zone moves cost nothing — the store
     // skips loading when the area already in memory covers the new zone.
     let lastLiveSearch = 0;
+    /** Where the live tracking last put the zone */
+    let livePos: GeoPoint | null = null;
     map.on('move', () => {
       // Re-clip on EVERY pan frame, before any early return: even when the
       // circle stands still (programmatic pan, auto-fit) the frozen box
@@ -398,7 +400,8 @@ export default function MapCanvas({
       if (haversineKm({ lat: c.lat, lng: c.lng }, cur.searchPos) < LIVE_SEARCH_MIN_KM) return;
       lastLiveSearch = now;
       keepViewRef.current = true; // live tracking must never re-trigger auto-fit
-      cur.setSearchArea({ lat: c.lat, lng: c.lng });
+      livePos = { lat: c.lat, lng: c.lng };
+      cur.setSearchArea(livePos);
     });
 
     // Moving the map away loads the stations of the new area automatically
@@ -414,7 +417,12 @@ export default function MapCanvas({
       // pass closes it so the circle and the results match exactly
       if (drift <= 0.05) return;
       clearTimeout(moveTimer.current);
+      const before = cur.searchPos;
       moveTimer.current = setTimeout(() => {
+        // The zone went elsewhere during the wait (a tap on the place pin, a
+        // search, « back to my position »): that choice stands
+        const now = appRef.current.searchPos;
+        if (now !== before && now !== livePos) return;
         keepViewRef.current = true; // don't yank the map back after reload
         appRef.current.setSearchArea({ lat: c.lat, lng: c.lng });
       }, 350);
