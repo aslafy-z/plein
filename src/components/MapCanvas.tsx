@@ -38,6 +38,8 @@ import {
 
 /** Most stations that wear their price at once: past it a map is unreadable */
 const PIN_CAP = 15;
+/** Pins are drawn this far around the view, as a share of its size on each side */
+const PIN_MARGIN = 0.5;
 
 /** Zoom the labels are placed for before the map has a view of its own */
 const FIRST_PASS_ZOOM = 12;
@@ -218,6 +220,8 @@ export default function MapCanvas({
   // actual bounds so a programmatic re-fit to the same view can't loop.
   const [viewTick, setViewTick] = useState(0);
   const lastBoundsRef = useRef('');
+  /** The area whose pins are in the page: the view and PIN_MARGIN around it */
+  const pinAreaRef = useRef<L.LatLngBounds | null>(null);
 
   const circleRef = useRef<L.Circle | null>(null);
   /** Pixel gap between the drawn circle and the viewport center when a pan
@@ -366,6 +370,11 @@ export default function MapCanvas({
     /** Where the live tracking last put the zone */
     let livePos: GeoPoint | null = null;
     map.on('move', () => {
+      // A drag longer than the margin gets its pins on the way
+      if (!zooming && pinAreaRef.current && !pinAreaRef.current.contains(map.getBounds())) {
+        pinAreaRef.current = map.getBounds().pad(PIN_MARGIN);
+        setViewTick((t) => t + 1);
+      }
       // Re-clip on EVERY pan frame, before any early return: even when the
       // circle stands still (programmatic pan, auto-fit) the frozen box
       // drifts with the map and drags its edges — and the cut they make in a
@@ -702,7 +711,8 @@ export default function MapCanvas({
 
   // ── Station pins: keyed diff so panning/refreshes never blink the markers ──
   // The map shows every loaded station passing the filters (the whole fetched
-  // area), not just the radius circle — pins no longer pop in/out on pan.
+  // area), not just the radius circle. Only those in view or near it are in
+  // the page: a long trip loads a thousand, and each one slows every pan.
   useEffect(() => {
     const map = mapRef.current;
     const layer = layerRef.current;
@@ -718,15 +728,20 @@ export default function MapCanvas({
     // cheapest stays green.
     const stats = selectPriceStats(app);
     const markers = markersRef.current;
+    const loaded = new Set(pins.map((s) => s.id));
     const wanted = new Set<string>();
 
     // map.getBounds() is unusable before the first view is set — rank
     // without the view filter on that very first pass
-    const priced = pricedIds(app, map, lastBoundsRef.current ? map.getBounds() : null);
+    const view = lastBoundsRef.current ? map.getBounds() : null;
+    const priced = pricedIds(app, map, view);
+    const area = view?.pad(PIN_MARGIN) ?? null;
+    pinAreaRef.current = area;
 
     for (const s of pins) {
       const best = reco?.id === s.id;
       const focused = app.focusStationId === s.id;
+      if (area && !best && !focused && !area.contains([s.lat, s.lng])) continue;
       const dot = !priced.has(s.id);
       const price = effectivePrice(s, app.fuel)!.value;
       const tier = stationTier(app, s, stats);
@@ -782,7 +797,8 @@ export default function MapCanvas({
     }
 
     for (const [id, entry] of markers) {
-      if (!wanted.has(id)) {
+      // A pin holding the keyboard focus stays: removing it would lose the place
+      if (!wanted.has(id) && !(loaded.has(id) && entry.marker.getElement() === document.activeElement)) {
         entry.marker.remove();
         markers.delete(id);
       }
