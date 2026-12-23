@@ -851,7 +851,7 @@ export default function RouteScreen() {
             A stop's fiche stacks UNDER the timeline, so the next stop stays
             one click away while its details are read. */}
         {desktop && (
-          <div ref={panelRef} data-testid="route-panel" style={floatingPanelStyle}>
+          <div ref={panelRef} data-testid="route-panel" data-panel style={floatingPanelStyle}>
             <div
               style={{
                 flex: fiche ? '0 1 38%' : 1,

@@ -1,18 +1,21 @@
-/** Share picto — a node sending a link out (arrow rising from a box) */
+/** Share picto: one point linked to two others */
 export default function ShareIcon({ color, size = 18 }: { color: string; size?: number }) {
   return (
-    <svg viewBox="0 0 16 16" width={size} height={size} aria-hidden>
+    // Two of the three points are on the right: centred on its outline, the
+    // picto looks off to that side
+    <svg viewBox="0.8 0 16 16" width={size} height={size} aria-hidden>
       {/* Color via style: a var() token resolves in CSS, not in an attribute */}
-      <g
+      <path
+        d="M11.9 3.3 4.1 8l7.8 4.7"
         fill="none"
         style={{ stroke: color }}
-        strokeWidth={1.6}
-        strokeLinecap="round"
+        strokeWidth={1.5}
         strokeLinejoin="round"
-      >
-        <path d="M8 1.8 V10" />
-        <path d="M5.2 4.6 L8 1.8 L10.8 4.6" />
-        <path d="M3.4 8.4 H2.6 V14.2 H13.4 V8.4 H12.6" />
+      />
+      <g style={{ fill: color }}>
+        <circle cx="12" cy="3.2" r="2.2" />
+        <circle cx="4" cy="8" r="2.2" />
+        <circle cx="12" cy="12.8" r="2.2" />
       </g>
     </svg>
   );

@@ -40,6 +40,7 @@ export default function StagePanel({
     <div
       ref={panelRef}
       data-testid={testId}
+      data-panel
       style={{
         ...floatingPanelSlot,
         flexDirection: 'row',

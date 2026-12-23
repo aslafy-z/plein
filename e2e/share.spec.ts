@@ -1,8 +1,11 @@
-import { test, expect, gotoMap } from './fixtures'
+import { test, expect, gotoMap, phoneOnly } from './fixtures'
 
 // Sharing a fiche — or the map view itself: the system sheet wherever the browser has one, the
 // clipboard everywhere else. Playwright's Chromium implements neither
 // `navigator.share` nor a share sheet, so both sides are stubbed before boot.
+// A window opens a card instead: share-card.spec.ts.
+
+phoneOnly('a window opens a card with the code of the link')
 
 /** Records what the page hands to navigator.share, and what it copies */
 async function stubSharing(page: import('@playwright/test').Page) {
