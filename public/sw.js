@@ -167,6 +167,43 @@ async function brandIndexFromCache(event, req) {
   return hit;
 }
 
+// Everything the built index.html references under the cache-first prefixes:
+// the entry chunks, the stylesheet, the preloaded fonts and the app icons.
+const SHELL_ASSET_RE = /(?:src|href)="(\/(?:assets|icons|fonts)\/[^"]+)"/g;
+const shellAssets = (html) => [...new Set([...html.matchAll(SHELL_ASSET_RE)].map((m) => m[1]))];
+
+// The one way a shell gets in: the files it names first, the HTML last. An
+// HTML alone boots on a blank page, so an update cut half-way leaves the
+// previous shell, which is whole. Rejects when a file is missing.
+async function storeShell(res) {
+  const html = await res.clone().text();
+  const assets = await caches.open(ASSET_CACHE);
+  await Promise.all(
+    shellAssets(html).map(async (url) => {
+      if (await assets.match(url)) return;
+      const asset = await fetch(url);
+      if (!asset.ok) throw new Error('shell asset HTTP ' + asset.status + ' ' + url);
+      if (isHtml(asset)) throw new Error('shell asset got HTML ' + url);
+      await assets.put(url, asset);
+    }),
+  );
+  const shell = await caches.open(SHELL_CACHE);
+  await shell.put('/', res);
+}
+
+// Drops the oldest assets past the cap, except what the stored shell names:
+// a version kept for months sits at the head of the queue, behind every logo
+// seen since.
+async function trimAssets(cache) {
+  const keys = await cache.keys();
+  const excess = keys.length - ASSET_MAX_ENTRIES;
+  if (excess <= 0) return;
+  const shell = await (await caches.open(SHELL_CACHE)).match('/');
+  const kept = new Set(shell ? shellAssets(await shell.text()) : []);
+  const old = keys.filter((k) => !kept.has(new URL(k.url).pathname));
+  await Promise.all(old.slice(0, excess).map((k) => cache.delete(k)));
+}
+
 // Network-first, with the cached shell when the network is down or says
 // nothing in time. A late answer still becomes the shell of the next launch,
 // or a network that is always slow would hold the app on one version.
@@ -182,8 +219,9 @@ async function navigate(event, req) {
     if (res.ok && isHtml(res)) {
       const copy = res.clone();
       // Not floating: the worker may be killed as soon as the response is
-      // returned, and the write has to survive that.
-      event.waitUntil(caches.open(SHELL_CACHE).then((cache) => cache.put('/', copy)));
+      // returned, and the write has to survive that. A shell whose files do
+      // not all arrive is not kept: the previous one stays.
+      event.waitUntil(storeShell(copy).catch(() => {}));
     }
     return res;
   });
@@ -205,10 +243,6 @@ async function navigate(event, req) {
   }
 }
 
-// Everything the built index.html references under the cache-first prefixes:
-// the entry chunks, the stylesheet, the preloaded fonts and the app icons.
-const PRECACHE_ASSET_RE = /(?:src|href)="(\/(?:assets|icons|fonts)\/[^"]+)"/g;
-
 // The first navigation ever happens before this worker controls the page, so
 // without an install-time precache a PWA installed after a single visit opens
 // on Response.error() the first time it launches offline. A rejected precache
@@ -220,21 +254,7 @@ async function precacheShell() {
   // asset URLs a deploy has already replaced.
   const res = await fetch('/', { cache: 'no-cache' });
   if (!res.ok) throw new Error('shell precache HTTP ' + res.status);
-  const html = await res.clone().text();
-  const shell = await caches.open(SHELL_CACHE);
-  await shell.put('/', res);
-
-  const assets = await caches.open(ASSET_CACHE);
-  const urls = [...new Set([...html.matchAll(PRECACHE_ASSET_RE)].map((m) => m[1]))];
-  await Promise.all(
-    urls.map(async (url) => {
-      if (await assets.match(url)) return;
-      const asset = await fetch(url);
-      if (!asset.ok) throw new Error('asset precache HTTP ' + asset.status + ' ' + url);
-      if (isHtml(asset)) throw new Error('asset precache got HTML ' + url);
-      await assets.put(url, asset);
-    }),
-  );
+  await storeShell(res);
 
   // The brand index is not needed to boot — best effort, never fails install.
   await (async () => {
@@ -304,7 +324,7 @@ self.addEventListener('fetch', (event) => {
         if (res.ok && isHtml(res)) return new Response(null, { status: 404, statusText: 'Not Found' });
         if (res.ok) {
           const copy = res.clone();
-          event.waitUntil(cache.put(req, copy).then(() => trimCache(cache, ASSET_MAX_ENTRIES)));
+          event.waitUntil(cache.put(req, copy).then(() => trimAssets(cache)));
         }
         return res;
       }),

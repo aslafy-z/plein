@@ -100,10 +100,12 @@ function loadSw(fetchImpl: (req: SwRequest) => Promise<Response>) {
         waits.push(Promise.resolve(value))
       },
     })
-    // Every handler registers its cache write before resolving the response, so
-    // `waits` is complete by the time we get here.
     const res = responded ? await responded : undefined
-    await Promise.all(waits)
+    // Tracked work may register more of it: a late navigation stores its shell
+    for (let seen = -1; seen !== waits.length; ) {
+      seen = waits.length
+      await Promise.all(waits)
+    }
     return { res, waitCount: waits.length }
   }
 
@@ -281,6 +283,61 @@ describe('service worker — navigations', () => {
     await cache.put('/', new Response('<html>app</html>'))
     const { res } = await offline.fetchEvent(request('/route', 'navigate'))
     expect(await res?.text()).toBe('<html>app</html>')
+  })
+})
+
+describe('service worker — a new version', () => {
+  const shellOf = (v: string) => `<html><script type="module" src="/assets/index-${v}.js"></script></html>`
+
+  /** A deployed version, with the network cut or slow at will */
+  const deployed = () => {
+    const net = { version: 'v1', assets: true, online: true }
+    const sw = loadSw(async (req) => {
+      const { pathname } = new URL(keyOf(req))
+      if (!net.online) throw new TypeError('Failed to fetch')
+      if (pathname === '/') return html(shellOf(net.version))
+      if (!net.assets) throw new TypeError('Failed to fetch')
+      return new Response(pathname, { status: 200 })
+    })
+    /** What an offline launch shows: the version, null when its script is missing */
+    const offlineLaunch = async () => {
+      net.online = false
+      const { res } = await sw.fetchEvent(request('/', 'navigate'))
+      const src = /src="([^"]+)"/.exec((await res?.text()) ?? '')?.[1]
+      const js = src ? await sw.fetchEvent(request(src)).catch(() => null) : null
+      return js?.res?.ok ? src : null
+    }
+    return { net, sw, offlineLaunch }
+  }
+
+  it('keeps the previous version when the files of the new one do not arrive', async () => {
+    const { net, sw, offlineLaunch } = deployed()
+    await sw.install()
+    net.version = 'v2'
+    net.assets = false
+
+    const { res } = await sw.fetchEvent(request('/', 'navigate'))
+    expect(await res?.text()).toBe(shellOf('v2'))
+    expect(await offlineLaunch()).toBe('/assets/index-v1.js')
+  })
+
+  it('opens the new version offline once it is stored, page or no page to ask for its files', async () => {
+    const { net, sw, offlineLaunch } = deployed()
+    await sw.install()
+    net.version = 'v2'
+
+    await sw.fetchEvent(request('/', 'navigate'))
+    expect(await offlineLaunch()).toBe('/assets/index-v2.js')
+  })
+
+  it('never evicts a file the stored version boots from', async () => {
+    const { sw, offlineLaunch } = deployed()
+    await sw.install()
+    for (let i = 0; i < sw.limits.ASSET_MAX_ENTRIES + 10; i += 1) {
+      await sw.fetchEvent(request(`/brand-icons/${i}.webp`))
+    }
+    expect(assetCache(sw)?.entries.size).toBe(sw.limits.ASSET_MAX_ENTRIES)
+    expect(await offlineLaunch()).toBe('/assets/index-v1.js')
   })
 })
 
