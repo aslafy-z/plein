@@ -18,8 +18,10 @@ export interface PricePinOptions {
   tier?: PinTier;
   /** The recommended station / stop: bigger, with Plein's drop before the price */
   recommended?: boolean;
-  /** Selected pin: accent halo ring + strong glow, and the big type too */
+  /** Selected pin: ringed, lifted, and the big type too */
   focused?: boolean;
+  /** The price is too old to rely on: greyed, as everywhere else */
+  old?: boolean;
 }
 
 const TIP_PX = 7;
@@ -31,7 +33,8 @@ const drop =
 
 /**
  * Full price bubble + tip. The colors only say how good the price is; the
- * recommended station is told by its drop, its size and its outline.
+ * recommended station is told by its drop, its size and its outline, the
+ * selected one by its size and its ring.
  */
 export function pricePinHtml(label: string, opts: PricePinOptions = {}): string {
   const tier = opts.tier ?? 'mid';
@@ -41,14 +44,14 @@ export function pricePinHtml(label: string, opts: PricePinOptions = {}): string 
   const big = recommended || focused;
 
   const bg = deal ? C.accent : C.surface3;
-  const fg = deal ? C.onAccent : tier === 'high' ? C.warn : recommended ? C.ink : C.body;
+  const fg = opts.old ? C.mut : deal ? C.onAccent : tier === 'high' ? C.warn : recommended ? C.ink : C.body;
   const font = big
     ? "700 15px 'Spline Sans Mono',monospace"
     : "600 13px 'Spline Sans Mono',monospace";
   const pad = recommended ? '7px 11px 7px 8px' : focused ? '7px 11px' : '5px 9px';
   const outline = tier === 'high' ? C.warn : C.ink;
   const border = focused
-    ? `2px solid ${deal ? C.accentPale : C.accent}`
+    ? `2px solid ${deal ? C.accentPale : C.ink}`
     : deal
       ? `1px solid ${C.accent}`
       : recommended
@@ -56,7 +59,7 @@ export function pricePinHtml(label: string, opts: PricePinOptions = {}): string 
         : `1px solid ${tier === 'high' ? C.warnBorder35 : C.border08}`;
   const tip = recommended && !deal && !focused ? outline : bg;
   const shadow = focused
-    ? `drop-shadow(0 6px 16px ${C.accentGlow55})`
+    ? `drop-shadow(0 6px 16px ${C.shadow50})`
     : recommended
       ? `drop-shadow(0 4px 10px ${C.shadow50})`
       : 'none';
