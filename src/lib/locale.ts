@@ -46,6 +46,15 @@ defineCustomClientStrategy('custom-appSettings', {
   },
 });
 
+const listeners = new Set<() => void>();
+
+/** Hear language changes: what React does not draw, the map's names, follows
+    from here. Returns the unsubscribe. */
+export function onLocaleChange(cb: () => void): () => void {
+  listeners.add(cb);
+  return () => listeners.delete(cb);
+}
+
 /** Every locale the app ships, base locale first */
 export const LOCALES: readonly Locale[] = locales;
 
@@ -84,6 +93,7 @@ export function applyLocale(locale: Locale): void {
     persisting = false;
   }
   syncDocumentLocale();
+  listeners.forEach((cb) => cb());
 }
 
 /** Drop the explicit choice and follow the browser again */
@@ -93,6 +103,7 @@ export function followBrowserLocale(): Locale {
   const next = detectedLocale();
   paraglideSetLocale(next, { reload: false });
   syncDocumentLocale();
+  listeners.forEach((cb) => cb());
   return next;
 }
 
