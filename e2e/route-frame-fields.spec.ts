@@ -9,10 +9,10 @@ import { test, expect } from './fixtures'
 
 type Page = import('@playwright/test').Page
 
-/** The endpoint markers, told apart by their ring (see endpointHtml) */
+/** The endpoint markers (see endpointHtml) */
 const departurePin = (page: Page) =>
-  page.locator('.leaflet-marker-icon:not(.user-dot) div[style*="--c-accent-deep"]')
-const arrivalPin = (page: Page) => page.locator('.leaflet-marker-icon div[style*="--c-warn-deep"]')
+  page.locator('[data-trip-end="from"]')
+const arrivalPin = (page: Page) => page.locator('[data-trip-end="to"]')
 
 async function centerY(pin: ReturnType<typeof departurePin>) {
   const box = await pin.boundingBox()
