@@ -13,8 +13,12 @@ import {
 // where a finger is the only pointer.
 phoneOnly('touch targets are a phone concern')
 
-// lastFix: the trip departs from « My position », which needs a known fix
-test.use({ seed: { sourceId: 'demo', onboarded: true, lastFix: { lat: 43.6047, lng: 1.4442 } } })
+// lastFix: the trip departs from « My position », which needs a known fix.
+// No first-run bounce of the sheet: Playwright scrolls the stage to reach a
+// control that moves, and the boxes measured here with it.
+test.use({
+  seed: { sourceId: 'demo', onboarded: true, sheetHint: false, lastFix: { lat: 43.6047, lng: 1.4442 } },
+})
 
 const MIN_TARGET = 40
 
