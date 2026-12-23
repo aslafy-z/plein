@@ -55,6 +55,17 @@ export const REVALIDATE_MS = 6 * 3_600_000;
  *  a week-old area must land on the loading/error path, not present last
  *  week's prices as today's. */
 export const MAX_CACHE_AGE_MS = 7 * 24 * 3_600_000;
+/** How far ahead of the clock a stamp may be: a device adjusting its time */
+const CLOCK_SLACK_MS = 5 * 60_000;
+
+/**
+ * Data read at `fetchedAt` that must not be shown any more: past the ceiling,
+ * or stamped by a clock that was ahead, whose real age nobody knows.
+ */
+export function isExpired(fetchedAt: number, now = Date.now()): boolean {
+  const age = now - fetchedAt;
+  return age > MAX_CACHE_AGE_MS || age < -CLOCK_SLACK_MS;
+}
 
 /**
  * What the view should voice about data fetched at `fetchedAt`:
@@ -180,7 +191,7 @@ function isUsableMeta(value: unknown): value is AreaMeta {
     typeof meta.bytes === 'number' &&
     typeof meta.center?.lat === 'number' &&
     typeof meta.center?.lng === 'number' &&
-    Date.now() - meta.fetchedAt <= MAX_CACHE_AGE_MS
+    !isExpired(meta.fetchedAt)
   );
 }
 
@@ -342,7 +353,7 @@ function importLegacyBlob(): void {
           // cache, and the area simply refetches under the current scheme.
           if (!KNOWN_SOURCES.includes(source)) continue;
           if (!Array.isArray(stations)) continue;
-          if (Date.now() - fetchedAt > MAX_CACHE_AGE_MS) continue;
+          if (isExpired(fetchedAt)) continue;
           // Anything IndexedDB already holds for that place is at least as new
           const known = [...index.values()].some(
             (m) => m.source === source && haversineKm(m.center, center) <= MATCH_KM,
@@ -435,7 +446,7 @@ async function refreshIndex(): Promise<void> {
       if (!isUsableMeta(meta)) continue;
       seen.add(meta.key);
       const mine = index.get(meta.key);
-      if (mine && mine.fetchedAt >= meta.fetchedAt) continue;
+      if (mine && mine.fetchedAt >= meta.fetchedAt && !isExpired(mine.fetchedAt)) continue;
       index.set(meta.key, meta);
       payloads.delete(meta.key);
     }
@@ -491,7 +502,7 @@ export async function readStationsCache(
   const now = Date.now();
   // Newest first: when several areas qualify, the freshest prices answer
   const entries = [...index.values()]
-    .filter((e) => e.source === source && now - e.fetchedAt <= MAX_CACHE_AGE_MS)
+    .filter((e) => e.source === source && !isExpired(e.fetchedAt, now))
     .sort((a, b) => b.fetchedAt - a.fetchedAt);
   const covering = entries.find(
     (e) => haversineKm(e.center, center) + radiusKm <= e.fetchRadiusKm,
@@ -529,7 +540,7 @@ export async function collectCachedStations(
   await ready();
   const now = Date.now();
   const metas = [...index.values()]
-    .filter((meta) => now - meta.fetchedAt <= MAX_CACHE_AGE_MS)
+    .filter((meta) => !isExpired(meta.fetchedAt, now))
     .sort((a, b) => b.fetchedAt - a.fetchedAt);
   for (const meta of metas) {
     if (out.size === ids.size) break;
@@ -544,8 +555,9 @@ export async function collectCachedStations(
   return out;
 }
 
-/** Newest areas first, within both the count cap and the byte budget */
+/** Unexpired areas, newest first, within both the count cap and the byte budget */
 function evict(): void {
+  for (const meta of [...index.values()]) if (isExpired(meta.fetchedAt)) drop(meta.key);
   const byAge = [...index.values()].sort((a, b) => b.fetchedAt - a.fetchedAt);
   let bytes = 0;
   byAge.forEach((meta, i) => {
@@ -677,7 +689,7 @@ export async function readAllCachedAreas(): Promise<CachedAreaStations[]> {
   const now = Date.now();
   const out: CachedAreaStations[] = [];
   for (const meta of [...index.values()].sort((a, b) => b.fetchedAt - a.fetchedAt)) {
-    if (now - meta.fetchedAt > MAX_CACHE_AGE_MS) continue;
+    if (isExpired(meta.fetchedAt, now)) continue;
     const stations = await loadPayload(meta.key);
     if (!stations) continue;
     out.push({

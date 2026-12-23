@@ -304,6 +304,29 @@ describe('stationsCache', () => {
     ]);
   });
 
+  it('drops an area stamped by a clock that was ahead', async () => {
+    const store = spyStore();
+    const { writeStationsCache, flushStationsCache, readStationsCache } = await freshCache(store);
+    const MONTH = 30 * 24 * 3_600_000;
+    vi.setSystemTime(100_000 + MONTH);
+    writeStationsCache('fr', CENTER, 10, [station('fr-1')], Date.now());
+    await flushStationsCache();
+    vi.setSystemTime(100_000);
+    expect(await readStationsCache('fr', CENTER, 5)).toBeNull();
+
+    // …and after a reload, where it leaves the store too
+    const again = await freshCache(store);
+    expect(await again.readStationsCache('fr', CENTER, 5)).toBeNull();
+    await again.flushStationsCache();
+    expect([...(store.records.get('areas')?.keys() ?? [])]).toEqual([]);
+  });
+
+  it('keeps an area stamped a minute ahead, as a clock being set can do', async () => {
+    const { writeStationsCache, readStationsCache } = await freshCache(spyStore());
+    writeStationsCache('fr', CENTER, 10, [station('fr-1')], Date.now() + 60_000);
+    expect((await readStationsCache('fr', CENTER, 5))?.stations).toHaveLength(1);
+  });
+
   it('drops an expired area on hydration instead of carrying it', async () => {
     const store = spyStore();
     const first = await freshCache(store);
