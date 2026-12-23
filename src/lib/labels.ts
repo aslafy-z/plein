@@ -214,17 +214,25 @@ export function serviceList(services: readonly string[]): { id: string; label: s
     .filter(({ label }) => !seen.has(label) && seen.add(label));
 }
 
-/** Chip label of a station's opening status, e.g. « Open · closes at 20h30 » */
+/** When a station opens or closes. The hour goes along for the languages whose
+    preposition changes at one o'clock (« a la 1:00 », « a las 6:30 »). */
+function clockTime(status: OpenStatus): { label: string; hour: number } {
+  const at = status.atMinutes ?? 0;
+  return { label: minutesLabel(at), hour: Math.floor(at / 60) % 24 };
+}
+
+/** Chip label of a station's opening status, e.g. « Open · closes at 8:30 PM » */
 export function openStatusLabel(status: OpenStatus): string {
+  const boundary = clockTime(status);
   switch (status.kind) {
     case 'open24h':
       return m.hours_open_24h();
     case 'openUntil':
-      return m.hours_open_until({ time: minutesLabel(status.atMinutes ?? 0) });
+      return m.hours_open_until({ time: boundary.label, hour: boundary.hour });
     case 'closedToday':
       return m.hours_closed_today();
     case 'opensAt':
-      return m.hours_opens_at({ time: minutesLabel(status.atMinutes ?? 0) });
+      return m.hours_opens_at({ time: boundary.label, hour: boundary.hour });
     case 'closed':
       return m.hours_closed();
   }
@@ -233,14 +241,14 @@ export function openStatusLabel(status: OpenStatus): string {
 /** Opening status of a trip stop when the trip gets there, `arrivalMinutes` from midnight */
 export function stopHoursLabel(status: OpenStatus, arrivalMinutes: number): string {
   const time = minutesLabel(arrivalMinutes);
-  const boundary = minutesLabel(status.atMinutes ?? 0);
+  const { label: boundary, hour } = clockTime(status);
   switch (status.kind) {
     case 'open24h':
       return m.ribbon_stop_open({ time });
     case 'openUntil':
-      return m.ribbon_stop_open_until({ time, close: boundary });
+      return m.ribbon_stop_open_until({ time, close: boundary, hour });
     case 'opensAt':
-      return m.ribbon_stop_opens_at({ time, open: boundary });
+      return m.ribbon_stop_opens_at({ time, open: boundary, hour });
     case 'closedToday':
     case 'closed':
       return m.ribbon_stop_closed({ time });
