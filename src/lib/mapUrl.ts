@@ -125,16 +125,26 @@ export function parseMapUrl(search: string): ParsedMapUrl {
   };
 }
 
+const round = (n: number, d: number) => String(Number(n.toFixed(d)));
+
+/** ~1 m of precision is plenty, and keeps the link short */
+const pointParam = (p: GeoPoint) => `${K.center}=${round(p.lat, 5)},${round(p.lng, 5)}`;
+
+/**
+ * `?ll=…` query of a station page: where the station is, so the link loads the
+ * area that holds it instead of the reader's last one. Read back by
+ * `parseMapUrl`, like the map's own center.
+ */
+export function stationUrlQuery(point: GeoPoint): string {
+  return `?${pointParam(point)}`;
+}
+
 /** `?…` query describing the current map view — the shareable part of the URL */
 export function mapUrlQuery(view: MapUrlView): string {
-  const parts: string[] = [];
+  const parts: string[] = [pointParam(view.center)];
   // Commas stay literal (legal in a query) — a shared link should read like
   // coordinates, not like `%2C`
   const add = (k: string, v: string) => parts.push(`${k}=${encodeURIComponent(v).replace(/%2C/g, ',')}`);
-  const round = (n: number, d: number) => String(Number(n.toFixed(d)));
-
-  // ~1 m of precision is plenty, and keeps the link short
-  add(K.center, `${round(view.center.lat, 5)},${round(view.center.lng, 5)}`);
   if (view.zoom != null) add(K.zoom, round(view.zoom, 2));
   // Fuel and radius are always written: the recipient must see the shared
   // view, not the one their own persisted settings would produce

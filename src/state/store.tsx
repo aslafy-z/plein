@@ -124,7 +124,7 @@ import {
   type RouteEndpoints,
   type RouteState,
 } from './routePipeline';
-import { mapUrlQuery, parseMapUrl } from '../lib/mapUrl';
+import { mapUrlQuery, parseMapUrl, stationUrlQuery } from '../lib/mapUrl';
 import { isLiveOutage } from '../lib/outages';
 import {
   coordinateLabel,
@@ -779,6 +779,10 @@ export interface AppStore {
 
   // detail
   detailId: string | null;
+  /** Answer of the last `lookupStation`, null when it was about another id */
+  detailLookup: StationLookup | null;
+  /** Ask for a station by its id, for a page whose station is not loaded */
+  lookupStation(id: string): void;
 
   // maps + toast
   toast: string | null;
@@ -822,6 +826,16 @@ export interface AppStore {
       still leads with them after opening it stamped them seen */
   whatsNewFresh: ReadonlySet<string>;
 }
+
+/**
+ * Outcome of asking for one station by id. `missing` is an answer (no such
+ * station); `failed` is the absence of one, so nothing may be said about the
+ * station itself.
+ */
+export type StationLookup = { id: string } & (
+  | { status: 'pending' | 'missing' | 'failed' }
+  | { status: 'found'; station: Station }
+);
 
 // ── URL routing (tabs survive a refresh) ────────────────────────────────────
 function pathFor(screen: Screen, detailId: string | null): string {
@@ -926,6 +940,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   ).current;
 
   const pathNav = navFromPath(window.location.pathname);
+  /** Station named by the address the app was opened on */
+  const linkedStationId = useRef(pathNav.detailId).current;
   const onRoutePath = pathNav.screen === 'route' || pathNav.screen === 'routeSetup';
   // A shared route link (`/route/results?d=…&f=…`) seeds the trip the same
   // way a map link seeds the view — and its completeness decides which route
@@ -983,6 +999,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [detailId, setDetailId] = useState<string | null>(
     persisted.onboarded ? initialNav.detailId : null,
   );
+  const [detailLookupState, setDetailLookup] = useState<StationLookup | null>(null);
+  const detailLookup = detailLookupState?.id === detailId ? detailLookupState : null;
   // Endpoints seeded from the link: a label displays as itself, coordinates
   // without one display as coordinates — either alone is enough (a bare label
   // geocodes through the path `startRoute` already takes).
@@ -1315,6 +1333,20 @@ export function AppProvider({ children }: { children: ReactNode }) {
       }),
     [searchPos, mapZoom, fuel, radius, brandSel, activeServiceTags],
   );
+  // The station page's address says where the station is, so a reload or a
+  // copied address loads the right area. Until the station has loaded, the
+  // position the link came with stands.
+  const detailQuery = useMemo(() => {
+    if (!detailId) return '';
+    const byId = (s: Station) => s.id === detailId;
+    const point =
+      stations.data.find(byId) ??
+      stations.others?.find(byId) ??
+      routeState.stations.find(byId) ??
+      (detailLookup?.status === 'found' ? detailLookup.station : null) ??
+      (detailId === linkedStationId ? initialMap.center : null);
+    return point ? stationUrlQuery(point) : '';
+  }, [detailId, detailLookup, initialMap, linkedStationId, routeState.stations, stations]);
   // The trip + its assumptions, as they appear in the URL and in a share —
   // one view feeds both, so the share action produces exactly the link the
   // address bar shows. Route params change on user input, not several times
@@ -1385,7 +1417,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
           ? mapQuery
           : screen === 'route' || screen === 'routeSetup'
             ? routeQuery
-            : ''),
+            : screen === 'detail'
+              ? detailQuery
+              : ''),
       debugMode,
     );
     if (sameNav && url === window.location.pathname + window.location.search) return;
@@ -1440,7 +1474,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const wait = sameNav ? MAP_URL_MIN_MS - (Date.now() - urlWrite.current.at) : 0;
     if (wait <= 0) write();
     else urlWrite.current.timer = setTimeout(write, wait);
-  }, [screen, detailId, filtersOpen, whatsNewOpen, searchOpen, mapQuery, routeQuery, debugMode]);
+  }, [screen, detailId, filtersOpen, whatsNewOpen, searchOpen, mapQuery, routeQuery, detailQuery, debugMode]);
 
   // ── Stations near me (fetch at MAX radius, filter client-side) ─────────────
   // Stale-while-revalidate: a cached area paints instantly (refreshing: true)
@@ -1767,6 +1801,60 @@ export function AppProvider({ children }: { children: ReactNode }) {
       document.removeEventListener('visibilitychange', onVisible);
     };
   }, [loadStations]);
+
+  // ── One station by id ──────────────────────────────────────────────────────
+  // For a station page no loaded area holds: a link without a position, or a
+  // page reached by Back after its area left memory.
+  /** Id the open page is waiting for, null once it is closed */
+  const lookupIdRef = useRef<string | null>(null);
+  const lookupStation = useCallback(
+    (id: string) => {
+      lookupIdRef.current = id;
+      const linked = id === linkedStationId;
+      const country = sourceId === 'demo' ? null : stationCountry(id);
+      const provider = country ? getProviders(country).stations : null;
+      if (!provider?.getStationsByIds) {
+        // Nothing to ask. The loaded area is then the only answer there is,
+        // and it speaks for the link alone: a station the app itself opened
+        // exists, wherever the map has gone since.
+        const answered = linked && stationsRef.current.lastError == null;
+        setDetailLookup({ id, status: answered ? 'missing' : 'failed' });
+        return;
+      }
+      if (isOffline()) {
+        setDetailLookup({ id, status: 'failed' });
+        return;
+      }
+      setDetailLookup({ id, status: 'pending' });
+      const settle = (next: StationLookup) =>
+        setDetailLookup((prev) => (prev?.id === id ? next : prev));
+      provider.getStationsByIds([id]).then(
+        (found) => {
+          const station = found.find((s) => s.id === id);
+          if (!station) {
+            settle({ id, status: 'missing' });
+            return;
+          }
+          settle({ id, status: 'found', station });
+          // The link is about this station: the map behind it opens there,
+          // as it does for a link that carries the position. Once the page is
+          // closed, the map in front of the reader stays where it is.
+          if (linked && lookupIdRef.current === id && !searchMovedRef.current) {
+            searchMovedRef.current = true;
+            setSearchPos({ lat: station.lat, lng: station.lng });
+          }
+        },
+        () => settle({ id, status: 'failed' }),
+      );
+    },
+    [linkedStationId, sourceId],
+  );
+  // An answer lasts as long as the page: opening it again asks again
+  useEffect(() => {
+    if (screen === 'detail') return;
+    lookupIdRef.current = null;
+    setDetailLookup(null);
+  }, [screen]);
 
   // ── Favorite prices (Favorites tab)────────────────────────────────────────
   // Three tiers, cheapest first, run when the tab opens (never on boot, never
@@ -2750,6 +2838,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
       accent,
       setAccent,
       detailId,
+      detailLookup,
+      lookupStation,
       installReady: canInstall && !isStandalone(),
       installBannerVisible: canInstall && !isStandalone() && !installDismissed,
       promptInstall,
@@ -2790,7 +2880,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       arrivalTankPct, setArrivalTankPct,
       setFiltersOpenNav, sourceId, setSourceId, mapsSite, setMapsSite,
       locale, localeIsExplicit, setLocale, theme, themeIsExplicit, setTheme,
-      accent, setAccent, detailId, toast, showToast,
+      accent, setAccent, detailId, detailLookup, lookupStation, toast, showToast,
       canInstall, installDismissed, promptInstall, dismissInstallBanner, geoFixed,
       openInMaps, openTripInMaps, shareStation, shareMapView, shareRoute,
       finishOnboarding, sheetHint, consumeSheetHint,

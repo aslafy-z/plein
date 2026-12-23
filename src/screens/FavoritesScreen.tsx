@@ -24,9 +24,10 @@ import Star from '../components/Star';
  * `auto-fill` track list does both, collapsing to a single column below the
  * track floor. That floor is deliberately generous: a card narrower than this
  * truncates the station name (« Station U · Croix-… »), which is exactly the
- * word the user is scanning for.
+ * word the user is scanning for. A screen narrower than the floor is the floor:
+ * `auto-fill` never goes under it, and the price would run off the edge.
  */
-const FAV_GRID = 'repeat(auto-fill, minmax(440px, 1fr))';
+const FAV_GRID = 'repeat(auto-fill, minmax(min(440px, 100%), 1fr))';
 /** Two roomy columns rather than four cramped ones */
 const FAV_MAX_WIDTH = 1000;
 
