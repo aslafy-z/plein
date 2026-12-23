@@ -3484,7 +3484,7 @@ export function selectTripOriginKnown(
 /**
  * Distance & drive time to a station, from where the trip to it would start:
  * the user's position (road-measured when the reach matrix covered it), or
- * the search center once the searched area is out of reach. One rule for
+ * the search center when there is no trip origin. One rule for
  * every surface — the zone selectors and the fiche read it here, so the card,
  * the rows and the place chip can never disagree on what a distance means.
  */
