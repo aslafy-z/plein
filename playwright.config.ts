@@ -4,6 +4,16 @@ import { defineConfig, devices } from '@playwright/test'
 // the pinned Playwright browser build is absent (e.g. PLEIN_CHROMIUM=$(which chromium)).
 const executablePath = process.env.PLEIN_CHROMIUM || undefined
 
+/**
+ * A time zone where it is midday now. The demo stations keep opening hours on
+ * the browser's clock, and which one is recommended depends on them: on the
+ * runner's own zone the suite would tell another story at night. The instant
+ * itself is untouched, so the ages of prices and positions stay true.
+ */
+const hoursToMidday = 12 - new Date().getUTCHours()
+const middayZone =
+  hoursToMidday === 0 ? 'Etc/GMT' : `Etc/GMT${hoursToMidday > 0 ? '-' : '+'}${Math.abs(hoursToMidday)}`
+
 export default defineConfig({
   testDir: 'e2e',
   fullyParallel: true,
@@ -13,6 +23,7 @@ export default defineConfig({
   use: {
     baseURL: 'http://localhost:5173',
     locale: 'en-US',
+    timezoneId: middayZone,
     // The app follows prefers-color-scheme unless Settings says otherwise,
     // and Playwright's default is LIGHT — pinned dark so the suite exercises
     // the same arrangement it always has. theme.spec.ts overrides it to

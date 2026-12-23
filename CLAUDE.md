@@ -449,6 +449,10 @@ npm run build       # tsc + vite build
   `seed` to assert on another language — `locale.spec.ts` drives the
   resolution paths and the other catalogs. Mock payloads and the demo dataset
   stay French: that's data, not UI copy.
+- **The browser's clock always reads about midday** (`timezoneId` in
+  `playwright.config.ts`): the demo stations have opening hours, and both the
+  recommendation and the route plan pass over the closed ones. A spec about
+  closed stations sets its own time with `page.clock.setFixedTime`.
 - **The suite runs without WebGL** (`--disable-3d-apis` in
   `playwright.config.ts`), so every spec sees the OSM raster fallback: the
   vector basemap renders in software on a GPU-less runner, at a second or so

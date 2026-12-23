@@ -66,6 +66,12 @@ export interface CandidateOptions {
   firstWindowKm: number;
   /** User-picked stops that must survive the thinning when possible */
   requiredIds?: readonly string[];
+  /**
+   * Known to be closed `minute` minutes after the departure. A closed station
+   * only takes a place no other one wants: they are cheap as often as not, and
+   * at night they would fill the whole set.
+   */
+  isClosedAt?: (s: RouteStation, minute: number) => boolean;
 }
 
 /** Stations glued to the very ends of the route are not stops, they are noise */
@@ -117,6 +123,16 @@ export function selectRouteCandidates(
     });
   }
 
+  const minPerKm = route.distanceKm > 0 ? route.durationMin / route.distanceKm : 1;
+  const closed = new Set<string>();
+  if (opts.isClosedAt) {
+    for (const c of all) {
+      const minute = c.projectionKm * minPerKm;
+      if (opts.isClosedAt(c.station, minute)) closed.add(c.station.id);
+    }
+  }
+  const closedRank = (c: RouteCandidate) => (closed.has(c.station.id) ? 1 : 0);
+
   const required = new Set(opts.requiredIds ?? []);
 
   // Deduplicate near-identical stations (same ~110 m cell, same price). A stop
@@ -127,13 +143,22 @@ export function selectRouteCandidates(
     const key = `${c.station.lat.toFixed(DEDUPE_DECIMALS)},${c.station.lng.toFixed(DEDUPE_DECIMALS)},${c.priceMilli}`;
     const cur = byCell.get(key);
     if (cur && required.has(cur.station.id)) continue;
-    if (!cur || required.has(c.station.id) || c.station.id < cur.station.id) byCell.set(key, c);
+    const rank = cur ? closedRank(c) - closedRank(cur) : 0;
+    if (
+      !cur ||
+      required.has(c.station.id) ||
+      rank < 0 ||
+      (rank === 0 && c.station.id < cur.station.id)
+    )
+      byCell.set(key, c);
   }
   // Route order up front: every step below then thins a deterministic list,
   // whatever order the corridor arrived in.
   const deduped = [...byCell.values()].sort(byRoute);
 
+  /** Open or unknown first, then the cheapest */
   const byPrice = (a: RouteCandidate, b: RouteCandidate) =>
+    closedRank(a) - closedRank(b) ||
     a.priceMilli - b.priceMilli || (a.station.id < b.station.id ? -1 : 1);
 
   const picked = new Map<string, RouteCandidate>();
@@ -172,7 +197,9 @@ export function selectRouteCandidates(
   const bucketQueues = buckets.map((list) => {
     const queue = [...list].sort(byPrice);
     const closest = [...list].sort(
-      (a, b) => a.offRouteKm - b.offRouteKm || (a.station.id < b.station.id ? -1 : 1),
+      (a, b) =>
+        closedRank(a) - closedRank(b) ||
+        a.offRouteKm - b.offRouteKm || (a.station.id < b.station.id ? -1 : 1),
     )[0];
     // Promote the on-route option into the bucket's first two picks
     if (closest && queue.indexOf(closest) > 1) {

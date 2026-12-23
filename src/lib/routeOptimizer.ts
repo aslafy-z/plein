@@ -98,6 +98,11 @@ export interface OptimizerInput {
   strategy: RouteStrategy;
   /** Stations the plan MUST stop at (user-picked), by id */
   requiredStationIds?: readonly string[];
+  /**
+   * Stations closed when the trip reaches them, by id: stopped at only when
+   * no plan does without. A required one is not held back.
+   */
+  closedStationIds?: readonly string[];
   quality: PlanQuality;
 }
 
@@ -167,6 +172,14 @@ const ROUNDING_CLAMP_MIN = -2;
 const PRICE_STOP_COST = REFUEL_STOP_MIN * VALUE_OF_TIME_CENTS_PER_MIN * 20;
 
 /**
+ * Objective cost of stopping where the pump is closed, in 1/20-cent money
+ * units (500 000 €): above any trip's fuel and time together, so a plan holds
+ * the fewest closed stops there can be, and still stands when it needs one.
+ * Never displayed, never part of totalPurchaseCostCents.
+ */
+const CLOSED_STOP_COST = 1_000_000_000;
+
+/**
  * Cents per minute of travel time each strategy charges. This weight is the
  * ONLY difference between the three: ONE additive objective, money + time × a
  * per-strategy value, so every comparison stays an integer sum.
@@ -219,6 +232,41 @@ interface DepartState extends CostTuple {
   purchasedUnits: number;
 }
 
+/**
+ * The plan that avoids the stations closed on the way. When a stop is reached
+ * depends on the stops before it, so it is solved, checked against the hours,
+ * and solved again with the closed stops held back, until the only closed
+ * ones left are those no plan does without.
+ */
+export function planRouteOpenFirst(
+  input: OptimizerInput,
+  /** Known to be closed `minute` minutes after the departure */
+  isClosedAt: (stationId: string, minute: number) => boolean,
+): RoutePlan {
+  const required = new Set(input.requiredStationIds ?? []);
+  // Closed on a straight drive there is the usual answer at night: starting
+  // from it saves one solve per closed station.
+  const closed = new Set(
+    input.stations
+      .filter((s, i) => {
+        const minute = input.originLegs[i]?.durationMin;
+        return minute != null && isClosedAt(s.id, minute);
+      })
+      .map((s) => s.id),
+  );
+  for (;;) {
+    const plan = planRoute({ ...input, closedStationIds: [...closed] });
+    const found = plan.stops.filter(
+      (s) =>
+        !required.has(s.stationId) &&
+        !closed.has(s.stationId) &&
+        isClosedAt(s.stationId, s.arrivalAtMinute),
+    );
+    if (!found.length) return plan;
+    for (const s of found) closed.add(s.stationId);
+  }
+}
+
 export function planRoute(input: OptimizerInput): RoutePlan {
   const unit = FUEL_UNIT_LITRES;
   const cons = input.consumptionLitresPer100Km;
@@ -244,6 +292,7 @@ export function planRoute(input: OptimizerInput): RoutePlan {
   const legBetween = (a: number, b: number) => input.stationLegs[order[a].i]?.[order[b].i] ?? null;
 
   const requiredIds = new Set(input.requiredStationIds ?? []);
+  const closedIds = new Set(input.closedStationIds ?? []);
   const requiredNodes: number[] = [];
   for (let k = 0; k < n; k++) if (requiredIds.has(stationAt(k).id)) requiredNodes.push(k);
 
@@ -333,6 +382,7 @@ export function planRoute(input: OptimizerInput): RoutePlan {
     const arriveRow = arrive[k];
     const price = stationAt(k).priceMilli;
     const isRequired = requiredIds.has(stationAt(k).id);
+    const closedCost = !isRequired && closedIds.has(stationAt(k).id) ? CLOSED_STOP_COST : 0;
     // Visiting a node IS stopping there: the graph carries a direct leg for
     // every forward pair, so nothing ever needs to pass through a station —
     // and a free pass-through would reset the rolling reserve without the
@@ -341,7 +391,7 @@ export function planRoute(input: OptimizerInput): RoutePlan {
     const stopAt = (a: ArriveState, f: number): DepartState => ({
       // The price strategy pays the stop in money (see PRICE_STOP_COST);
       // balanced and detour pay it through the time term below.
-      money: a.money + (strategy === 'price' ? PRICE_STOP_COST : 0),
+      money: a.money + (strategy === 'price' ? PRICE_STOP_COST : 0) + closedCost,
       timeTenths: a.timeTenths + REFUEL_STOP_MIN * 10,
       distHundredths: a.distHundredths,
       stops: a.stops + 1,

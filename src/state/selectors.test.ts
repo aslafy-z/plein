@@ -91,6 +91,7 @@ function app(over: Partial<AppStore> = {}): AppStore {
     userPos: BASE,
     searchPos: BASE,
     hasKnownPos: true,
+    hoursAt: Date.now(),
     focusStationId: null,
     stations: { status: 'ready', data: [], activeSource: 'demo', refreshing: false },
     roadReach: {},
@@ -1445,5 +1446,48 @@ describe('selectRouteAnalysis opening hours at arrival', () => {
     const minutes = (s: RouteStation) =>
       at([s], { plannedStops: { [s.id]: true } }).hoursAtArrivalById[s.id].arrivalMinutes
     expect(minutes(inSpain) - minutes(inPortugal)).toBe(60)
+  })
+})
+
+describe('closed stations', () => {
+  const NIGHT = new Date(2026, 11, 23, 2, 30).getTime()
+  const days = (range: { open: number; close: number }) =>
+    Object.fromEntries([1, 2, 3, 4, 5, 6, 7].map((d) => [d, { closed: false, ranges: [range] }]))
+  const byDay = { auto24: false, days: days({ open: 6 * 60 + 30, close: 22 * 60 }) }
+  const always = { auto24: true, days: {} }
+  const zone = (...data: Station[]) =>
+    app({
+      hoursAt: NIGHT,
+      stations: { status: 'ready', data, activeSource: 'demo', refreshing: false },
+    } as Partial<AppStore>)
+  const at = (id: string, price: number, hours?: Station['hours']) =>
+    station({ id, prices: diesel(price), hours })
+
+  it('crowns the best open station, and leaves the closed one its place in the list', () => {
+    const a = zone(at('shut', 1.6, byDay), at('open', 1.65, always))
+    expect(selectRecommended(a)?.id).toBe('open')
+    expect(selectSorted(a).map((s) => s.id)).toEqual(['shut', 'open'])
+    expect(selectRecommended({ ...a, hoursAt: NIGHT + 8 * 3_600_000 })?.id).toBe('shut')
+  })
+
+  it('takes unknown hours for a maybe, not for a no', () => {
+    expect(selectRecommended(zone(at('shut', 1.6, byDay), at('silent', 1.65)))?.id).toBe('silent')
+  })
+
+  it('still crowns one when the whole zone is closed', () => {
+    expect(selectRecommended(zone(at('a', 1.7, byDay), at('b', 1.6, byDay)))?.id).toBe('b')
+  })
+
+  it('plans the route on the open station, and lists the closed one after it', () => {
+    const stations = [
+      { ...corridorStation('shut', 1.5, 100), hours: byDay },
+      { ...corridorStation('open', 1.7, 105), hours: always },
+    ]
+    const a = selectRouteAnalysis(
+      routeApp({ hoursAt: NIGHT, startTankPct: 30, routeState: readyState(stations) }),
+    )
+    expect(a.planStops.map((p) => p.station.id)).toEqual(['open'])
+    expect(a.alternatives.map((s) => s.id)).toEqual(['shut'])
+    expect(a.hoursAtArrivalById.shut.status.open).toBe(false)
   })
 })
