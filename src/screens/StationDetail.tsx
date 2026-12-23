@@ -221,7 +221,7 @@ export default function StationDetail() {
   const leadFuel = effectiveFuel(s, app.fuel) ?? app.fuel;
   const leadPrice = effectivePrice(s, app.fuel);
   const leadOutage = fuelOutage(s, app.fuel);
-  const leadOld = isOldPrice(leadPrice, app.hoursAt);
+  const leadOld = isOldPrice(leadPrice, app.fuel, app.hoursAt);
   const leadTier = isRoute ? routeStationTier(app, routeSt) : loadedStationTier(app, s.id);
   const leadAgo = leadPrice?.updatedAt ? agoLabel(leadPrice.updatedAt) : null;
 
@@ -556,7 +556,7 @@ export default function StationDetail() {
             .map((f, i) => {
               const info = s.prices[f];
               const outage = fuelOutage(s, f);
-              const old = isOldPrice(info, app.hoursAt);
+              const old = isOldPrice(info, f, app.hoursAt);
               const gap = info ? gapFor(f) : null;
               const ago = info?.updatedAt ? agoLabel(info.updatedAt) : null;
               return (

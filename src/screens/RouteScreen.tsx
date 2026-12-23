@@ -416,7 +416,7 @@ function RouteLead({ phase }: { phase: Phase }) {
                 data-testid="route-lead-price"
                 style={{
                   font: mono(700, 22),
-                  color: isOldPrice(price, app.hoursAt)
+                  color: isOldPrice(price, app.fuel, app.hoursAt)
                     ? C.mut
                     : priceInk[routeStationTier(app, first.station)],
                   whiteSpace: 'nowrap',

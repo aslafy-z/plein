@@ -47,6 +47,7 @@ import {
   stationTrip,
   travelMatrixKey,
   selectZoneBrandCounts,
+  selectNearestOutside,
   selectStopGap,
   priceGap,
   selectZoneHasList,
@@ -1688,5 +1689,29 @@ describe('old prices', () => {
     expect(
       fuelRange([priced('old', 1, 1.5, 8), priced('fresh', 1, 1.7, 1)], 'diesel', NOW),
     ).toEqual({ min: 1.7, max: 1.7 })
+  })
+})
+
+describe('selectNearestOutside', () => {
+  const zone = (over: Partial<AppStore>, ...stations: Station[]) =>
+    app({
+      radius: 2,
+      stations: { status: 'ready', data: stations, activeSource: 'demo', refreshing: false },
+      ...over,
+    })
+  const near = station({ id: 'near', ...north(3.2), prices: { e10: { value: 1.7 } } })
+  const far = station({ id: 'far', ...north(9.5), prices: diesel(1.6), brand: 'Avia' })
+  const out = station({ id: 'out', ...north(25.5), prices: diesel(1.5) })
+
+  it('gives the nearest station selling the fuel, and the radius that reaches it', () => {
+    const a = zone({}, out, far, near)
+    expect(selectNearestOutside(a)).toMatchObject({ station: { id: 'far' }, radiusKm: 10 })
+    expect(selectVisible({ ...a, radius: 10 }).map((s) => s.id)).toEqual(['far'])
+  })
+
+  it('gives nothing past the largest radius, or for a station the filters leave out', () => {
+    expect(selectNearestOutside(zone({}, out))).toBeNull()
+    expect(selectNearestOutside(zone({ brandSel: ['Esso'] }, far))).toBeNull()
+    expect(selectNearestOutside(zone({}))).toBeNull()
   })
 })

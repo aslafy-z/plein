@@ -187,7 +187,7 @@ export default function ZoneList({
           const priceInfo = effectivePrice(s, app.fuel)!;
           const price = priceInfo.value;
           // Shown for what it is, with its age where the others are compared
-          const old = isOldPrice(priceInfo, app.hoursAt);
+          const old = isOldPrice(priceInfo, app.fuel, app.hoursAt);
           const isFocus = app.focusStationId === s.id;
           const recommended = reco?.id === s.id;
           const delta = (priceCents(price) - priceCents(min)) / 100;

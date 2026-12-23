@@ -443,7 +443,7 @@ export type { RouteState };
 function heldBackAt(s: RouteStation, fuel: FuelId, departureAt: number, minute: number): boolean {
   return (
     knownClosed(s, new Date(departureAt + minute * 60_000)) ||
-    isOutdatedPrice(effectivePrice(s, fuel), departureAt)
+    isOutdatedPrice(effectivePrice(s, fuel), fuel, departureAt)
   );
 }
 
@@ -3342,7 +3342,7 @@ function comparable<S extends Pick<Station, 'id' | 'prices'>>(
 ): S[] {
   const fresh = stations.filter((s) => {
     const price = effectivePrice(s, fuel);
-    return price != null && !isOldPrice(price, at);
+    return price != null && !isOldPrice(price, fuel, at);
   });
   return fresh.length ? fresh : stations;
 }
@@ -3384,7 +3384,7 @@ export function priceGap(
   const price = effectivePrice(station, fuel);
   const others = set.filter((s) => s.id !== station.id);
   const range = fuelRange(others, fuel, at);
-  if (!price || !range || isOldPrice(price, at)) return null;
+  if (!price || !range || isOldPrice(price, fuel, at)) return null;
   const gap = priceCents(price.value) - priceCents(range.min);
   if (gap > 0) return gap / 100;
   return others.length < set.length ? 0 : null;
@@ -3694,6 +3694,21 @@ export const selectZoneOutageCount = cached((app: AppStore): number => {
 const selectAreaPins = cached((app: AppStore): NearbyStation[] =>
   selectTagged(app).filter((s) => effectivePrice(s, app.fuel) != null && passesBrand(app, s)),
 );
+
+/**
+ * The way out of an empty circle: the nearest loaded station passing the
+ * filters, and the radius that reaches it. Null when the largest circle would
+ * not reach any.
+ */
+export function selectNearestOutside(
+  app: AppStore,
+): { station: NearbyStation; radiusKm: number } | null {
+  let station: NearbyStation | null = null;
+  for (const s of selectAreaPins(app)) if (!station || s.searchKm < station.searchKm) station = s;
+  if (!station) return null;
+  const radiusKm = Math.ceil(station.searchKm);
+  return radiusKm > app.radius && radiusKm <= MAX_RADIUS_KM ? { station, radiusKm } : null;
+}
 
 /**
  * Every pin the map draws: the painted area's, then those of the areas
@@ -4012,14 +4027,14 @@ export function stationTier(
   stats: PriceStats | null,
 ): PriceTier {
   const price = effectivePrice(s, app.fuel);
-  if (!price || isOldPrice(price, app.hoursAt)) return 'mid';
+  if (!price || isOldPrice(price, app.fuel, app.hoursAt)) return 'mid';
   return priceTier(price.value, stats, s.searchKm <= app.radius);
 }
 
 /** Tier of a corridor station's price, against the whole trip */
 export function routeStationTier(app: AppStore, s: RouteStation): PriceTier {
   const price = effectivePrice(s, app.fuel);
-  if (!price || isOldPrice(price, app.hoursAt)) return 'mid';
+  if (!price || isOldPrice(price, app.fuel, app.hoursAt)) return 'mid';
   return priceTier(price.value, selectRouteStats(app));
 }
 
@@ -4072,7 +4087,7 @@ export function selectZoneTag(app: AppStore, station: NearbyStation | null): Zon
   const range = selectPriceRange(app);
   const cheapest = selectCheapest(app);
   const price = effectivePrice(station, app.fuel);
-  if (visible.length < 2 || !range || !cheapest || !price || isOldPrice(price, app.hoursAt))
+  if (visible.length < 2 || !range || !cheapest || !price || isOldPrice(price, app.fuel, app.hoursAt))
     return null;
   const min = priceCents(range.min);
   const gap = priceCents(price.value) - min;
@@ -4243,7 +4258,7 @@ export function selectStopGap(app: AppStore, view: PlanStopView): number | null 
   if (!plan || cheapest?.status !== 'planned') return null;
   const ids = (p: RoutePlan) => p.stops.map((s) => s.stationId).join();
   const price = effectivePrice(view.station, app.fuel);
-  if (ids(plan) === ids(cheapest) || !price || isOldPrice(price, app.hoursAt)) return null;
+  if (ids(plan) === ids(cheapest) || !price || isOldPrice(price, app.fuel, app.hoursAt)) return null;
   const litres = cheapest.stops.reduce((sum, s) => sum + s.purchasedLitres, 0);
   if (litres <= 0) return null;
   const gap = priceCents(price.value) - Math.round(cheapest.totalPurchaseCostCents / litres);

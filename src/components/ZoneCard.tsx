@@ -49,7 +49,7 @@ export default function ZoneCard({ handle }: { handle?: ReactNode }) {
 
   const zoneTag = selectZoneTag(app, shown);
   const shownPrice = shown ? effectivePrice(shown, app.fuel) : undefined;
-  const oldPrice = isOldPrice(shownPrice, app.hoursAt);
+  const oldPrice = isOldPrice(shownPrice, app.fuel, app.hoursAt);
   const shownFuel = shown ? effectiveFuel(shown, app.fuel) : undefined;
   const shownStatus = shown ? stationOpenStatus(shown, new Date(app.hoursAt)) : null;
   // No trip origin — the searched area is beyond any drive from the user, or

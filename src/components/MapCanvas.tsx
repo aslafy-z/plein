@@ -137,7 +137,8 @@ let lastTileRead: CachedTile[] | null = null;
  * Stations wearing a price bubble: the selected and the recommended ones, then
  * the cheapest of the EFFECTIVE zone — the search circle intersected with the
  * current view — as long as their labels cover nothing better. Stations outside
- * the circle only get one when the circle shows none in view.
+ * the circle only get one when the circle shows none in view. An old price
+ * wins nothing: beside a dearer « cheapest » it would contradict the card.
  */
 function pricedIds(app: AppStore, map: L.Map, bounds: L.LatLngBounds | null): Set<string> {
   const zoneIds = new Set(selectVisible(app).map((s) => s.id));
@@ -149,18 +150,18 @@ function pricedIds(app: AppStore, map: L.Map, bounds: L.LatLngBounds | null): Se
       s,
       cents: priceCents(price.value),
       label: fmtPrice(price.value),
-      old: isOldPrice(price, app.hoursAt),
+      old: isOldPrice(price, app.fuel, app.hoursAt),
       inView: bounds == null || bounds.contains([s.lat, s.lng]),
       // Selected first: nothing may cover it
       lead: s.id === app.focusStationId ? 2 : s.id === recoId ? 1 : 0,
     };
   });
   const inZone = pins.filter((p) => p.lead > 0 || (p.inView && zoneIds.has(p.s.id)));
-  const candidates = inZone.some((p) => p.inView) ? inZone : pins.filter((p) => p.lead > 0 || p.inView);
+  const shown = inZone.some((p) => p.inView) ? inZone : pins.filter((p) => p.lead > 0 || p.inView);
+  const candidates = shown.filter((p) => p.lead > 0 || !p.old);
   candidates.sort(
     (a, b) =>
       b.lead - a.lead ||
-      Number(a.old) - Number(b.old) ||
       a.cents - b.cents ||
       a.s.distKm - b.s.distKm,
   );
