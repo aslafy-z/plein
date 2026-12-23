@@ -4,7 +4,7 @@
 // when the screen mounts. It has to wait for the answer — and when the answer
 // is « no », hand over to the setup form rather than leave the awaited-trip
 // skeleton standing over a compute that will never run.
-import { test, expect } from './fixtures'
+import { test, expect, leaveWelcome } from './fixtures'
 
 /** Hands the pending fix to the test: nothing lands until `__grantFix` runs */
 declare global {
@@ -111,7 +111,7 @@ test.describe('opened before onboarding', () => {
     await page.goto(LINK)
     await expect(page.getByText('Pay a fair price at the pump.')).toBeVisible()
 
-    await page.getByText('Get started', { exact: true }).click()
+    await leaveWelcome(page, 'Get started')
     await expect(page.getByText('Pay a fair price at the pump.')).toHaveCount(0)
     await page.waitForTimeout(500)
     await expect(formCta(page)).toHaveCount(0)
@@ -125,7 +125,7 @@ test.describe('opened before onboarding', () => {
     await page.goto(LINK)
     await expect(page.getByText('Pay a fair price at the pump.')).toBeVisible()
 
-    await page.getByText('Continue without location').click()
+    await leaveWelcome(page)
 
     await expect(formCta(page)).toBeVisible({ timeout: 15_000 })
   })

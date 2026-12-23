@@ -1,15 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
-import { C, ctaStyle, display, glass, kicker, mono } from '../theme';
-import { ALL_FUELS, SERVICE_TAGS } from '../data/types';
+import { C, ctaStyle, display, kicker, mono } from '../theme';
+import { SERVICE_TAGS } from '../data/types';
 import {
   useApp,
   selectAdBlueAnswerable,
   selectVisible,
   selectZoneBrandCounts,
 } from '../state/store';
-import { brandGroupLabel, fuelLabel, serviceTagLabel } from '../lib/labels';
+import { brandGroupLabel, serviceTagLabel } from '../lib/labels';
 import { useIsDesktop } from '../lib/layout';
-import ModalSheet from '../components/ModalSheet';
+import MapPopup from '../components/MapPopup';
 import { m } from '../paraglide/messages.js';
 import {
   brandIconSrc,
@@ -43,22 +43,10 @@ export default function FiltersSheet() {
   // stretch the sheet — the header always shows what's selected.
   const [brandsOpen, setBrandsOpen] = useState(false);
 
-  const close = () => app.setFiltersOpen(false);
+  const close = () => app.setMapSheet(null);
 
-  // Escape closes — the popover has no drag handle and the sheet's swipe
-  // means nothing to a keyboard. Captured on the window: focus may still sit
-  // on the map, which runs its own key loop.
   const appRef = useRef(app);
   appRef.current = app;
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return;
-      e.stopPropagation();
-      appRef.current.setFiltersOpen(false);
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, []);
 
   // The radius slider emits a value per pixel dragged. The dragged value stays
   // local — the slider and its « N km » label follow the finger — and reaches
@@ -99,22 +87,6 @@ export default function FiltersSheet() {
       appRef.current.setRadius(r);
     }, RADIUS_COMMIT_MS);
   };
-
-  // The popover takes focus on open, so the keyboard lands inside the thing
-  // that just appeared instead of staying on the chip that opened it — and
-  // hands it back on close, or the unmounting card would drop focus on the
-  // body. The phone frame (ModalSheet) does both for itself.
-  const cardRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!desktop) return;
-    const opener = document.activeElement;
-    cardRef.current?.focus({ preventScroll: true });
-    return () => {
-      if (opener instanceof HTMLElement && opener.isConnected) {
-        opener.focus({ preventScroll: true });
-      }
-    };
-  }, [desktop]);
 
   // Brand groups present in the zone with their station count, most frequent
   // first; brandless stations count as the « independent » group, pinned last
@@ -158,38 +130,6 @@ export default function FiltersSheet() {
             />
           )}
         </ActionPills>
-      </div>
-
-      {/* Fuel */}
-      <div>
-        <div style={{ ...sectionLabel, marginBottom: 10 }}>{m.filters_fuel_section()}</div>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-          {ALL_FUELS.map((f) => {
-            const on = app.fuel === f;
-            return (
-              <button
-                key={f}
-                className="press"
-                onClick={() => app.setFuel(f)}
-                aria-pressed={on}
-                style={{
-                  background: on ? C.accent : 'transparent',
-                  color: on ? C.onAccent : C.body,
-                  fontSize: 13.5,
-                  fontWeight: 700,
-                  padding: '9px 15px',
-                  borderRadius: 18,
-                  border: `1px solid ${on ? C.accent : C.border12}`,
-                  whiteSpace: 'nowrap',
-                  transition:
-                    'background .25s var(--ease-snap), border-color .25s var(--ease-snap), color .25s var(--ease-snap), transform .16s var(--ease-snap)',
-                }}
-              >
-                {fuelLabel(f)}
-              </button>
-            );
-          })}
-        </div>
       </div>
 
       {/* Search radius */}
@@ -461,58 +401,15 @@ export default function FiltersSheet() {
     </>
   );
 
-  if (desktop) {
-    // A popover anchored under the chips that opened it, not a centered
-    // modal: filters correct a detail of the map being looked at, so the map
-    // stays fully visible — no dim, a click anywhere else closes, Escape too.
-    return (
-      <div style={{ position: 'absolute', inset: 0, zIndex: 1100 }}>
-        <button
-          onClick={close}
-          aria-label={m.filters_close_overlay_aria()}
-          style={{ position: 'absolute', inset: 0, background: 'transparent', cursor: 'default' }}
-        />
-        <div
-          ref={cardRef}
-          role="dialog"
-          aria-label={m.filters_title()}
-          tabIndex={-1}
-          className="anim-dialog"
-          style={{
-            position: 'absolute',
-            top: 68,
-            right: 16,
-            width: 430,
-            maxWidth: 'calc(100% - 32px)',
-            maxHeight: 'calc(100% - 92px)',
-            overflow: 'auto',
-            borderRadius: 18,
-            ...glass,
-            background: C.glassBgStrong,
-            outline: 'none',
-            padding: '20px 22px 22px',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: 18,
-          }}
-        >
-          {body}
-        </div>
-      </div>
-    );
-  }
-
-  // The same drag-to-dismiss frame as the zone sheet's feel: the handle and
-  // a pull down from the body's scroll top lower the sheet, a tap on the
-  // handle or the scrim still closes it outright.
   return (
-    <ModalSheet
+    <MapPopup
       onClose={close}
       label={m.filters_title()}
       handleAria={m.filters_close_aria()}
       scrimAria={m.filters_close_overlay_aria()}
+      popover={{ right: 16, width: 430 }}
     >
       {body}
-    </ModalSheet>
+    </MapPopup>
   );
 }

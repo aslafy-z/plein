@@ -1,16 +1,60 @@
-import { test, expect, gotoMap, mapZoom, openZoneList, phoneOnly, ZONE_HEADING } from './fixtures'
+import { test, expect, gotoMap, mapZoom, openZoneList, phoneOnly, ZONE_HEADING, fuelChip, pickFuel } from './fixtures'
 
 test.beforeEach(async ({ page }) => {
   await gotoMap(page)
 })
 
-test('fuel chip cycles through all six fuels back to Diesel', async ({ page }) => {
-  await page.getByText('Diesel ↻').click()
-  await expect(page.getByText('E10 ↻')).toBeVisible()
-  for (const fuel of ['E10', 'Unleaded 98', 'Unleaded 95', 'E85', 'LPG']) {
-    await page.getByText(`${fuel} ↻`).click()
-  }
-  await expect(page.getByText('Diesel ↻')).toBeVisible()
+test('the fuel chip opens the fuels with their lowest price, and a tap chooses', async ({ page }) => {
+  const chip = fuelChip(page, 'Diesel')
+  await chip.click()
+  const list = page.getByRole('dialog', { name: 'Fuel' })
+  await expect(list.getByText('lowest within 5 km')).toBeVisible()
+  await expect(list.getByRole('button', { pressed: true })).toContainText('Diesel')
+  // The demo LPG pumps sit outside the circle
+  await expect(list.getByRole('button', { name: /^LPG/ })).toContainText('not sold here')
+
+  // The price announced is the one the map then shows
+  const row = list.getByRole('button', { name: /^E85/ })
+  await expect(row).toContainText('0.84 €')
+  await row.click()
+  await expect(list).toHaveCount(0)
+  await expect(fuelChip(page, 'E85')).toBeVisible()
+  await expect(page.getByText('0.84 €').first()).toBeVisible()
+})
+
+test('the fuel list closes on Escape and on Back, and keeps the fuel', async ({ page }) => {
+  const chip = fuelChip(page, 'Diesel')
+  const list = page.getByRole('dialog', { name: 'Fuel' })
+  await chip.focus()
+  await page.keyboard.press('Enter')
+  await expect(list).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(list).toHaveCount(0)
+  await expect(chip).toBeFocused()
+
+  await chip.click()
+  await expect(list).toBeVisible()
+  await page.goBack()
+  await expect(list).toHaveCount(0)
+  await expect(chip).toBeVisible()
+})
+
+test('a double click on a fuel stays in the app', async ({ page }) => {
+  await fuelChip(page, 'Diesel').click()
+  // Both clicks land before the first one's way back in the history does
+  await page
+    .getByRole('dialog', { name: 'Fuel' })
+    .getByRole('button', { name: /^E85/ })
+    .evaluate((row: HTMLElement) => {
+      row.click()
+      row.click()
+    })
+  await expect(page.getByRole('dialog', { name: 'Fuel' })).toHaveCount(0)
+  await expect(fuelChip(page, 'E85')).toBeVisible()
+
+  // …and the list still opens and closes afterwards
+  await pickFuel(page, 'Diesel')
+  await expect(fuelChip(page, 'Diesel')).toBeVisible()
 })
 
 test('searching a place moves the zone, reset returns to my position', async ({ page }) => {

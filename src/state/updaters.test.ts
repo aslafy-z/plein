@@ -1,11 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { ALL_FUELS } from '../data/types'
 import {
-  filtersResetTarget,
-  nextFuelAfter,
   toggleBrandIn,
   toggleFavoriteIn,
-  VEHICLE_PRESETS,
   type FavoriteStation,
 } from './store'
 
@@ -31,14 +27,6 @@ describe('toggleFavoriteIn', () => {
     const prev = [station('a')]
     toggleFavoriteIn(prev, station('b'))
     expect(prev.map((f) => f.id)).toEqual(['a'])
-  })
-})
-
-describe('nextFuelAfter', () => {
-  it('cycles through every fuel and wraps around', () => {
-    let cur = ALL_FUELS[0]
-    const seen = ALL_FUELS.map(() => (cur = nextFuelAfter(cur)))
-    expect(seen).toEqual([...ALL_FUELS.slice(1), ALL_FUELS[0]])
   })
 })
 
@@ -77,28 +65,11 @@ describe('state updaters stay pure', () => {
 
     const run = () => [
       toggleFavoriteIn([station('a')], station('b')).map((f) => f.id),
-      nextFuelAfter('diesel'),
       toggleBrandIn(['TotalEnergies'], 'Leclerc'),
     ]
 
     // A double invocation is indistinguishable from a single one
     expect(run()).toEqual(run())
     expect(setItem).not.toHaveBeenCalled()
-  })
-})
-
-describe('filtersResetTarget', () => {
-  it('resets a car to diesel', () => {
-    expect(filtersResetTarget('car')).toEqual({ radius: 5, fuel: 'diesel' })
-  })
-
-  it('resets a motorcycle to its own fuel, not to diesel', () => {
-    expect(filtersResetTarget('motorcycle')).toEqual({ radius: 5, fuel: 'e10' })
-  })
-
-  it('follows the fuel each vehicle profile selects', () => {
-    for (const v of ['car', 'motorcycle'] as const) {
-      expect(filtersResetTarget(v).fuel).toBe(VEHICLE_PRESETS[v].fuel)
-    }
   })
 })

@@ -1,4 +1,4 @@
-import { test, expect, ZONE_HEADING } from './fixtures'
+import { test, expect, ZONE_HEADING, fuelChip, leaveWelcome } from './fixtures'
 
 test.use({ seed: { sourceId: 'demo' } })
 
@@ -6,10 +6,31 @@ test('onboarding leads to a live map without location', async ({ page }) => {
   await page.goto('/')
   await expect(page.getByText('Pay a fair price at the pump.')).toBeVisible()
 
-  await page.getByText('Continue without location').click()
+  await leaveWelcome(page)
 
   await expect(page.getByText('Search a place or a route…')).toBeVisible()
   await expect(page.getByText(ZONE_HEADING)).toBeVisible({ timeout: 15_000 })
+})
+
+test('the welcome screen asks for the fuel first', async ({ page }) => {
+  await page.goto('/')
+  const start = page.getByRole('button', { name: 'Get started' })
+  const skip = page.getByRole('button', { name: 'Continue without location' })
+  await expect(start).toBeDisabled()
+  await expect(start).toHaveAccessibleDescription('Pick your fuel')
+  await expect(skip).toBeDisabled()
+
+  await leaveWelcome(page, 'Continue without location', 'E85')
+  await expect(fuelChip(page, 'E85')).toBeVisible({ timeout: 15_000 })
+  // The answer is kept
+  await page.reload()
+  await expect(fuelChip(page, 'E85')).toBeVisible({ timeout: 15_000 })
+})
+
+test('the welcome screen fits a small phone without scrolling', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 })
+  await page.goto('/')
+  await expect(page.getByRole('button', { name: 'Continue without location' })).toBeInViewport({ ratio: 1 })
 })
 
 test.describe('with geolocation granted', () => {
@@ -19,7 +40,7 @@ test.describe('with geolocation granted', () => {
 
   test('« Get started » follows the device position to a live map', async ({ page }) => {
     await page.goto('/')
-    await page.getByText('Get started', { exact: true }).click()
+    await leaveWelcome(page, 'Get started')
 
     await expect(page.getByText(ZONE_HEADING)).toBeVisible({ timeout: 15_000 })
 

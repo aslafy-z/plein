@@ -1,4 +1,4 @@
-import { test, expect, gotoMap } from './fixtures'
+import { test, expect, gotoMap, fuelChip, pickFuel } from './fixtures'
 
 // The map mirrors its view and its filters into the query string, so the URL
 // in the address bar is always a link to what is on screen — and opening such
@@ -21,9 +21,9 @@ test('changing the fuel updates the link', async ({ page }) => {
   await gotoMap(page)
   await expect.poll(() => params(page).get('f')).toBe('diesel')
 
-  await page.getByRole('button', { name: 'Diesel ↻' }).click()
+  await pickFuel(page, 'E10')
 
-  await expect(page.getByRole('button', { name: 'E10 ↻' })).toBeVisible()
+  await expect(fuelChip(page, 'E10')).toBeVisible()
   await expect.poll(() => params(page).get('f')).toBe('e10')
 })
 
@@ -32,7 +32,7 @@ test('a shared link opens on its area, fuel and radius', async ({ page }) => {
   await page.goto('/?ll=43.615,1.455&z=14&f=e85&r=3')
 
   await expect(page.getByText('in this area')).toBeVisible({ timeout: 15_000 })
-  await expect(page.getByRole('button', { name: 'E85 ↻' })).toBeVisible()
+  await expect(fuelChip(page, 'E85')).toBeVisible()
   await expect(page.getByRole('button', { name: '< 3 km' })).toBeVisible()
   // The shared area survives the geolocation fix landing right after boot
   await page.waitForTimeout(1000)

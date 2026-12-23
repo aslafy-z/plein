@@ -1,4 +1,4 @@
-// The phone's scrimmed MODAL sheet — the frame FiltersSheet slides up over
+// The phone's scrimmed MODAL sheet — the frame MapPopup slides up over
 // the map. It shares SheetShell's physics vocabulary (slop, fling window,
 // release curve) but runs its own engine, because the model differs: this
 // sheet has no collapsed state to snap to. It rests fully open and every

@@ -197,14 +197,8 @@ export const VEHICLE_PRESETS: Record<
   motorcycle: { tank: 15, consumption: 5, fuel: 'e10' },
 };
 const DEFAULT_CONSUMPTION = VEHICLE_PRESETS.car.consumption;
-/**
- * What « Reset » in the Filters sheet puts the radius and the fuel back to.
- * The fuel is the vehicle profile's own, not a fixed diesel: a motorcycle
- * resets to SP95-E10, the fuel its profile selected in the first place.
- */
-export function filtersResetTarget(vehicle: VehicleId): { radius: number; fuel: FuelId } {
-  return { radius: 5, fuel: VEHICLE_PRESETS[vehicle].fuel };
-}
+/** Radius (km) of the circle until the user changes it, and after « Reset » in the filters */
+const DEFAULT_RADIUS_KM = 5;
 /** Default departure tank level (%) — adjustable on the route setup */
 const DEFAULT_START_TANK_PCT = 70;
 /** Default arrival floor (%) — a plan should not land on fumes unless asked to */
@@ -240,6 +234,9 @@ export { CROW_ROAD_FACTOR, effectiveLiterPrice, travelMatrixKey };
 const ROAD_REACH_MAX = 60;
 /** Min pause between two URL rewrites while the map view moves */
 const MAP_URL_MIN_MS = 500;
+
+/** The sheets the map's chips open */
+export type MapSheet = 'filters' | 'fuel';
 
 export type Screen =
   | 'onboarding'
@@ -510,11 +507,6 @@ export function toggleFavoriteIn(
   return prev.some((f) => f.id === s.id) ? prev.filter((f) => f.id !== s.id) : [...prev, s];
 }
 
-/** Fuel that follows `cur` in the cycling order of the map's fuel chip */
-export function nextFuelAfter(cur: FuelId): FuelId {
-  return ALL_FUELS[(ALL_FUELS.indexOf(cur) + 1) % ALL_FUELS.length];
-}
-
 /** Select `label` in the brand filter, or deselect it when already selected */
 export function toggleBrandIn(sel: string[], label: string): string[] {
   return sel.includes(label) ? sel.filter((b) => b !== label) : [...sel, label];
@@ -669,7 +661,6 @@ export interface AppStore {
   // fuel / filters
   fuel: FuelId;
   setFuel(f: FuelId): void;
-  cycleFuel(): void;
   sort: SortMode;
   setSort(s: SortMode): void;
   radius: number;
@@ -679,8 +670,9 @@ export interface AppStore {
   toggleBrand(label: string): void;
   serviceTags: Partial<Record<ServiceTag, boolean>>;
   toggleServiceTag(t: ServiceTag): void;
-  filtersOpen: boolean;
-  setFiltersOpen(open: boolean): void;
+  /** What a chip of the map has opened, one at a time */
+  mapSheet: MapSheet | null;
+  setMapSheet(sheet: MapSheet | null): void;
   resetFilters(): void;
 
   // stations around me
@@ -877,7 +869,7 @@ export interface AppStore {
   dismissInstallBanner(): void;
 
   // onboarding
-  finishOnboarding(withGeoloc: boolean): void;
+  finishOnboarding(fuel: FuelId, withGeoloc: boolean): void;
   /** true until the map sheet has played its « you can pull me up » bounce */
   sheetHint: boolean;
   consumeSheetHint(): void;
@@ -964,7 +956,7 @@ export type NavHistoryState = {
   plein?: boolean;
   screen?: Screen;
   detailId?: string | null;
-  filtersOpen?: boolean;
+  mapSheet?: MapSheet | null;
   whatsNewOpen?: WhatsNewView | null;
   /** Which search field the entry holds open — entries written before the
       route shared the search carried a boolean, hence the union */
@@ -989,16 +981,16 @@ export function navSearchTarget(st: NavHistoryState | null): SearchTarget | null
  */
 export function isFicheSwap(
   cur: NavHistoryState | null,
-  next: { screen: Screen; detailId: string | null; filtersOpen: boolean },
+  next: { screen: Screen; detailId: string | null; mapSheet: MapSheet | null },
 ): boolean {
   return (
     !!cur?.plein &&
     cur.screen === 'detail' &&
     next.screen === 'detail' &&
     (cur.detailId ?? null) !== next.detailId &&
-    // The filters sheet owns its own entry (Back closes it) — a fiche swap
-    // that also opens or closes it is not just a swap.
-    !!cur.filtersOpen === next.filtersOpen
+    // A map sheet owns its own entry (Back closes it) — a fiche swap that
+    // also opens or closes one is not just a swap.
+    (cur.mapSheet ?? null) === next.mapSheet
   );
 }
 
@@ -1046,7 +1038,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [radius, setRadiusState] = useState<number>(
     initialMap.radius != null
       ? Math.min(initialMap.radius, MAX_RADIUS_KM)
-      : (persisted.radius ?? 5),
+      : (persisted.radius ?? DEFAULT_RADIUS_KM),
   );
   // Persisted selections may predate a grouping change ("Total", "Esso
   // Express"…) — remap them onto the current canonical groups.
@@ -1065,7 +1057,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     [serviceTags],
   );
   usePersisted('serviceTags', activeServiceTags);
-  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [mapSheet, setMapSheet] = useState<MapSheet | null>(null);
   const [whatsNewOpen, setWhatsNewOpen] = useState<WhatsNewView | null>(null);
   const [searchOpen, setSearchOpen] = useState<SearchTarget | null>(null);
   const [routeMode, setRouteMode] = useState<RouteMode>(initialRoute.mode ?? 'balanced');
@@ -1478,22 +1470,31 @@ export function AppProvider({ children }: { children: ReactNode }) {
   // Set when the next nav must swap the current entry instead of stacking one
   // (see `back()`: leaving a URL that can't be popped).
   const replaceNavRef = useRef(false);
+  // `history.back()` lands later: a second close in the meantime (a double
+  // click) still reads the entry being left, and would pop one more
+  const popping = useRef(false);
+  const popEntry = useCallback(() => {
+    if (popping.current) return;
+    popping.current = true;
+    window.history.back();
+  }, []);
 
   useEffect(() => {
     const onPop = (e: PopStateEvent) => {
       const st = e.state as NavHistoryState | null;
       popNavRef.current = true;
+      popping.current = false;
       if (st?.plein && st.screen) {
         setScreen(st.screen);
         setDetailId(st.detailId ?? null);
-        setFiltersOpen(!!st.filtersOpen);
+        setMapSheet(st.mapSheet ?? null);
         setWhatsNewOpen(st.whatsNewOpen ?? null);
         setSearchOpen(navSearchTarget(st));
       } else {
         const nav = navFromPath(window.location.pathname);
         setScreen(nav.screen);
         setDetailId(nav.detailId);
-        setFiltersOpen(false);
+        setMapSheet(null);
         setWhatsNewOpen(null);
         setSearchOpen(null);
       }
@@ -1592,7 +1593,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       !!cur?.plein &&
       cur.screen === screen &&
       (cur.detailId ?? null) === detailId &&
-      !!cur.filtersOpen === filtersOpen &&
+      (cur.mapSheet ?? null) === mapSheet &&
       (cur.whatsNewOpen ?? null) === whatsNewOpen &&
       navSearchTarget(cur) === searchOpen;
     const url = withDebugParam(
@@ -1610,7 +1611,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     if (fromPop) {
       // A pop never stacks an entry, but the one it lands on can carry a stale
       // query: params changed while an overlay was open (a fuel picked in the
-      // filters, a searched place) were written onto the overlay's own entry,
+      // list, a searched place) were written onto the overlay's own entry,
       // and closing it pops back to the URL from before. Re-sync that entry in
       // place — same history state, same idx — or a reload would read the old
       // params back over what is on screen. Only when the popped entry IS the
@@ -1637,7 +1638,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       replaceAsked ||
       sameNav ||
       searchSwap ||
-      isFicheSwap(cur, { screen, detailId, filtersOpen });
+      isFicheSwap(cur, { screen, detailId, mapSheet });
     // How deep the app is in ITS OWN history: entry 0 is the one the app was
     // opened on, and popping it would leave the app entirely.
     const idx = replace ? (cur?.plein ? (cur.idx ?? 0) : 0) : (cur?.idx ?? 0) + 1;
@@ -1645,7 +1646,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       plein: true,
       screen,
       detailId,
-      filtersOpen,
+      mapSheet,
       whatsNewOpen,
       searchOpen,
       idx,
@@ -1657,8 +1658,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
     };
     const wait = sameNav ? MAP_URL_MIN_MS - (Date.now() - urlWrite.current.at) : 0;
     if (wait <= 0) write();
-    else urlWrite.current.timer = setTimeout(write, wait);
-  }, [screen, detailId, filtersOpen, whatsNewOpen, searchOpen, mapQuery, routeQuery, detailQuery, debugMode]);
+    else {
+      urlWrite.current.timer = setTimeout(() => {
+        // Closing a sheet pops its entry asynchronously: by now the current
+        // entry can be the one below, which must not take the sheet's state
+        if (((window.history.state as NavHistoryState | null)?.idx ?? 0) === idx) write();
+      }, wait);
+    }
+  }, [screen, detailId, mapSheet, whatsNewOpen, searchOpen, mapQuery, routeQuery, detailQuery, debugMode]);
 
   // ── Stations near me (fetch at MAX radius, filter client-side) ─────────────
   // Stale-while-revalidate: a cached area paints instantly (refreshing: true)
@@ -2400,7 +2407,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const cur = window.history.state as NavHistoryState | null;
     if (cur?.plein && cur.screen === 'detail') {
       if ((cur.idx ?? 0) > 0) {
-        window.history.back();
+        popEntry();
         return;
       }
       // Entry 0: the app was opened directly on this fiche (deep link, fresh
@@ -2409,15 +2416,15 @@ export function AppProvider({ children }: { children: ReactNode }) {
       replaceNavRef.current = true;
     }
     setScreen(prevScreen);
-  }, [prevScreen]);
+  }, [prevScreen, popEntry]);
 
-  // Closing the filters sheet from the UI pops the entry its opening pushed,
-  // so a later back press doesn't re-close an already-closed sheet.
-  const setFiltersOpenNav = useCallback((open: boolean) => {
-    const cur = window.history.state as { plein?: boolean; filtersOpen?: boolean } | null;
-    if (!open && cur?.plein && cur.filtersOpen) window.history.back();
-    else setFiltersOpen(open);
-  }, []);
+  // Closing a map sheet from the UI pops the entry its opening pushed, so a
+  // later back press doesn't re-close an already-closed sheet.
+  const setMapSheetNav = useCallback((sheet: MapSheet | null) => {
+    const cur = window.history.state as NavHistoryState | null;
+    if (!sheet && cur?.plein && cur.mapSheet) popEntry();
+    else setMapSheet(sheet);
+  }, [popEntry]);
 
   // The What's new sheet works the same way. Opening it IS reading the news,
   // so it also stamps the log as seen — the map's sparkle goes with it.
@@ -2438,10 +2445,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
     (view: WhatsNewView | null) => {
       const cur = window.history.state as NavHistoryState | null;
       if (view) markChangelogSeen();
-      if (!view && cur?.plein && cur.whatsNewOpen) window.history.back();
+      if (!view && cur?.plein && cur.whatsNewOpen) popEntry();
       else setWhatsNewOpen(view);
     },
-    [markChangelogSeen],
+    [markChangelogSeen, popEntry],
   );
 
   // Same for the place search: closing it from the UI (✕, Escape, a picked
@@ -2449,13 +2456,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
   // one that Back would then have to walk.
   const setSearchOpenNav = useCallback((target: SearchTarget | null) => {
     const cur = window.history.state as NavHistoryState | null;
-    if (target == null && cur?.plein && navSearchTarget(cur) != null) window.history.back();
+    if (target == null && cur?.plein && navSearchTarget(cur) != null) popEntry();
     else setSearchOpen(target);
-  }, []);
-
-  const cycleFuel = useCallback(() => {
-    setFuel(nextFuelAfter);
-  }, []);
+  }, [popEntry]);
 
   const setRadius = useCallback((r: number) => {
     setRadiusState(r);
@@ -2563,12 +2566,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const resetFilters = useCallback(() => {
-    const target = filtersResetTarget(vehicle);
-    setRadius(target.radius);
+    setRadius(DEFAULT_RADIUS_KM);
     setBrandSelState([]);
     setServiceTags({});
-    setFuel(target.fuel);
-  }, [setFuel, setRadius, vehicle]);
+  }, [setRadius]);
 
   // Read through a ref: the callback must not change identity with every map
   // move, and a search only needs where the map looks when it is typed.
@@ -2992,7 +2993,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   ]);
 
   const finishOnboarding = useCallback(
-    (withGeoloc: boolean) => {
+    (chosen: FuelId, withGeoloc: boolean) => {
+      setFuel(chosen);
       // Everything already in the log is simply how the app is to a newcomer
       const latest = latestChangelogId(CHANGELOG);
       savePersisted({ onboarded: true, sheetHint: true, changelogSeen: latest });
@@ -3019,7 +3021,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
       openStation,
       fuel,
       setFuel,
-      cycleFuel,
       sort,
       setSort,
       radius,
@@ -3028,8 +3029,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
       toggleBrand,
       serviceTags,
       toggleServiceTag: (t) => setServiceTags((s) => ({ ...s, [t]: !s[t] })),
-      filtersOpen,
-      setFiltersOpen: setFiltersOpenNav,
+      mapSheet,
+      setMapSheet: setMapSheetNav,
       resetFilters,
       userPos,
       geoStatus,
@@ -3132,8 +3133,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
       whatsNewFresh,
     }),
     [
-      screen, prevScreen, go, back, openStation, fuel, setFuel, cycleFuel, sort, radius, setRadius,
-      brandSel, toggleBrand, serviceTags, filtersOpen, resetFilters, userPos, geoStatus,
+      screen, prevScreen, go, back, openStation, fuel, setFuel, sort, radius, setRadius,
+      brandSel, toggleBrand, serviceTags, mapSheet, resetFilters, userPos, geoStatus,
       geoLocating, hoursAt, requestGeolocation, searchPos, searchLabel, searchPin, setSearchArea, resetSearchToUser,
       searchOpen, setSearchOpenNav,
       focusStationId, mapZoom, setMapZoom,
@@ -3149,7 +3150,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       consumption, setConsumption,
       avoidMotorway, avoidToll, setAvoidMotorway, setAvoidToll, startTankPct, setStartTankPct,
       arrivalTankPct, setArrivalTankPct,
-      setFiltersOpenNav, sourceId, setSourceId, mapsSite, setMapsSite,
+      setMapSheetNav, sourceId, setSourceId, mapsSite, setMapsSite,
       locale, localeIsExplicit, setLocale, theme, themeIsExplicit, setTheme,
       accent, setAccent, detailId, detailLookup, lookupStation, toast, showToast,
       canInstall, installDismissed, promptInstall, dismissInstallBanner, geoFixed, fixIsOld, geoAsking,
@@ -3649,6 +3650,33 @@ export const selectZoneFuels = cached((app: AppStore): FuelId[] => {
     for (const f of ALL_FUELS) if (s.prices[f] != null) sold.add(f);
   }
   return ALL_FUELS.filter((f) => sold.has(f));
+});
+
+/** What the fuel list says beside a fuel */
+export type FuelOffer =
+  | { kind: 'price'; price: number; old: boolean }
+  | { kind: 'loading' }
+  /** The circle holds stations, and none of them has this fuel */
+  | { kind: 'notSold' }
+  /** Nothing that can be said: no station here, or none passing the filters */
+  | { kind: 'unknown' };
+
+/**
+ * The lowest price of a fuel in the circle, under the same filters as the
+ * zone card, so it is the price the map shows once that fuel is chosen.
+ */
+export const selectFuelOffer = cached((app: AppStore, fuel: FuelId): FuelOffer => {
+  const sellers = comparable(selectVisibleForFuel(app, fuel), fuel, app.hoursAt);
+  if (sellers.length) {
+    const prices = sellers.map((s) => effectivePrice(s, fuel)!);
+    const lowest = prices.reduce((a, b) => (b.value < a.value ? b : a));
+    return { kind: 'price', price: lowest.value, old: isOldPrice(lowest, fuel, app.hoursAt) };
+  }
+  if (selectZoneLoading(app)) return { kind: 'loading' };
+  if (selectZoneUnknown(app)) return { kind: 'unknown' };
+  const here = app.stations.data.filter((s) => haversineKm(app.searchPos, s) <= app.radius);
+  const known = (s: Station) => effectivePrice(s, fuel) != null || s.outages?.[fuel] != null;
+  return { kind: here.length === 0 || here.some(known) ? 'unknown' : 'notSold' };
 });
 
 /**

@@ -1,4 +1,4 @@
-import { test, expect, gotoMap, WEBGL_LAUNCH } from './fixtures'
+import { test, expect, gotoMap, WEBGL_LAUNCH, leaveWelcome } from './fixtures'
 
 // The basemap is OpenFreeMap vector tiles drawn by a MapLibre GL layer under
 // Leaflet's panes (src/lib/tiles.ts). When OpenFreeMap cannot be reached, the
@@ -213,7 +213,7 @@ test.describe('the onboarding screen', () => {
     await expect(page.locator('.leaflet-container')).toHaveCount(0)
 
     // And the map those downloads were for draws once the pitch is dismissed
-    await page.getByText('Continue without location', { exact: true }).click()
+    await leaveWelcome(page)
     await expect(page.locator('.leaflet-gl-layer canvas').first()).toBeVisible({ timeout: 20_000 })
   })
 })

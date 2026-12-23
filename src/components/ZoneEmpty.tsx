@@ -119,7 +119,7 @@ export default function ZoneEmpty() {
   if (app.stations.data.length === 0) {
     return (
       <Block title={m.sheet_empty_radius()}>
-        <button className="press" onClick={() => app.setFiltersOpen(true)} style={actionStyle}>
+        <button className="press" onClick={() => app.setMapSheet('filters')} style={actionStyle}>
           {m.sheet_adjust_filters()}
         </button>
       </Block>
@@ -134,7 +134,7 @@ export default function ZoneEmpty() {
         {nearest && <WidenButton radiusKm={nearest.radiusKm} />}
         <button
           className="press"
-          onClick={() => app.setFiltersOpen(true)}
+          onClick={() => app.setMapSheet('filters')}
           style={nearest ? secondaryStyle : actionStyle}
         >
           {m.sheet_adjust_filters()}
