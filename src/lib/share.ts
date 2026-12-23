@@ -4,7 +4,7 @@
 // (`share_*`), so each language keeps its own word order.
 import { m } from '../paraglide/messages.js';
 import { fmtPrice } from './format';
-import { mapUrlQuery, type MapUrlView } from './mapUrl';
+import { mapUrlQuery, stationUrlQuery, type MapUrlView } from './mapUrl';
 import { routeUrlQuery, type RouteUrlView } from './routeUrl';
 
 export type ShareData = {
@@ -18,6 +18,8 @@ export type ShareableStation = {
   id: string;
   name: string;
   city?: string;
+  lat: number;
+  lng: number;
 };
 
 function base(origin: string): string {
@@ -26,15 +28,15 @@ function base(origin: string): string {
 
 /**
  * Deep link + wording for a station. `origin` is `location.origin`; the path
- * is the same /station/:id the app already boots on, so a shared link opens
- * the fiche directly.
+ * is the same /station/:id the app already boots on, and the query says where
+ * the station is, so the link opens the fiche wherever its reader is.
  */
 export function stationShareData(
   station: ShareableStation,
   origin: string,
   price?: { fuelLabel: string; value: number } | null,
 ): ShareData {
-  const url = `${base(origin)}/station/${encodeURIComponent(station.id)}`;
+  const url = `${base(origin)}/station/${encodeURIComponent(station.id)}${stationUrlQuery(station)}`;
   const { name, city } = station;
   const title = m.share_station_title({ name });
   if (!price) {

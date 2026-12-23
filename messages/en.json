@@ -87,6 +87,7 @@
   "share_route_title": "Plein. — {from} → {to}",
   "share_route": "The trip {from} → {to}, with where to fill up at the best price, on Plein.",
   "toast_address_not_found": "Address not found. Be more specific about the destination",
+  "toast_station_not_found": "Station not found",
   "toast_position_unknown": "Position unknown: turn location on or enter a departure",
   "toast_cache_cleared": "Offline data cleared",
   "nav_map": "Map",

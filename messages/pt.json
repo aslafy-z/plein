@@ -87,6 +87,7 @@
   "share_route_title": "Plein. — {from} → {to}",
   "share_route": "O trajeto {from} → {to}, com onde abastecer ao melhor preço, no Plein.",
   "toast_address_not_found": "Morada não encontrada, indique melhor o destino",
+  "toast_station_not_found": "Posto não encontrado",
   "toast_position_unknown": "Posição desconhecida: ative a localização ou indique um ponto de partida",
   "toast_cache_cleared": "Dados offline apagados",
   "nav_map": "Mapa",
