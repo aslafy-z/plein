@@ -143,8 +143,8 @@
         "countPlural"
       ],
       "match": {
-        "countPlural=one": "Filtros, {count} gasolinera",
-        "countPlural=other": "Filtros, {count} gasolineras"
+        "countPlural=one": "Filtros, {count} activo",
+        "countPlural=other": "Filtros, {count} activos"
       }
     }
   ],

@@ -36,7 +36,7 @@ test.describe('handle drag', () => {
   phoneOnly('the desktop filters are a popover, not a draggable sheet')
 
   test('a short pull springs back, a long one dismisses the sheet', async ({ page }) => {
-    await filtersChip(page, 6).click()
+    await filtersChip(page, 0).click()
     const sheet = page.getByRole('dialog', { name: 'Filters' })
     await expect(sheet).toBeVisible()
     const height = (await sheet.boundingBox())!.height
@@ -49,18 +49,18 @@ test.describe('handle drag', () => {
     // Past halfway: the release slides it off and hands back the map
     await dragHandle(page, height * 0.7)
     await expect(sheet).toBeHidden()
-    await expect(filtersChip(page, 6)).toBeVisible()
+    await expect(filtersChip(page, 0)).toBeVisible()
   })
 })
 
 test('service filters narrow the live count and « Reset » restores it', async ({ page }) => {
-  await filtersChip(page, 6).click()
+  await filtersChip(page, 0).click()
 
   // 4 of the 6 zone stations are open 24/7 (not Carrefour Market, not Garage Morel)
   await page.getByRole('button', { name: 'Open 24/7', exact: true }).click()
   await expect(page.getByText('Show 4 stations')).toBeVisible()
   await page.getByText('Show 4 stations').click()
-  await expect(filtersChip(page, 4)).toBeVisible()
+  await expect(filtersChip(page, 1)).toBeVisible()
 
   // The list only keeps the matching stations
   await openZoneList(page)
@@ -69,9 +69,10 @@ test('service filters narrow the live count and « Reset » restores it', async 
   await closeZoneList(page)
 
   // « Reset » clears the selection with the rest of the filters
-  await filtersChip(page, 4).click()
+  await filtersChip(page, 1).click()
   await page.getByText('Reset').click()
-  await expect(page.getByText('Show 6 stations')).toBeVisible()
+  await page.getByText('Show 6 stations').click()
+  await expect(filtersChip(page, 0)).toBeVisible()
 })
 
 test('brand rows count with the other filters applied, never promising an empty map', async ({ page }) => {
@@ -100,7 +101,7 @@ test('brand rows count with the other filters applied, never promising an empty 
 // says ». The demo fixture declares it like the Spanish and Andorran fluxes
 // do, so the chip is offered and it bites: 2 of the 6 zone stations sell it.
 test('the AdBlue filter narrows the zone and survives a reload', async ({ page }) => {
-  await filtersChip(page, 6).click()
+  await filtersChip(page, 0).click()
 
   const chip = page.getByRole('button', { name: 'AdBlue', exact: true })
   await expect(chip).toHaveAttribute('aria-pressed', 'false')
@@ -112,7 +113,7 @@ test('the AdBlue filter narrows the zone and survives a reload', async ({ page }
   // …and the caveat about the sources that publish nothing is on screen
   await expect(page.getByText(/French and Portuguese stations stay listed/)).toBeVisible()
   await page.getByText('Show 2 stations').click()
-  await expect(filtersChip(page, 2)).toBeVisible()
+  await expect(filtersChip(page, 1)).toBeVisible()
 
   await openZoneList(page)
   await expect(page.getByText('TotalEnergies · Centre').first()).toBeVisible()
@@ -123,8 +124,8 @@ test('the AdBlue filter narrows the zone and survives a reload', async ({ page }
   // carries no filter of its own, must still come back to the same map
   // (`map-share.spec` covers the link half of the round trip)
   await page.goto('/')
-  await expect(filtersChip(page, 2)).toBeVisible({ timeout: 15_000 })
-  await filtersChip(page, 2).click()
+  await expect(filtersChip(page, 1)).toBeVisible({ timeout: 15_000 })
+  await filtersChip(page, 1).click()
   await expect(page.getByRole('button', { name: 'AdBlue', exact: true })).toHaveAttribute(
     'aria-pressed',
     'true',
@@ -166,7 +167,7 @@ test('a fuel nobody sells in the zone names itself and offers what IS sold', asy
 // closing it hands focus back to the chip that opened it rather than dropping
 // it on the body. Runs on both arrangements — the sheet and the popover.
 test('the keyboard lands inside the filters and returns to the chip on close', async ({ page }) => {
-  const chip = filtersChip(page, 6)
+  const chip = filtersChip(page, 0)
   await chip.focus()
   await page.keyboard.press('Enter')
 
@@ -185,7 +186,7 @@ test.describe('modal sheet', () => {
   phoneOnly('the desktop popover leaves the map reachable — only the sheet is modal')
 
   test('Tab never leaves the open sheet', async ({ page }) => {
-    await filtersChip(page, 6).focus()
+    await filtersChip(page, 0).focus()
     await page.keyboard.press('Enter')
     const sheet = page.getByRole('dialog', { name: 'Filters' })
     await expect(sheet).toHaveAttribute('aria-modal', 'true')

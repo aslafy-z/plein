@@ -6,7 +6,7 @@ import { forgetListPlace, listPlace } from '../lib/listPlace';
 import { useIsDesktop, usePanelInset, useStationBeside } from '../lib/layout';
 import FuelButton from '../components/FuelButton';
 import { m } from '../paraglide/messages.js';
-import { useApp, selectGeoNotice, selectVisible, selectZoneHasList } from '../state/store';
+import { useApp, selectGeoNotice, selectZoneHasList } from '../state/store';
 import MapCanvas from '../components/MapCanvas';
 import MapSheet from '../components/MapSheet';
 import ZonePanel from '../components/ZonePanel';
@@ -32,9 +32,6 @@ export default function MapScreen() {
   // Settings take the same slot, alone
   const settings = desktop && app.screen === 'settings';
 
-  const visible = selectVisible(app);
-  const nbVisible = visible.length;
-
   // An empty zone, or a single station, has no list under its card, which is
   // then the whole of the panel's content. The slot hugs it instead of stretching to the bottom
   // edge: a full-height pane of glass around one block reads as broken, and
@@ -43,8 +40,8 @@ export default function MapScreen() {
   const hasList = selectZoneHasList(app);
   const hugPanel = !fiche && !settings && !hasList;
 
-  const filtersActive =
-    SERVICE_TAGS.some((t) => app.serviceTags[t]) || app.brandSel.length > 0;
+  const nbFilters =
+    SERVICE_TAGS.filter((t) => app.serviceTags[t]).length + app.brandSel.length;
 
   const geoNotice = selectGeoNotice(app);
 
@@ -115,7 +112,7 @@ export default function MapScreen() {
       <button
         className="press"
         onClick={() => app.setMapSheet('filters')}
-        aria-label={m.map_filters_aria({ count: nbVisible })}
+        aria-label={nbFilters ? m.map_filters_aria({ count: nbFilters }) : undefined}
         title={m.filters_title()}
         style={{
           ...chipBase,
@@ -125,18 +122,17 @@ export default function MapScreen() {
           background: C.surface2,
           color: C.body,
           fontWeight: 500,
-          border: `1px solid ${filtersActive ? C.accent : C.border09}`,
+          border: `1px solid ${nbFilters ? C.accent : C.border09}`,
           marginLeft: desktop ? 'auto' : undefined,
           transition: 'border-color .25s var(--ease-snap)',
         }}
       >
-        {filtersActive && (
+        {nbFilters > 0 && (
           <span
             style={{ width: 6, height: 6, borderRadius: '50%', background: C.accent, flexShrink: 0 }}
           />
         )}
-        {/* The panel says how many right under */}
-        {desktop ? m.filters_title() : m.map_filters_chip({ count: nbVisible })}
+        {nbFilters ? m.map_filters_chip({ count: nbFilters }) : m.filters_title()}
       </button>
     </>
   );

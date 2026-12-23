@@ -346,10 +346,12 @@ export async function leaveWelcome(
   await page.getByRole('button', { name: button, exact: true }).click()
 }
 
-/** The Filters button of the map. Its name says how many stations pass, which
-    a window does not write on it: the panel does, right under. */
-export const filtersChip = (page: Page, count?: number) =>
-  page.getByRole('button', { name: new RegExp(`^Filters, ${count ?? '\\d+'} stations?$`) })
+/** The Filters button of the map, with this many filters on, or any number */
+export const filtersChip = (page: Page, active?: number) =>
+  page.getByRole('button', {
+    name: active == null ? /^Filters(, \d+ active)?$/ : active ? `Filters, ${active} active` : 'Filters',
+    exact: true,
+  })
 
 /** Unfolds a section of Settings: 'location', 'source', 'offline' or 'contact' */
 export async function unfold(page: Page, section: string) {

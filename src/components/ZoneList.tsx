@@ -148,7 +148,7 @@ export default function ZoneList({
           ...(staticBarGestures ? { touchAction: 'none', cursor: 'grab' } : null),
         }}
       >
-        <span style={{ ...kicker(), whiteSpace: 'nowrap' }}>
+        <span data-testid="zone-count" style={{ ...kicker(), whiteSpace: 'nowrap' }}>
           {m.sheet_zone_count_compact({ count: selectVisible(app).length })}
         </span>
         <div style={{ display: 'flex', gap: 4 }}>
