@@ -3,7 +3,8 @@ import { APP_VERSION } from '../lib/appUpdate';
 import { m } from '../paraglide/messages.js';
 import { LogoLockup } from './Logo';
 import WhatsNewButton from './WhatsNewButton';
-import { useApp } from '../state/store';
+import { geoNoticeLabel } from '../lib/labels';
+import { selectGeoNotice, useApp } from '../state/store';
 import { TABS, TabIcon, tabIsActive, tabLabel, tabTarget } from './NavBar';
 
 /**
@@ -25,7 +26,7 @@ import { TABS, TabIcon, tabIsActive, tabLabel, tabTarget } from './NavBar';
 export default function SideNav() {
   const app = useApp();
 
-  const geoOff = app.geoStatus === 'denied' || app.geoStatus === 'unavailable';
+  const geoNotice = selectGeoNotice(app);
 
   return (
     <nav
@@ -119,7 +120,7 @@ export default function SideNav() {
       >
         <WhatsNewButton size={36} rail />
 
-        {geoOff && (
+        {geoNotice && (
           <button
             onClick={() => app.requestGeolocation()}
             style={{
@@ -132,11 +133,7 @@ export default function SideNav() {
               cursor: 'pointer',
             }}
           >
-            {app.geoLocating
-              ? m.map_locating()
-              : app.hasKnownPos
-                ? m.map_geo_last_known()
-                : m.map_geo_default_pos()}
+            {geoNoticeLabel(geoNotice)}
           </button>
         )}
 

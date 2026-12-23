@@ -71,6 +71,9 @@ export interface PersistedSettings {
       never been located on this device — the map then has no dot to draw and
       no origin to measure trips from, whatever `lastPos` it opens on */
   lastFix: GeoPoint;
+  /** When `lastFix` was taken (epoch ms). Absent on a blob that predates it:
+      the fix is then of unknown age, and treated as old */
+  lastFixAt: number;
   /** true when geolocation succeeded before — on reload the first stations
       fetch waits for the fresh fix instead of loading the stale area twice */
   geoGranted: boolean;

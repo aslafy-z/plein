@@ -16,6 +16,7 @@ import { EXTRA_PRODUCT_IDS, SERVICE_TAGS } from '../data/types';
 import { INDEPENDENT_BRAND_ID } from './brandIcons';
 import type { Accent, Theme } from './colorScheme';
 import { clockLabel, dayMonthLabel, minutesLabel } from './format';
+import type { GeoNotice } from '../state/store';
 import type { OpenStatus } from './hours';
 import { outageStart } from './outages';
 
@@ -257,5 +258,19 @@ export function sourceSublabel(id: DataSourceId): string {
       return m.source_pt_sub();
     case 'demo':
       return m.source_demo_sub();
+  }
+}
+
+/** What the map says about the position it shows (`selectGeoNotice`) */
+export function geoNoticeLabel(notice: GeoNotice): string {
+  switch (notice) {
+    case 'locating':
+      return m.map_locating();
+    case 'offLastKnown':
+      return m.map_geo_last_known();
+    case 'offDefault':
+      return m.map_geo_default_pos();
+    case 'old':
+      return m.map_geo_old();
   }
 }

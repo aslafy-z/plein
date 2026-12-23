@@ -343,11 +343,11 @@ export default function PlaceField(props: PlaceFieldProps) {
     lineHeight: 1.4,
   });
 
-  const spinner = searching && (
+  const spinner = (label: string) => (
     <span
       className="spin"
       role="status"
-      aria-label={m.search_in_progress()}
+      aria-label={label}
       style={{ flexShrink: 0, color: C.accent, fontSize: 14, lineHeight: 1 }}
     >
       ↻
@@ -405,7 +405,14 @@ export default function PlaceField(props: PlaceFieldProps) {
         }}
         style={inputStyle}
       />
-      {spinner}
+      {searching
+        ? spinner(m.search_in_progress())
+        : // A picked destination leaves the full-screen search up until the trip
+          // starts, over the CTA that says it is being prepared
+          phone &&
+          props.pickNavigates &&
+          app.geocoding &&
+          spinner(app.awaitingFix ? m.map_locating() : m.route_geocoding_in_progress())}
     </>
   );
 
