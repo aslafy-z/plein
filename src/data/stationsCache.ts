@@ -441,6 +441,8 @@ async function refreshIndex(): Promise<void> {
   const current = store;
   if (!current || !durable || pendingPuts.size) return;
   try {
+    // An area written during the read is missing from it, not gone
+    const before = [...index.values()];
     const seen = new Set<string>();
     for (const meta of await current.list<AreaMeta>('areas')) {
       if (!isUsableMeta(meta)) continue;
@@ -450,8 +452,8 @@ async function refreshIndex(): Promise<void> {
       index.set(meta.key, meta);
       payloads.delete(meta.key);
     }
-    for (const key of [...index.keys()]) {
-      if (!seen.has(key)) forget(key);
+    for (const meta of before) {
+      if (!seen.has(meta.key) && index.get(meta.key) === meta) forget(meta.key);
     }
   } catch {
     /* best effort — the in-memory index stays authoritative */
