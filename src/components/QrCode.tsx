@@ -6,7 +6,6 @@ export default function QrCode({ text, label }: { text: string; label: string })
   const path = data
     .flatMap((row, y) => row.map((dark, x) => (dark ? `M${x} ${y}h1v1h-1z` : '')))
     .join('');
-  // Dark on white in both themes: what every reader expects
   return (
     <svg
       role="img"
@@ -15,7 +14,7 @@ export default function QrCode({ text, label }: { text: string; label: string })
       shapeRendering="crispEdges"
       style={{ display: 'block', width: '100%', height: '100%' }}
     >
-      <path d={path} style={{ fill: '#000' }} />
+      <path d={path} style={{ fill: 'currentColor' }} />
     </svg>
   );
 }

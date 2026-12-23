@@ -124,12 +124,12 @@ function ShareCardBody({ card }: { card: Card }) {
       <ErrorBoundary fallback={null}>
         <div
           style={{
-            background: '#fff',
-            borderRadius: 11,
+            // Drawn on the card itself: light on dark in the dark theme
+            color: C.ink,
+            // The empty border a reader needs around the code
             padding: 16,
             aspectRatio: '1',
             boxSizing: 'border-box',
-            marginBottom: 8,
           }}
         >
           <Suspense fallback={null}>
@@ -155,8 +155,7 @@ function ShareCardBody({ card }: { card: Card }) {
           }}
         />
       ) : (
-        // In the light theme the tile melts into the card: the room under the
-        // text matches the room over the code
+        // As much room under the text as over the code
         <div style={{ padding: '0 8px 15px' }}>
           <div
             style={{
