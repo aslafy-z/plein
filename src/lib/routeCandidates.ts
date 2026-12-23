@@ -157,10 +157,13 @@ export function selectRouteCandidates(
   // whatever order the corridor arrived in.
   const deduped = [...byCell.values()].sort(byRoute);
 
-  /** Open or unknown first, then the cheapest */
+  /** Open or unknown first, then the cheapest, then the closest to the road:
+      a country with one price for all has nothing else to tell them apart */
   const byPrice = (a: RouteCandidate, b: RouteCandidate) =>
     heldBackRank(a) - heldBackRank(b) ||
-    a.priceMilli - b.priceMilli || (a.station.id < b.station.id ? -1 : 1);
+    a.priceMilli - b.priceMilli ||
+    a.offRouteKm - b.offRouteKm ||
+    (a.station.id < b.station.id ? -1 : 1);
 
   const picked = new Map<string, RouteCandidate>();
   const take = (c: RouteCandidate) => picked.set(c.station.id, c);
