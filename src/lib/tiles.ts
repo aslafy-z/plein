@@ -41,7 +41,9 @@ import { registerTileDebugSource, type TileLayerDebug } from './debugState';
 import { isForcedOffline, isOffline, onConnectivityChange } from './connectivity';
 import { pyramidTiles, tileUrl, vectorPyramidZooms, type TileCoords } from './tilePyramid';
 import { cachedTileUrls } from './tileCache';
+import { nameIn } from './basemapNames';
 import { DARK_OVERRIDES, restyle } from './basemapTone';
+import { currentLocale, onLocaleChange } from './locale';
 import {
   BLANK_PBF,
   dropTileSnapshot,
@@ -70,13 +72,15 @@ const TILEJSON_URL = `${OPENFREEMAP}/planet`;
 /** The deepest level the planet serves; past it the tiles are overzoomed */
 const VECTOR_MAX_ZOOM = 14;
 
-/** Load the theme's style into a MapLibre map; the dark one restyled after
-    the CARTO Dark Matter the app used to show (lib/basemapTone.ts). The
-    constructor cannot transform a style, setStyle can. */
+/** Load the theme's style into a MapLibre map, its places named in the app's
+    language (lib/basemapNames.ts); the dark one restyled after CARTO's Dark
+    Matter (lib/basemapTone.ts). The constructor cannot transform a style,
+    setStyle can. */
 const applyStyle = (gl: GlMap): void => {
   const dark = currentTheme() !== 'light';
   gl.setStyle(styleUrl(), {
-    transformStyle: (_previous, next) => (dark ? restyle(next, DARK_OVERRIDES) : next),
+    transformStyle: (_previous, next) =>
+      nameIn(dark ? restyle(next, DARK_OVERRIDES) : next, currentLocale()),
   });
 };
 
@@ -677,17 +681,20 @@ export function addBasemap(map: L.Map, visibleCenter?: () => L.LatLng): void {
     center: visibleCenter ?? (() => map.getCenter()),
   };
   handles.add(handle);
-  // Follow a theme switch in place — the fallback's filter in styles.css
+  // Follow a theme or a language switch in place — the fallback's filter in styles.css
   // flips on its own; the vector map swaps its style (the tiles stay). The
   // handle is read live, so the listener survives a fallback swap and a
   // recovery: it always retunes whatever vector layer currently stands.
-  const offTheme = onThemeChange(() => {
+  const redraw = () => {
     if (handle.onFallback || !handle.layer) return;
     const gl = (handle.layer as GlLayer).getMaplibreMap?.();
     if (gl) applyStyle(gl);
-  });
+  };
+  const offTheme = onThemeChange(redraw);
+  const offLocale = onLocaleChange(redraw);
   map.on('unload', () => {
     offTheme();
+    offLocale();
     handles.delete(handle);
     handle.generation++;
   });
