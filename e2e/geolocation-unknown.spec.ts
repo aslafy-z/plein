@@ -3,7 +3,7 @@
 // default area — but an area is not a person. Nothing may present that
 // fallback as the user: no dot on it, and the recentre control stays plain
 // ink, an invitation to locate rather than a state already reached.
-import { test, expect, gotoMap, pickRoutePlace } from './fixtures'
+import { test, expect, gotoMap, pickRoutePlace, unfold } from './fixtures'
 
 /** The user dot is a Leaflet layer — its class is the only handle on it */
 const USER_DOT = '.leaflet-marker-icon.user-dot'
@@ -62,6 +62,7 @@ test('a fix that times out is not reported as location turned off', async ({ pag
   await expect(page.getByText(/turn location (back )?on/)).toHaveCount(0)
 
   await page.getByText('Settings', { exact: true }).click()
+  await unfold(page, 'location')
   const row = page.getByRole('button', { name: /Device position/ })
   await expect(row).toContainText('no position found, tap to retry')
   await expect(row).not.toContainText('denied')
@@ -225,6 +226,7 @@ test.describe('a device located before', () => {
     await expect(page.getByText(/turn location (back )?on/)).toHaveCount(0)
 
     await page.getByText('Settings', { exact: true }).click()
+    await unfold(page, 'location')
     await expect(page.getByRole('button', { name: /Device position/ })).toContainText(
       'no position found, tap to retry',
     )

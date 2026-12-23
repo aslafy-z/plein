@@ -58,12 +58,12 @@ export default function App() {
           <FallbackBanner />
           <InstallPrompt />
           {screen === 'onboarding' && <Onboarding />}
-          {/* On desktop the fiche floats over the LIVE map, in the same slot
-              as the zone panel — so /station/:id keeps MapScreen mounted and
-              MapScreen decides what the slot shows */}
-          {(screen === 'map' || (desktop && screen === 'detail' && !detailFromRoute)) && (
-            <MapScreen />
-          )}
+          {/* On desktop the fiche and Settings float over the LIVE map, in the
+              same slot as the zone panel: MapScreen stays mounted for them and
+              decides what the slot shows */}
+          {(screen === 'map' ||
+            (desktop && screen === 'settings') ||
+            (desktop && screen === 'detail' && !detailFromRoute)) && <MapScreen />}
           {screen === 'favs' && <FavoritesScreen />}
           {/* One shell for the whole route flow — same component for both
               screens (and for a fiche read in route context), so handing
@@ -72,7 +72,7 @@ export default function App() {
           {(screen === 'routeSetup' ||
             screen === 'route' ||
             (desktop && screen === 'detail' && detailFromRoute)) && <RouteScreen />}
-          {screen === 'settings' && <Settings />}
+          {screen === 'settings' && !desktop && <Settings />}
           {showTabBar && <NavBar />}
           {/* Last so the phone's full-screen fiche covers the tab bar above */}
           {screen === 'detail' && !desktop && <StationDetail />}

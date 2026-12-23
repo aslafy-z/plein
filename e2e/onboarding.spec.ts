@@ -1,4 +1,4 @@
-import { test, expect, ZONE_HEADING, fuelChip, leaveWelcome } from './fixtures'
+import { test, expect, ZONE_HEADING, fuelChip, leaveWelcome, unfold } from './fixtures'
 
 test.use({ seed: { sourceId: 'demo' } })
 
@@ -46,6 +46,7 @@ test.describe('with geolocation granted', () => {
 
     // Settings reflects the granted permission
     await page.getByText('Settings', { exact: true }).click()
+    await unfold(page, 'location')
     await expect(page.getByText('on: the map follows your position')).toBeVisible()
   })
 })

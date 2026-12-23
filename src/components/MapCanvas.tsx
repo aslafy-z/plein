@@ -755,9 +755,10 @@ export default function MapCanvas({
         // With a fiche already open (desktop stacks it under the list), the
         // tap swaps the fiche to that station instead: the reader is in
         // detail mode, a pin that only re-pointed a hidden card read as dead.
+        // Settings hide the card too.
         marker.on('click', () => {
           const cur = appRef.current;
-          if (desktopRef.current && cur.screen === 'detail') cur.openStation(s.id);
+          if (desktopRef.current && cur.screen !== 'map') cur.openStation(s.id);
           else cur.setFocusStation(s.id);
         });
         setMarkerLabel(marker, label);

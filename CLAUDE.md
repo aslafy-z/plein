@@ -20,7 +20,7 @@ it lives only in `messages/fr.json`.
   comments and review replies.
 - **English is the reference for naming UI things.** When comments, docs,
   commit messages or PR text refer to a screen, section or label, use its
-  `messages/en.json` copy — the Settings « Data » section, the
+  `messages/en.json` copy — the Settings « Price source » section, the
   « Directions › » shortcut — never the French name (« réglages »,
   « Données », « Itinéraire »).
 - **Em dashes in the catalogs are rare, not banned.** Use one where it is
@@ -117,6 +117,7 @@ width, never pointer type: a window gets resized and the layout has to follow.
 | fuel and filters | bottom sheet | popover under the fuel button, over the panel |
 | place search | full screen over the map | dropdown attached under the field |
 | station fiche | full screen, mini-map header | stacked under the list, no mini-map |
+| settings | full screen | in the panel's slot, over the live map |
 | route | map fills the stage; the two endpoint fields split ONE line over its top edge (departure left, destination right); setup chips (avoids toggle in place, the tank chip opens the sheet) under them; form → timeline in a bottom sheet, CTA on its bottom edge | map fills the stage; form → timeline in the floating panel; the endpoint fields split the same one line in the overlay row, on a wider cap of their own |
 
 - **Presentation is shared, never forked.** `ZoneCard`, `ZoneList` and
@@ -131,6 +132,10 @@ width, never pointer type: a window gets resized and the layout has to follow.
   hugs that block instead of stretching to the bottom edge — a full-height
   pane of glass around one sentence reads as broken rather than as an empty
   state. The block is shared; the sizing is the slot's call.
+- Settings fold what one rarely opens into rows (`FoldSection`): closed at
+  each visit, with the value in use on the row. A row whose matter needs the
+  reader (location refused, source down, forced offline, debug overlay) says so
+  in `C.warn` and opens by itself. The licence credits live in « Price source ».
 - On desktop the map runs edge to edge and everything else floats over it in
   one « glass » language: `glass` and `floatingPanelStyle` in `theme.ts` are
   the whole vocabulary. MapScreen owns the panel slot; RouteRibbon puts its
@@ -275,7 +280,7 @@ that groups a few before the next promotion.
   `WhatsNewView`: from the sparkle it is `'unread'` — the news this session
   announced leads (no « New » badge: the title already says it), and every
   earlier entry waits behind « See earlier changes », unrolled in place;
-  from Settings › App › « What's new » it is `'all'`, the whole history
+  from Settings › « What's new » it is `'all'`, the whole history
   open. `splitChangelog()`
   is the one rule (an `'unread'` view with nothing announced falls back to
   the whole history rather than an empty sheet). The August 2026 entries
@@ -375,7 +380,7 @@ Anything that does not fit one of them does not get cached.
   the app behaves as before minus persistence. A `QuotaExceededError` sheds
   the oldest area and retries once; a second failure stops persisting for the
   session. `cacheStats()` plus `tileCacheStats()` (`src/lib/tileCache.ts`) are
-  what the Settings « Data » section renders — the instrumentation is data,
+  what the Settings « Offline data » section renders — the instrumentation is data,
   since the e2e fixture fails on a console error. The tile figure is entries ×
   a flat per-tile average: weighing them would mean reading every cached body.
   The tiles (OpenFreeMap vector tiles, OSM raster on the fallback) are

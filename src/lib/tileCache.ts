@@ -1,6 +1,6 @@
 // The page's window on the service worker's basemap tile cache (`TILE_CACHE`
 // in public/sw.js, mirrored by lib/swCaches.ts). Leaflet-free, so the
-// snapshot code, the prefetcher and the Settings « Data » section can all
+// snapshot code, the prefetcher and the Settings « Offline data » section can all
 // import it. Three readers, three shapes — plus the one writer:
 //
 // – `cachedTileUrls` is what the pyramid prefetcher plans against: knowing
@@ -12,7 +12,7 @@
 //   included, which is what makes the pyramid visible instead of deduced.
 //   That view is debug chrome: English-only, never in the catalogs (see
 //   CLAUDE.md, Language).
-// – `tileCacheStats` is the Settings « Data » counter's share of the tiles:
+// – `tileCacheStats` is the Settings « Offline data » counter's share of the tiles:
 //   how many are held, and roughly what they weigh — roughly, because the
 //   size is entries × a per-tile average rather than a sum of measured
 //   blobs: weighing them would mean reading every cached body (up to the

@@ -2406,17 +2406,18 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const back = useCallback(() => {
     const cur = window.history.state as NavHistoryState | null;
-    if (cur?.plein && cur.screen === 'detail') {
+    if (cur?.plein && (cur.screen === 'detail' || cur.screen === 'settings')) {
       if ((cur.idx ?? 0) > 0) {
         popEntry();
         return;
       }
-      // Entry 0: the app was opened directly on this fiche (deep link, fresh
+      // Entry 0: the app was opened directly on this page (deep link, fresh
       // tab) — popping would leave the app. Swap the entry in place instead,
       // so Back can't walk right back onto the URL we just left.
       replaceNavRef.current = true;
     }
-    setScreen(prevScreen);
+    // Only a station page notes where it was opened from
+    setScreen(cur?.screen === 'settings' ? 'map' : prevScreen);
   }, [prevScreen, popEntry]);
 
   // Closing a map sheet from the UI pops the entry its opening pushed, so a

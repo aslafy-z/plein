@@ -319,3 +319,11 @@ export async function leaveWelcome(
     a window does not write on it: the panel does, right under. */
 export const filtersChip = (page: Page, count?: number) =>
   page.getByRole('button', { name: new RegExp(`^Filters, ${count ?? '\\d+'} stations?$`) })
+
+/** Unfolds a section of Settings: 'location', 'source', 'offline' or 'contact' */
+export async function unfold(page: Page, section: string) {
+  const row = page.getByTestId(`fold-${section}`)
+  await expect(row).toBeVisible()
+  if ((await row.getAttribute('aria-expanded')) === 'false') await row.click()
+  await expect(row).toHaveAttribute('aria-expanded', 'true')
+}

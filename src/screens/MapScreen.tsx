@@ -11,6 +11,7 @@ import MapCanvas from '../components/MapCanvas';
 import MapSheet from '../components/MapSheet';
 import ZonePanel from '../components/ZonePanel';
 import PlaceSearch from '../components/PlaceSearch';
+import Settings from './Settings';
 import StationDetail from './StationDetail';
 import WhatsNewButton from '../components/WhatsNewButton';
 
@@ -26,6 +27,8 @@ export default function MapScreen() {
   // the same floating slot the zone panel uses, over the LIVE map — never a
   // page of its own that would unmount Leaflet on every open/close.
   const fiche = desktop && app.screen === 'detail';
+  // Settings take the same slot, alone
+  const settings = desktop && app.screen === 'settings';
 
   const visible = selectVisible(app);
   const nbVisible = visible.length;
@@ -36,7 +39,7 @@ export default function MapScreen() {
   // the map has to show through where the void would have been. The fiche
   // keeps the full height; it is a long document that scrolls.
   const hasList = selectZoneHasList(app);
-  const hugPanel = !fiche && !hasList;
+  const hugPanel = !fiche && !settings && !hasList;
 
   const filtersActive =
     SERVICE_TAGS.some((t) => app.serviceTags[t]) || app.brandSel.length > 0;
@@ -237,63 +240,80 @@ export default function MapScreen() {
             }
           >
             <div aria-hidden style={floatingPanelGlass} />
-            {/* Above the content: the suggestions drop over the list */}
-            <div
-              style={{
-                position: 'relative',
-                zIndex: 1,
-                flexShrink: 0,
-                display: 'flex',
-                flexDirection: 'column',
-                gap: 8,
-                padding: '12px 12px 9px',
-              }}
-            >
-              <PlaceSearch />
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>{controls}</div>
-            </div>
-            <div
-              style={{
-                position: 'relative',
-                // What the content raises stays under the suggestions
-                zIndex: 0,
-                flex: '1 1 auto',
-                minHeight: 0,
-                display: 'flex',
-                flexDirection: 'column',
-                overflow: 'hidden',
-                borderRadius: '0 0 17px 17px',
-                borderTop: `1px solid ${C.border08}`,
-              }}
-            >
+            {settings ? (
               <div
                 style={{
-                  // Nothing to list above a fiche either: the zone gives its
-                  // share of the panel back rather than leaving a gap over it
-                  flex: fiche ? (hasList ? '0 1 38%' : '0 0 auto') : 1,
+                  position: 'relative',
+                  flex: 1,
                   minHeight: 0,
                   display: 'flex',
-                  flexDirection: 'column',
+                  borderRadius: 18,
+                  overflow: 'hidden',
                 }}
               >
-                <ZonePanel listOnly={fiche} />
+                <Settings />
               </div>
-              {fiche && (
+            ) : (
+              <>
+                {/* Above the content: the suggestions drop over the list */}
                 <div
-                  key={app.detailId ?? 'fiche'}
-                  className="sheet-swap"
                   style={{
-                    flex: '1 1 62%',
+                    position: 'relative',
+                    zIndex: 1,
+                    flexShrink: 0,
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: 8,
+                    padding: '12px 12px 9px',
+                  }}
+                >
+                  <PlaceSearch />
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>{controls}</div>
+                </div>
+                <div
+                  style={{
+                    position: 'relative',
+                    // What the content raises stays under the suggestions
+                    zIndex: 0,
+                    flex: '1 1 auto',
                     minHeight: 0,
                     display: 'flex',
                     flexDirection: 'column',
-                    borderTop: `1px solid ${C.border12}`,
+                    overflow: 'hidden',
+                    borderRadius: '0 0 17px 17px',
+                    borderTop: `1px solid ${C.border08}`,
                   }}
                 >
-                  <StationDetail />
+                  <div
+                    style={{
+                      // Nothing to list above a fiche either: the zone gives its
+                      // share of the panel back rather than leaving a gap over it
+                      flex: fiche ? (hasList ? '0 1 38%' : '0 0 auto') : 1,
+                      minHeight: 0,
+                      display: 'flex',
+                      flexDirection: 'column',
+                    }}
+                  >
+                    <ZonePanel listOnly={fiche} />
+                  </div>
+                  {fiche && (
+                    <div
+                      key={app.detailId ?? 'fiche'}
+                      className="sheet-swap"
+                      style={{
+                        flex: '1 1 62%',
+                        minHeight: 0,
+                        display: 'flex',
+                        flexDirection: 'column',
+                        borderTop: `1px solid ${C.border12}`,
+                      }}
+                    >
+                      <StationDetail />
+                    </div>
+                  )}
                 </div>
-              )}
-            </div>
+              </>
+            )}
           </div>
         )}
 
