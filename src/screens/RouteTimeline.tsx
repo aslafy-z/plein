@@ -425,7 +425,12 @@ export default function RouteTimeline() {
     const stopFuel = effectiveFuel(st, fuel) ?? fuel;
     const inRun = !!app.plannedStops[st.id];
     return (
-      <div key={st.id} data-testid="plan-stop" style={{ position: 'relative', padding: '0 0 14px' }}>
+      <div
+        key={st.id}
+        data-testid="plan-stop"
+        data-station-id={st.id}
+        style={{ position: 'relative', padding: '0 0 14px' }}
+      >
         <div
           style={{
             position: 'absolute',
@@ -538,6 +543,7 @@ export default function RouteTimeline() {
       <div
         key={st.id}
         data-testid="plan-alternative"
+        data-station-id={st.id}
         style={{ position: 'relative', padding: '0 0 14px' }}
       >
         <div

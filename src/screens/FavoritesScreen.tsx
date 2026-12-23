@@ -470,6 +470,7 @@ function PanelRow({
   return (
     <div style={{ display: 'flex', alignItems: 'stretch', ...panelRowStyle(selected) }}>
       <button
+        data-station-id={f.id}
         data-testid="favorite-row"
         onClick={onOpen}
         aria-label={label}

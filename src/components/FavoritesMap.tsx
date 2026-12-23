@@ -96,6 +96,7 @@ export default function FavoritesMap({
       setMarkerLabel(
         marker,
         price == null ? f.name : m.map_pin_label({ name: f.name, price: fmtPrice(price) }),
+        { id: f.id, name: f.name, price: price == null ? undefined : `${fmtPrice(price)} €` },
       );
       marker.addTo(layer);
     }
