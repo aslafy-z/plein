@@ -9,7 +9,7 @@
 // Usage: npm run verify:live [-- --report <file.md>]
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -22,6 +22,13 @@ const pexec = promisify(execFile);
 const ORIGIN = 'https://plein.zadkiel.fr';
 /** Long enough for a source that restarts, or limits its callers, to be back */
 const RETRY_DELAY_MS = 30_000;
+/**
+ * Sources that never answer GitHub's servers, not even with an error, while
+ * they answer everyone else. There, silence from them is not an outage; an
+ * error, or a missing CORS header, still is.
+ */
+const SILENT_TO_GITHUB = ['energia.serviciosmin.gob.es'];
+let refusal = null;
 const scratch = mkdtempSync(join(tmpdir(), 'plein-live-'));
 process.on('exit', () => rmSync(scratch, { recursive: true, force: true }));
 let calls = 0;
@@ -38,10 +45,15 @@ globalThis.fetch = async (url) => {
   const headers = join(scratch, `headers-${calls++}`);
   const { stdout } = await pexec(
     'curl',
-    ['-sS', '--compressed', '--max-time', '25', '-A', 'plein-live-check/1', '-H', `Origin: ${ORIGIN}`,
+    ['-sS', '--compressed', '--connect-timeout', '10', '--max-time', '25', '-A', 'plein-live-check/1', '-H', `Origin: ${ORIGIN}`,
       '-D', headers, '-w', '\n__STATUS__%{http_code}', String(url)],
     { maxBuffer: 64e6 },
   ).catch((err) => {
+    // curl: 7 could not connect, 28 timed out; no header came back
+    const silent = [7, 28].includes(err.code) && !(existsSync(headers) && readFileSync(headers, 'utf8'));
+    if (silent && process.env.GITHUB_ACTIONS && SILENT_TO_GITHUB.includes(host)) {
+      refusal = `${host} does not answer GitHub's servers`;
+    }
     throw new Error(`${host}: ${String(err.stderr || err.message).trim()}`);
   });
   const cors = corsProblem(
@@ -92,9 +104,17 @@ const P = await import(pathToFileURL(modPath).href);
 // ── Checks ───────────────────────────────────────────────────────────────────
 const sections = [];
 const section = async (name, body) => {
-  const result = await runSection(name, body, { retryDelayMs: RETRY_DELAY_MS });
+  const result = await runSection(name, body, {
+    retryDelayMs: RETRY_DELAY_MS,
+    takeRefusal: () => {
+      const met = refusal;
+      refusal = null;
+      return met;
+    },
+  });
   sections.push(result);
   console.log(`\n${name}${result.attempts > 1 ? ' (second attempt)' : ''}`);
+  if (result.notChecked) console.log(`⚠️ not checked: ${result.notChecked}`);
   for (const c of result.checks) {
     console.log(`${c.pass ? '✅' : '❌'} ${c.name}${c.detail ? ` — ${c.detail}` : ''}`);
   }
@@ -268,6 +288,9 @@ await section('Andorra', async (ok) => {
   ok('ad: IDE geocoder finds "Aixàs" hamlet',
     andHamlet.some((p) => Math.abs(p.point.lat - 42.487) < 0.05 && Math.abs(p.point.lng - 1.467) < 0.05),
     andHamlet[0]?.label);
+});
+
+await section('Automatic source: Andorra', async (ok) => {
   const autoAndorra = await new P.AutoStationsProvider().getStationsNear(ANDORRA_LA_VELLA, 10);
   ok('auto: Andorra zone yields Andorran stations', autoAndorra.some((s) => s.id.startsWith('ad-')),
     `${autoAndorra.filter((s) => s.id.startsWith('ad-')).length} ad of ${autoAndorra.length}`);

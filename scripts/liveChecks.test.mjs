@@ -48,6 +48,18 @@ describe('runSection', () => {
     expect(failures([section])).toEqual([]);
   });
 
+  it('counts no failure beside a source that refuses this machine', async () => {
+    const body = vi.fn(async (ok) => {
+      ok('distance', true);
+      throw new Error('timed out');
+    });
+    const section = await runSection('Spain', body, { takeRefusal: () => 'es.example is silent' });
+    expect(section.checks.map((c) => c.name)).toEqual(['distance']);
+    expect(failures([section])).toEqual([]);
+    expect(body).toHaveBeenCalledTimes(1);
+    expect(markdownReport([section])).toContain('1/1, the rest not checked (es.example is silent)');
+  });
+
   it('asks once when all is well', async () => {
     const body = vi.fn(async (ok) => ok('stations', true));
     expect((await runSection('France', body)).attempts).toBe(1);

@@ -25,8 +25,15 @@ export function lastHeader(dump, name) {
  * Runs `body(ok)` and collects its checks. One that throws is a failure of
  * its own, so the sections after it still run. A section with any failure gets
  * a second attempt after `retryDelayMs`, and only that attempt counts.
+ *
+ * `takeRefusal()` names a source that refuses this machine, if the attempt met
+ * one. What fails beside it says nothing about the source: `notChecked`.
  */
-export async function runSection(name, body, { retryDelayMs = 0 } = {}) {
+export async function runSection(
+  name,
+  body,
+  { retryDelayMs = 0, takeRefusal = () => null } = {},
+) {
   let checks = [];
   for (let attempt = 1; attempt <= 2; attempt++) {
     checks = [];
@@ -37,7 +44,12 @@ export async function runSection(name, body, { retryDelayMs = 0 } = {}) {
     } catch (err) {
       ok('answers', false, err instanceof Error ? err.message : String(err));
     }
+    const refusal = takeRefusal();
     if (checks.every((c) => c.pass)) return { name, checks, attempts: attempt };
+    if (refusal) {
+      const passed = checks.filter((c) => c.pass);
+      return { name, checks: passed, attempts: attempt, notChecked: refusal };
+    }
     if (attempt === 1) await new Promise((resolve) => setTimeout(resolve, retryDelayMs));
   }
   return { name, checks, attempts: 2 };
@@ -57,12 +69,13 @@ export function markdownReport(sections) {
   const rows = failed.map((f) => `| ${cell(f.section)} | ${cell(f.name)} | ${cell(f.detail)} |`);
   const scores = sections.map((s) => {
     const passed = s.checks.filter((c) => c.pass).length;
-    return `- ${s.name}: ${passed}/${s.checks.length}`;
+    const score = `- ${s.name}: ${passed}/${s.checks.length}`;
+    return s.notChecked ? `${score}, the rest not checked (${cell(s.notChecked)})` : score;
   });
   return [
     ...(failed.length
       ? ['| Source | Check | Detail |', '| --- | --- | --- |', ...rows]
-      : ['Every check passes.']),
+      : ['No failure.']),
     '',
     ...scores,
     '',
