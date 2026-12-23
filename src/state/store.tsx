@@ -951,9 +951,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
   // `?onboarded=1` (the PR preview comment links it) turns a fresh browser
   // into a returning user: onboarding is skipped for good, and with no
   // `changelogSeen` the latest What's new entry is announced
-  const persisted = useRef(
+  const [persisted] = useState(() =>
     onboardedFromSearch(window.location.search) ? markOnboarded() : loadPersisted(),
-  ).current;
+  );
 
   const pathNav = navFromPath(window.location.pathname);
   /** Station named by the address the app was opened on */
