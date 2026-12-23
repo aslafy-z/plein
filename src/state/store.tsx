@@ -974,6 +974,8 @@ export type NavHistoryState = {
   plein?: boolean;
   screen?: Screen;
   detailId?: string | null;
+  /** Where the station page was opened from: what stands beside it */
+  prevScreen?: Screen;
   mapSheet?: MapSheet | null;
   whatsNewOpen?: WhatsNewView | null;
   /** Which search field the entry holds open — entries written before the
@@ -1506,6 +1508,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       if (st?.plein && st.screen) {
         setScreen(st.screen);
         setDetailId(st.detailId ?? null);
+        setPrevScreen(st.prevScreen ?? 'map');
         setMapSheet(st.mapSheet ?? null);
         setWhatsNewOpen(st.whatsNewOpen ?? null);
         setSearchOpen(navSearchTarget(st));
@@ -1665,6 +1668,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       plein: true,
       screen,
       detailId,
+      prevScreen,
       mapSheet,
       whatsNewOpen,
       searchOpen,
@@ -1684,7 +1688,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         if (((window.history.state as NavHistoryState | null)?.idx ?? 0) === idx) write();
       }, wait);
     }
-  }, [screen, detailId, mapSheet, whatsNewOpen, searchOpen, mapQuery, routeQuery, detailQuery, debugMode]);
+  }, [screen, detailId, prevScreen, mapSheet, whatsNewOpen, searchOpen, mapQuery, routeQuery, detailQuery, debugMode]);
 
   // ── Stations near me (fetch at MAX radius, filter client-side) ─────────────
   // Stale-while-revalidate: a cached area paints instantly (refreshing: true)
