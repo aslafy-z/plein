@@ -398,6 +398,7 @@ export default function StationDetail() {
           <StationMiniMap station={s} tier={leadTier} />
           <button
             onClick={onViewOnMap}
+            className="reach"
             style={{
               position: 'absolute',
               right: 12,

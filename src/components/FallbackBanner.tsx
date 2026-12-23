@@ -70,6 +70,7 @@ function FallbackNotice() {
       {!forced && (
         <button
           onClick={() => app.reloadStations()}
+          className="reach"
           style={{ color: C.accent, fontWeight: 800, fontSize: 12, cursor: 'pointer' }}
         >
           {m.banner_retry()}
