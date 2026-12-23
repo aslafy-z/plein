@@ -12,6 +12,7 @@ export const CONNECT_HOSTS = [
   'https://www.cartociudad.es',
   'https://sig.govern.ad',
   'https://precoscombustiveis.dgeg.gov.pt',
+  'https://lustat.statec.lu',
   'https://photon.komoot.io',
   'https://tiles.openfreemap.org',
   'https://tile.openstreetmap.org',

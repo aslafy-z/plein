@@ -81,6 +81,8 @@ export interface FuelPrice {
   value: number;
   /** €/L on the station's sign, only where `value` has a discount taken off */
   listed?: number;
+  /** The highest price the law allows, not one the station published */
+  maximum?: true;
   updatedAt?: string; // ISO timestamp
 }
 
@@ -260,12 +262,12 @@ export interface GeocodeResult {
    * Portuguese one an OSM district, so the country is the app's own word and
    * belongs to the catalog.
    */
-  country?: 'ad' | 'pt';
+  country?: 'ad' | 'pt' | 'lu';
   kind: PlaceKind;
 }
 
 /** A national source of the merged search — what a notice can name */
-export type GeocodeCountry = 'fr' | 'es' | 'ad' | 'pt';
+export type GeocodeCountry = 'fr' | 'es' | 'ad' | 'pt' | 'lu';
 
 export interface GeocodeSearchOptions {
   /**
@@ -365,7 +367,7 @@ export class TravelMatrixUnsupportedError extends Error {
 }
 
 // ── Source selection ─────────────────────────────────────────────────────────
-export type DataSourceId = 'auto' | 'fr' | 'es' | 'ad' | 'pt' | 'demo';
+export type DataSourceId = 'auto' | 'fr' | 'es' | 'ad' | 'pt' | 'lu' | 'demo';
 
 export interface ProviderBundle {
   stations: StationsProvider;

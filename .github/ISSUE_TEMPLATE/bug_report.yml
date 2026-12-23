@@ -64,6 +64,7 @@ body:
         - Spain · geoportalgasolineras.es
         - Andorra · sig.govern.ad
         - Portugal · precoscombustiveis.dgeg.gov.pt
+        - Luxembourg · statec.lu
         - Not applicable
     validations:
       required: false

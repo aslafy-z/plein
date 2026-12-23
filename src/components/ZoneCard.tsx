@@ -17,7 +17,7 @@ import {
 } from '../state/store';
 import { fmtPrice, distLabel, agoLabel, durationLabel } from '../lib/format';
 import { fuelLabel, openStatusLabel, openStatusShort, zoneTagLabel } from '../lib/labels';
-import ListedPrice from './ListedPrice';
+import PriceNote from './PriceNote';
 import { m } from '../paraglide/messages.js';
 import { isOldPrice } from '../lib/priceAge';
 import { stationOpenStatus } from '../lib/hours';
@@ -179,7 +179,7 @@ export default function ZoneCard({ handle }: { handle?: ReactNode }) {
                     .filter(Boolean)
                     .join(' · ')}
                 </span>
-                <ListedPrice price={shownPrice} />
+                <PriceNote price={shownPrice} />
                 {zoneTag && (
                   <span data-testid="zone-tag" style={priceTag}>
                     {zoneTagLabel(zoneTag)}
@@ -199,7 +199,8 @@ export default function ZoneCard({ handle }: { handle?: ReactNode }) {
                   {oldPrice ? (
                     <OldPriceAge ago={agoLabel(shownPrice?.updatedAt)} />
                   ) : (
-                    m.sheet_updated_ago({ ago: agoLabel(shownPrice?.updatedAt) })
+                    shownPrice?.updatedAt &&
+                    m.sheet_updated_ago({ ago: agoLabel(shownPrice.updatedAt) })
                   )}
                 </div>
                 {/* Only when it is not the fuel asked for: Unleaded 95 when

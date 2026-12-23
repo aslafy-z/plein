@@ -927,6 +927,15 @@ describe('selectZoneTag', () => {
     expect(tag({ ...a, hasKnownPos: false }, 'near')).toEqual({ kind: 'cheapest' })
   })
 
+  it('never calls a station the cheapest where the law sets one price', () => {
+    const max = { prices: { diesel: { value: 1.7, maximum: true as const } } }
+    const lu = [at('far', 3, 0, max), at('near', 1, 0, max)]
+    expect(tag(zone(lu), 'near')).toEqual({ kind: 'nearest' })
+    expect(tag(zone(lu), 'far')).toBeNull()
+    // Across the border it is worth saying
+    expect(tag(zone([...lu, at('fr', 2, 1.9)]), 'far')).toEqual({ kind: 'cheapest' })
+  })
+
   it('says nothing without a zone to compare with', () => {
     const lone = zone([at('in', 2, 1.8), at('out', 30, 1.6)])
     expect(tag(lone, 'in')).toBeNull()
@@ -1883,6 +1892,12 @@ describe('priceGap', () => {
     expect(gap(a, [c])).toBeNull()
     expect(gap(c, [a])).toBeCloseTo(0.05, 10)
     expect(gap(station({ id: 'dry' }), [a])).toBeNull()
+  })
+
+  it('says nothing among stations held to one legal price', () => {
+    const lu = (id: string) => station({ id, prices: { diesel: { value: 1.7, maximum: true } } })
+    expect(gap(lu('x'), [lu('x'), lu('y')])).toBeNull()
+    expect(gap(lu('x'), [lu('x'), lu('y'), c])).toBe(0)
   })
 
   it('compares E10 with the SP95 that stands in for it', () => {

@@ -96,6 +96,8 @@ export function countryName(country: GeocodeCountry): string {
       return m.place_andorra();
     case 'pt':
       return m.place_portugal();
+    case 'lu':
+      return m.place_luxembourg();
   }
 }
 
@@ -119,6 +121,10 @@ export function placeSublabel(place: GeocodeResult): string {
       return place.sublabel
         ? m.place_portugal_district({ district: place.sublabel })
         : m.place_portugal();
+    case 'lu':
+      return place.sublabel
+        ? m.place_luxembourg_canton({ canton: place.sublabel })
+        : m.place_luxembourg();
     default:
       return place.sublabel;
   }
@@ -294,6 +300,8 @@ export function sourceTitle(id: DataSourceId): string {
       return m.source_ad_title();
     case 'pt':
       return m.source_pt_title();
+    case 'lu':
+      return m.source_lu_title();
     case 'demo':
       return m.source_demo_title();
   }
@@ -311,6 +319,8 @@ export function sourceSublabel(id: DataSourceId): string {
       return m.source_ad_sub();
     case 'pt':
       return m.source_pt_sub();
+    case 'lu':
+      return m.source_lu_sub();
     case 'demo':
       return m.source_demo_sub();
   }

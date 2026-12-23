@@ -19,7 +19,7 @@ import {
 import { agoLabel, fmtPrice, distLabel } from '../lib/format';
 import { fuelLabel, openStatusShort } from '../lib/labels';
 import { prefersReducedMotion } from '../lib/motion';
-import ListedPrice from './ListedPrice';
+import PriceNote from './PriceNote';
 import { m } from '../paraglide/messages.js';
 import { isOldPrice } from '../lib/priceAge';
 import { stationOpenStatus } from '../lib/hours';
@@ -264,7 +264,7 @@ export default function ZoneList({
               >
                 {fmtPrice(price)} €
               </div>
-              <ListedPrice price={priceInfo} />
+              <PriceNote price={priceInfo} />
               {/* At the displayed precision a zero gap is the same price */}
               {(old || delta > 0) && (
                 <div data-testid="row-note" style={{ ...priceTag, color: old ? C.warn : C.mut }}>

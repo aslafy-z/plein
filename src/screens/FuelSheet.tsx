@@ -6,7 +6,7 @@ import { fuelLabel } from '../lib/labels';
 import { useIsDesktop } from '../lib/layout';
 import MapPopup from '../components/MapPopup';
 import { usePopoverPlace } from '../lib/popoverPlace';
-import ListedPrice from '../components/ListedPrice';
+import PriceNote from '../components/PriceNote';
 import { m } from '../paraglide/messages.js';
 
 const POPOVER_WIDTH = 360;
@@ -83,7 +83,7 @@ export default function FuelSheet() {
                   <span style={{ font: mono(700, 17), color: offer.old ? C.mut : C.ink }}>
                     {fmtPrice(offer.price)} €
                   </span>
-                  <ListedPrice price={{ value: offer.price, listed: offer.listed }} />
+                  <PriceNote price={offer} />
                 </span>
               ) : offer.kind === 'loading' ? (
                 <span

@@ -29,9 +29,11 @@ import { CartoCiudadGeocodeProvider } from '../es/CartoCiudadGeocodeProvider';
 import { AdStationsProvider, adCoversAlong, adCoversNear } from '../ad/AdStationsProvider';
 import { AdGeocodeProvider } from '../ad/AdGeocodeProvider';
 import { PtStationsProvider, ptCoversAlong, ptCoversNear } from '../pt/PtStationsProvider';
+import { LuStationsProvider, luCoversAlong, luCoversNear } from '../lu/LuStationsProvider';
 import {
   PHOTON_ANDORRA,
   PHOTON_FRANCE,
+  PHOTON_LUXEMBOURG,
   PHOTON_SPAIN,
   PhotonGeocodeProvider,
 } from '../pt/PhotonGeocodeProvider';
@@ -120,6 +122,7 @@ export class AutoStationsProvider implements StationsProvider {
   private readonly es = new EsStationsProvider();
   private readonly ad = new AdStationsProvider();
   private readonly pt = new PtStationsProvider();
+  private readonly lu = new LuStationsProvider();
 
   async getStationsNear(
     center: GeoPoint,
@@ -131,6 +134,7 @@ export class AutoStationsProvider implements StationsProvider {
       { country: 'es', provider: this.es, covers: esCoversNear },
       { country: 'ad', provider: this.ad, covers: adCoversNear },
       { country: 'pt', provider: this.pt, covers: ptCoversNear },
+      { country: 'lu', provider: this.lu, covers: luCoversNear },
     ] as const;
     const asked = sources.filter((source) => source.covers(center, radiusKm));
 
@@ -222,13 +226,16 @@ export class AutoStationsProvider implements StationsProvider {
     if (ptCoversAlong(polyline, corridorKm)) {
       tasks.push({ country: 'pt', task: this.pt.getStationsAlong(polyline, corridorKm) });
     }
+    if (luCoversAlong(polyline, corridorKm)) {
+      tasks.push({ country: 'lu', task: this.lu.getStationsAlong(polyline, corridorKm) });
+    }
     return mergeSettled(tasks, opts?.onMissing);
   }
 }
 
 // ── Geocoding ────────────────────────────────────────────────────────────────
 // The suggestion list scrolls, so it is worth carrying more than a screenful —
-// four countries answering at once fill six rows with their first hits alone.
+// five countries answering at once fill six rows with their first hits alone.
 const MAX_RESULTS = 15;
 
 /**
@@ -400,11 +407,16 @@ export function adGeocodeProvider(): GeocodeProvider {
 export class AutoGeocodeProvider extends MergedGeocodeProvider {
   constructor() {
     // Inside one kind the country the map is looking at comes first, and the
-    // others interleave in the order given here — France, Andorra, Portugal,
-    // Spain — so none of them fills the visible rows on its own.
+    // others interleave in the order given here — France, Andorra, Luxembourg,
+    // Portugal, Spain — so none of them fills the visible rows on its own.
     super([
       { country: 'fr', provider: new FrGeocodeProvider(), covers: (p) => frCoversNear(p, 0) },
       { country: 'ad', provider: adGeocodeProvider(), covers: (p) => adCoversNear(p, 0) },
+      {
+        country: 'lu',
+        provider: new PhotonGeocodeProvider(PHOTON_LUXEMBOURG),
+        covers: (p) => luCoversNear(p, 0),
+      },
       { country: 'pt', provider: new PhotonGeocodeProvider(), covers: (p) => ptCoversNear(p, 0) },
       { country: 'es', provider: esGeocodeProvider(), covers: (p) => esCoversNear(p, 0) },
     ]);

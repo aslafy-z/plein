@@ -34,7 +34,7 @@ test('Settings reports the cached zones and clears them', async ({ page }) => {
 
   // The map still works: the source is simply queried again. `.first()` —
   // the desktop rail also carries the brand button back to the map.
-  await page.getByRole('button', { name: 'Map' }).first().click()
+  await page.getByRole('button', { name: 'Map', exact: true }).click()
   await expect(page.getByText(ZONE_HEADING)).toBeVisible({ timeout: 15_000 })
   await openZoneList(page)
 })
