@@ -1005,7 +1005,10 @@ describe('getStationsAlong', () => {
     await new FrStationsProvider().getStationsAlong(route, 5);
 
     const select = flux.requests[0].searchParams.get('select')?.split(',') ?? [];
-    expect(select).toEqual(expect.arrayContaining(['id', 'geom', 'gazole_prix', 'gazole_maj', 'horaires']));
+    expect(select).toEqual(expect.arrayContaining(['id', 'latitude', 'longitude', 'gazole_prix', 'gazole_maj', 'horaires']));
+    // Both repeat what other columns say
+    expect(select).not.toContain('geom');
+    expect(select).not.toContain('prix');
     // The export answers whole: no paging parameters at all
     expect(flux.requests[0].searchParams.has('limit')).toBe(false);
     expect(flux.requests[0].searchParams.has('offset')).toBe(false);

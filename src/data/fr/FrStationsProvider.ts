@@ -545,15 +545,15 @@ async function fetchPage(url: string, lowPriority = false): Promise<unknown[]> {
 }
 
 /**
- * The columns `parseRecord` reads — an export carries only these, which more
- * than halves the payload (the flux repeats every price and every shortage in
- * four or five derived columns).
+ * The columns an export carries: what `parseRecord` needs, once. The flux
+ * repeats every price and every shortage in four or five derived columns.
+ * `geom` and `prix`, which `parseRecord` also reads, say what `latitude`,
+ * `longitude` and the price columns do, and weigh a quarter of the answer.
  */
 const EXPORT_COLUMNS = [
   'id',
   'latitude',
   'longitude',
-  'geom',
   'cp',
   'pop',
   'adresse',
@@ -561,7 +561,6 @@ const EXPORT_COLUMNS = [
   'horaires',
   'horaires_automate_24_24',
   'services',
-  'prix',
   ...FUEL_COLS.flatMap(([, priceCol, updatedCol]) => [priceCol, updatedCol]),
   // The raw `rupture` list is only read where these columns are absent
   ...OUTAGE_COL.flatMap(([, col]) => [`${col}_rupture_type`, `${col}_rupture_debut`]),
