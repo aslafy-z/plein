@@ -10,25 +10,22 @@ import type { Page } from '@playwright/test'
 // (OFFSET_FAR_DECAY in MapCanvas): the invariant here is that ONE ordinary
 // drag brings the circle back around the center, not a sliver of the way.
 
-test.use({ seed: { sourceId: 'fr', onboarded: true } })
+// A close view: the chain ends 25 km out, where the app stops asking
+test.use({ seed: { sourceId: 'fr', onboarded: true, radius: 3 } })
 
 /**
- * Deterministic fr flux: a chain of stations marching north from the first
- * requested center every 3 km — however far the pin-hopping has carried the
- * view, the next pin is in sight. Anchored on the FIRST request so the
- * refetches fired while the circle drags never move the chain.
+ * Deterministic fr flux: a chain of stations marching north from the opening
+ * area every 3 km — however far the pin-hopping has carried the view, the next
+ * pin is in sight, and the refetches fired while the circle drags never move it.
  */
 async function mockStationChain(page: Page) {
-  let base: { lat: number; lng: number } | null = null
+  const base = { lat: 43.6047, lng: 1.4442 }
   await page.route('**/proxy/fr/**', async (route) => {
-    const where = new URL(route.request().url()).searchParams.get('where') ?? ''
-    const m = /POINT\(([-\d.]+) ([-\d.]+)\)/.exec(where)
-    base ??= { lat: m ? parseFloat(m[2]) : 43.6, lng: m ? parseFloat(m[1]) : 1.44 }
-    const results = Array.from({ length: 14 }, (_, i) => ({
+    const results = Array.from({ length: 9 }, (_, i) => ({
       id: `e2e-hop-${i}`,
       ville: 'Testville',
       adresse: `${i} rue du Test`,
-      geom: { lat: base!.lat + (i === 0 ? 0.5 : i * 3) / 111, lon: base!.lng },
+      geom: { lat: base.lat + (i === 0 ? 0.5 : i * 3) / 111, lon: base.lng },
       gazole_prix: (1.7 + i * 0.01).toFixed(3),
     }))
     await route.fulfill({ json: { total_count: results.length, results } })
@@ -123,7 +120,7 @@ test('one drag brings the circle back after pin-hopping away from the zone', asy
   // circle until its center has left the viewport by a comfortable margin.
   // Candidates stay inside the map stage, clear of the search pill (top),
   // the sheet/card (bottom) and the map controls (right edge).
-  for (let hop = 0; hop < 10 && (await gapToZone()) < 550; hop++) {
+  for (let hop = 0; hop < 20 && (await gapToZone()) < 550; hop++) {
     const circle = await zonePin(page)
     const target = await page.evaluate(
       ({ circle, stage, selector }) => {

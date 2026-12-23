@@ -120,6 +120,24 @@ describe('getTravelMatrix on Valhalla', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
+  it('sends the ends of a trip to about 10 m, and the stations as they are', async () => {
+    const home = { lat: 43.604529, lng: 1.444092 };
+    const station = { lat: 43.61231, lng: 1.42346 };
+    const fetchMock = stubFetch(500, {});
+    await provider.getReachMatrix(home, [station]).catch(() => null);
+    await provider.getTravelMatrix([home, station, home]).catch(() => null);
+    await provider.getTravelMatrix([home, station, home], { avoidToll: true }).catch(() => null);
+    await provider.getRoute(home, MONTAUBAN).catch(() => null);
+
+    const sent = fetchMock.mock.calls.map(([url]) => decodeURIComponent(url));
+    expect(sent).toHaveLength(5);
+    for (const url of sent) {
+      expect(url).toContain('43.6045');
+      expect(url).not.toMatch(/43\.60452|1\.44409/);
+    }
+    for (const url of sent.slice(0, 2)) expect(url).toContain('1.42346,43.61231');
+  });
+
   it('still asks Valhalla for a matrix under the limit', async () => {
     const cell = { distance: 50, time: 3000 };
     const fetchMock = stubFetch(200, { sources_to_targets: [[cell, cell], [cell, cell]] });

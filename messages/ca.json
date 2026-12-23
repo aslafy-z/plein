@@ -630,6 +630,7 @@
   "settings_geo_value_denied": "denegada",
   "settings_geo_value_none": "no trobada",
   "settings_location_hint": "Sense ubicació, el mapa s'obre a l'última zona consultada.",
+  "settings_location_privacy": "Els serveis de preus i de rutes reben una posició arrodonida. Plein no la recull.",
   "settings_appearance_section": "Aparença",
   "settings_theme_title": "Tema",
   "settings_theme_auto": "Tema del navegador",

@@ -45,7 +45,7 @@ import {
 import { reportAreaLoad } from '../lib/debugState';
 import type { GeoPoint } from '../lib/geo';
 import { m } from '../paraglide/messages.js';
-import { haversineKm } from '../lib/geo';
+import { haversineKm, roundPoint } from '../lib/geo';
 import {
   ALL_FUELS,
   SERVICE_TAGS,
@@ -1534,20 +1534,26 @@ export function AppProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener('popstate', onPop);
   }, []);
 
+  const searchedAway = haversineKm(searchPos, userPos) > 0.5;
+  // A link to the area around the user gives the neighbourhood, not the door
+  const linkPos = useMemo(
+    () => (geoFixed && !searchedAway && !searchLabel ? roundPoint(searchPos, 3) : searchPos),
+    [geoFixed, searchPos, searchLabel, searchedAway],
+  );
   // The map view + its filters, as they appear in the URL. Panning rewrites
   // this several times a second (the circle tracks the finger) — the write
   // itself is throttled below.
   const mapQuery = useMemo(
     () =>
       mapUrlQuery({
-        center: searchPos,
+        center: linkPos,
         zoom: mapZoom,
         fuel,
         radius,
         brands: brandSel,
         services: activeServiceTags,
       }),
-    [searchPos, mapZoom, fuel, radius, brandSel, activeServiceTags],
+    [linkPos, mapZoom, fuel, radius, brandSel, activeServiceTags],
   );
   // The station page's address says where the station is, so a reload or a
   // copied address loads the right area. Until the station has loaded, the
@@ -3016,7 +3022,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     () =>
       mapViewShareData(
         {
-          center: searchPos,
+          center: linkPos,
           zoom: mapZoom,
           fuel,
           radius,
@@ -3026,7 +3032,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         window.location.origin,
         { fuelLabel: fuelLabel(fuel), place: searchLabel },
       ),
-    [brandSel, fuel, mapZoom, radius, searchLabel, searchPos, activeServiceTags],
+    [brandSel, fuel, mapZoom, radius, searchLabel, linkPos, activeServiceTags],
   );
   const shareMapView = useCallback(() => share('map', mapViewLink()), [share, mapViewLink]);
 
@@ -3111,7 +3117,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       posIsOld: geoFixed && fixIsOld && !geoAsking,
       requestGeolocation,
       searchPos,
-      searchedAway: haversineKm(searchPos, userPos) > 0.5,
+      searchedAway,
       searchLabel,
       searchPin,
       setSearchArea,

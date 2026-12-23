@@ -7,12 +7,11 @@ import { test, expect, gotoMap, filtersChip } from './fixtures'
 test.use({ seed: { sourceId: 'fr', onboarded: true } })
 
 test('stations take their brand from the static index', async ({ page }) => {
-  // Deterministic gouv flux: two stations near the queried center.
+  // Deterministic gouv flux: two stations near the opening area.
   await page.route('**/proxy/fr/**', async (route) => {
-    const where = new URL(route.request().url()).searchParams.get('where') ?? ''
-    const m = /POINT\(([-\d.]+) ([-\d.]+)\)/.exec(where)
-    const lng = m ? parseFloat(m[1]) : 1.4442
-    const lat = m ? parseFloat(m[2]) : 43.6047
+    // The area the map opens on: the request itself carries a rounded point
+    const lat = 43.6047
+    const lng = 1.4442
     const station = (i: number, dLat: number) => ({
       id: `e2e-brand-${i}`,
       ville: 'Testville',

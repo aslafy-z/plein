@@ -6,7 +6,7 @@
 import { IS_DEV } from '../../lib/env';
 import { enrichWithBrands, fuelPoisAlong, fuelPoisNear, LINK_KM, type FuelPoi } from './osmBrands';
 import type { GeoPoint } from '../../lib/geo';
-import { haversineKm, nearestOnPolyline, samplePolyline } from '../../lib/geo';
+import { haversineKm, nearestOnPolyline, samplePolyline, roundPoint } from '../../lib/geo';
 import type { DayHours, StationHours } from '../../lib/hours';
 import { titleCase } from '../../lib/text';
 import type {
@@ -31,6 +31,13 @@ const EXPORT_ENDPOINT = DATASET + '/exports/json';
 const PAGE = 100;
 /** Rows asked page by page when the export does not answer */
 const PAGED_CAP = 300;
+/**
+ * The zone asked for is centred on a coarser point, and wider by more than the
+ * rounding can move it: the feed never gets the exact position. The stations
+ * of the real zone are picked here.
+ */
+const ASKED_DECIMALS = 2;
+const ASKED_MARGIN_KM = 1;
 const TIMEOUT_MS = 9000;
 
 // ── Corridor fetch ───────────────────────────────────────────────────────────
@@ -635,6 +642,8 @@ export class FrStationsProvider implements StationsProvider {
     const poisPromise = fuelPoisNear(center, radiusKm)
       .catch(() => [])
       .then((found) => (pois = found));
+    const asked = roundPoint(center, ASKED_DECIMALS);
+    const askedKm = radiusKm + ASKED_MARGIN_KM;
     // Keyed by id: a row the flux moves between two pages must not show twice
     const byId = new Map<string, Station>();
     const collect = (rows: unknown[]) => {
@@ -645,19 +654,20 @@ export class FrStationsProvider implements StationsProvider {
         }
       }
     };
-    /** Distance of the farthest station so far: what a nearest-first answer covers */
-    const reachKm = () =>
-      Math.min(
-        radiusKm,
-        Math.max(0, ...[...byId.values()].map((st) => haversineKm(center, st))),
-      );
+    /** What a nearest-first answer covers around `center`: up to the farthest
+        station so far, less the way between the two centres */
+    const reachKm = () => {
+      const farthest = Math.max(0, ...[...byId.values()].map((st) => haversineKm(asked, st)));
+      return Math.min(radiusKm, Math.max(0, farthest - haversineKm(asked, center)));
+    };
+    const inZone = () => [...byId.values()].filter((st) => haversineKm(center, st) <= radiusKm);
     const publish = (coveredKm: number) =>
-      opts?.onPartial?.(enrichWithBrands([...byId.values()], pois ?? []), coveredKm);
+      opts?.onPartial?.(enrichWithBrands(inZone(), pois ?? []), coveredKm);
 
     let nearestFirst = true;
     const fetchAt = (offset: number) =>
       fetchPageWithTotal(
-        buildUrl(center, radiusKm, PAGE, offset, nearestFirst),
+        buildUrl(asked, askedKm, PAGE, offset, nearestFirst),
         opts?.lowPriority,
       );
     let first: Page;
@@ -677,9 +687,9 @@ export class FrStationsProvider implements StationsProvider {
     let capped = false;
     if (first.results.length >= PAGE) {
       if (nearestFirst) publish(reachKm());
-      // The whole disc in one answer: 507 stations around Paris weigh what two
+      // The whole disc in one answer: 507 stations around Paris weigh what three
       // pages do. No retry, the pages are the second chance.
-      const whole = await fetchExport(discsClause([center], radiusKm), {
+      const whole = await fetchExport(discsClause([asked], askedKm), {
         attempts: 1,
         lowPriority: opts?.lowPriority,
       }).catch(() => null);
@@ -702,8 +712,7 @@ export class FrStationsProvider implements StationsProvider {
     const coveredKm = !capped ? radiusKm : nearestFirst ? reachKm() : 0;
     if (capped) opts?.onCapped?.(coveredKm);
     if (pois === null) publish(coveredKm);
-    const stations = [...byId.values()];
-    return enrichWithBrands(stations, await poisPromise);
+    return enrichWithBrands(inZone(), await poisPromise);
   }
 
   /**
@@ -740,7 +749,8 @@ export class FrStationsProvider implements StationsProvider {
   }
 
   async getStationsAlong(polyline: GeoPoint[], corridorKm: number): Promise<Station[]> {
-    const discs = samplePolyline(polyline, ALONG_STEP_KM);
+    // Coarser points here too: the first one is where the trip starts
+    const discs = samplePolyline(polyline, ALONG_STEP_KM).map((p) => roundPoint(p, ASKED_DECIMALS));
     if (!discs.length) return [];
 
     // The discs must cover the whole corridor, so their radius is measured

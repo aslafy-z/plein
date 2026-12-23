@@ -26,10 +26,9 @@ test.use({
 
 function stubStations(page: import('@playwright/test').Page) {
   return page.route('**/proxy/fr/**', async (route) => {
-    const where = new URL(route.request().url()).searchParams.get('where') ?? ''
-    const m = /POINT\(([-\d.]+) ([-\d.]+)\)/.exec(where)
-    const lng = m ? parseFloat(m[1]) : 1.44
-    const lat = m ? parseFloat(m[2]) : 43.6
+    // The user's position: the request itself carries a rounded point
+    const lat = 43.6047
+    const lng = 1.4442
     const results = [
       // ~2.2 km crow-flies, sticker-cheapest — but 12 km by road
       {

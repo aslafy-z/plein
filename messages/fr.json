@@ -626,6 +626,7 @@
   "settings_geo_value_denied": "refusée",
   "settings_geo_value_none": "introuvable",
   "settings_location_hint": "Sans localisation, la carte s'ouvre sur la dernière zone consultée.",
+  "settings_location_privacy": "Les services de prix et d'itinéraire reçoivent une position arrondie. Plein ne la collecte pas.",
   "settings_appearance_section": "Apparence",
   "settings_theme_title": "Thème",
   "settings_theme_auto": "Thème du navigateur",
