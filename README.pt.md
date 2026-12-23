@@ -46,7 +46,7 @@ baratos à sua volta e ao longo dos seus trajetos, em França, Espanha, Andorra 
 
 1. Abra **[plein.zadkiel.fr](https://plein.zadkiel.fr)**. Autorize a localização ou procure uma cidade.
 2. Escolha o combustível: a melhor escolha aparece primeiro, e **Ir** abre-a na sua app de mapas.
-3. Para uma viagem, abra **Viagem** e introduza o destino. **Iniciar o percurso** passa o itinerário ao Google Maps, paragens para abastecer incluídas.
+3. Para uma viagem, abra **Viagem** e introduza o destino. **Iniciar a viagem** passa o itinerário ao Google Maps, paragens para abastecer incluídas.
 4. No telemóvel, instale a app (a faixa de instalação, ou Definições › Aplicação) para a ter em ecrã inteiro e offline.
 
 Sem conta, sem rastreadores: os seus favoritos e definições ficam no seu navegador.
