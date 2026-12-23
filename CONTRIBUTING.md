@@ -20,7 +20,7 @@ Coordinates in it are rounded to a ~1 km grid, so it says which town you were in
 
 ## Getting set up
 
-Node 22 (what CI runs), npm, and nothing else — the app has four runtime dependencies.
+Node 22 (what CI runs), npm, and nothing else — the app has six runtime dependencies.
 
 ```bash
 npm install

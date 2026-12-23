@@ -629,7 +629,7 @@ function mountVector(handle: BasemapHandle): void {
 
 // ── Preload: start the map before there is one ───────────────────────────────
 // A first visit opens on the onboarding screen, and the map only mounts once
-// it is dismissed — which used to be when the renderer chunk (~270 kB gzip),
+// it is dismissed — which used to be when the renderer chunk (~300 kB gzip),
 // the style, the sprite and the fonts all started downloading, one after the
 // other, in front of a blank stage. The onboarding screen calls this as it
 // mounts, so they download while the pitch is being read: the chunk through

@@ -141,7 +141,7 @@ width, never pointer type: a window gets resized and the layout has to follow.
 - On desktop the map runs edge to edge and everything else floats over it in
   one « glass » language: `glass` in `theme.ts` and `StagePanel` are
   the whole vocabulary. `StagePanel` is the panel of MapScreen and of the
-  favorites (header, list, station page); RouteRibbon puts its
+  favorites (header, list, station page); RouteScreen puts its
   timeline in the same slot. Opening `/station/:id` keeps the map mounted and
   shows the fiche with the zone list inside that panel: beside it from 1280 px
   of window (`useStationBeside`, the panel grows by `STATION_PAGE_WIDTH`),
