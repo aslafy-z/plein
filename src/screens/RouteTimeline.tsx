@@ -18,7 +18,7 @@ import {
   useRef,
   useState,
 } from 'react';
-import { C, display, kicker, mono } from '../theme';
+import { C, display, kicker, mono, priceInk, priceTag } from '../theme';
 import { agoLabel, clockLabel, fmtDecimal, fmtPrice, durationLabel } from '../lib/format';
 import type { StationCountry } from '../data/stationIds';
 import { countriesLabel, fuelLabel, stopHoursLabel } from '../lib/labels';
@@ -28,6 +28,7 @@ import { type RouteStation } from '../data/types';
 import type { InfeasibleDiagnostics, RoutePlan } from '../lib/routeOptimizer';
 import { isOldPrice } from '../lib/priceAge';
 import OldPriceAge from '../components/OldPriceAge';
+import { LogoGlyph } from '../components/Logo';
 import ShareIcon from '../components/ShareIcon';
 import EditIcon from '../components/EditIcon';
 import ActionPill, { ActionPills, actionPillInk } from '../components/ActionPill';
@@ -35,7 +36,9 @@ import {
   useApp,
   routeFromLabel,
   routeToLabel,
+  routeStationTier,
   selectRouteAnalysis,
+  selectStopGap,
   effectiveFuel,
   effectivePrice,
   type ArrivalEstimate,
@@ -57,7 +60,7 @@ function strategyLabel(mode: RouteMode): string {
   }
 }
 
-const detourLabel = (detourMin: number) =>
+export const detourLabel = (detourMin: number) =>
   detourMin === 0 ? m.ribbon_no_detour() : m.ribbon_detour({ minutes: detourMin });
 
 /** Litres with locale decimals — one digit under 10 L, whole litres above */
@@ -416,6 +419,8 @@ export default function RouteTimeline() {
   // ── Plan stop card ──────────────────────────────────────────────────────────
   const planStopNode = (view: PlanStopView, index: number, count: number) => {
     const st = view.station;
+    const gap = selectStopGap(app, view);
+    const stopFuel = effectiveFuel(st, fuel) ?? fuel;
     const inRun = !!app.plannedStops[st.id];
     return (
       <div key={st.id} data-testid="plan-stop" style={{ position: 'relative', padding: '0 0 14px' }}>
@@ -436,7 +441,7 @@ export default function RouteTimeline() {
             fontWeight: 800,
           }}
         >
-          {count > 1 ? index + 1 : '★'}
+          {count > 1 ? index + 1 : <LogoGlyph size={13} color={C.onAccent} />}
         </div>
         <div
           style={{
@@ -449,7 +454,8 @@ export default function RouteTimeline() {
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <span style={{ ...kicker(C.accent), flex: 1 }}>
+            <LogoGlyph size={15} color={C.ink} />
+            <span style={{ ...kicker(), flex: 1 }}>
               {count > 1
                 ? m.ribbon_plan_stop_index({ index: index + 1, count })
                 : m.ribbon_recommended_stop()}
@@ -483,13 +489,21 @@ export default function RouteTimeline() {
               {hoursLine(st)}
             </div>
             <div style={{ textAlign: 'right', flexShrink: 0 }}>
-              <div style={{ font: mono(700, 22), color: isOld(st) ? C.mut : C.accent, whiteSpace: 'nowrap' }}>
+              <div style={{ font: mono(700, 22), color: isOld(st) ? C.mut : priceInk[routeStationTier(app, st)], whiteSpace: 'nowrap' }}>
                 {fmtPrice(effectivePrice(st, fuel)?.value)} €
               </div>
-              {/* Fuel of the SHOWN price — Unleaded 95 when E10 fell back on it */}
-              <div style={{ fontSize: 11, color: C.mut, whiteSpace: 'nowrap' }}>
-                {m.sheet_per_litre({ fuel: fuelLabel(effectiveFuel(st, fuel) ?? fuel) })}
-              </div>
+              {gap != null && (
+                <div data-testid="stop-gap" style={priceTag}>
+                  {m.sheet_row_delta({ delta: fmtPrice(gap) })}
+                </div>
+              )}
+              {/* Only when it is not the fuel asked for: Unleaded 95 when E10
+                  fell back on it */}
+              {stopFuel !== fuel && (
+                <div style={{ fontSize: 12, color: C.mut, whiteSpace: 'nowrap' }}>
+                  {m.sheet_per_litre({ fuel: fuelLabel(stopFuel) })}
+                </div>
+              )}
             </div>
           </button>
           {/* « Go there » is the station alone — a secondary action now
@@ -568,7 +582,7 @@ export default function RouteTimeline() {
             {isOld(st) && <OldPriceAge ago={agoLabel(effectivePrice(st, fuel)?.updatedAt)} />}
             {hoursLine(st)}
           </button>
-          <div style={{ font: mono(700, 15), color: isOld(st) ? C.mut : C.body, whiteSpace: 'nowrap' }}>
+          <div style={{ font: mono(700, 15), color: isOld(st) ? C.mut : priceInk[routeStationTier(app, st)], whiteSpace: 'nowrap' }}>
             {fmtPrice(effectivePrice(st, fuel)?.value)} €
           </div>
           <button

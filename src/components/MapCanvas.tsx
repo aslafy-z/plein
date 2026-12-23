@@ -7,7 +7,9 @@ import { haversineKm, radiusBounds, type GeoPoint } from '../lib/geo';
 import { useIsDesktop } from '../lib/layout';
 import { useLeafletMap, type LeafletShell } from '../lib/leafletMap';
 import { setMarkerLabel } from '../lib/markerLabel';
-import { pricePinDotHtml, pricePinHtml } from '../lib/pricePin';
+import { placeLabels } from '../lib/pinLabels';
+import { pricePinDotHtml, pricePinHtml, pricePinSize } from '../lib/pricePin';
+import { isOldPrice } from '../lib/priceAge';
 import { USER_DOT_CLASS, USER_DOT_SIZE, userDotHtml } from '../lib/userDot';
 import { PLACE_PIN_ANCHOR, PLACE_PIN_BOX, PLACE_PIN_CLASS, placePinHtml } from '../lib/placePin';
 import { zoneCircle } from '../lib/zoneCircle';
@@ -25,18 +27,17 @@ import {
   selectRecommended,
   selectPriceStats,
   effectivePrice,
+  priceCents,
   stationTier,
   selectTripOriginKnown,
   type AppStore,
 } from '../state/store';
 
-/**
- * Dense areas: only the PIN_CAP cheapest stations wear a price bubble — the
- * ones inside the search circle first — the rest shrink to small dots (still
- * tappable) so the map stays readable. The selected station always keeps its
- * full pin, wherever it ranks.
- */
+/** Most stations that wear their price at once: past it a map is unreadable */
 const PIN_CAP = 15;
+
+/** Zoom the labels are placed for before the map has a view of its own */
+const FIRST_PASS_ZOOM = 12;
 
 /** Min pause between two live search-area updates while the circle drags */
 const LIVE_SEARCH_MS = 250;
@@ -133,32 +134,43 @@ let savedView: {
 let lastTileRead: CachedTile[] | null = null;
 
 /**
- * Stations wearing a price bubble: the PIN_CAP cheapest of the EFFECTIVE
- * zone — the search circle intersected with the current view. When the
- * circle fits the screen that is simply the circle; when it overflows the
- * screen (zoomed in), the visible part of it becomes the zone, so the
- * prices follow what the user is looking at. On-screen stations outside
- * the circle, then off-screen ones, only get the leftover bubbles when
- * the effective zone is sparse.
+ * Stations wearing a price bubble: the selected and the recommended ones, then
+ * the cheapest of the EFFECTIVE zone — the search circle intersected with the
+ * current view — as long as their labels cover nothing better. Stations outside
+ * the circle only get one when the circle shows none in view.
  */
-function pricedIds(app: AppStore, bounds: L.LatLngBounds | null): Set<string> {
+function pricedIds(app: AppStore, map: L.Map, bounds: L.LatLngBounds | null): Set<string> {
   const zoneIds = new Set(selectVisible(app).map((s) => s.id));
-  const pins = selectMapStations(app);
-  const rank = new Map(
-    pins.map((s) => {
-      const inView = bounds == null || bounds.contains([s.lat, s.lng]);
-      return [s.id, inView ? (zoneIds.has(s.id) ? 2 : 1) : 0];
-    }),
+  const recoId = selectRecommended(app)?.id;
+  const zoom = map.getZoom() ?? FIRST_PASS_ZOOM;
+  const pins = selectMapStations(app).map((s) => {
+    const price = effectivePrice(s, app.fuel)!;
+    return {
+      s,
+      cents: priceCents(price.value),
+      label: fmtPrice(price.value),
+      old: isOldPrice(price, app.hoursAt),
+      inView: bounds == null || bounds.contains([s.lat, s.lng]),
+      // Selected first: nothing may cover it
+      lead: s.id === app.focusStationId ? 2 : s.id === recoId ? 1 : 0,
+    };
+  });
+  const inZone = pins.filter((p) => p.lead > 0 || (p.inView && zoneIds.has(p.s.id)));
+  const candidates = inZone.some((p) => p.inView) ? inZone : pins.filter((p) => p.lead > 0 || p.inView);
+  candidates.sort(
+    (a, b) =>
+      b.lead - a.lead ||
+      Number(a.old) - Number(b.old) ||
+      a.cents - b.cents ||
+      a.s.distKm - b.s.distKm,
   );
-  return new Set(
-    [...pins]
-      .sort(
-        (a, b) =>
-          rank.get(b.id)! - rank.get(a.id)! ||
-          effectivePrice(a, app.fuel)!.value - effectivePrice(b, app.fuel)!.value,
-      )
-      .slice(0, PIN_CAP)
-      .map((s) => s.id),
+  return placeLabels(
+    candidates.map(({ s, label, lead }) => {
+      const { x, y } = map.project([s.lat, s.lng], zoom);
+      const size = pricePinSize(label, { recommended: s.id === recoId, focused: lead === 2 });
+      return { id: s.id, x, y, ...size, always: lead > 0 };
+    }),
+    PIN_CAP,
   );
 }
 
@@ -687,39 +699,34 @@ export default function MapCanvas({
     const reco = selectRecommended(app);
     // Pin & dot colors follow the price tiers of the whole loaded area —
     // the very stations drawn here — so the scale can't flip with the
-    // circle: « good deals » in green (SEVERAL stations at near-identical
-    // low prices all stand out, not just the single cheapest), the
-    // priciest tier tinted orange. In-zone stations also get the zone
-    // floor: the circle's cheapest stays green like its card in the sheet.
+    // circle. In-zone stations also get the zone floor: the circle's
+    // cheapest stays green.
     const stats = selectPriceStats(app);
     const markers = markersRef.current;
     const wanted = new Set<string>();
 
     // map.getBounds() is unusable before the first view is set — rank
     // without the view filter on that very first pass
-    const priced = pricedIds(app, lastBoundsRef.current ? map.getBounds() : null);
+    const priced = pricedIds(app, map, lastBoundsRef.current ? map.getBounds() : null);
 
     for (const s of pins) {
       const best = reco?.id === s.id;
       const focused = app.focusStationId === s.id;
-      const dot = !priced.has(s.id) && !focused;
+      const dot = !priced.has(s.id);
       const price = effectivePrice(s, app.fuel)!.value;
       const tier = stationTier(app, s, stats);
-      // The recommended pin wears the deal green whatever its tier — it must
-      // agree with its green sheet card
-      const deal = tier === 'deal' || best;
+      const deal = tier === 'deal';
       // The name is part of the signature: it feeds the pin's accessible name
       const sig = `${price}|${tier}|${best}|${focused}|${dot}|${s.name}`;
       wanted.add(s.id);
       const existing = markers.get(s.id);
       if (existing && existing.sig === sig) continue;
 
-      // One pin markup for both maps — lib/pricePin. The dot tier folds the
-      // deal flag in so the recommended pin stays green whatever its tier.
+      // One pin markup for both maps — lib/pricePin
       const html = dot
-        ? pricePinDotHtml(deal ? 'deal' : tier)
+        ? pricePinDotHtml(tier)
         : pricePinHtml(fmtPrice(price), {
-            tier: deal ? 'deal' : tier,
+            tier,
             recommended: best,
             focused,
           });
@@ -1026,21 +1033,6 @@ export default function MapCanvas({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [app.focusStationId]);
 
-  // Chip numbers: scoped to the EFFECTIVE zone — the circle intersected with
-  // the view. Circle on screen → the circle (like « Filters · 30 »); circle
-  // overflowing the screen (zoomed in) → its visible part, so the count
-  // matches the dots the user can actually see.
-  let zoneInView = 0;
-  if (mapRef.current && lastBoundsRef.current) {
-    const bounds = mapRef.current.getBounds();
-    for (const s of selectVisible(app)) {
-      if (bounds.contains([s.lat, s.lng])) zoneInView++;
-    }
-  } else {
-    zoneInView = selectVisible(app).length;
-  }
-  const zoneDots = Math.max(0, zoneInView - PIN_CAP);
-
   // Everything riding the map's bottom edge slides up with the sheet.
   // transform rides along for the buttons wearing .press — their inline
   // transition replaces the class's own; a no-op for the inert pills.
@@ -1101,40 +1093,6 @@ export default function MapCanvas({
       }}
     >
       <div ref={containerRef} style={{ position: 'absolute', inset: 0 }} />
-
-      {/* Dense zone: tell that only the cheapest wear a price, the rest are dots */}
-      {app.stations.status !== 'loading' && zoneDots > 0 && (
-        <div
-          data-testid="pin-cap-hint"
-          style={{
-            position: 'absolute',
-            // The centered pill stays clear of the recenter button (right)
-            // and of the desktop panel (left)
-            left: 24 + leftInset,
-            right: 24,
-            ...bottomEdge,
-            display: 'flex',
-            justifyContent: 'center',
-            zIndex: 1000,
-            pointerEvents: 'none',
-          }}
-        >
-          <span
-            style={{
-              ...pillGlass,
-              color: C.body,
-              fontSize: 12,
-              fontWeight: 600,
-              padding: '7px 14px',
-              borderRadius: 16,
-              boxShadow: `inset 0 1px 0 ${C.glassEdge}, 0 8px 24px ${C.shadow50}`,
-              textAlign: 'center',
-            }}
-          >
-            {m.map_pin_cap_hint({ cap: PIN_CAP, dots: zoneDots })}
-          </span>
-        </div>
-      )}
 
       {/* Loading indicator while the moved area fetches its stations. The
           status region stays mounted and only the pill comes and goes: a

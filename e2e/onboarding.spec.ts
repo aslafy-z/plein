@@ -1,4 +1,4 @@
-import { test, expect, CHEAPEST_HEADING } from './fixtures'
+import { test, expect, ZONE_HEADING } from './fixtures'
 
 test.use({ seed: { sourceId: 'demo' } })
 
@@ -9,7 +9,7 @@ test('onboarding leads to a live map without location', async ({ page }) => {
   await page.getByText('Continue without location').click()
 
   await expect(page.getByText('Search a place or a route…')).toBeVisible()
-  await expect(page.getByText(CHEAPEST_HEADING)).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByText(ZONE_HEADING)).toBeVisible({ timeout: 15_000 })
 })
 
 test.describe('with geolocation granted', () => {
@@ -21,7 +21,7 @@ test.describe('with geolocation granted', () => {
     await page.goto('/')
     await page.getByText('Get started', { exact: true }).click()
 
-    await expect(page.getByText(CHEAPEST_HEADING)).toBeVisible({ timeout: 15_000 })
+    await expect(page.getByText(ZONE_HEADING)).toBeVisible({ timeout: 15_000 })
 
     // Settings reflects the granted permission
     await page.getByText('Settings', { exact: true }).click()

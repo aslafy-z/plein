@@ -1,4 +1,4 @@
-import { test, expect, CHEAPEST_HEADING } from './fixtures'
+import { test, expect, ZONE_HEADING } from './fixtures'
 
 // A shared /station/<id> link is often someone's first contact with the app,
 // so it lands on the onboarding walkthrough. The destination must survive it —
@@ -45,7 +45,7 @@ test('onboarding opened on / still lands on the map', async ({ page }) => {
 
   await page.getByText('Continue without location').click()
 
-  await expect(page.getByText(CHEAPEST_HEADING)).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByText(ZONE_HEADING)).toBeVisible({ timeout: 15_000 })
   expect(new URL(page.url()).pathname).toBe('/')
 })
 
@@ -56,6 +56,6 @@ test('back from a fiche reached through onboarding stays in the app', async ({ p
 
   await page.getByRole('button', { name: /^(Back|Close the station page)$/ }).click()
 
-  await expect(page.getByText(CHEAPEST_HEADING)).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByText(ZONE_HEADING)).toBeVisible({ timeout: 15_000 })
   expect(new URL(page.url()).pathname).toBe('/')
 })

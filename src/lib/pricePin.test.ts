@@ -32,11 +32,20 @@ describe('pricePinHtml', () => {
     expect(html).toContain('class="pin-bubble pin-bubble--high"')
   })
 
-  it('crowns the recommended pin: deal green + big type, whatever its tier', () => {
-    const html = pricePinHtml('1,80', { tier: 'mid', recommended: true })
-    expect(html).toContain('background:var(--c-accent)')
-    expect(html).toContain("700 15px 'Spline Sans Mono'")
-    expect(html).toContain('drop-shadow(0 4px 12px')
+  it('tells the recommended pin by its drop, never by its colour', () => {
+    const mid = pricePinHtml('1,80', { tier: 'mid', recommended: true })
+    expect(mid).toContain('<svg')
+    expect(mid).toContain('pin-bubble--recommended')
+    expect(mid).toContain("700 15px 'Spline Sans Mono'")
+    expect(mid).toContain('background:var(--c-surface-3);color:var(--c-ink)')
+    expect(mid).toContain('border:1.5px solid var(--c-ink)')
+    const high = pricePinHtml('1,95', { tier: 'high', recommended: true })
+    expect(high).toContain('color:var(--c-warn)')
+    expect(high).toContain('border:1.5px solid var(--c-warn)')
+    expect(pricePinHtml('1,70', { tier: 'deal', recommended: true })).toContain(
+      'background:var(--c-accent)',
+    )
+    expect(pricePinHtml('1,70', { tier: 'deal' })).not.toContain('<svg')
   })
 
   it('rings the focused pin and gives it the strong glow', () => {

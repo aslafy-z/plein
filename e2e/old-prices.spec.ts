@@ -24,21 +24,21 @@ test('a price of 12 days is grey, dated and never the best', async ({ page }) =>
     }),
   )
   await page.goto('/')
-  await expect(page.getByText('The cheapest near you')).toBeVisible()
+  await expect(page.getByText('The best choice near you')).toBeVisible()
   await expect(page.getByText('1.70 €').first()).toBeVisible()
   await expect(page.getByTestId('old-price')).toHaveCount(0)
 
   await openZoneList(page)
   const old = page.locator('[data-station-id="fr-31000001"]')
   await expect(old).toContainText('12 days ago')
-  await expect(old).not.toContainText('best price')
-  await expect(page.locator('[data-station-id="fr-31000002"]')).toContainText('best price')
+  // The fresher one is on the card, so not repeated under it
+  await expect(page.locator('[data-station-id="fr-31000002"]')).toHaveCount(0)
 
   // Its card (a row opens the station page directly on a desktop) and its page
   if ((page.viewportSize()?.width ?? 0) < DESKTOP_MIN_WIDTH) {
     await old.click()
     await expect(page.getByTestId('old-price')).toContainText('12 days ago')
-    await expect(page.getByTestId('zone-delta')).toHaveCount(0)
+    await expect(page.getByTestId('zone-tag')).toHaveCount(0)
   }
   await page.goto('/station/fr-31000001')
   await expect(page.getByText('Upd. 12 days ago').first()).toBeVisible()

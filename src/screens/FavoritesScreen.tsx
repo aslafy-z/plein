@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { C, accentPill, display, mono, sortChipStyle } from '../theme';
+import { C, accentPill, display, mono, priceInk, sortChipStyle } from '../theme';
 import {
   useApp,
   effectivePrice,
@@ -8,6 +8,7 @@ import {
   effectiveFavSort,
   type FavoriteStation,
   type FavSort,
+  loadedStationTier,
 } from '../state/store';
 import { fmtPrice, distLabel, agoLabel } from '../lib/format';
 import { fuelLabel, openStatusShort } from '../lib/labels';
@@ -257,7 +258,12 @@ export default function FavoritesScreen() {
                       <div
                         style={{
                           font: mono(700, 18),
-                          color: price == null ? C.faint : old ? C.mut : C.accent,
+                          color:
+                            price == null
+                              ? C.faint
+                              : old
+                                ? C.mut
+                                : priceInk[loadedStationTier(app, f.id)],
                           whiteSpace: 'nowrap',
                         }}
                       >

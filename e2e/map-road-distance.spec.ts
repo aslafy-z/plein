@@ -88,23 +88,16 @@ test('the reco and distances follow the road matrix, not crow-flies', async ({ p
   await expect(page.getByText('3.5 km').first()).toBeVisible()
   await expect(page.getByRole('button', { name: 'Go there · 6 min' })).toBeVisible()
 
-  // The list defaults to the « Recommended » sort, so it leads with the same
-  // road-aware pick as the card; crow-flies-close Rivegauche stays the
-  // « best price » but shows its real 12 km
+  await expect(page.getByTestId('zone-tag')).toHaveText('+0.02 · 9 km closer')
+
+  // Crow-flies-close Rivegauche is the cheapest but shows its real 12 km; the
+  // card's own station is not repeated
   await openZoneList(page)
   const rows = page.getByTestId('zone-row')
-  await expect(rows.first()).toContainText('Rivedroite')
-  await expect(rows.first()).toContainText('recommended · +0.02')
-  await expect(rows.first()).toContainText('3.5 km')
-  await expect(rows.first()).not.toContainText('≈')
-  await expect(rows.nth(1)).toContainText('Rivegauche')
-  await expect(rows.nth(1)).toContainText('best price')
-  await expect(rows.nth(1)).toContainText('12.0 km')
-
-  // The « Price » chip flips back to sticker order
-  await page.getByText('Price', { exact: true }).click()
-  await expect(rows.first()).toContainText('Rivegauche')
-  await expect(rows.nth(1)).toContainText('Rivedroite')
+  await expect(rows.filter({ hasText: 'Rivedroite' })).toHaveCount(0)
+  const cheapest = rows.filter({ hasText: 'Rivegauche' })
+  await expect(cheapest).toContainText('12.0 km')
+  await expect(cheapest).not.toContainText('≈')
 })
 
 // The matrix resolves AFTER the stations landed and the map settled — nothing
@@ -128,11 +121,11 @@ test('the emphasized pin follows a matrix landing after the map settled', async 
   await page.goto('/')
 
   // Crow-flies phase: Rivegauche is both sticker-cheapest and recommended, so
-  // it wears the only green bubble
-  await expect(page.getByText('The cheapest near you')).toBeVisible({ timeout: 15_000 })
-  const deals = page.locator('.pin-bubble--deal')
-  await expect(deals).toHaveCount(1)
-  await expect(deals).toHaveText('1.85')
+  // it wears the drop
+  await expect(page.getByText('The best choice near you')).toBeVisible({ timeout: 15_000 })
+  const recommended = page.locator('.pin-bubble--recommended')
+  await expect(recommended).toHaveCount(1)
+  await expect(recommended).toHaveText('1.85')
   // Until the matrix answers, both figures say they are worked out
   const go = page.getByRole('button', { name: /^Go there/ })
   await expect(go).toHaveText(/^Go there · ≈\s\d+ min$/)
@@ -144,12 +137,12 @@ test('the emphasized pin follows a matrix landing after the map settled', async 
   releaseMatrix()
 
   // No pan, no filter, no fuel switch: the pins must follow the matrix on
-  // their own. Rivegauche keeps the green of the cheapest sticker price,
-  // Rivedroite takes the recommendation green.
+  // their own. Rivegauche keeps the green of the cheapest price, Rivedroite
+  // takes the drop.
   await expect(page.getByText('The best choice near you')).toBeVisible()
   await expect(go).toHaveText('Go there · 6 min')
-  await expect(page.locator('.pin-bubble--deal', { hasText: '1.87' })).toHaveCount(1)
-  await expect(deals).toHaveCount(2)
+  await expect(recommended).toHaveCount(1)
+  await expect(recommended).toHaveText('1.87')
 })
 
 test('crow-flies fallback when the road matrix is unreachable', async ({ page }) => {
@@ -159,7 +152,7 @@ test('crow-flies fallback when the road matrix is unreachable', async ({ page })
   // Without road knowledge Rivegauche is closest AND sticker-cheapest. Its
   // 2.2 km of straight line are shown as the ~2.9 km they really cost to
   // drive — the same scale the matrix would have returned.
-  await expect(page.getByText('The cheapest near you')).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByText('The best choice near you')).toBeVisible({ timeout: 15_000 })
   await expect(page.getByText('Station · Rivegauche').first()).toBeVisible()
   await expect(page.getByText(/≈\s2\.9 km/).first()).toBeVisible()
 })

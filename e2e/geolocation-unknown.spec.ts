@@ -72,7 +72,7 @@ test('a refused fix leaves the default area unclaimed', async ({ page }) => {
   await page.goto('/')
 
   await expect(page.getByText('Default position: Toulouse · turn location on')).toBeVisible()
-  await expect(page.getByText('The cheapest in this area')).toBeVisible()
+  await expect(page.getByText('The best choice in this area')).toBeVisible()
   await expect(page.locator(USER_DOT)).toHaveCount(0)
   await expect(page.getByRole('button', { name: 'Recentre on my position' })).toHaveAttribute(
     'data-locate-active',

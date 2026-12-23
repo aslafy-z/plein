@@ -128,22 +128,6 @@
   ],
   "map_pin_label": "{name}, {price} € el litro",
   "map_place_pin_label": "Volver a {place}",
-  "map_pin_cap_hint": [
-    {
-      "declarations": [
-        "input cap",
-        "input dots",
-        "local dotsPlural = dots: plural"
-      ],
-      "selectors": [
-        "dotsPlural"
-      ],
-      "match": {
-        "dotsPlural=one": "Zona: las {cap} más baratas · {dots} en punto",
-        "dotsPlural=other": "Zona: las {cap} más baratas · {dots} en puntos"
-      }
-    }
-  ],
   "map_loading_stations": "Buscando gasolineras…",
   "map_locating": "Buscando tu posición…",
   "map_geo_last_known": "Última posición conocida · reactivar la ubicación",
@@ -182,8 +166,6 @@
   "search_waiting_named": "A la espera de: {countries}.",
   "search_unavailable": "La búsqueda de lugares no responde en este momento. Inténtalo de nuevo en un instante.",
   "sheet_selected_station": "Gasolinera seleccionada",
-  "sheet_cheapest_nearby": "La más barata cerca de ti",
-  "sheet_cheapest_in_area": "La más barata de esta zona",
   "sheet_best_choice_nearby": "La mejor opción cerca de ti",
   "sheet_best_choice_in_area": "La mejor opción de esta zona",
   "sheet_expand_aria": "Ver la lista de gasolineras de la zona",
@@ -196,7 +178,6 @@
   "sheet_go_there_no_eta": "Ir",
   "sheet_route_offer": "¿Repostar de camino a {place}?",
   "sheet_per_litre": "{fuel} / L",
-  "sheet_price_per_litre_delta": "{sign}{amount} €/L",
   "sheet_locating": "Buscando tu posición…",
   "sheet_loading": "Buscando gasolineras a tu alrededor…",
   "sheet_fuel_not_sold": "Ninguna gasolinera vende {fuel} en esta zona.",
@@ -235,22 +216,7 @@
       }
     }
   ],
-  "sheet_deal_count": [
-    {
-      "declarations": [
-        "input count",
-        "local countPlural = count: plural"
-      ],
-      "selectors": [
-        "countPlural"
-      ],
-      "match": {
-        "countPlural=one": "{count} chollo",
-        "countPlural=other": "{count} chollos"
-      }
-    }
-  ],
-  "sheet_sort_recommended": "Recomendado",
+  "sheet_sort_recommended": "Mejor opción",
   "sheet_sort_price": "Precio",
   "sheet_sort_distance": "Distancia",
   "sheet_sort_distance_unavailable_aria": "Orden por distancia no disponible: la zona está lejos de tu posición",
@@ -260,11 +226,11 @@
   "sheet_offline_empty": "Sin conexión: no hay gasolineras guardadas para esta zona.",
   "sheet_source_empty": "No se han podido cargar las gasolineras de esta zona.",
   "sheet_source_missing": "{countries}: sin respuesta. Ninguna gasolinera conocida en esta zona.",
-  "sheet_row_best_price": "mejor precio",
-  "sheet_row_recommended": "recomendada · +{delta}",
-  "sheet_row_deal": "chollo",
-  "sheet_row_deal_delta": "chollo · +{delta}",
   "sheet_row_delta": "+{delta}",
+  "sheet_tag_cheapest": "la más barata",
+  "sheet_tag_nearest": "la más cercana",
+  "sheet_tag_closer": "+{delta} · {km} km más cerca",
+  "sheet_tag_open": "+{delta} · abierta",
   "freshness_refreshing": "actualizando…",
   "freshness_stale_title": "Precios desactualizados. Toca para recargar",
   "freshness_offline": "Precios desactualizados. No se puede recargar por ahora",
@@ -368,7 +334,7 @@
   ],
   "favorites_subtitle": "Tus gasolineras de siempre, al precio de hoy.",
   "favorites_out_of_stock": "Sin existencias",
-  "favorites_sort_recommended": "Recomendado",
+  "favorites_sort_recommended": "Mejor opción",
   "favorites_sort_price": "Precio",
   "favorites_sort_distance": "Distancia",
   "favorites_sort_distance_unavailable_aria": "Orden por distancia no disponible: tu posición es desconocida",

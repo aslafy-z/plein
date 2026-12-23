@@ -129,6 +129,18 @@ export const display = (sizePx: number, weight = 800): CSSProperties => ({
  * The tracking had wandered .08–.14em per screen before it was pulled here;
  * callers spread it and override only placement (margins, flex) and color.
  */
+export const priceInk = { deal: C.accent, mid: C.ink, high: C.warn } as const;
+
+/** Small tag beside a price: what it is worth against the others */
+export const priceTag: CSSProperties = {
+  color: C.body,
+  fontSize: 12,
+  fontWeight: 600,
+  whiteSpace: 'nowrap',
+  // The face's own space is a hairline at this size
+  wordSpacing: '.08em',
+};
+
 export const kicker = (color: string = C.mut): CSSProperties => ({
   fontSize: 11.5,
   fontWeight: 700,

@@ -12,7 +12,7 @@
 // no silent recompute), the timeline / computing / error states otherwise.
 import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
-import { C, ctaStyle, display, floatingPanelStyle, kicker, mono } from '../theme';
+import { C, ctaStyle, display, floatingPanelStyle, kicker, mono, priceInk, priceTag } from '../theme';
 import type { GeocodeResult } from '../data/types';
 import { fmtPrice, durationLabel } from '../lib/format';
 import { countriesLabel, fuelLabel } from '../lib/labels';
@@ -25,7 +25,11 @@ import {
   selectCanPickCurrentPosition,
   selectRouteAnalysis,
   effectivePrice,
+  routeStationTier,
+  selectStopGap,
 } from '../state/store';
+import { isOldPrice } from '../lib/priceAge';
+import { LogoGlyph } from '../components/Logo';
 import RouteMap from '../components/RouteMap';
 import PlaceField from '../components/PlaceField';
 import SheetShell from '../components/SheetShell';
@@ -35,6 +39,7 @@ import RouteTimeline, {
   litresLabel,
   retryStyle,
   stageSentence,
+  detourLabel,
 } from './RouteTimeline';
 import StationDetail from './StationDetail';
 import ActionPill from '../components/ActionPill';
@@ -359,8 +364,11 @@ function RouteLead({ phase }: { phase: Phase }) {
   const app = useApp();
   const analysis = selectRouteAnalysis(app);
 
-  const kickerLine = (text: string, accent = false) => (
-    <div style={{ ...kicker(accent ? C.accent : C.mut), marginBottom: 6 }}>{text}</div>
+  const kickerLine = (text: string, recommended = false) => (
+    <div style={{ ...kicker(), display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
+      {recommended && <LogoGlyph size={15} color={C.ink} />}
+      {text}
+    </div>
   );
 
   if (phase === 'ready') {
@@ -371,6 +379,9 @@ function RouteLead({ phase }: { phase: Phase }) {
     const first = plan?.status === 'planned' ? (analysis.planStops[0] ?? null) : null;
     if (first) {
       const count = analysis.planStops.length;
+      const price = effectivePrice(first.station, app.fuel);
+      const gap = selectStopGap(app, first);
+      const detourMin = analysis.detourMinById[first.station.id] ?? first.station.detourMin;
       return (
         <div>
           {kickerLine(
@@ -400,8 +411,24 @@ function RouteLead({ phase }: { phase: Phase }) {
                 })}
               </div>
             </div>
-            <div style={{ font: mono(700, 22), color: C.accent, whiteSpace: 'nowrap' }}>
-              {fmtPrice(effectivePrice(first.station, app.fuel)?.value)} €
+            <div style={{ textAlign: 'right', flexShrink: 0 }}>
+              <div
+                data-testid="route-lead-price"
+                style={{
+                  font: mono(700, 22),
+                  color: isOldPrice(price, app.hoursAt)
+                    ? C.mut
+                    : priceInk[routeStationTier(app, first.station)],
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                {fmtPrice(price?.value)} €
+              </div>
+              {gap != null && (
+                <div data-testid="route-lead-tag" style={priceTag}>
+                  {m.sheet_row_delta({ delta: fmtPrice(gap) })} · {detourLabel(detourMin)}
+                </div>
+              )}
             </div>
           </div>
         </div>

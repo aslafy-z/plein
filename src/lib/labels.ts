@@ -15,8 +15,8 @@ import type {
 import { EXTRA_PRODUCT_IDS, SERVICE_TAGS } from '../data/types';
 import { INDEPENDENT_BRAND_ID } from './brandIcons';
 import type { Accent, Theme } from './colorScheme';
-import { clockLabel, dayMonthLabel, listLabel, minutesLabel } from './format';
-import type { GeoNotice } from '../state/store';
+import { clockLabel, dayMonthLabel, fmtPrice, listLabel, minutesLabel } from './format';
+import type { GeoNotice, ZoneTag } from '../state/store';
 import type { OpenStatus } from './hours';
 import { outageStart } from './outages';
 
@@ -277,5 +277,20 @@ export function geoNoticeLabel(notice: GeoNotice): string {
       return m.map_geo_default_pos();
     case 'old':
       return m.map_geo_old();
+  }
+}
+
+/** What the zone card says beside its price */
+export function zoneTagLabel(tag: ZoneTag): string {
+  if (tag.kind === 'cheapest') return m.sheet_tag_cheapest();
+  if (tag.kind === 'nearest') return m.sheet_tag_nearest();
+  const delta = fmtPrice(tag.amount);
+  switch (tag.gain?.kind) {
+    case 'open':
+      return m.sheet_tag_open({ delta });
+    case 'closer':
+      return m.sheet_tag_closer({ delta, km: tag.gain.km });
+    default:
+      return m.sheet_row_delta({ delta });
   }
 }

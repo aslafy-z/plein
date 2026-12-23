@@ -1,6 +1,6 @@
 import { C } from '../theme';
 import { m } from '../paraglide/messages.js';
-import { LOGO_PATH } from './Logo';
+import { LOGO_PATH } from '../lib/logoPath';
 import { useApp, type Screen } from '../state/store';
 
 export type TabKey = 'map' | 'favs' | 'route' | 'settings';

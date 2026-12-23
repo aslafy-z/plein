@@ -53,19 +53,13 @@ test('at the same displayed price the nearest station is recommended', async ({ 
   // The card crowns the NEAREST of the two « 1.90 » stations…
   await expect(page.getByText('Station · Proche').first()).toBeVisible()
   await expect(page.getByText('1.90 €').first()).toBeVisible()
-  // …not the sub-cent-cheaper one 3 km farther
-  await expect(
-    page.getByTestId('zone-row').filter({ hasText: 'Lointaine' }),
-  ).not.toContainText('best price')
+  // …not the sub-cent-cheaper one 3 km farther, and calls it by what it is: at
+  // the displayed precision nothing is cheaper
+  await expect(page.getByTestId('zone-tag')).toHaveText(/^(nearest|cheapest)$/)
 
-  // …and the list keeps the sub-cent-cheaper one a « good deal » without the
-  // silly « +0.00 » delta
+  // The list says no gap for the other one, never « +0.00 »
   await openZoneList(page)
-  await expect(page.getByText('best price')).toHaveCount(1)
-  const rows = page.getByTestId('zone-row')
-  await expect(rows.first()).toContainText('Proche')
-  await expect(rows.first()).toContainText('best price')
-  await expect(rows.nth(1)).toContainText('Lointaine')
-  await expect(rows.nth(1)).toContainText('good deal')
-  await expect(rows.nth(1)).not.toContainText('+0.00')
+  const far = page.getByTestId('zone-row').filter({ hasText: 'Lointaine' })
+  await expect(far).toBeVisible()
+  await expect(far.getByTestId('row-note')).toHaveCount(0)
 })

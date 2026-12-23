@@ -18,7 +18,13 @@ import { setMarkerLabel } from '../lib/markerLabel';
 import { pricePinDotHtml, pricePinHtml } from '../lib/pricePin';
 import { USER_DOT_CLASS, USER_DOT_SIZE, userDotHtml } from '../lib/userDot';
 import LocateIcon from './LocateIcon';
-import { useApp, selectRouteAnalysis, effectivePrice, routeDeparturePoint } from '../state/store';
+import {
+  useApp,
+  selectRouteAnalysis,
+  effectivePrice,
+  routeDeparturePoint,
+  routeStationTier,
+} from '../state/store';
 
 /** Vertex at a given km along the polyline (vertex precision is plenty here) */
 function pointAtKm(polyline: GeoPoint[], cum: number[], km: number): GeoPoint | null {
@@ -338,7 +344,11 @@ export default function RouteMap({
       if (price == null) continue;
       const recommended = planIds.has(st.id);
       const focused = st.id === selectedId;
-      const html = pricePinHtml(fmtPrice(price), { recommended, focused });
+      const html = pricePinHtml(fmtPrice(price), {
+        tier: routeStationTier(app, st),
+        recommended,
+        focused,
+      });
       const marker = L.marker([st.lat, st.lng], {
         icon: L.divIcon({ className: '', html, iconSize: [0, 0], iconAnchor: [0, 0] }),
         // The selected pin rises above the recommendation, which rises above
@@ -351,7 +361,7 @@ export default function RouteMap({
     }
 
     // Every other station the plan could stop at, as a plain dot under the
-    // bubbles — the zone map's idiom for a station past its pin cap. The list
+    // bubbles — the zone map's idiom for a station without its label. The list
     // has four rows for the whole road; a pump it has no row for is still on
     // the map, one tap from its fiche and from « add as a stop ».
     for (const st of analysis.otherCandidates) {
@@ -359,8 +369,8 @@ export default function RouteMap({
       if (price == null) continue;
       const focused = st.id === selectedId;
       const html = focused
-        ? pricePinHtml(fmtPrice(price), { focused })
-        : pricePinDotHtml();
+        ? pricePinHtml(fmtPrice(price), { tier: routeStationTier(app, st), focused })
+        : pricePinDotHtml(routeStationTier(app, st));
       const marker = L.marker([st.lat, st.lng], {
         icon: L.divIcon({ className: '', html, iconSize: [0, 0], iconAnchor: [0, 0] }),
         zIndexOffset: focused ? 2000 : -400,

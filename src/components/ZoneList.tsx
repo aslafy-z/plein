@@ -1,14 +1,13 @@
 import { useEffect, useRef, type DOMAttributes, type MutableRefObject, type Ref } from 'react';
-import { C, kicker, mono, sortChipStyle } from '../theme';
+import { C, kicker, mono, priceInk, priceTag, sortChipStyle } from '../theme';
 import type { SheetGestures } from './SheetShell';
 import {
   useApp,
-  selectSorted,
-  selectCheapest,
+  selectVisible,
+  selectZoneRows,
   selectRecommended,
   selectPriceRange,
   selectPriceStats,
-  selectDeals,
   effectivePrice,
   stationTier,
   priceCents,
@@ -24,10 +23,11 @@ import { m } from '../paraglide/messages.js';
 import { isOldPrice } from '../lib/priceAge';
 import { stationOpenStatus } from '../lib/hours';
 import BrandAvatar from './BrandAvatar';
+import { LogoGlyph } from './Logo';
 
 /**
- * Every station of the zone, sorted by effective price (« Recommended », the
- * default), sticker price or distance, deals highlighted.
+ * The stations of the zone under the one its card shows, sorted by effective
+ * price (« Best choice », the default), sticker price or distance.
  * A row selects its station on the map (highlighted pin, map pans onto it) —
  * the map ↔ list link.
  *
@@ -56,14 +56,10 @@ export default function ZoneList({
 }) {
   const app = useApp();
   const desktop = useIsDesktop();
-  const rows = selectSorted(app);
-  const cheapest = selectCheapest(app);
+  const rows = selectZoneRows(app);
   const reco = selectRecommended(app);
   const range = selectPriceRange(app);
-  // « Good deals » (near-identical low prices): the card still preselects a
-  // single station, but the list highlights all of them
   const stats = selectPriceStats(app);
-  const dealCount = selectDeals(app).length;
   // Stations of the zone out of the selected fuel — absent from the rows (an
   // empty pump has no price), so said once under them
   const outageCount = selectZoneOutageCount(app);
@@ -122,8 +118,8 @@ export default function ZoneList({
         borderTop: `1px solid ${C.border}`,
       }}
     >
-      {/* One line, whatever the width: the compact count, the deals beside
-          it, the sort at the right edge. The panel floor (PANEL_WIDTH) is
+      {/* One line, whatever the width: the compact count, the sort at
+          the right edge. The panel floor (PANEL_WIDTH) is
           exactly what this row needs — « {n} stations in this area » wrapped
           onto three lines there, so the count dropped the zone suffix the
           list already IS. */}
@@ -138,23 +134,8 @@ export default function ZoneList({
         }}
       >
         <span style={{ ...kicker(), whiteSpace: 'nowrap' }}>
-          {m.sheet_zone_count_compact({ count: rows.length })}
+          {m.sheet_zone_count_compact({ count: selectVisible(app).length })}
         </span>
-        {dealCount > 1 && (
-          <span
-            style={{
-              fontSize: 12,
-              fontWeight: 700,
-              color: C.accent,
-              whiteSpace: 'nowrap',
-              overflow: 'hidden',
-              textOverflow: 'ellipsis',
-              minWidth: 0,
-            }}
-          >
-            {m.sheet_deal_count({ count: dealCount })}
-          </span>
-        )}
         <span style={{ flex: 1 }} />
         {(
           [
@@ -202,26 +183,13 @@ export default function ZoneList({
           gap: 8,
         }}
       >
-        {rows.length === 0 && (
-          <div style={{ textAlign: 'center', color: C.mut, fontSize: 13, padding: '18px 0' }}>
-            {m.sheet_empty_radius()}
-          </div>
-        )}
         {rows.map((s, i) => {
           const priceInfo = effectivePrice(s, app.fuel)!;
           const price = priceInfo.value;
           // Shown for what it is, with its age where the others are compared
           const old = isOldPrice(priceInfo, app.hoursAt);
-          const best = !old && cheapest?.id === s.id;
-          // Recommended over the sticker-cheapest (closer, better
-          // effective price) — flagged so its row explains the card
-          const recoRow = !old && !best && reco?.id === s.id;
           const isFocus = app.focusStationId === s.id;
-          // Rows are zone stations — the zone floor applies (the cheapest
-          // of the circle is a good deal even when the area has cheaper).
-          // The recommended row is highlighted like a deal whatever its
-          // tier, so it matches its card — without moving the tier bounds.
-          const deal = stationTier(app, s, stats) === 'deal' || recoRow;
+          const recommended = reco?.id === s.id;
           const delta = (priceCents(price) - priceCents(min)) / 100;
           const rowStatus = stationOpenStatus(s, new Date(app.hoursAt));
 
@@ -239,6 +207,11 @@ export default function ZoneList({
                     whiteSpace: 'nowrap',
                   }}
                 >
+                  {recommended && (
+                    <span style={{ display: 'inline-flex', marginRight: 6, verticalAlign: '-2px' }}>
+                      <LogoGlyph size={13} color={C.ink} />
+                    </span>
+                  )}
                   {s.name}
                 </div>
                 <div style={{ fontSize: 12, color: C.mut, marginTop: 1 }}>
@@ -255,31 +228,21 @@ export default function ZoneList({
 
           const priceBlock = (
             <div style={{ textAlign: 'right', flexShrink: 0 }}>
-              <div style={{ font: mono(700, 17), color: old ? C.mut : deal ? C.accent : C.ink, whiteSpace: 'nowrap' }}>
-                {fmtPrice(price)} €
-              </div>
               <div
                 style={{
-                  fontSize: 11,
-                  fontWeight: 600,
-                  color: deal ? C.accent : old || delta > 0.12 ? C.warn : C.mut,
+                  font: mono(700, 17),
+                  color: old ? C.mut : priceInk[stationTier(app, s, stats)],
                   whiteSpace: 'nowrap',
                 }}
               >
-                {/* Sub-cent deltas read « +0.00 » — at the displayed
-                    precision these prices are simply equal, say nothing */}
-                {old
-                  ? agoLabel(priceInfo.updatedAt)
-                  : best
-                  ? m.sheet_row_best_price()
-                  : recoRow
-                    ? m.sheet_row_recommended({ delta: fmtPrice(delta) })
-                    : deal
-                      ? Math.abs(delta) >= 0.005
-                        ? m.sheet_row_deal_delta({ delta: fmtPrice(delta) })
-                        : m.sheet_row_deal()
-                      : m.sheet_row_delta({ delta: fmtPrice(delta) })}
+                {fmtPrice(price)} €
               </div>
+              {/* At the displayed precision a zero gap is the same price */}
+              {(old || delta > 0) && (
+                <div data-testid="row-note" style={{ ...priceTag, color: old ? C.warn : C.mut }}>
+                  {old ? agoLabel(priceInfo.updatedAt) : m.sheet_row_delta({ delta: fmtPrice(delta) })}
+                </div>
+              )}
             </div>
           );
 
@@ -290,13 +253,13 @@ export default function ZoneList({
             alignItems: 'center',
             gap: 12,
             width: '100%',
-            background: deal ? C.accentSoft09 : C.card,
+            background: C.card,
             borderRadius: 14,
             padding: '11px 14px',
             flexShrink: 0,
             border: isFocus
               ? `1.5px solid ${C.accent}`
-              : `1px solid ${deal ? C.accentBorderStrong : C.border}`,
+              : `1px solid ${C.border}`,
             // A fresh zone's rows cascade in (list-enter, styles.css); the
             // stagger caps at 8 so a long list never queues below the fold.
             // Re-sorts and refreshes keep their DOM nodes (stable keys), so
@@ -347,7 +310,7 @@ export default function ZoneList({
             </button>
           );
         })}
-        {rows.length > 0 && outageCount > 0 && (
+        {outageCount > 0 && (
           <div
             data-testid="zone-outage-count"
             style={{ textAlign: 'center', color: C.mut, fontSize: 12.5, padding: '6px 0 2px' }}

@@ -128,22 +128,6 @@
   ],
   "map_pin_label": "{name}, {price} € el litre",
   "map_place_pin_label": "Torna a {place}",
-  "map_pin_cap_hint": [
-    {
-      "declarations": [
-        "input cap",
-        "input dots",
-        "local dotsPlural = dots: plural"
-      ],
-      "selectors": [
-        "dotsPlural"
-      ],
-      "match": {
-        "dotsPlural=one": "Zona: les {cap} més barates · {dots} en punt",
-        "dotsPlural=other": "Zona: les {cap} més barates · {dots} en punts"
-      }
-    }
-  ],
   "map_loading_stations": "S'estan cercant benzineres…",
   "map_locating": "S'està cercant la teva posició…",
   "map_geo_last_known": "Última posició coneguda · reactiva la ubicació",
@@ -182,8 +166,6 @@
   "search_waiting_named": "A l'espera de: {countries}.",
   "search_unavailable": "La cerca de llocs no respon en aquest moment. Torna-ho a provar d'aquí a un instant.",
   "sheet_selected_station": "Benzinera seleccionada",
-  "sheet_cheapest_nearby": "La més barata a prop teu",
-  "sheet_cheapest_in_area": "La més barata d'aquesta zona",
   "sheet_best_choice_nearby": "La millor opció a prop teu",
   "sheet_best_choice_in_area": "La millor opció d'aquesta zona",
   "sheet_expand_aria": "Veure la llista de benzineres de la zona",
@@ -196,7 +178,6 @@
   "sheet_go_there_no_eta": "Anar-hi",
   "sheet_route_offer": "Repostar de camí cap a {place}?",
   "sheet_per_litre": "{fuel} / L",
-  "sheet_price_per_litre_delta": "{sign}{amount} €/L",
   "sheet_locating": "S'està cercant la teva posició…",
   "sheet_loading": "S'estan cercant benzineres al teu voltant…",
   "sheet_fuel_not_sold": "Cap benzinera no ven {fuel} en aquesta zona.",
@@ -235,22 +216,7 @@
       }
     }
   ],
-  "sheet_deal_count": [
-    {
-      "declarations": [
-        "input count",
-        "local countPlural = count: plural"
-      ],
-      "selectors": [
-        "countPlural"
-      ],
-      "match": {
-        "countPlural=one": "{count} ganga",
-        "countPlural=other": "{count} gangues"
-      }
-    }
-  ],
-  "sheet_sort_recommended": "Recomanat",
+  "sheet_sort_recommended": "Millor opció",
   "sheet_sort_price": "Preu",
   "sheet_sort_distance": "Distància",
   "sheet_sort_distance_unavailable_aria": "Ordenació per distància no disponible: la zona és lluny de la teva posició",
@@ -260,11 +226,11 @@
   "sheet_offline_empty": "Sense connexió: no hi ha benzineres desades per a aquesta zona.",
   "sheet_source_empty": "No s'han pogut carregar les benzineres d'aquesta zona.",
   "sheet_source_missing": "{countries}: sense resposta. Cap benzinera coneguda en aquesta zona.",
-  "sheet_row_best_price": "millor preu",
-  "sheet_row_recommended": "recomanada · +{delta}",
-  "sheet_row_deal": "ganga",
-  "sheet_row_deal_delta": "ganga · +{delta}",
   "sheet_row_delta": "+{delta}",
+  "sheet_tag_cheapest": "la més barata",
+  "sheet_tag_nearest": "la més propera",
+  "sheet_tag_closer": "+{delta} · {km} km més a prop",
+  "sheet_tag_open": "+{delta} · oberta",
   "freshness_refreshing": "s'està actualitzant…",
   "freshness_stale_title": "Preus desactualitzats. Toca per recarregar",
   "freshness_offline": "Preus desactualitzats. Ara mateix no es pot recarregar",
@@ -368,7 +334,7 @@
   ],
   "favorites_subtitle": "Les teves benzineres de sempre, al preu d'avui.",
   "favorites_out_of_stock": "Sense existències",
-  "favorites_sort_recommended": "Recomanat",
+  "favorites_sort_recommended": "Millor opció",
   "favorites_sort_price": "Preu",
   "favorites_sort_distance": "Distància",
   "favorites_sort_distance_unavailable_aria": "Ordenació per distància no disponible: la teva posició és desconeguda",

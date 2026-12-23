@@ -3277,7 +3277,7 @@ export function useApp(): AppStore {
  * - results are SHARED, hence read-only: copy before sorting
  *   (`[...selectVisible(app)].sort(…)`), as every call site already does;
  * - extra arguments join the cache key, so they must be primitives — a
- *   selector taking an object stays uncached (`selectZoneDelta`).
+ *   selector taking an object stays uncached (`selectZoneTag`).
  *
  * `WeakMap` keeps it leak-free: entries die with the store they describe.
  */
@@ -3902,12 +3902,30 @@ export interface PriceStats {
    * and its near-identical peers (± 1 ct) stay green even when the wider
    * loaded area hides a cheaper pump elsewhere. Null when the circle is
    * empty. Only in-zone stations use it, so a sparse circle still can't
-   * repaint the rest of the map. The RECOMMENDED station (best effective
-   * price — its sticker price can sit well above the minimum) is greened
-   * individually by the map and the list, NOT via this bound: raising the
-   * zone threshold to its price would turn most of the zone green.
+   * repaint the rest of the map.
    */
   zoneDealMax: number | null;
+}
+
+/** The tier bounds of a set of prices, null when it is empty */
+function priceScale(prices: number[]): Omit<PriceStats, 'zoneDealMax'> | null {
+  if (!prices.length) return null;
+  let min = Infinity;
+  let max = -Infinity;
+  let sum = 0;
+  for (const p of prices) {
+    if (p < min) min = p;
+    if (p > max) max = p;
+    sum += p;
+  }
+  const mean = sum / prices.length;
+  return {
+    min,
+    max,
+    mean,
+    dealMax: min + Math.max(TIER_EPS, TIER_SPREAD * (mean - min)),
+    highMin: max - Math.max(TIER_EPS, TIER_SPREAD * (max - mean)),
+  };
 }
 
 /**
@@ -3930,30 +3948,23 @@ export const selectPriceStats = cached((app: AppStore): PriceStats | null => {
   const f = app.fuel;
   // The painted area only: the retained areas' pins are colored against it
   const pins = comparable(selectAreaPins(app), f, app.hoursAt);
-  if (!pins.length) return null;
-  let min = Infinity;
-  let max = -Infinity;
-  let sum = 0;
-  for (const s of pins) {
-    const p = effectivePrice(s, f)!.value;
-    if (p < min) min = p;
-    if (p > max) max = p;
-    sum += p;
-  }
-  const mean = sum / pins.length;
+  const scale = priceScale(pins.map((s) => effectivePrice(s, f)!.value));
+  if (!scale) return null;
   let zoneMin = Infinity;
   for (const s of comparable(selectVisible(app), f, app.hoursAt)) {
     const p = effectivePrice(s, f)!.value;
     if (p < zoneMin) zoneMin = p;
   }
-  return {
-    min,
-    max,
-    mean,
-    dealMax: min + Math.max(TIER_EPS, TIER_SPREAD * (mean - min)),
-    highMin: max - Math.max(TIER_EPS, TIER_SPREAD * (max - mean)),
-    zoneDealMax: zoneMin === Infinity ? null : zoneMin + TIER_EPS,
-  };
+  return { ...scale, zoneDealMax: zoneMin === Infinity ? null : zoneMin + TIER_EPS };
+});
+
+/** The same scale for a trip: every priced station of its corridor */
+const selectRouteStats = cached((app: AppStore): PriceStats | null => {
+  const priced = app.routeState.stations.filter((s) => effectivePrice(s, app.fuel) != null);
+  const scale = priceScale(
+    comparable(priced, app.fuel, app.hoursAt).map((s) => effectivePrice(s, app.fuel)!.value),
+  );
+  return scale && { ...scale, zoneDealMax: null };
 });
 
 /**
@@ -3986,13 +3997,21 @@ export function stationTier(
   return priceTier(price.value, stats, s.searchKm <= app.radius);
 }
 
-/** Zone stations in the « good deal » tier, cheapest first */
-export const selectDeals = cached((app: AppStore): NearbyStation[] => {
-  // The distribution is shared with whoever already asked for it this render
-  const stats = selectPriceStats(app);
-  if (!stats) return [];
-  return selectByPrice(app).filter((s) => stationTier(app, s, stats) === 'deal');
-});
+/** Tier of a corridor station's price, against the whole trip */
+export function routeStationTier(app: AppStore, s: RouteStation): PriceTier {
+  const price = effectivePrice(s, app.fuel);
+  if (!price || isOldPrice(price, app.hoursAt)) return 'mid';
+  return priceTier(price.value, selectRouteStats(app));
+}
+
+/**
+ * Tier of a station known by id only (a favorite, a station page). The scale
+ * is the painted area's: a station elsewhere has nothing to be compared with.
+ */
+export function loadedStationTier(app: AppStore, id: string): PriceTier {
+  const station = selectEnriched(app).find((s) => s.id === id);
+  return station ? stationTier(app, station, selectPriceStats(app)) : 'mid';
+}
 
 export const selectPriceRange = cached((app: AppStore): { min: number; max: number } | null => {
   const f = app.fuel;
@@ -4010,38 +4029,66 @@ export const selectPriceRange = cached((app: AppStore): { min: number; max: numb
   return { min, max };
 });
 
-export interface ZoneDelta {
-  /** €/L, never negative — the sign the card prints comes from `best` */
-  amount: number;
-  /**
-   * true: the station IS the circle's cheapest, `amount` is the zone spread
-   * it saves against the priciest pump around (« −0,20 €/L »); false:
-   * `amount` is what it costs MORE than the circle's cheapest (« +0,05 €/L »).
-   */
-  best: boolean;
+/** What the price of the card is worth beside the cheapest of the circle */
+export type ZoneTag =
+  | { kind: 'cheapest' }
+  /** Every price is the same: the closest one is what sets it apart */
+  | { kind: 'nearest' }
+  /** `amount` in €/L more than the cheapest, and what it buys, if anything */
+  | { kind: 'dearer'; amount: number; gain?: { kind: 'open' } | { kind: 'closer'; km: number } };
+
+/**
+ * Compared at DISPLAYED precision: what the user reads is price shown − min
+ * shown, never a tenth-of-a-cent artifact off by one.
+ *
+ * Null when there is nothing to compare against, and the card must then say
+ * nothing: a circle holding one station or none (a selected pin keeps its card
+ * even then — pins are not radius-limited, see selectMapStations), a station
+ * selected OUTSIDE the circle, which has no « zone » to be cheap or dear in,
+ * or an old price.
+ */
+export function selectZoneTag(app: AppStore, station: NearbyStation | null): ZoneTag | null {
+  if (!station || station.searchKm > app.radius) return null;
+  const visible = selectVisible(app);
+  const range = selectPriceRange(app);
+  const cheapest = selectCheapest(app);
+  const price = effectivePrice(station, app.fuel);
+  if (visible.length < 2 || !range || !cheapest || !price || isOldPrice(price, app.hoursAt))
+    return null;
+  const min = priceCents(range.min);
+  const gap = priceCents(price.value) - min;
+  if (gap <= 0) {
+    const nearest = visible.every((s) => s.distKm >= station.distKm);
+    return priceCents(range.max) === min && nearest && selectTripOriginKnown(app)
+      ? { kind: 'nearest' }
+      : { kind: 'cheapest' };
+  }
+  const at = new Date(app.hoursAt);
+  const amount = gap / 100;
+  if (knownClosed(cheapest, at) && stationOpenStatus(station, at)?.open)
+    return { kind: 'dearer', amount, gain: { kind: 'open' } };
+  const closerKm = cheapest.distKm - station.distKm;
+  if (selectTripOriginKnown(app) && closerKm >= 1)
+    return { kind: 'dearer', amount, gain: { kind: 'closer', km: Math.round(closerKm) } };
+  return { kind: 'dearer', amount };
 }
 
 /**
- * « vs the zone » figure of the sheet card, compared at DISPLAYED precision
- * (what the user reads is price shown − min shown, never a tenth-of-a-cent
- * artifact off by one).
- *
- * Null when there is nothing to compare against, and the card must then say
- * nothing: an EMPTY circle (a selected pin keeps its card even when the
- * radius holds no station — pins are not radius-limited, see
- * selectMapStations) or a station selected OUTSIDE the circle, which has no
- * « zone » to be cheap or dear in either. An old price is not compared.
+ * The rows under the card, which already shows the recommended station: it is
+ * left out, and comes first once the card shows another one.
  */
-export function selectZoneDelta(app: AppStore, station: NearbyStation | null): ZoneDelta | null {
-  if (!station) return null;
-  const range = selectPriceRange(app);
-  const price = effectivePrice(station, app.fuel);
-  if (!range || station.searchKm > app.radius || isOldPrice(price, app.hoursAt)) return null;
-  const min = priceCents(range.min);
-  if (selectCheapest(app)?.id === station.id) {
-    return { amount: (priceCents(range.max) - min) / 100, best: true };
-  }
-  return { amount: (priceCents(price?.value ?? 0) - min) / 100, best: false };
+export const selectZoneRows = cached((app: AppStore): NearbyStation[] => {
+  const reco = selectRecommended(app);
+  const lead = selectZoneLead(app);
+  const others = selectSorted(app).filter((s) => s.id !== reco?.id);
+  return reco && lead && lead.id !== reco.id ? [reco, ...others] : others;
+});
+
+/** Is there anything to say under the card? */
+export function selectZoneHasList(app: AppStore): boolean {
+  return (
+    selectZoneLead(app) != null && (selectZoneRows(app).length > 0 || selectZoneOutageCount(app) > 0)
+  );
 }
 
 /** Autonomy narrative for the route ribbon (depends on tank setting) */
@@ -4126,7 +4173,11 @@ const selectPlanLegs = cached((app: AppStore): PlanLegs | null => {
  * A station closed when the trip gets there, or whose price is outdated, is a
  * stop only when no plan does without, or when the user picked it.
  */
-export const selectRoutePlan = cached((app: AppStore): RoutePlan | null => {
+export function selectRoutePlan(app: AppStore): RoutePlan | null {
+  return selectRoutePlanFor(app, app.routeMode);
+}
+
+const selectRoutePlanFor = cached((app: AppStore, strategy: RouteMode): RoutePlan | null => {
   const { routeState } = app;
   const route = routeState.route;
   if (!route) return null;
@@ -4155,13 +4206,30 @@ export const selectRoutePlan = cached((app: AppStore): RoutePlan | null => {
       consumptionLitresPer100Km: app.consumption,
       startFuelLitres: (app.tank * app.startTankPct) / 100,
       minDestinationFuelLitres: (app.tank * app.arrivalTankPct) / 100,
-      strategy: app.routeMode,
+      strategy,
       requiredStationIds: required,
       quality: legs.quality,
     },
     (id, minute) => heldBackAt(stationById.get(id)!, app.fuel, app.hoursAt, minute),
   );
 });
+
+/**
+ * €/L a stop costs over what the cheapest plan pays on average. Null when that
+ * is the plan shown, or when the stop costs no more.
+ */
+export function selectStopGap(app: AppStore, view: PlanStopView): number | null {
+  const plan = selectRoutePlan(app);
+  const cheapest = selectRoutePlanFor(app, 'price');
+  if (!plan || cheapest?.status !== 'planned') return null;
+  const ids = (p: RoutePlan) => p.stops.map((s) => s.stationId).join();
+  const price = effectivePrice(view.station, app.fuel);
+  if (ids(plan) === ids(cheapest) || !price || isOldPrice(price, app.hoursAt)) return null;
+  const litres = cheapest.stops.reduce((sum, s) => sum + s.purchasedLitres, 0);
+  if (litres <= 0) return null;
+  const gap = priceCents(price.value) - Math.round(cheapest.totalPurchaseCostCents / litres);
+  return gap > 0 ? gap / 100 : null;
+}
 
 /** Opening status of a station when the trip reaches it */
 export interface StopHours {

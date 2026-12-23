@@ -35,7 +35,7 @@ test('live prices, sort chips, and a persistent unpin', async ({ page }) => {
   await expect(page.getByText('1.65 €')).toBeVisible()
   await expect(page.getByText('1.67 €')).toBeVisible()
 
-  // Default « Recommended »: the near station beats the sticker-cheapest;
+  // Default « Best choice »: the near station beats the sticker-cheapest;
   // « Price » flips back to the raw order
   await expect(rows(page).first()).toContainText('Station U · Croix-Blanche')
   await expect(rows(page).first()).toContainText(/\d k?m\b/)
@@ -74,7 +74,7 @@ test.describe('with no known position', () => {
     await expect(page.getByText('2 stations')).toBeVisible()
     await expect(page.getByText('1.65 €')).toBeVisible()
 
-    // « Recommended » has only the price to go on: the sticker-cheapest leads
+    // « Best choice » has only the price to go on: the sticker-cheapest leads
     await expect(rows(page).first()).toContainText('E.Leclerc · Labège')
     await expect(rows(page).first()).not.toContainText(/\d k?m\b/)
     await expect(rows(page).nth(1)).not.toContainText(/\d k?m\b/)

@@ -42,11 +42,10 @@ test.beforeEach(async ({ page }) => {
 test('two stations reading the same price share the same tier', async ({ page }) => {
   // Both « 1.90 » pins are good deals — the raw threshold inside the cent
   // must not color one green and leave the other gray
-  await expect(page.locator('.pin-bubble--deal')).toHaveCount(3)
-  await expect(page.locator('.pin-bubble--deal', { hasText: '1.90' })).toHaveCount(2)
-  await expect(page.locator('.pin-bubble--high', { hasText: '2.15' })).toHaveCount(1)
+  await expect(page.locator('.pin-bubble--deal, .pin-dot--deal')).toHaveCount(3)
+  await expect(page.locator('.pin-bubble--high, .pin-dot--high')).toHaveCount(1)
 
   // And both rows carry the same displayed delta: 1.90 − 1.87 = +0.03
   await openZoneList(page)
-  await expect(page.getByText('good deal · +0.03')).toHaveCount(2)
+  await expect(page.getByTestId('row-note').getByText('+0.03', { exact: true })).toHaveCount(2)
 })

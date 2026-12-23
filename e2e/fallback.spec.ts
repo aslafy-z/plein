@@ -87,7 +87,7 @@ test('retry loads the real source once it answers again', async ({ page }) => {
   dead = false
   await page.getByRole('button', { name: 'Retry' }).first().click()
 
-  await expect(page.getByText(/The cheapest|The best choice/)).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByText(/The best choice/)).toBeVisible({ timeout: 15_000 })
   await expect(page.getByText(/Testville/).first()).toBeVisible()
   await expect(page.getByText(SOURCE_DOWN)).toHaveCount(0)
 })

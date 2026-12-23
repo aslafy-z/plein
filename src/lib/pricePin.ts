@@ -9,65 +9,87 @@
 // the divIcon's inline styles, so the pins re-tint with the theme.
 
 import { C } from '../theme';
+import { LOGO_PATH } from './logoPath';
 
 export type PinTier = 'deal' | 'mid' | 'high';
 
 export interface PricePinOptions {
   /** Price tier of the station — colors the bubble (green / gray / orange) */
   tier?: PinTier;
-  /** Emphasized pin: the recommended station / stop — bigger type, soft glow */
+  /** The recommended station / stop: bigger, with Plein's drop before the price */
   recommended?: boolean;
   /** Selected pin: accent halo ring + strong glow, and the big type too */
   focused?: boolean;
 }
 
-const DEAL_BG = C.accent;
-const DEAL_FG = C.onAccent;
-const BASE_BG = C.surface3;
-const BASE_FG = C.body;
-const HIGH_FG = C.warn;
+const TIP_PX = 7;
+const DROP_PX = 15;
 
-/** Full price bubble + tip. `deal` styling also crowns a recommended pin. */
+const drop =
+  `<svg viewBox="0 0 64 64" width="${DROP_PX}" height="${DROP_PX}" aria-hidden="true">` +
+  `<path fill="currentColor" fill-rule="evenodd" d="${LOGO_PATH}"/></svg>`;
+
+/**
+ * Full price bubble + tip. The colors only say how good the price is; the
+ * recommended station is told by its drop, its size and its outline.
+ */
 export function pricePinHtml(label: string, opts: PricePinOptions = {}): string {
   const tier = opts.tier ?? 'mid';
   const recommended = opts.recommended ?? false;
   const focused = opts.focused ?? false;
-  // The recommended pin wears the deal green whatever its tier — it must
-  // agree with the green card that crowns it in the sheet / timeline
-  const deal = tier === 'deal' || recommended;
+  const deal = tier === 'deal';
   const big = recommended || focused;
 
-  const bg = deal ? DEAL_BG : BASE_BG;
-  const fg = deal ? DEAL_FG : tier === 'high' ? HIGH_FG : BASE_FG;
+  const bg = deal ? C.accent : C.surface3;
+  const fg = deal ? C.onAccent : tier === 'high' ? C.warn : recommended ? C.ink : C.body;
   const font = big
     ? "700 15px 'Spline Sans Mono',monospace"
     : "600 13px 'Spline Sans Mono',monospace";
-  const pad = big ? '7px 11px' : '5px 9px';
+  const pad = recommended ? '7px 11px 7px 8px' : focused ? '7px 11px' : '5px 9px';
+  const outline = tier === 'high' ? C.warn : C.ink;
   const border = focused
-    ? `2px solid ${deal ? C.accentPale : DEAL_BG}`
+    ? `2px solid ${deal ? C.accentPale : C.accent}`
     : deal
-      ? `1px solid ${DEAL_BG}`
-      : tier === 'high'
-        ? `1px solid ${C.warnBorder35}`
-        : `1px solid ${C.border08}`;
+      ? `1px solid ${C.accent}`
+      : recommended
+        ? `1.5px solid ${outline}`
+        : `1px solid ${tier === 'high' ? C.warnBorder35 : C.border08}`;
+  const tip = recommended && !deal && !focused ? outline : bg;
   const shadow = focused
     ? `drop-shadow(0 6px 16px ${C.accentGlow55})`
     : recommended
-      ? `drop-shadow(0 4px 12px ${C.accentGlow35})`
+      ? `drop-shadow(0 4px 10px ${C.shadow50})`
       : 'none';
-  const tierClass = deal ? '--deal' : tier === 'high' ? '--high' : '';
-  const bubbleClass = `pin-bubble${tierClass && ` pin-bubble${tierClass}`}`;
+  const tierClass = tier === 'mid' ? '' : ` pin-bubble--${tier}`;
+  const recoClass = recommended ? ' pin-bubble--recommended' : '';
 
   return (
     `<div style="transform:translate(-50%,-100%);display:flex;flex-direction:column;` +
     `align-items:center;cursor:pointer;filter:${shadow}">` +
-    `<div class="${bubbleClass}" style="background:${bg};color:${fg};font:${font};` +
-    `padding:${pad};border:${border}">${label}</div>` +
-    `<div class="pin-tip" style="border-top:7px solid ${bg}"></div></div>`
+    `<div class="pin-bubble${tierClass}${recoClass}" style="background:${bg};color:${fg};font:${font};` +
+    `padding:${pad};border:${border}">${recommended ? drop : ''}${label}</div>` +
+    `<div class="pin-tip" style="border-top:${TIP_PX}px solid ${tip}"></div></div>`
   );
 }
 
-/** Small tier-tinted dot — a station past the PIN_CAP, still tappable */
+/**
+ * Pixels the pin takes, tip included, without laying it out: the price font is
+ * monospaced, 0.6 em a character.
+ */
+export function pricePinSize(
+  label: string,
+  opts: PricePinOptions = {},
+): { width: number; height: number } {
+  const big = opts.recommended || opts.focused;
+  const px = big ? 15 : 13;
+  const padding = opts.recommended ? 19 + DROP_PX + 5 : big ? 22 : 18;
+  return {
+    width: label.length * 0.6 * px + padding + 3,
+    height: px * 1.2 + (big ? 14 : 10) + 3 + TIP_PX,
+  };
+}
+
+/** Small tier-tinted dot — a station without its label, still tappable */
 export function pricePinDotHtml(tier: PinTier = 'mid'): string {
   const tierClass = tier === 'deal' ? '--deal' : tier === 'high' ? '--high' : '';
   const dotClass = `pin-dot${tierClass && ` pin-dot${tierClass}`}`;

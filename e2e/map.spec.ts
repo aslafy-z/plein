@@ -1,4 +1,4 @@
-import { test, expect, gotoMap, mapZoom, openZoneList, phoneOnly, CHEAPEST_HEADING } from './fixtures'
+import { test, expect, gotoMap, mapZoom, openZoneList, phoneOnly, ZONE_HEADING } from './fixtures'
 
 test.beforeEach(async ({ page }) => {
   await gotoMap(page)
@@ -18,10 +18,6 @@ test('searching a place moves the zone, reset returns to my position', async ({ 
   await page.locator('input[placeholder="Town, address…"]').fill('Marseille')
   await page.getByText(/see the stations here/).first().click()
 
-  // The heading names the reco (« The cheapest » / « The best choice »),
-  // which is the scoring's business — this spec only asserts the zone MOVED.
-  // Since 1fb3ad6 a zone out of the tank's round-trip range crowns its
-  // nearest station, so Marseille seen from Toulouse is a « best choice ».
   await expect(page.getByText(/in this area/).first()).toBeVisible({ timeout: 15_000 })
   await expect(page.getByText('Marseille').first()).toBeVisible()
 
@@ -31,14 +27,14 @@ test('searching a place moves the zone, reset returns to my position', async ({ 
   // sibling rule, that the same control leaves a free PAN alone, is
   // geolocation-unknown.spec.ts.)
   await page.getByRole('button', { name: 'Back to my position' }).click()
-  await expect(page.getByText(CHEAPEST_HEADING)).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByText(ZONE_HEADING)).toBeVisible({ timeout: 15_000 })
 })
 
 test('filters sheet opens and applies', async ({ page }) => {
   await page.getByText(/^Filters · \d+$/).click()
   await expect(page.getByText('Search radius')).toBeVisible()
   await page.getByText(/^Show \d+ stations?$/).click()
-  await expect(page.getByText(CHEAPEST_HEADING)).toBeVisible()
+  await expect(page.getByText(ZONE_HEADING)).toBeVisible()
 })
 
 test('selecting favorite brands keeps only their stations', async ({ page }) => {
@@ -48,7 +44,6 @@ test('selecting favorite brands keeps only their stations', async ({ page }) => 
   await page.getByText('Intermarché', { exact: true }).click()
   await page.getByText(/^Show \d+ stations?$/).click()
 
-  await openZoneList(page)
   await expect(page.getByText('Intermarché · Les Vignes').first()).toBeVisible()
   await expect(page.getByText('TotalEnergies · Centre')).toHaveCount(0)
 
@@ -89,7 +84,7 @@ test.describe('the bottom sheet', () => {
     await expect(page.getByText('Selected station')).toBeVisible()
 
     await page.getByRole('button', { name: 'Deselect the station' }).click()
-    await expect(page.getByText(/The cheapest/).first()).toBeVisible()
+    await expect(page.getByText(/The best choice/).first()).toBeVisible()
   })
 
   test('swiping the list down from its top closes the sheet', async ({ page }) => {
@@ -138,7 +133,7 @@ test.describe('the bottom sheet', () => {
 
   test('a quick upward flick on the station card opens the list', async ({ page }) => {
     const handle = page.getByRole('button', { name: /list of stations/ })
-    const box = await page.getByText(CHEAPEST_HEADING).boundingBox()
+    const box = await page.getByText(ZONE_HEADING).boundingBox()
     if (!box) throw new Error('station card not visible')
 
     // Short (way under half the travel) but fast → the fling rule must open
@@ -231,7 +226,7 @@ test('the user zoom survives a detail round-trip via the back button', async ({ 
   // landed (the cheapest station of the zone is not always the recommended
   // one), and which of the two shows is not what this test is about
   await expect(
-    page.getByText(/The cheapest|The best choice/).first(),
+    page.getByText(/The best choice/).first(),
   ).toBeVisible({ timeout: 15_000 })
   await expect(async () => {
     expect(await zoom()).toBe(zoomed)
@@ -250,7 +245,7 @@ test.describe('from a known position', () => {
     // Zone mode reached: either the zone sheet, or — when the pan left the demo
     // dataset's coverage — the empty bar. Both prove stations reloaded there.
     const zone = page
-      .getByText('The cheapest in this area')
+      .getByText('The best choice in this area')
       .or(page.getByText('No station matches'))
 
     // How far one drag pans depends on the auto-fit zoom, so drag until the
