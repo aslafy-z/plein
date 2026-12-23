@@ -22,6 +22,7 @@ import ShareIcon from './ShareIcon';
 import LocateIcon from './LocateIcon';
 import {
   useApp,
+  stationName,
   selectVisible,
   selectMapStations,
   selectRecommended,
@@ -719,7 +720,8 @@ export default function MapCanvas({
       const deal = tier === 'deal';
       const old = isOldPrice(effectivePrice(s, app.fuel), app.fuel, app.hoursAt);
       // The name is part of the signature: it feeds the pin's accessible name
-      const sig = `${price}|${tier}|${best}|${focused}|${dot}|${old}|${s.name}`;
+      const name = stationName(app, s);
+      const sig = `${price}|${tier}|${best}|${focused}|${dot}|${old}|${name}`;
       wanted.add(s.id);
       const existing = markers.get(s.id);
       if (existing && existing.sig === sig) continue;
@@ -739,7 +741,7 @@ export default function MapCanvas({
       const z = focused ? 2000 : best ? 1000 : dot ? (deal ? -200 : -400) : deal ? 500 : 0;
       // A pin is a focusable button: name it with the station, not the bare
       // price its bubble shows (and a dot shows nothing at all)
-      const label = m.map_pin_label({ name: s.name, price: fmtPrice(price) });
+      const label = m.map_pin_label({ name, price: fmtPrice(price) });
 
       if (existing) {
         existing.marker.setIcon(icon);

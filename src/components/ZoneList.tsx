@@ -3,6 +3,7 @@ import { C, kicker, mono, priceInk, priceTag, sortChipStyle } from '../theme';
 import type { SheetGestures } from './SheetShell';
 import {
   useApp,
+  stationName,
   selectVisible,
   selectZoneRows,
   selectRecommended,
@@ -224,7 +225,7 @@ export default function ZoneList({
                       <LogoGlyph size={13} color={C.ink} />
                     </span>
                   )}
-                  {s.name}
+                  {stationName(app, s)}
                 </div>
                 <div style={{ fontSize: 12, color: C.mut, marginTop: 1 }}>
                   {[
@@ -290,8 +291,8 @@ export default function ZoneList({
                 onRowPick?.(listRef.current?.scrollTop ?? 0);
                 app.openStation(s.id);
               }}
-              aria-label={m.sheet_open_station_aria({ station: s.name })}
-              title={m.sheet_open_station_aria({ station: s.name })}
+              aria-label={m.sheet_open_station_aria({ station: stationName(app, s) })}
+              title={m.sheet_open_station_aria({ station: stationName(app, s) })}
               style={rowStyle}
             >
               {identity}
