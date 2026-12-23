@@ -1235,13 +1235,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [mapZoom, setMapZoomState] = useState<number | null>(initialMap.zoom);
   // Geolocation worked last session → hold the initial stations fetch until
   // the fresh fix lands (or a short fallback delay), so the app loads the
-  // right area once instead of fetching the stale area and jumping. A shared
-  // link already names its area: nothing to wait for.
+  // right area once instead of fetching the stale area and jumping. Behind the
+  // welcome screen nothing is fetched either: there the area is only a default
+  // until the user answers. A shared link already names its area: nothing to
+  // wait for.
   const [geoHold, setGeoHold] = useState<boolean>(
     initialMap.center == null &&
-      persisted.onboarded === true &&
-      persisted.geoGranted === true &&
-      'geolocation' in navigator,
+      (!persisted.onboarded || (persisted.geoGranted === true && 'geolocation' in navigator)),
   );
 
   const [favorites, editFavorites] = useSharedList('favorites', persisted.favorites ?? []);
@@ -2082,10 +2082,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
   // Never wait on a slow GPS fix forever — release the hold after a beat and
   // load the last known area (the fix will re-center when it finally lands).
   useEffect(() => {
-    if (!geoHold) return;
+    if (!geoHold || screen === 'onboarding') return;
     const t = setTimeout(() => setGeoHold(false), 4000);
     return () => clearTimeout(t);
-  }, [geoHold]);
+  }, [geoHold, screen]);
 
   // ── Road distances (single OSRM table call, estimate as fallback) ─────────
   // Crow-flies underestimates every trip (rivers, ring roads…) and distorts
@@ -3242,7 +3242,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setSheetHint(true);
       setChangelogSeen(latest);
       if (withGeoloc) locate(false);
-      else setGeoStatus('denied');
+      else {
+        setGeoStatus('denied');
+        setGeoHold(false);
+      }
       // Land on whatever the opened URL asked for — the map is just the
       // default when the app was opened on `/`.
       const target = pendingNav.current;
