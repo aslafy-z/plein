@@ -290,7 +290,7 @@ function RouteForm({ withTitle }: { withTitle: boolean }) {
           aria-valuetext={m.unit_percent({ percent: app.startTankPct })}
           style={{ width: '100%', cursor: 'pointer' }}
         />
-        <div style={{ fontSize: 11.5, color: C.faint, marginTop: 4 }}>
+        <div style={{ fontSize: 11.5, color: C.mut, marginTop: 4 }}>
           {m.route_start_tank_hint()}
         </div>
       </div>
@@ -326,7 +326,7 @@ function RouteForm({ withTitle }: { withTitle: boolean }) {
           aria-valuetext={m.unit_percent({ percent: app.arrivalTankPct })}
           style={{ width: '100%', cursor: 'pointer' }}
         />
-        <div style={{ fontSize: 11.5, color: C.faint, marginTop: 4 }}>
+        <div style={{ fontSize: 11.5, color: C.mut, marginTop: 4 }}>
           {m.route_arrival_tank_hint({
             litres: litresLabel((app.tank * app.arrivalTankPct) / 100),
           })}

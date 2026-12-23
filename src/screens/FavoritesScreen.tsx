@@ -268,7 +268,7 @@ export default function FavoritesScreen() {
                           font: mono(700, 18),
                           color:
                             price == null
-                              ? C.faint
+                              ? C.mut
                               : old
                                 ? C.mut
                                 : priceInk[loadedStationTier(app, f.id)],
@@ -305,7 +305,7 @@ export default function FavoritesScreen() {
                 // a card in it
                 gridColumn: '1 / -1',
                 fontSize: 12,
-                color: C.faint,
+                color: C.mut,
                 textAlign: 'center',
                 marginTop: 6,
                 lineHeight: 1.5,

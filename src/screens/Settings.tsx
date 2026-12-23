@@ -50,7 +50,7 @@ import { bugReportUrl, environmentLines } from '../lib/issueReport';
 const SECTION_LABEL: React.CSSProperties = { ...kicker(), marginBottom: 10 };
 
 /** Credits links — dimmer than the body text, they sit in the footer */
-const CREDIT_LINK: React.CSSProperties = { color: C.ghost, textDecoration: 'underline' };
+const CREDIT_LINK: React.CSSProperties = { color: C.mut, textDecoration: 'underline' };
 
 const SOURCES: DataSourceId[] = ['auto', 'fr', 'es', 'ad', 'pt', 'demo'];
 
@@ -183,7 +183,7 @@ function CacheDetails() {
     fontWeight: 700,
     letterSpacing: '.08em',
     textTransform: 'uppercase',
-    color: C.faint,
+    color: C.mut,
     margin: '12px 0 4px',
   };
   const row: React.CSSProperties = {
@@ -193,7 +193,7 @@ function CacheDetails() {
     gap: 12,
     padding: '5px 0',
   };
-  const tierColor = (tier: string) => (tier === 'fresh' ? C.faint : tier === 'revalidate' ? C.mut : C.warn);
+  const tierColor = (tier: string) => (tier === 'fresh' ? C.mut : tier === 'revalidate' ? C.body : C.warn);
 
   return (
     <div
@@ -202,7 +202,7 @@ function CacheDetails() {
     >
       <div style={caption}>Cached areas</div>
       {cache != null && cache.areas.length === 0 && (
-        <div style={{ color: C.faint, padding: '4px 0' }}>None</div>
+        <div style={{ color: C.mut, padding: '4px 0' }}>None</div>
       )}
       {cache?.areas.map((a) => (
         <div key={a.key} style={row}>
@@ -210,7 +210,7 @@ function CacheDetails() {
             <div style={{ color: C.ink, fontWeight: 600 }}>
               {a.source} · {roundCoord(a.center.lat)}, {roundCoord(a.center.lng)}
             </div>
-            <div style={{ color: C.faint, fontSize: 11.5, marginTop: 1 }}>
+            <div style={{ color: C.mut, fontSize: 11.5, marginTop: 1 }}>
               {a.stationCount} stations · {a.fetchRadiusKm} km radius
               {a.payloadInMemory ? ' · in memory' : ''}
             </div>
@@ -224,7 +224,7 @@ function CacheDetails() {
         </div>
       ))}
       {cache != null && (
-        <div style={{ color: C.faint, fontSize: 11.5, padding: '2px 0' }}>
+        <div style={{ color: C.mut, fontSize: 11.5, padding: '2px 0' }}>
           {cache.durable ? 'Durable (IndexedDB)' : 'In-memory only'} ·{' '}
           {cache.hydrated ? 'hydrated' : 'hydrating'}
           {cache.pendingPuts + cache.pendingDeletes > 0
@@ -241,7 +241,7 @@ function CacheDetails() {
               <span style={{ color: C.body }}>{SW_CACHE_NAMES[c.name] ?? c.name}</span>
               <span style={{ font: mono(600, 12), color: C.body }}>
                 {c.entries}
-                {c.cap != null && <span style={{ color: C.faint }}> / {c.cap}</span>}
+                {c.cap != null && <span style={{ color: C.mut }}> / {c.cap}</span>}
               </span>
             </div>
           ))}
@@ -264,7 +264,7 @@ function CacheDetails() {
             </div>
           )}
           {(estimate.caches != null || estimate.indexedDB != null) && (
-            <div style={{ color: C.faint, fontSize: 11.5, padding: '2px 0' }}>
+            <div style={{ color: C.mut, fontSize: 11.5, padding: '2px 0' }}>
               {estimate.caches != null ? `Cache Storage ${sizeLabel(estimate.caches)}` : ''}
               {estimate.caches != null && estimate.indexedDB != null ? ' · ' : ''}
               {estimate.indexedDB != null ? `IndexedDB ${sizeLabel(estimate.indexedDB)}` : ''}
@@ -276,7 +276,7 @@ function CacheDetails() {
               figure balloons by gigabytes while the disk barely notices.
               Tiles are CORS responses now, so this only describes a tile
               cache generation an older service worker left behind. */}
-          <div style={{ color: C.faint, fontSize: 11.5, lineHeight: 1.5, padding: '2px 0' }}>
+          <div style={{ color: C.mut, fontSize: 11.5, lineHeight: 1.5, padding: '2px 0' }}>
             May include ~7 MB of browser padding per map tile cached by an older version (opaque
             responses) — actual disk use is far smaller.
           </div>
@@ -335,7 +335,7 @@ function SwitchRow({
     >
       <div style={{ flex: 1, minWidth: 0 }}>
         <div style={{ fontSize: 14.5, fontWeight: 600, color: C.ink }}>{title}</div>
-        <div style={{ fontSize: 12, color: C.faint, marginTop: 2 }}>{sub}</div>
+        <div style={{ fontSize: 12, color: C.mut, marginTop: 2 }}>{sub}</div>
       </div>
       <span
         aria-hidden="true"
@@ -605,7 +605,7 @@ export default function Settings() {
                 );
               })}
             </div>
-            <div style={{ fontSize: 11.5, color: C.faint, marginTop: -10, marginBottom: 14 }}>
+            <div style={{ fontSize: 11.5, color: C.mut, marginTop: -10, marginBottom: 14 }}>
               {m.settings_profile_hint({
                 fuel: fuelLabel(otherPreset.fuel),
                 tank: otherPreset.tank,
@@ -660,7 +660,7 @@ export default function Settings() {
               aria-valuetext={m.unit_litres({ litres: tank })}
               style={{ width: '100%', cursor: 'pointer' }}
             />
-            <div style={{ fontSize: 11.5, color: C.faint, marginTop: 6 }}>
+            <div style={{ fontSize: 11.5, color: C.mut, marginTop: 6 }}>
               {m.settings_tank_hint()}
             </div>
             <div style={{ display: 'flex', alignItems: 'baseline', marginTop: 18, marginBottom: 6 }}>
@@ -682,7 +682,7 @@ export default function Settings() {
               aria-valuetext={m.unit_litres_per_100_km({ litres: fmtDecimal(consumption, 1) })}
               style={{ width: '100%', cursor: 'pointer' }}
             />
-            <div style={{ fontSize: 11.5, color: C.faint, marginTop: 6 }}>
+            <div style={{ fontSize: 11.5, color: C.mut, marginTop: 6 }}>
               {m.settings_consumption_hint()}
             </div>
           </div>
@@ -724,11 +724,11 @@ export default function Settings() {
                   style={{
                     fontSize: 12,
                     color: geoLocating
-                      ? C.faint
+                      ? C.mut
                       : geoStatus === 'granted'
                         ? C.accent
                         : geoStatus === 'pending'
-                          ? C.faint
+                          ? C.mut
                           : C.warn,
                     marginTop: 2,
                   }}
@@ -753,7 +753,7 @@ export default function Settings() {
                 )
               )}
             </button>
-            <div style={{ fontSize: 11.5, color: C.faint, padding: '10px 16px', lineHeight: 1.5 }}>
+            <div style={{ fontSize: 11.5, color: C.mut, padding: '10px 16px', lineHeight: 1.5 }}>
               {m.settings_location_hint()}
             </div>
           </div>
@@ -804,7 +804,7 @@ export default function Settings() {
                 );
               })}
             </div>
-            <div style={{ fontSize: 11.5, color: C.faint, marginTop: 10 }}>
+            <div style={{ fontSize: 11.5, color: C.mut, marginTop: 10 }}>
               {m.settings_theme_hint({ auto: m.settings_theme_auto() })}
             </div>
             <div style={{ fontSize: 13, fontWeight: 700, color: C.ink, marginTop: 18, marginBottom: 10 }}>
@@ -855,7 +855,7 @@ export default function Settings() {
                 );
               })}
             </div>
-            <div style={{ fontSize: 11.5, color: C.faint, marginTop: 10 }}>
+            <div style={{ fontSize: 11.5, color: C.mut, marginTop: 10 }}>
               {m.settings_accent_hint()}
             </div>
           </div>
@@ -903,7 +903,7 @@ export default function Settings() {
                 );
               })}
             </div>
-            <div style={{ fontSize: 11.5, color: C.faint, marginTop: 10 }}>
+            <div style={{ fontSize: 11.5, color: C.mut, marginTop: 10 }}>
               {m.settings_language_hint({ auto: m.settings_language_auto() })}
             </div>
           </div>
@@ -952,7 +952,7 @@ export default function Settings() {
                 );
               })}
             </div>
-            <div style={{ fontSize: 11.5, color: C.faint, marginTop: 10 }}>
+            <div style={{ fontSize: 11.5, color: C.mut, marginTop: 10 }}>
               {m.settings_maps_site_hint()}
             </div>
           </div>
@@ -996,7 +996,7 @@ export default function Settings() {
                       width: 18,
                       height: 18,
                       borderRadius: '50%',
-                      border: `2px solid ${selected ? C.accent : C.border25}`,
+                      border: `2px solid ${selected ? C.accent : C.controlRing}`,
                       transition: 'border-color .2s var(--ease-snap)',
                       display: 'flex',
                       alignItems: 'center',
@@ -1016,7 +1016,7 @@ export default function Settings() {
                     <div style={{ fontSize: 14.5, fontWeight: 600, color: C.ink }}>
                       {sourceTitle(src)}
                     </div>
-                    <div style={{ fontSize: 12, color: C.faint, marginTop: 2 }}>
+                    <div style={{ fontSize: 12, color: C.mut, marginTop: 2 }}>
                       {sourceSublabel(src)}
                     </div>
                   </div>
@@ -1124,7 +1124,7 @@ export default function Settings() {
                   <div
                     style={{
                       fontSize: 12,
-                      color: C.faint,
+                      color: C.mut,
                       marginTop: 2,
                       fontFamily: row.mono
                         ? "'Spline Sans Mono', ui-monospace, monospace"
@@ -1169,7 +1169,7 @@ export default function Settings() {
                 <div style={{ fontSize: 14.5, fontWeight: 600, color: C.ink }}>
                   {m.settings_whatsnew_title()}
                 </div>
-                <div style={{ fontSize: 12, color: C.faint, marginTop: 2 }}>
+                <div style={{ fontSize: 12, color: C.mut, marginTop: 2 }}>
                   {m.settings_whatsnew_sub()}
                 </div>
               </div>
@@ -1192,7 +1192,7 @@ export default function Settings() {
                   <div style={{ fontSize: 14.5, fontWeight: 600, color: C.ink }}>
                     {m.settings_install_title()}
                   </div>
-                  <div style={{ fontSize: 12, color: C.faint, marginTop: 2 }}>
+                  <div style={{ fontSize: 12, color: C.mut, marginTop: 2 }}>
                     {m.settings_install_sub()}
                   </div>
                 </div>
@@ -1207,12 +1207,12 @@ export default function Settings() {
           style={{
             textAlign: 'center',
             fontSize: 11,
-            color: C.ghost,
+            color: C.mut,
             marginTop: 20,
             lineHeight: 1.7,
           }}
         >
-          <div style={{ color: C.faint }}>
+          <div style={{ color: C.mut }}>
             {m.settings_credits_made_with()}{' '}
             <a
               href="https://zadkiel.fr"

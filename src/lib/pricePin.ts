@@ -44,7 +44,7 @@ export function pricePinHtml(label: string, opts: PricePinOptions = {}): string 
   const big = recommended || focused;
 
   const bg = deal ? C.accent : C.surface3;
-  const fg = opts.old ? C.mut : deal ? C.onAccent : tier === 'high' ? C.warn : recommended ? C.ink : C.body;
+  const fg = opts.old ? C.mut : deal ? C.onAccent : tier === 'high' ? C.pinHigh : recommended ? C.ink : C.body;
   const font = big
     ? "700 15px 'Spline Sans Mono',monospace"
     : "600 13px 'Spline Sans Mono',monospace";
