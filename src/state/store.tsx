@@ -2510,16 +2510,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
     savePersisted({ vehicle: v, tank: preset.tank, consumption: preset.consumption });
   }, []);
 
-  const setAvoidMotorway = useCallback((v: boolean) => {
-    setAvoidMotorwayState(v);
-    savePersisted({ avoidMotorway: v });
-  }, []);
-
-  const setAvoidToll = useCallback((v: boolean) => {
-    setAvoidTollState(v);
-    savePersisted({ avoidToll: v });
-  }, []);
-
   const setStartTankPct = useCallback((v: number) => {
     setStartTankPctState(v);
     savePersisted({ startTankPct: v });
@@ -2656,6 +2646,22 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setToPoint(userPos);
     setRouteReady(false);
   }, [dropStart, userPos]);
+
+  // Another road: the trip on screen no longer answers the form, as when an
+  // end changes
+  const setAvoidMotorway = useCallback((v: boolean) => {
+    setAvoidMotorwayState(v);
+    savePersisted({ avoidMotorway: v });
+    dropStart();
+    setRouteReady(false);
+  }, [dropStart]);
+
+  const setAvoidToll = useCallback((v: boolean) => {
+    setAvoidTollState(v);
+    savePersisted({ avoidToll: v });
+    dropStart();
+    setRouteReady(false);
+  }, [dropStart]);
 
   const startRoute = useCallback(async (
     toPick?: RouteDestinationPick,
