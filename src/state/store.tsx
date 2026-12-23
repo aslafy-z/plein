@@ -135,7 +135,7 @@ import {
   fixTime,
 } from '../lib/positionAge';
 import { mapUrlQuery, parseMapUrl, stationUrlQuery } from '../lib/mapUrl';
-import { isLiveOutage } from '../lib/outages';
+import { fuelOutage, isLiveOutage } from '../lib/outages';
 import {
   coordinateLabel,
   parseRouteUrl,
@@ -3752,7 +3752,7 @@ function lowestOffer(stations: Station[], fuel: FuelId, at: number): FuelOffer |
 
 /** Does a station deal in this fuel, priced or out of stock? */
 const dealsIn = (s: Station, fuel: FuelId) =>
-  effectivePrice(s, fuel) != null || s.outages?.[fuel] != null;
+  effectivePrice(s, fuel) != null || fuelOutage(s, fuel) != null;
 
 /**
  * The lowest price of a fuel in the circle, under the same filters as the

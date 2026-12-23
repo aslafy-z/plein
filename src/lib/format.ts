@@ -125,6 +125,17 @@ export function dayMonthLabel(ms: number): string {
   return f.format(new Date(ms));
 }
 
+/** `dayMonthLabel`, with the year when it is not the current one */
+export function pastDayLabel(ms: number, now = Date.now()): string {
+  const d = new Date(ms);
+  if (d.getFullYear() === new Date(now).getFullYear()) return dayMonthLabel(ms);
+  return new Intl.DateTimeFormat(getLocale(), {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  }).format(d);
+}
+
 const calendarFormats = new Map<string, Intl.DateTimeFormat>();
 
 /** Full calendar date for a What's new entry — « 7 novembre 2026 » in French */
