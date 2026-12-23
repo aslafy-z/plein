@@ -19,6 +19,7 @@ import {
   stationTrip,
   loadedStationTier,
   routeStationTier,
+  type PriceTier,
 } from '../state/store';
 import { routeBusy } from '../state/routePipeline';
 import { stationCountry } from '../data/stationIds';
@@ -39,7 +40,7 @@ import CrossIcon from '../components/CrossIcon';
 import ActionPill, { ActionPills, actionPillInk } from '../components/ActionPill';
 
 /** Static mini-map centred on the station (replaces the prototype's photo slot) */
-function StationMiniMap({ station }: { station: Station }) {
+function StationMiniMap({ station, tier }: { station: Station; tier: PriceTier }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<L.Map | null>(null);
 
@@ -57,28 +58,6 @@ function StationMiniMap({ station }: { station: Station }) {
     });
     map.setView([station.lat, station.lng], 15);
     addBasemap(map);
-    // The brand's logo on a white tile identifies the station far better
-    // than its initials; brands we have no logo for keep the initials bubble.
-    const iconSrc = brandIconSrc(station.brand ?? station.name);
-    const bubble = iconSrc
-      ? `<div class="pin-bubble" style="background:#fff;border:1px solid ${C.accent};` +
-        `width:34px;height:34px;display:flex;align-items:center;justify-content:center">` +
-        // background-image rather than <img>: a missing file leaves the white
-        // tile instead of a broken-image glyph.
-        `<div style="width:23px;height:23px;background:url('${iconSrc}') center/contain no-repeat"></div>` +
-        `</div>`
-      : `<div class="pin-bubble" style="background:${C.accent};color:${C.onAccent};` +
-        `font:700 13px 'Spline Sans Mono',monospace;padding:5px 9px;border:1px solid ${C.accent}">` +
-        `${pinInitialsHtml(station.init)}</div>`;
-    const html =
-      `<div style="transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center">` +
-      bubble +
-      `<div class="pin-tip" style="border-top:6px solid ${C.accent}"></div></div>`;
-    L.marker([station.lat, station.lng], {
-      icon: L.divIcon({ className: '', html, iconSize: [0, 0], iconAnchor: [0, 0] }),
-      interactive: false,
-      keyboard: false,
-    }).addTo(map);
     mapRef.current = map;
     return () => {
       map.remove();
@@ -86,6 +65,39 @@ function StationMiniMap({ station }: { station: Station }) {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [station.id]);
+
+  // The pin takes the level of the price, as on the big map
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    const frame = { deal: C.accent, mid: C.surface3, high: C.warn }[tier];
+    const ink = { deal: C.onAccent, mid: C.body, high: C.warn }[tier];
+    // The brand's logo on a white tile identifies the station far better
+    // than its initials; brands we have no logo for keep the initials bubble.
+    const iconSrc = brandIconSrc(station.brand ?? station.name);
+    const bubble = iconSrc
+      ? `<div class="pin-bubble" style="background:#fff;border:1px solid ${frame};` +
+        `width:34px;height:34px;display:flex;align-items:center;justify-content:center">` +
+        // background-image rather than <img>: a missing file leaves the white
+        // tile instead of a broken-image glyph.
+        `<div style="width:23px;height:23px;background:url('${iconSrc}') center/contain no-repeat"></div>` +
+        `</div>`
+      : `<div class="pin-bubble" style="background:${tier === 'deal' ? C.accent : C.surface3};color:${ink};` +
+        `font:700 13px 'Spline Sans Mono',monospace;padding:5px 9px;border:1px solid ${frame}">` +
+        `${pinInitialsHtml(station.init)}</div>`;
+    const html =
+      `<div style="transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center">` +
+      bubble +
+      `<div class="pin-tip" style="border-top:6px solid ${frame}"></div></div>`;
+    const marker = L.marker([station.lat, station.lng], {
+      icon: L.divIcon({ className: '', html, iconSize: [0, 0], iconAnchor: [0, 0] }),
+      interactive: false,
+      keyboard: false,
+    }).addTo(map);
+    return () => {
+      marker.remove();
+    };
+  }, [station.id, station.lat, station.lng, station.brand, station.name, station.init, tier]);
 
   return (
     <div
@@ -342,7 +354,7 @@ export default function StationDetail() {
             background: C.mapBg,
           }}
         >
-          <StationMiniMap station={s} />
+          <StationMiniMap station={s} tier={leadTier} />
           <button
             onClick={onViewOnMap}
             style={{

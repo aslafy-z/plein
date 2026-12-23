@@ -17,7 +17,6 @@ import {
   CROW_ROAD_FACTOR,
   effectiveFuel,
   effectivePrice,
-  fuelRange,
   priceCents,
   priceTier,
   reachFrom,
@@ -133,31 +132,6 @@ describe('effectiveFuel', () => {
     const espE10 = station({ id: 'es-2', prices: { e10: { value: 1.55 } } })
     expect(effectiveFuel(espE10, 'unleaded95')).toBeNull()
     expect(effectivePrice(es, 'e10')?.value).toBe(1.6)
-  })
-})
-
-// ── Comparison range (fiche: « the lowest », saving on a fill-up) ────────────
-describe('fuelRange', () => {
-  it('compares E10 on the Spanish SP95 prices instead of coming back empty', () => {
-    const zone = [
-      station({ id: 'es-1', prices: { unleaded95: { value: 1.6 } } }),
-      station({ id: 'es-2', prices: { unleaded95: { value: 1.75 } } }),
-      station({ id: 'es-3', prices: { unleaded95: { value: 1.68 }, diesel: { value: 1.5 } } }),
-    ]
-    // Not one Spanish pump serves E10 — reading the raw prices left the fiche
-    // with no maximum and a 0,00 € saving on every station
-    expect(zone.every((s) => s.prices.e10 == null)).toBe(true)
-    expect(fuelRange(zone, 'e10', Date.now())).toEqual({ min: 1.6, max: 1.75 })
-    // (1,75 − 1,60) × 50 L = 7,50 € saved on a tank at the cheapest station
-    expect((fuelRange(zone, 'e10', Date.now())!.max - 1.6) * 50).toBeCloseTo(7.5, 5)
-  })
-
-  it('holds a single-station range and nulls out a fuel nobody sells', () => {
-    const zone = [station({ id: 'fr-1', prices: diesel(1.82) })]
-    expect(fuelRange(zone, 'diesel', Date.now())).toEqual({ min: 1.82, max: 1.82 })
-    // No substitution towards SP95 in France — the E10 range stays empty
-    expect(fuelRange(zone, 'e10', Date.now())).toBeNull()
-    expect(fuelRange([], 'diesel', Date.now())).toBeNull()
   })
 })
 
@@ -1672,6 +1646,12 @@ describe('priceGap', () => {
     expect(gap(c, [a])).toBeCloseTo(0.05, 10)
     expect(gap(station({ id: 'dry' }), [a])).toBeNull()
   })
+
+  it('compares E10 with the SP95 that stands in for it', () => {
+    const fr = station({ id: 'fr-1', prices: { e10: { value: 1.75 } } })
+    const es = station({ id: 'es-1', prices: { unleaded95: { value: 1.6 } } })
+    expect(priceGap(fr, 'e10', [fr, es], 0)).toBeCloseTo(0.15, 10)
+  })
 })
 
 // ── Old prices ───────────────────────────────────────────────────────────────
@@ -1736,9 +1716,10 @@ describe('old prices', () => {
   })
 
   it('are not the comparison of a station page either', () => {
-    expect(
-      fuelRange([priced('old', 1, 1.5, 8), priced('fresh', 1, 1.7, 1)], 'diesel', NOW),
-    ).toEqual({ min: 1.7, max: 1.7 })
+    const [old, fresh] = [priced('old', 1, 1.5, 8), priced('fresh', 1, 1.8, 1)]
+    // Only old prices around: like the card, the page has nothing to say
+    expect(priceGap(fresh, 'diesel', [old, fresh], NOW)).toBeNull()
+    expect(priceGap(fresh, 'diesel', [old], NOW)).toBeNull()
   })
 })
 

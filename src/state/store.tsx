@@ -3331,6 +3331,18 @@ export function effectivePrice(
   return f ? s.prices[f] : undefined;
 }
 
+/** The stations selling the fuel at a price that is not old */
+function freshlyPriced<S extends Pick<Station, 'id' | 'prices'>>(
+  stations: S[],
+  fuel: FuelId,
+  at: number,
+): S[] {
+  return stations.filter((s) => {
+    const price = effectivePrice(s, fuel);
+    return price != null && !isOldPrice(price, fuel, at);
+  });
+}
+
 /**
  * The stations whose price can win a comparison: the old ones only count when
  * there is nothing fresher.
@@ -3340,40 +3352,15 @@ function comparable<S extends Pick<Station, 'id' | 'prices'>>(
   fuel: FuelId,
   at: number,
 ): S[] {
-  const fresh = stations.filter((s) => {
-    const price = effectivePrice(s, fuel);
-    return price != null && !isOldPrice(price, fuel, at);
-  });
+  const fresh = freshlyPriced(stations, fuel, at);
   return fresh.length ? fresh : stations;
-}
-
-/**
- * Cheapest and dearest price for a fuel across a comparison set.
- * Read through effectivePrice so the set holds the same stations the map and
- * the list show: an E10 comparison in Spain or Andorra is made of SP95
- * prices, and reading the raw `prices.e10` would leave it empty.
- */
-export function fuelRange(
-  stations: Station[],
-  fuel: FuelId,
-  at: number,
-): { min: number; max: number } | null {
-  let min = Infinity;
-  let max = -Infinity;
-  for (const s of comparable(stations, fuel, at)) {
-    const p = effectivePrice(s, fuel)?.value;
-    if (p == null) continue;
-    if (p < min) min = p;
-    if (p > max) max = p;
-  }
-  return min === Infinity ? null : { min, max };
 }
 
 /**
  * €/L a station costs over the cheapest of a comparison set, in displayed
  * cents: 0 when it is that cheapest. Null when there is nothing honest to say:
- * no other station to compare with, an old price, or a station outside the set
- * that beats it.
+ * an old price, no other station with one that is not, or a station outside the
+ * set that beats it.
  */
 export function priceGap(
   station: Station,
@@ -3383,9 +3370,9 @@ export function priceGap(
 ): number | null {
   const price = effectivePrice(station, fuel);
   const others = set.filter((s) => s.id !== station.id);
-  const range = fuelRange(others, fuel, at);
-  if (!price || !range || isOldPrice(price, fuel, at)) return null;
-  const gap = priceCents(price.value) - priceCents(range.min);
+  const prices = freshlyPriced(others, fuel, at).map((s) => effectivePrice(s, fuel)!.value);
+  if (!price || !prices.length || isOldPrice(price, fuel, at)) return null;
+  const gap = priceCents(price.value) - priceCents(Math.min(...prices));
   if (gap > 0) return gap / 100;
   return others.length < set.length ? 0 : null;
 }
