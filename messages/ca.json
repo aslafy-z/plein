@@ -66,6 +66,7 @@
   "vehicle_motorcycle": "Moto",
   "brand_independent": "Independents i altres",
   "hours_open_24h": "Obert 24 h",
+  "hours_open": "Obert",
   "hours_open_until": [
     {
       "declarations": [

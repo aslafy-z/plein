@@ -66,6 +66,7 @@
   "vehicle_motorcycle": "Mota",
   "brand_independent": "Independentes e outros",
   "hours_open_24h": "Aberto 24 h",
+  "hours_open": "Aberto",
   "hours_open_until": [
     {
       "declarations": [

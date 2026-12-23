@@ -53,10 +53,65 @@ describe('openStatus', () => {
     expect(openStatus(hours, at(2))).toEqual({
       open: true,
       kind: 'openUntil',
-      // 6 h of the NEXT day, counted from yesterday's midnight
-      atMinutes: 30 * 60,
+      atMinutes: 6 * 60,
     })
     expect(openStatus(hours, at(12))?.open).toBe(false)
+  })
+})
+
+describe('openStatus through ranges that touch', () => {
+  const DAY = 24 * 60
+  const week = (days: [number, number][][]): StationHours => ({
+    auto24: false,
+    days: Object.fromEntries(
+      days.map((ranges, i) => [
+        i + 1,
+        { closed: !ranges.length, ranges: ranges.map(([open, close]) => ({ open, close })) },
+      ]),
+    ),
+  })
+  const allDay: [number, number][] = [[0, DAY]]
+  const short: [number, number][] = [[8 * 60, 22 * 60]]
+  // `L-V: 24H; S-D: 08:00-22:00`, 2026-07-15 being a Wednesday
+  const weekdays = week([allDay, allDay, allDay, allDay, allDay, short, short])
+  const on = (date: number, h: number) => openStatus(weekdays, new Date(2026, 6, date, h))
+
+  it('names no closing time while the next one is over a day away', () => {
+    expect(on(15, 23)).toEqual({ open: true, kind: 'open' })
+  })
+
+  it('names it on the last day', () => {
+    expect(on(17, 23)).toEqual({ open: true, kind: 'openUntil', atMinutes: DAY })
+    // From Thursday evening, Friday midnight is more than a day away
+    expect(on(16, 23)).toEqual({ open: true, kind: 'open' })
+  })
+
+  it('runs through two ranges of one day', () => {
+    const split = week(Array(7).fill([[6 * 60, 12 * 60], [12 * 60, 20 * 60]]))
+    expect(openStatus(split, at(9))).toEqual({ open: true, kind: 'openUntil', atMinutes: 20 * 60 })
+  })
+
+  it('runs past midnight into the next morning', () => {
+    const night = week(Array(7).fill([[0, 2 * 60], [18 * 60, DAY]]))
+    expect(openStatus(night, at(23))).toMatchObject({ kind: 'openUntil', atMinutes: DAY + 2 * 60 })
+  })
+
+  it('does not say it closes at midnight when nothing is known of the next day', () => {
+    // `X: 24H`, every other day left out
+    const only = week([allDay])
+    const hours: StationHours = { auto24: false, days: { 3: only.days[1] } }
+    expect(openStatus(hours, at(15))).toEqual({ open: true, kind: 'open' })
+    hours.days[4] = { closed: false, ranges: [] }
+    expect(openStatus(hours, at(15))).toEqual({ open: true, kind: 'open' })
+  })
+
+  it('says it when the next day is closed', () => {
+    const hours = week([allDay, allDay, allDay, [], allDay, allDay, allDay])
+    expect(openStatus(hours, at(15))).toEqual({ open: true, kind: 'openUntil', atMinutes: DAY })
+  })
+
+  it('is open 24/7 when the whole week holds together', () => {
+    expect(openStatus(week(Array(7).fill(allDay)), at(23))).toEqual({ open: true, kind: 'open24h' })
   })
 })
 
@@ -109,7 +164,7 @@ describe('openStatus on the station wall clock', () => {
     expect(openStatus(hours, new Date(Date.UTC(2026, 2, 29, 2, 0)), 'Europe/Paris')).toEqual({
       open: true,
       kind: 'openUntil',
-      atMinutes: 30 * 60,
+      atMinutes: 6 * 60,
     })
   })
 
@@ -119,7 +174,7 @@ describe('openStatus on the station wall clock', () => {
     expect(openStatus(hours, new Date(Date.UTC(2026, 9, 25, 23, 30)), 'Europe/Paris')).toEqual({
       open: true,
       kind: 'openUntil',
-      atMinutes: 30 * 60,
+      atMinutes: 6 * 60,
     })
   })
 
