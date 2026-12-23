@@ -13,6 +13,7 @@ import { C, glassBlur } from '../theme';
 import { m } from '../paraglide/messages.js';
 import { fmtPrice } from '../lib/format';
 import { cumulativeKm, radiusBounds, type GeoPoint } from '../lib/geo';
+import { useIsDesktop } from '../lib/layout';
 import { useLeafletMap } from '../lib/leafletMap';
 import { setMarkerLabel } from '../lib/markerLabel';
 import { isOldPrice } from '../lib/priceAge';
@@ -50,6 +51,9 @@ let savedRouteView: {
   routeKey: string | null;
 } | null = null;
 
+/** Around the departure, as much as a country takes */
+const COUNTRY_KM = 500;
+
 /** Departure (accent circle) / arrival (warn square) marker markup */
 function endpointHtml(kind: 'from' | 'to'): string {
   const bg = kind === 'from' ? C.accent : C.warn;
@@ -74,6 +78,7 @@ export default function RouteMap({
   topInset?: number;
 }) {
   const app = useApp();
+  const desktop = useIsDesktop();
   const analysis = selectRouteAnalysis(app);
   const route = app.routeState.route;
   // Stable pin signature: the draw effect must rerun when the PLAN changes,
@@ -180,12 +185,20 @@ export default function RouteMap({
       }).addTo(layer);
     }
 
+    // A window with no destination yet: the country the trip starts in, where
+    // the destination most likely is.
+    const countryView = desktop && from && !to;
     // Both ends set → frame the trip to come; one end alone (a destination
     // picked with no departure yet) → frame that end; neither → keep the
     // search-area framing the map tab uses, so the stage reads as one map
     // across tabs.
     const ends = [from, to].filter((p): p is GeoPoint => p != null);
-    const box = ends.length
+    const box = countryView && from
+      ? (() => {
+          const b = radiusBounds(from, COUNTRY_KM);
+          return L.latLngBounds([b.south, b.west], [b.north, b.east]);
+        })()
+      : ends.length
       ? L.latLngBounds(ends.map((p) => [p.lat, p.lng] as [number, number]))
       : (() => {
           const b = radiusBounds(app.searchPos, app.radius);
@@ -223,7 +236,7 @@ export default function RouteMap({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     route, app.fromPoint, app.fromIsCurrentPosition, app.toPoint, app.userPos, app.hasKnownPos,
-    app.searchPos, app.radius, bottomInset, leftInset,
+    app.searchPos, app.radius, bottomInset, leftInset, desktop,
   ]);
 
   // ── The computed route: corridor, stops, autonomy limit ────────────────────
@@ -353,11 +366,29 @@ export default function RouteMap({
     ) {
       return;
     }
+    // The panel widening for a stop's page is about that stop: the effect
+    // below brings it into view, at the zoom the reader is at
+    if (prev.leftInset > 0 && leftInset > prev.leftInset && app.screen === 'detail') return;
     const box = frameBoundsRef.current;
     if (!route || fittedRouteRef.current !== route || !box || userInteractedRef.current) return;
     shell.fitBounds(box, { pad: 26 });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [bottomInset, leftInset, topInset]);
+
+  // A stop whose pin the panel covers, or off screen, comes into view with its
+  // page. One in sight leaves the map alone: the corridor around it matters.
+  const openId = app.screen === 'detail' ? app.detailId : null;
+  useEffect(() => {
+    const map = mapRef.current;
+    const st = openId ? app.routeState.stations.find((s) => s.id === openId) : null;
+    if (!map || !st || !leftInset) return;
+    const at = map.latLngToContainerPoint([st.lat, st.lng]);
+    const size = map.getSize();
+    const inSight =
+      at.x > leftInset + 40 && at.x < size.x - 40 && at.y > 60 && at.y < size.y - 20;
+    if (!inSight) shell.panToVisible(st);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [openId, leftInset]);
 
   // ── Recenter on the user — the zone map's control, on this map's terms ─────
   // The map tab's button resets the SEARCH AREA to the user; this map has no

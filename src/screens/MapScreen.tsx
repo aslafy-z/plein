@@ -232,7 +232,7 @@ export default function MapScreen() {
             page={fiche}
             alone={settings ? <Settings /> : undefined}
             header={
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: '12px 12px 9px' }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: '16px 16px 10px' }}>
                 <PlaceSearch />
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>{controls}</div>
               </div>

@@ -1,4 +1,4 @@
-import { test, expect, gotoMap, openRouteSheet, closeRouteSheet, pickRoutePlace } from './fixtures'
+import { test, expect, gotoMap, openRouteSheet, closeRouteSheet, pickRoutePlace, expectTrip } from './fixtures'
 
 // A « My position » departure is a flag — « wherever I am » — not the point
 // the first trip happened to start from. The user computes a trip in Toulouse,
@@ -45,9 +45,7 @@ test('a second trip from « My position » departs from the new fix', async ({ p
   // First trip, from the Toulouse fix
   await pickRoutePlace(page, 'to', 'Bordeaux', 'Bordeaux centre')
   await openRouteSheet(page)
-  await expect(page.getByText('My position → Bordeaux centre').first()).toBeVisible({
-    timeout: 30_000,
-  })
+  await expectTrip(page, 'My position', 'Bordeaux centre')
   await expect(page.getByText(/265 km ·/).first()).toBeVisible()
 
   // The user moves: the route map's locate control asks for a fresh fix, and
@@ -70,7 +68,7 @@ test('a second trip from « My position » departs from the new fix', async ({ p
   // 581 km the first trip's origin would give
   await pickRoutePlace(page, 'to', 'Nantes', 'Nantes')
   await openRouteSheet(page)
-  await expect(page.getByText('My position → Nantes').first()).toBeVisible({ timeout: 30_000 })
+  await expectTrip(page, 'My position', 'Nantes')
   await expect(page.getByText(/644 km ·/).first()).toBeVisible()
   await expect(page.getByText(/581 km ·/)).toHaveCount(0)
 })

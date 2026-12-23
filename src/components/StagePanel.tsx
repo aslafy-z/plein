@@ -16,8 +16,10 @@ export default function StagePanel({
   hug,
   page,
   header,
+  divider = true,
   stackedFlex = '0 1 38%',
   children,
+  footer,
   alone,
 }: {
   panelRef: RefObject<HTMLDivElement>;
@@ -27,9 +29,14 @@ export default function StagePanel({
   /** A station page is open */
   page: boolean;
   header: ReactNode;
+  /** A line between the header and the content */
+  divider?: boolean;
   /** The list's share of the height when the page is under it */
   stackedFlex?: string;
   children: ReactNode;
+  /** Stays on the bottom edge of the list, whatever scrolls above it. A page
+      under the list has that edge. */
+  footer?: ReactNode;
   /** Shown in place of all the rest */
   alone?: ReactNode;
 }) {
@@ -86,7 +93,7 @@ export default function StagePanel({
               flexDirection: 'column',
               overflow: 'hidden',
               borderRadius: beside ? '0 0 0 17px' : '0 0 17px 17px',
-              borderTop: `1px solid ${C.border08}`,
+              borderTop: divider ? `1px solid ${C.border08}` : undefined,
             }}
           >
             <div
@@ -112,6 +119,13 @@ export default function StagePanel({
                 }}
               >
                 <StationDetail />
+              </div>
+            )}
+            {footer && !stacked && (
+              <div
+                style={{ flexShrink: 0, padding: '14px 18px 18px', borderTop: `1px solid ${C.border}` }}
+              >
+                {footer}
               </div>
             )}
           </div>

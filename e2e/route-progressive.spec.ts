@@ -1,4 +1,4 @@
-import { test, expect, openRouteSheet, closeRouteSheet, pickRoutePlace, GEOPF_ADDRESS } from './fixtures'
+import { test, expect, openRouteSheet, closeRouteSheet, pickRoutePlace, GEOPF_ADDRESS, tripForm, expectTrip } from './fixtures'
 import type { Page, Route as PwRoute } from '@playwright/test'
 
 // The route is computed in three stages: the itinerary as soon as the routing
@@ -161,7 +161,7 @@ async function gotoRoute(page: Page) {
   await page.goto('/')
   await page.getByText('Route', { exact: true }).click()
   await expect(
-    page.getByRole('button', { name: 'Where to?' }),
+    tripForm(page),
   ).toBeVisible()
 }
 
@@ -275,7 +275,7 @@ test('recomputing keeps the previous trip on screen, labelled', async ({ page })
   // The stale distance keeps the destination it was computed for, never the
   // one being requested — « My position → Nantes · 243 km » would be neither trip
   await expect(page.getByText(/243 km ·/).first()).toBeVisible()
-  await expect(page.getByText('My position → Bordeaux').first()).toBeVisible()
+  await expectTrip(page, 'My position', 'Bordeaux')
   await expect(page.getByText('Working out the route…')).toHaveCount(0)
   // The previous trip stays drawn; the map says a new one is on its way
   await expect(page.getByTestId('route-map-loading')).toHaveText('Calculating the route…')
@@ -284,7 +284,7 @@ test('recomputing keeps the previous trip on screen, labelled', async ({ page })
   routing2.release()
   await expect(page.getByText(/465 km ·/).first()).toBeVisible({ timeout: 30_000 })
   await expect(page.getByText(/Previous trip/)).toHaveCount(0)
-  await expect(page.getByText('My position → Nantes').first()).toBeVisible()
+  await expectTrip(page, 'My position', 'Nantes')
 })
 
 test('a corridor failure keeps the real itinerary and retries that stage alone', async ({

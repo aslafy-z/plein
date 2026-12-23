@@ -452,7 +452,7 @@ export default function RouteTimeline() {
             background: C.card,
             border: `1px solid ${C.accentBorderStrong}`,
             borderRadius: 16,
-            padding: '14px 16px',
+            padding: '12px 16px 14px',
             color: C.ink,
             boxShadow: `0 10px 26px ${C.shadow35}`,
           }}
@@ -647,93 +647,132 @@ export default function RouteTimeline() {
         background: `linear-gradient(${C.accent} 0 ${limitPct}%, ${C.rail} ${limitPct}%)`,
       };
 
+  const pills = (
+    <ActionPills>
+      {/* The URL already carries the trip, but an installed PWA has no
+          address bar to copy it from — same share path as the map view.
+          Icon-only: a labelled pill squeezes the Catalan eyebrow. */}
+      <ActionPill
+        {...shareButton('trip')}
+        onClick={() => app.shareRoute()}
+        aria-label={m.ribbon_share_aria()}
+        icon={<ShareIcon color={actionPillInk('accent')} size={15} />}
+      />
+      {/* The endpoints are editable in their own fields: this is
+          the way back to the preferences and the tank */}
+      <ActionPill
+        onClick={() => app.editRoute()}
+        label={m.ribbon_edit()}
+        icon={<EditIcon color={actionPillInk('accent')} size={14} />}
+      />
+    </ActionPills>
+  );
+  const purchase =
+    plan?.status === 'planned' &&
+    analysis.purchaseLitres != null &&
+    analysis.purchaseCostCents != null
+      ? {
+          litres: litresLabel(analysis.purchaseLitres),
+          cost: fmtPrice(analysis.purchaseCostCents / 100),
+        }
+      : null;
+
   return (
-    <div style={{ padding: '16px 0 20px' }}>
+    <div style={{ padding: desktop ? '4px 0 20px' : '16px 0 20px' }}>
       {/* Header */}
       <div style={{ padding: '0 22px' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <span
-            style={{
-              ...kicker(),
-              flex: 1,
-              minWidth: 0,
-              overflow: 'hidden',
-              textOverflow: 'ellipsis',
-              whiteSpace: 'nowrap',
-            }}
+        {desktop ? (
+          // The two fields over it are its title
+          <div
+            data-testid="trip-summary"
+            style={{ display: 'flex', alignItems: 'center', gap: 10 }}
           >
-            {m.ribbon_header()}
-          </span>
-          <ActionPills>
-            {/* The URL already carries the trip, but an installed PWA has no
-                address bar to copy it from — same share path as the map view.
-                Icon-only: a labelled pill squeezes the Catalan eyebrow. */}
-            <ActionPill
-              {...shareButton('trip')}
-              onClick={() => app.shareRoute()}
-              aria-label={m.ribbon_share_aria()}
-              icon={<ShareIcon color={actionPillInk('accent')} size={15} />}
-            />
-            {/* The endpoints are editable in place above the map — this is
-                the way back to the preferences and the tank */}
-            <ActionPill
-              onClick={() => app.editRoute()}
-              label={m.ribbon_edit()}
-              icon={<EditIcon color={actionPillInk('accent')} size={14} />}
-            />
-          </ActionPills>
-        </div>
-        <div style={{ ...display(22), marginTop: 4 }}>
-          {fromLabel} → {arrivalPlace}
-        </div>
-        <div
-          style={{
-            display: 'flex',
-            gap: 14,
-            marginTop: 6,
-            fontSize: 13,
-            color: C.mut,
-            flexWrap: 'wrap',
-          }}
-        >
-          <span>
-            {m.ribbon_distance_duration({
-              km: Math.round(route.distanceKm),
-              duration: durationLabel(route.durationMin),
-            })}
-          </span>
-          <span>·</span>
-          <FuelButton style={tripFuelStyle} />
-          <span>·</span>
-          <span>{m.ribbon_tank({ tank })}</span>
-          {plan?.status === 'planned' &&
-            analysis.purchaseLitres != null &&
-            analysis.purchaseCostCents != null && (
-              <>
-                <span>·</span>
-                <span>
-                  {m.ribbon_trip_purchase({
-                    litres: litresLabel(analysis.purchaseLitres),
-                    cost: fmtPrice(analysis.purchaseCostCents / 100),
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', columnGap: 12 }}>
+                <span style={{ fontSize: 16, fontWeight: 700, color: C.ink, whiteSpace: 'nowrap' }}>
+                  {m.ribbon_distance_duration({
+                    km: Math.round(route.distanceKm),
+                    duration: durationLabel(route.durationMin),
                   })}
                 </span>
-                {/* The reserve rule makes plans arrive with different amounts
-                    left in the tank — without this figure, a plan that buys
-                    litres it delivers at the destination reads as « more
-                    expensive » than one arriving near empty */}
-                {analysis.destinationFuelLitres != null && (
-                  <>
-                    <span>·</span>
-                    <span>
-                      {m.ribbon_fuel_at_destination({
-                        litres: litresLabel(analysis.destinationFuelLitres),
-                      })}
-                    </span>
+                <FuelButton style={tripFuelStyle} />
+              </div>
+              {purchase && (
+                <div style={{ fontSize: 12.5, color: C.mut, marginTop: 3 }}>
+                  {analysis.destinationFuelLitres != null
+                    ? m.ribbon_trip_cost_left({
+                        ...purchase,
+                        left: litresLabel(analysis.destinationFuelLitres),
+                      })
+                    : m.ribbon_trip_cost(purchase)}
+                </div>
+              )}
+            </div>
+            {pills}
+          </div>
+        ) : (
+          <>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+              <span
+                style={{
+                  ...kicker(),
+                  flex: 1,
+                  minWidth: 0,
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis',
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                {m.ribbon_header()}
+              </span>
+              {pills}
+            </div>
+            <div style={{ ...display(22), marginTop: 4 }}>
+              {fromLabel} → {arrivalPlace}
+            </div>
+            <div
+              style={{
+                display: 'flex',
+                gap: 14,
+                marginTop: 6,
+                fontSize: 13,
+                color: C.mut,
+                flexWrap: 'wrap',
+              }}
+            >
+              <span>
+                {m.ribbon_distance_duration({
+                  km: Math.round(route.distanceKm),
+                  duration: durationLabel(route.durationMin),
+                })}
+              </span>
+              <span>·</span>
+              <FuelButton style={tripFuelStyle} />
+              <span>·</span>
+              <span>{m.ribbon_tank({ tank })}</span>
+              {purchase && (
+                <>
+                  <span>·</span>
+                  <span>{m.ribbon_trip_purchase(purchase)}</span>
+                  {/* The reserve rule makes plans arrive with different amounts
+                      left in the tank — without this figure, a plan that buys
+                      litres it delivers at the destination reads as « more
+                      expensive » than one arriving near empty */}
+                  {analysis.destinationFuelLitres != null && (
+                    <>
+                      <span>·</span>
+                      <span>
+                        {m.ribbon_fuel_at_destination({
+                          litres: litresLabel(analysis.destinationFuelLitres),
+                        })}
+                      </span>
+                    </>
+                  )}
                   </>
                 )}
-              </>
-            )}
-        </div>
+            </div>
+          </>
+        )}
         {options.length > 0 && (
           <div style={{ display: 'flex', gap: 8, marginTop: 14, marginBottom: 6 }}>
             {options.map(({ modes, price, detourMin }) => {

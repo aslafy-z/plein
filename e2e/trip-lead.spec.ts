@@ -102,6 +102,6 @@ test('the fuel changes from the trip, with the lowest price along it', async ({ 
   await expect(list).toHaveCount(0)
   await expect(fuelChip(page, 'E10')).toBeVisible()
   // Still the trip, planned again
-  await expect(page.getByText('Your trip')).toBeVisible()
+  await expect(page.getByTestId('route-start-trip')).toBeVisible()
   await expect(page.getByText('Recommended stop').first()).toBeVisible({ timeout: 30_000 })
 })

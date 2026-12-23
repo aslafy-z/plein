@@ -89,6 +89,8 @@ export interface PlaceFieldProps {
   onPickCurrentPosition?(): void;
   clearAria?: string;
   autoFocus?: boolean;
+  /** The one field left to fill: drawn as such */
+  wanted?: boolean;
   /** The field "/" goes to on this screen */
   searchKey?: boolean;
   /** Extra action button per row (the map's « Directions › ») */
@@ -363,6 +365,7 @@ export default function PlaceField(props: PlaceFieldProps) {
         {...(props.searchKey ? SEARCH_KEY : null)}
         value={phone ? panelText : editing ? text : props.value}
         placeholder={props.placeholder}
+        aria-label={props.title}
         // A place is not a login: opt out of autofill overlays, which
         // cover the map and swallow Escape. 1Password ignores the
         // standard attribute and needs its own.
@@ -856,7 +859,7 @@ export default function PlaceField(props: PlaceFieldProps) {
           // wide enough to reach the list hanging below this one.
           zIndex: showRows ? 2 : undefined,
           background: C.surface,
-          border: `1px solid ${C.border09}`,
+          border: `1px solid ${props.wanted ? C.accent : C.border09}`,
           // The attached list squares the bar's bottom so the two read as one
           borderRadius: showRows ? '22px 22px 0 0' : 22,
           boxShadow: props.onClose ? undefined : `0 14px 40px ${C.shadow55}`,
