@@ -9,7 +9,7 @@ const sheet = (page: import('@playwright/test').Page) =>
   page.getByRole('dialog', { name: "What's new" })
 // The newest entry, and one from the history behind it (en.json copy)
 const LATEST = "A sharper map, and what's new at a glance"
-const EARLIER = '« My position » as a destination'
+const EARLIER = '“My position” as a destination'
 
 test.describe('a returning user', () => {
   test.use({ seed: { sourceId: 'demo', onboarded: true, changelogSeen: null } })
@@ -86,6 +86,18 @@ test('Settings reopens the log, and Back closes it without leaving the screen', 
   await page.goBack()
   await expect(sheet(page)).toHaveCount(0)
   await expect(page.getByText('Default fuel')).toBeVisible()
+})
+
+test.describe('on a window', () => {
+  desktopOnly('the phone sheet is dismissed by its handle')
+
+  test('the cross closes the log', async ({ page }) => {
+    await gotoMap(page)
+    await page.getByText('Settings', { exact: true }).click()
+    await page.getByRole('button', { name: /What's new/ }).click()
+    await sheet(page).getByRole('button', { name: 'Close', exact: true }).click()
+    await expect(sheet(page)).toHaveCount(0)
+  })
 })
 
 test.describe('a newcomer', () => {
