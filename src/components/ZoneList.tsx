@@ -219,7 +219,7 @@ export default function ZoneList({
           // tier, so it matches its card — without moving the tier bounds.
           const deal = priceTier(price, stats, true) === 'deal' || recoRow;
           const delta = (priceCents(price) - priceCents(min)) / 100;
-          const rowStatus = stationOpenStatus(s);
+          const rowStatus = stationOpenStatus(s, new Date(app.hoursAt));
 
           const identity = (
             <>

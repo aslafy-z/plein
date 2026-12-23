@@ -49,7 +49,7 @@ export default function ZoneCard({ handle }: { handle?: ReactNode }) {
   // (empty circle, or a station selected outside it) — then no chip at all,
   // « +1.67 €/L » against a nonexistent floor is just the price again
   const zoneDelta = selectZoneDelta(app, shown);
-  const shownStatus = shown ? stationOpenStatus(shown) : null;
+  const shownStatus = shown ? stationOpenStatus(shown, new Date(app.hoursAt)) : null;
   // No trip origin — the searched area is beyond any drive from the user, or
   // no position was ever known: no trip figure is honest, so the card shows
   // none — no distance in the meta line, no ETA on « Go there ». Their
