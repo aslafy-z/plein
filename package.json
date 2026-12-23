@@ -19,6 +19,7 @@
     "test": "vitest run",
     "pree2e": "npm run build:messages",
     "e2e": "playwright test",
+    "e2e:built": "npm run build && playwright test -c playwright.built.config.ts",
     "verify:live": "node scripts/live-providers.mjs",
     "build:brands": "node scripts/build-brand-index.mjs",
     "build:icons": "node scripts/build-brand-icons.mjs",
