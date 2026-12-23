@@ -530,7 +530,7 @@
   "settings_profile_hint": "switching profile applies {fuel} · {tank} L tank · {consumption} L/100 km",
   "settings_default_fuel": "Default fuel",
   "settings_tank": "Tank",
-  "settings_tank_hint": "used to plan the stops of a trip",
+  "settings_tank_hint": "used to recommend a station and to plan the stops of a trip",
   "settings_consumption": "Average consumption",
   "settings_consumption_hint": "used to work out your range and the trip's fuel cost",
   "settings_location_section": "Location",
