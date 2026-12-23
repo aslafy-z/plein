@@ -10,6 +10,7 @@ import {
 } from '../data/types';
 import {
   useApp,
+  stationName,
   selectRouteAnalysis,
   selectVisibleForFuel,
   effectiveFuel,
@@ -288,7 +289,7 @@ export default function StationDetail() {
   const onToggleFavorite = () =>
     app.toggleFavorite({
       id: s.id,
-      name: s.name,
+      name: stationName(app, s),
       init: s.init,
       city: s.city,
       lat: s.lat,
@@ -443,7 +444,7 @@ export default function StationDetail() {
       <div style={{ padding: '18px 20px 8px', display: 'flex', flexDirection: 'column', gap: 18 }}>
         {/* Title */}
         <div>
-          <div style={display(21, 700)}>{s.name}</div>
+          <div style={display(21, 700)}>{stationName(app, s)}</div>
           {addressLine && (
             <div style={{ color: C.mut, fontSize: 13, marginTop: 4 }}>{addressLine}</div>
           )}

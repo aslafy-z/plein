@@ -55,6 +55,7 @@ import {
   loadedStationTier,
   routeStationTier,
   selectFuelOffer,
+  stationName,
   selectTripFuelOffer,
   fuelListScope,
   selectZoneFuels,
@@ -338,6 +339,14 @@ describe('selectVisible', () => {
     expect(selectFuelOffer(base, 'diesel')).toEqual({ kind: 'price', price: 1.7, old: false })
     expect(selectFuelOffer(app({ ...base, brandSel: ['Shell'] }), 'diesel')).toMatchObject({ price: 1.75 })
     expect(selectFuelOffer(base, 'lpg')).toEqual({ kind: 'notSold' })
+  })
+
+  it('stationName gives the street once a name repeats in the loaded area', () => {
+    const named = (id: string, address: string) => station({ id, name: 'Esso · Toulouse', city: 'Toulouse', address })
+    const a = named('a', '138 Avenue de Fronton')
+    const zone = (data: Station[]) => app({ stations: { status: 'ready', data, activeSource: 'demo', refreshing: false } })
+    expect(stationName(zone([a]), a)).toBe('Esso · Toulouse')
+    expect(stationName(zone([a, named('b', '68 ROUTE DE REVEL')]), a)).toBe('Esso · Av. de Fronton')
   })
 
   it('selectTripFuelOffer gives the lowest price along the trip, not around', () => {

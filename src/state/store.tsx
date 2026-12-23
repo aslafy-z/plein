@@ -162,6 +162,7 @@ import {
   recordFavoritePrices,
   type FavoritePriceEntry,
 } from '../data/favoritePrices';
+import { distinctNames } from '../lib/stationNames';
 import { isOldPrice, isOutdatedPrice } from '../lib/priceAge';
 import { knownClosed, stationClockMinutes, stationOpenStatus, type OpenStatus } from '../lib/hours';
 import { carryMissing } from '../data/partialArea';
@@ -3651,6 +3652,17 @@ export const selectZoneFuels = cached((app: AppStore): FuelId[] => {
   }
   return ALL_FUELS.filter((f) => sold.has(f));
 });
+
+const areaNames = new WeakMap<Station[], Map<string, string>>();
+
+/** A station's name on the map's screens: its street stands for its town when
+    another station of the loaded area has the same name */
+export function stationName(app: Pick<AppStore, 'stations'>, s: Pick<Station, 'id' | 'name'>): string {
+  const { data } = app.stations;
+  let names = areaNames.get(data);
+  if (!names) areaNames.set(data, (names = distinctNames(data)));
+  return names.get(s.id) ?? s.name;
+}
 
 /** What the fuel list says beside a fuel */
 export type FuelOffer =

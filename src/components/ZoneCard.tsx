@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { C, accentPill, kicker, mono, priceInk, priceTag } from '../theme';
 import {
   useApp,
+  stationName,
   selectRecommended,
   selectFocusStation,
   selectPriceStats,
@@ -105,7 +106,7 @@ export default function ZoneCard({ handle }: { handle?: ReactNode }) {
                 onClick={() =>
                   app.toggleFavorite({
                     id: shown.id,
-                    name: shown.name,
+                    name: stationName(app, shown),
                     init: shown.init,
                     city: shown.city,
                     lat: shown.lat,
@@ -114,8 +115,8 @@ export default function ZoneCard({ handle }: { handle?: ReactNode }) {
                 }
                 aria-label={
                   app.isFavorite(shown.id)
-                    ? m.sheet_remove_favorite_aria({ station: shown.name })
-                    : m.sheet_add_favorite_aria({ station: shown.name })
+                    ? m.sheet_remove_favorite_aria({ station: stationName(app, shown) })
+                    : m.sheet_add_favorite_aria({ station: stationName(app, shown) })
                 }
                 icon={
                   <Star
@@ -148,7 +149,7 @@ export default function ZoneCard({ handle }: { handle?: ReactNode }) {
                     whiteSpace: 'nowrap',
                   }}
                 >
-                  {shown.name}
+                  {stationName(app, shown)}
                 </span>
                 <span
                   data-testid="zone-price"
