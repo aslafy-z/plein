@@ -20,7 +20,7 @@ test('route comparison: map-first shell, tour, station detail and history', asyn
   // ── The route shows the map from the first frame, form floating over it ──
   await page.getByText('Route', { exact: true }).click()
   await expect(page.locator('[aria-label="Map of the route"]')).toBeVisible()
-  const cta = page.getByRole('button', { name: 'Compare the stations along the route' })
+  const cta = page.getByRole('button', { name: 'Where to?' })
   await expect(cta).toBeVisible()
 
   // ── Compute a route: the seeded fix IS Toulouse, so pick a real

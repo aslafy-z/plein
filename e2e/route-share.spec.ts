@@ -129,7 +129,7 @@ test('a hand-edited link degrades to the setup form instead of breaking', async 
   await page.goto('/route/results?a=91,999&d=nord,ouest&dl=&f=kerosene&t=abc&m=fastest')
 
   await expect(
-    page.getByRole('button', { name: 'Compare the stations along the route' }),
+    page.getByRole('button', { name: 'Where to?' }),
   ).toBeVisible({ timeout: 15_000 })
   await expect.poll(() => new URL(page.url()).pathname).toBe('/route')
 })

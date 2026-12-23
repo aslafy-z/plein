@@ -7,7 +7,7 @@ import { test, expect, gotoMap, ZONE_HEADING } from './fixtures'
 
 const TABS = [
   { path: '/favorites', marker: 'The stations you use, at today\'s price.' },
-  { path: '/route', marker: 'Compare the stations along the route' },
+  { path: '/route', marker: 'Where to?' },
   { path: '/settings', marker: 'Default fuel' },
 ]
 
@@ -55,7 +55,7 @@ test('a tab reached by tapping the nav bar owns its URL', async ({ page }) => {
   expect(new URL(page.url()).pathname).toBe('/favorites')
 
   await page.getByText('Route', { exact: true }).click()
-  await expect(page.getByText('Compare the stations along the route')).toBeVisible()
+  await expect(page.getByText('Where to?')).toBeVisible()
   expect(new URL(page.url()).pathname).toBe('/route')
 
   await page.getByText('Settings', { exact: true }).click()

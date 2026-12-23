@@ -11,7 +11,7 @@
 // a new destination over a finished route swaps the panel back to the form —
 // no silent recompute), the timeline / computing / error states otherwise.
 import { useCallback, useLayoutEffect, useRef, useState } from 'react';
-import type { CSSProperties } from 'react';
+import type { CSSProperties, Ref } from 'react';
 import { C, ctaStyle, display, floatingPanelStyle, kicker, mono, priceInk, priceTag } from '../theme';
 import type { GeocodeResult } from '../data/types';
 import { fmtPrice, durationLabel } from '../lib/format';
@@ -58,7 +58,7 @@ type Phase = 'form' | 'computing' | 'error' | 'ready';
 /** The departure and arrival fields — the map's search field twice, with the
     route's own icons and write-through semantics. They are always on screen,
     over the map, in both arrangements and every phase. */
-function RouteFields() {
+function RouteFields({ toRef }: { toRef: Ref<HTMLDivElement> }) {
   const app = useApp();
   // Where the user stands is a place their own search can offer — into either
   // endpoint, and into only one at a time (a trip from here to here is not a
@@ -117,7 +117,7 @@ function RouteFields() {
           emptyHint={m.route_search_hint()}
         />
       </div>
-      <div data-testid="route-endpoint-to" style={half}>
+      <div ref={toRef} data-testid="route-endpoint-to" style={half}>
         <PlaceField
           target="routeTo"
           value={routeToLabel(app)}
@@ -159,58 +159,72 @@ function RouteFields() {
   );
 }
 
-/** One chip look for the route's setup controls, in its two homes: the form
-    (transparent off-state on a card) and the phone's map overlay, where the
-    `onMap` variant is the map tab's chip look — a transparent chip over map
-    tiles is unreadable. */
-function routeChipStyle(on: boolean, onMap: boolean): CSSProperties {
-  return {
-    background: on ? C.accent : onMap ? C.surface2 : 'transparent',
-    color: on ? C.onAccent : C.body,
-    fontSize: onMap ? 13 : 12.5,
-    // Constant per variant: a weight that flips with the state changes the
-    // label's width and the chip resizes under the finger
-    fontWeight: onMap ? 600 : 700,
-    padding: '8px 14px',
-    borderRadius: onMap ? 18 : 16,
-    border: on ? `1px solid ${C.accent}` : `1px solid ${onMap ? C.border09 : C.border15}`,
-    cursor: 'pointer',
-    whiteSpace: 'nowrap',
-    pointerEvents: 'auto',
-    // transform rides along for .press — an inline transition replaces the
-    // class's own (same note as ctaStyle in theme.ts)
-    transition:
-      'background .25s var(--ease-snap), border-color .25s var(--ease-snap), color .25s var(--ease-snap), transform .16s var(--ease-snap)',
-  };
+/** A setup control of the trip. The press area runs past the pill, to a full
+    touch target; the margin keeps it from spacing the lines out. */
+function RouteChip({
+  label,
+  on,
+  title,
+  onClick,
+}: {
+  label: string;
+  /** For a toggle. The state lives in the fill (and aria-pressed), never in
+      the text: a « ✓ » prefix grows the chip on toggle and the row jumps */
+  on?: boolean;
+  title?: string;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      className="press"
+      onClick={onClick}
+      aria-pressed={on}
+      title={title}
+      style={{
+        height: 44,
+        margin: '-4px 0',
+        display: 'flex',
+        alignItems: 'center',
+        cursor: 'pointer',
+      }}
+    >
+      <span
+        style={{
+          background: on ? C.accent : 'transparent',
+          color: on ? C.onAccent : C.body,
+          fontSize: 12.5,
+          fontWeight: 700,
+          padding: '9px 10px',
+          borderRadius: 18,
+          border: `1px solid ${on ? C.accent : C.border15}`,
+          whiteSpace: 'nowrap',
+          transition:
+            'background .25s var(--ease-snap), border-color .25s var(--ease-snap), color .25s var(--ease-snap)',
+        }}
+      >
+        {label}
+      </span>
+    </button>
+  );
 }
 
-/** The avoid-motorways / avoid-tolls toggles — one presentation, two homes.
-    They sit in the setup form (desktop panel, expanded phone sheet) and, on a
-    phone, ALSO ride the map overlay right under the endpoint fields: picking
-    a destination starts the comparison immediately, so the preferences must
-    be reachable before that pick, not buried behind a sheet expansion. */
-function RoutePrefChips({ onMap = false }: { onMap?: boolean }) {
+/** The no-motorway / no-toll toggles: in the desktop form, and in the head of
+    the phone's sheet. Picking a destination starts the comparison, so they
+    are within reach before that pick. */
+function RoutePrefChips() {
   const app = useApp();
   return (
     <>
-      {(
-        [
-          [m.route_avoid_motorways(), app.avoidMotorway, app.setAvoidMotorway],
-          [m.route_avoid_tolls(), app.avoidToll, app.setAvoidToll],
-        ] as const
-      ).map(([label, on, set]) => (
-        // The state lives in the fill (and aria-pressed), never in the text:
-        // a « ✓ » prefix grows the chip on toggle and the row jumps
-        <button
-          key={label}
-          className="press"
-          onClick={() => set(!on)}
-          aria-pressed={on}
-          style={routeChipStyle(on, onMap)}
-        >
-          {label}
-        </button>
-      ))}
+      <RouteChip
+        label={m.route_avoid_motorways()}
+        on={app.avoidMotorway}
+        onClick={() => app.setAvoidMotorway(!app.avoidMotorway)}
+      />
+      <RouteChip
+        label={m.route_avoid_tolls()}
+        on={app.avoidToll}
+        onClick={() => app.setAvoidToll(!app.avoidToll)}
+      />
     </>
   );
 }
@@ -239,10 +253,12 @@ function RouteForm({ withTitle }: { withTitle: boolean }) {
         </>
       )}
 
-      {/* Route preferences */}
-      <div style={{ display: 'flex', gap: 8, marginTop: withTitle ? 18 : 8, flexWrap: 'wrap' }}>
-        <RoutePrefChips />
-      </div>
+      {/* Route preferences — a phone has them in the head of the sheet */}
+      {withTitle && (
+        <div style={{ display: 'flex', gap: 8, marginTop: 18, flexWrap: 'wrap' }}>
+          <RoutePrefChips />
+        </div>
+      )}
 
       {/* Departure tank level — drives the autonomy line on the timeline.
           A horizontal slider inside a vertically-dragged sheet: the marker
@@ -367,7 +383,15 @@ function RouteError() {
 /** What the collapsed sheet leads with, per phase — the recap during setup,
     the recommended stop once the route lands, the way ZoneCard leads the map
     sheet. Expanded is always the detail (the form, the timeline). */
-function RouteLead({ phase, onTank }: { phase: Phase; onTank: () => void }) {
+function RouteLead({
+  phase,
+  open,
+  onTank,
+}: {
+  phase: Phase;
+  open: boolean;
+  onTank: () => void;
+}) {
   const app = useApp();
   const analysis = selectRouteAnalysis(app);
 
@@ -552,12 +576,30 @@ function RouteLead({ phase, onTank }: { phase: Phase; onTank: () => void }) {
 
   return (
     <div>
-      {kickerLine(m.route_setup_title())}
-      <div style={{ fontSize: 13.5, color: phase === 'error' ? C.warn : C.mut }}>
-        {phase === 'error'
-          ? (app.routeState.geometryError ?? m.ribbon_error_fallback())
-          : m.route_sheet_recap({ fuel: fuelLabel(app.fuel), percent: app.startTankPct })}
+      <div style={{ display: 'flex', alignItems: 'baseline', gap: 12 }}>
+        <div style={{ flex: 1 }}>{kickerLine(m.route_setup_title())}</div>
+        <div style={{ fontSize: 13, fontWeight: 600, color: C.body }}>{fuelLabel(app.fuel)}</div>
       </div>
+      {phase === 'error' ? (
+        <div style={{ fontSize: 13.5, color: C.warn }}>
+          {app.routeState.geometryError ?? m.ribbon_error_fallback()}
+        </div>
+      ) : (
+        <div
+          data-testid="route-pref-chips"
+          style={{ display: 'flex', columnGap: 8, rowGap: 6, flexWrap: 'wrap', marginTop: 2 }}
+        >
+          {/* The open form has the slider itself */}
+          {!open && (
+            <RouteChip
+              label={m.route_tank_chip({ percent: app.startTankPct })}
+              title={m.route_start_tank()}
+              onClick={onTank}
+            />
+          )}
+          <RoutePrefChips />
+        </div>
+      )}
     </div>
   );
 }
@@ -610,9 +652,7 @@ export default function RouteScreen() {
 
   // The endpoint fields float over the map's top edge, and a route is fitted
   // right up to its bounds: without this the departure of a southbound trip
-  // (or the arrival of a northbound one) is framed BEHIND the fields. Only
-  // the fields row is measured, in both arrangements — the phone's setup
-  // chips under it leave once a route stands.
+  // (or the arrival of a northbound one) is framed BEHIND the fields.
   const fieldsRef = useRef<HTMLDivElement>(null);
   const [topInset, setTopInset] = useState(0);
   useLayoutEffect(() => {
@@ -634,18 +674,27 @@ export default function RouteScreen() {
 
   const { editRoute } = app;
   const editTank = useCallback(() => {
-    editRoute();
+    if (phase !== 'form') editRoute();
     setSheetOpen(true);
-  }, [editRoute]);
+  }, [editRoute, phase]);
 
   // The submit acknowledges in place: the CTA goes busy while the addresses
   // geocode (the same spinner idiom as PlaceField), and `startRoute` guards
   // re-entry synchronously so a second tap cannot start a second pipeline.
   // « My position » as the destination carries no text — its point is what
   // says a destination is set.
-  const canGo = (app.toText.trim().length > 0 || app.toIsCurrentPosition) && !app.geocoding;
+  const hasDestination = app.toText.trim().length > 0 || app.toIsCurrentPosition;
+  const canGo = hasDestination && !app.geocoding;
   const startingLabel = app.awaitingFix ? m.map_locating() : m.route_geocoding_in_progress();
-  const cta = (
+  // Without a destination, the button asks for one: it opens the field over the map
+  const toRef = useRef<HTMLDivElement>(null);
+  const askDestination = () =>
+    desktop ? toRef.current?.querySelector('input')?.focus() : app.setSearchOpen('routeTo');
+  const cta = !hasDestination ? (
+    <button className="press" onClick={askDestination} style={ctaStyle(true)}>
+      {m.route_where_to()}
+    </button>
+  ) : (
     <button
       className="press"
       onClick={() => app.startRoute()}
@@ -772,7 +821,7 @@ export default function RouteScreen() {
                   maxWidth: ENDPOINTS_MAX_WIDTH,
                 }}
               >
-                <RouteFields />
+                <RouteFields toRef={toRef} />
               </div>
             </div>
           ) : (
@@ -784,41 +833,12 @@ export default function RouteScreen() {
                 top: 'calc(14px + var(--safe-top))',
                 maxWidth: OVERLAY_MAX_WIDTH,
                 zIndex: 1010,
-                display: 'flex',
-                flexDirection: 'column',
-                gap: 10,
                 pointerEvents: 'none',
               }}
             >
               <div ref={fieldsRef}>
-                <RouteFields />
+                <RouteFields toRef={toRef} />
               </div>
-
-              {/* The setup chips ride the overlay — the sheet's copy of the
-                  form only shows once expanded, and picking a destination
-                  computes right away, so the per-trip choices must be at hand
-                  BEFORE the pick. The avoids toggle in place; the tank chip
-                  is the map tab's radius-chip idiom — it names the value and
-                  opens the sheet on the real control (the slider sits right
-                  under the chips in the form). Once a route stands they all
-                  retreat into the form: toggling one here would not recompute
-                  the standing route, and a chip that silently stops matching
-                  the itinerary on screen is a lie. */}
-              {phase === 'form' && (
-                <div
-                  data-testid="route-pref-chips"
-                  style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}
-                >
-                  <RoutePrefChips onMap />
-                  <button
-                    onClick={() => setSheetOpen(true)}
-                    title={m.route_start_tank()}
-                    style={routeChipStyle(false, true)}
-                  >
-                    {m.route_tank_chip({ percent: app.startTankPct })}
-                  </button>
-                </div>
-              )}
             </div>
           )}
         </div>
@@ -908,7 +928,9 @@ export default function RouteScreen() {
                     own trip header — repeating the lead right above it reads
                     as a doubled screen, not as a summary. The form keeps it:
                     its title and recap live here on a phone. */}
-                {(!sheetOpen || phase === 'form') && <RouteLead phase={phase} onTank={editTank} />}
+                {(!sheetOpen || phase === 'form') && (
+                  <RouteLead phase={phase} open={sheetOpen} onTank={editTank} />
+                )}
               </div>
             )}
             body={(scrollerRef, gestures) => (
