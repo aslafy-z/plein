@@ -71,7 +71,7 @@ Each country brings its own official feeds for prices and geocoding, picked from
 
 | Data | Source | License |
 | --- | --- | --- |
-| Fuel prices, hours & brands | [Precios de carburantes](https://geoportalgasolineras.es) (sedeaplicaciones.minetur.gob.es, MITECO); the feed carries the brand (*rótulo*) | Datos abiertos |
+| Fuel prices, hours & brands | [Precios de carburantes](https://geoportalgasolineras.es) (energia.serviciosmin.gob.es, MITECO); the feed carries the brand (*rótulo*) | Datos abiertos |
 | Geocoding & autocompletion | [CartoCiudad](https://www.cartociudad.es) (IGN) | CC BY 4.0 |
 | Backup geocoding, when CartoCiudad does not answer | [Photon](https://photon.komoot.io), bounded to mainland Spain and the Balearics | ODbL |
 

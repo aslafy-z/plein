@@ -124,7 +124,7 @@ const API_UPSTREAMS: Record<string, string> = {
   geopf: 'https://data.geopf.fr',
   osrm: 'https://router.project-osrm.org',
   valhalla: 'https://valhalla1.openstreetmap.de',
-  es: 'https://sedeaplicaciones.minetur.gob.es',
+  es: 'https://energia.serviciosmin.gob.es',
   cartociudad: 'https://www.cartociudad.es',
   ad: 'https://sig.govern.ad',
   pt: 'https://precoscombustiveis.dgeg.gov.pt',

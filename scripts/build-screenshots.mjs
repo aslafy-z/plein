@@ -93,7 +93,7 @@ const SCENES = {
     from: { label: 'Madrid', point: { lat: 40.4168, lng: -3.7038 } },
     to: { label: 'Barcelona', point: { lat: 41.3874, lng: 2.1686 } },
     startTankPct: 40,
-    // The Spanish stations feed is one whole-country payload from minetur
+    // The Spanish stations feed is one whole-country payload from MITECO
     // with slow days of its own — give every wait twice the room.
     slowFactor: 2,
   },

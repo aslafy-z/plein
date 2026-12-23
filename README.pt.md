@@ -71,7 +71,7 @@ Cada país traz os seus próprios fluxos oficiais de preços e de geocodificaç�
 
 | Dado | Fonte | Licença |
 | --- | --- | --- |
-| Preços dos combustíveis, horários e marcas | [Precios de carburantes](https://geoportalgasolineras.es) (sedeaplicaciones.minetur.gob.es, MITECO); a marca (*rótulo*) vem no fluxo | Datos abiertos |
+| Preços dos combustíveis, horários e marcas | [Precios de carburantes](https://geoportalgasolineras.es) (energia.serviciosmin.gob.es, MITECO); a marca (*rótulo*) vem no fluxo | Datos abiertos |
 | Geocodificação e preenchimento automático | [CartoCiudad](https://www.cartociudad.es) (IGN) | CC BY 4.0 |
 | Geocodificação de recurso, quando o CartoCiudad não responde | [Photon](https://photon.komoot.io), limitado à Espanha peninsular e às Baleares | ODbL |
 

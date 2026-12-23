@@ -1,5 +1,5 @@
 // Real Spanish government open data — official fuel prices from MITECO
-// (geoportalgasolineras.es), REST API on sedeaplicaciones.minetur.gob.es.
+// (geoportalgasolineras.es), REST API on energia.serviciosmin.gob.es.
 // The API has no geographic filter, only per-province endpoints (the whole
 // country weighs ~12 MB uncompressed), so queries resolve the provinces whose
 // covering circle intersects the searched zone, fetch each one (memoized for
@@ -23,7 +23,7 @@ import type {
 import { STALE_MS } from '../stationsCache';
 
 const ENDPOINT =
-  (IS_DEV ? '/proxy/es' : 'https://sedeaplicaciones.minetur.gob.es') +
+  (IS_DEV ? '/proxy/es' : 'https://energia.serviciosmin.gob.es') +
   '/ServiciosRESTCarburantes/PreciosCarburantes/EstacionesTerrestres/FiltroProvincia/';
 
 const TIMEOUT_MS = 15000;
