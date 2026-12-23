@@ -403,3 +403,20 @@ test.describe('the station page and the list', () => {
     expect((await box(page.getByRole('button', { name: 'Close the station page' }))).y).toBeGreaterThan(l.y + l.height - 1)
   })
 })
+
+test('the arrows move the map after a click, and leave a keyboard reader in the list', async ({ page }) => {
+  const map = page.locator('.leaflet-container').first()
+  const sort = page.getByRole('button', { name: 'Price', exact: true })
+  await sort.click()
+  await page.keyboard.press('ArrowDown')
+  await expect(map).toBeFocused()
+
+  await sort.click()
+  // Tab goes by « Distance » and the scrolling list itself, a stop in Chromium
+  const row = page.getByTestId('zone-row').first()
+  const onRow = () => row.evaluate((el) => el === document.activeElement)
+  for (let i = 0; i < 4 && !(await onRow()); i++) await page.keyboard.press('Tab')
+  await expect(row).toBeFocused()
+  await page.keyboard.press('ArrowDown')
+  await expect(row).toBeFocused()
+})
