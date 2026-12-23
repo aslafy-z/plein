@@ -1,6 +1,6 @@
-import { test, expect, gotoMap, openZoneList, ZONE_HEADING } from './fixtures'
+import { test, expect, gotoMap, openZoneList, unfold, ZONE_HEADING } from './fixtures'
 
-// « Data » must be able to answer "what is this app keeping, and how do I
+// « Offline data » must be able to answer "what is this app keeping, and how do I
 // get rid of it". Instrumentation here has to be data rather than console
 // logs — the fixture fails any test whose page logs an error — so the readout
 // IS the observability, and it is worth asserting.
@@ -9,6 +9,7 @@ test.use({ seed: { sourceId: 'demo', onboarded: true } })
 
 const openSettings = async (page: import('@playwright/test').Page) => {
   await page.getByRole('button', { name: 'Settings' }).click()
+  await unfold(page, 'offline')
   await expect(page.getByTestId('cache-stats')).toBeVisible()
 }
 
@@ -29,7 +30,7 @@ test('Settings reports the cached zones and clears them', async ({ page }) => {
   await expect(page.getByTestId('cache-stats')).toHaveText('No area stored yet')
   // Nothing left to clear, and the settings themselves survived the wipe
   await expect(clear).toBeDisabled()
-  await expect(page.getByRole('button', { name: /Demo data/ })).toBeVisible()
+  await expect(page.getByTestId('fold-source')).toContainText('Demo data')
 
   // The map still works: the source is simply queried again. `.first()` —
   // the desktop rail also carries the brand button back to the map.
@@ -67,8 +68,14 @@ test('the counter includes the basemap tiles, and « Clear » sweeps them too', 
 
   await expect(page.getByTestId('cache-stats')).not.toContainText('map tile')
   await expect(clear).toBeDisabled()
-  // Both generations are gone from Cache Storage itself, not just the readout
+  // Both generations are gone from Cache Storage itself, not just the readout.
+  // In a window the map stays behind Settings, and reading what it still has
+  // to fetch opens the current cache again, empty.
   expect(
-    await page.evaluate(async () => (await caches.keys()).filter((n) => n.startsWith('plein-tiles-'))),
+    await page.evaluate(async () => {
+      const names = (await caches.keys()).filter((n) => n.startsWith('plein-tiles-'))
+      const held = await Promise.all(names.map(async (n) => (await caches.open(n)).keys()))
+      return held.flat().map((r) => r.url)
+    }),
   ).toEqual([])
 })

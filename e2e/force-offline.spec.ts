@@ -1,4 +1,4 @@
-import { test, expect, gotoMap } from './fixtures'
+import { test, expect, gotoMap, unfold } from './fixtures'
 
 // The « Force offline mode » switch (Settings › Offline data) must stop every
 // station fetch while it holds — the connection here stays perfectly healthy,
@@ -69,6 +69,7 @@ test('the switch stops station fetches, and releasing it revalidates alone', asy
 
   // Flip the switch: the standing banner appears at once, before any attempt
   await page.getByRole('button', { name: 'Settings' }).click()
+  await unfold(page, 'offline')
   const toggle = page.getByTestId('force-offline-toggle')
   await toggle.click()
   await expect(toggle).toHaveAttribute('aria-checked', 'true')
@@ -122,6 +123,7 @@ test('the switch stops basemap tiles, which no store gate can reach', async ({ p
   await expect.poll(() => tiles, { timeout: 15_000 }).toBeGreaterThan(0)
 
   await page.getByRole('button', { name: 'Settings' }).click()
+  await unfold(page, 'offline')
   const toggle = page.getByTestId('force-offline-toggle')
   await toggle.click()
   await expect(toggle).toHaveAttribute('aria-checked', 'true')

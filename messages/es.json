@@ -278,7 +278,6 @@
   "settings_whatsnew_title": "Novedades",
   "whatsnew_earlier_show": "Ver los cambios anteriores",
   "whatsnew_details_aria": "Notas completas de la versión",
-  "settings_whatsnew_sub": "El historial de cambios de la aplicación",
   "changelog_2026_11_18_title": "Un mapa más nítido, y las novedades de un vistazo",
   "changelog_2026_11_18_item_map": "El mapa se ha redibujado: más nítido y con nombres de lugares más legibles, en el tema claro y en el oscuro.",
   "changelog_2026_11_18_item_route_offer": "Tras una búsqueda, la tarjeta propone repostar de camino a ese lugar, con Ruta ›.",
@@ -541,15 +540,14 @@
   "detail_service_price": "{price} €/L",
   "detail_no_services": "Sin servicios indicados",
   "settings_title": "Ajustes",
+  "settings_close_aria": "Cerrar los ajustes",
   "settings_brand_tagline": "Repostar al precio justo.",
   "settings_vehicle_section": "Vehículo",
   "settings_profile": "Perfil",
   "settings_profile_hint": "cambiar de perfil aplica {fuel} · depósito de {tank} L · {consumption} L/100 km",
   "settings_default_fuel": "Carburante por defecto",
   "settings_tank": "Depósito",
-  "settings_tank_hint": "sirve para recomendar una gasolinera y planificar las paradas de un viaje",
   "settings_consumption": "Consumo medio",
-  "settings_consumption_hint": "sirve para calcular la autonomía y el coste de carburante del viaje",
   "settings_location_section": "Ubicación",
   "settings_device_position": "Posición del dispositivo",
   "settings_geo_granted": "activada: el mapa sigue tu posición",
@@ -559,13 +557,15 @@
   "settings_geo_failed": "posición no encontrada, toca para reintentar",
   "settings_geo_locating": "buscando…",
   "settings_geo_enable": "Activar",
+  "settings_geo_value_on": "activada",
+  "settings_geo_value_denied": "denegada",
+  "settings_geo_value_none": "no encontrada",
   "settings_location_hint": "Sin ubicación, el mapa se abre en la última zona consultada. Si el aviso ya no aparece, permítela en los ajustes del navegador.",
   "settings_appearance_section": "Apariencia",
   "settings_theme_title": "Tema",
   "settings_theme_auto": "Tema del navegador",
   "settings_theme_dark": "Oscuro",
   "settings_theme_light": "Claro",
-  "settings_theme_hint": "« {auto} » sigue el modo claro u oscuro de tu navegador.",
   "settings_accent_title": "Color de acento",
   "settings_accent_green": "Verde",
   "settings_accent_turquoise": "Turquesa",
@@ -574,7 +574,6 @@
   "settings_accent_hint": "También colorea los precios más bajos, en el mapa y en las listas.",
   "settings_language_section": "Idioma",
   "settings_language_auto": "Idioma del navegador",
-  "settings_language_hint": "« {auto} » sigue las preferencias de tu navegador.",
   "locale_name_fr": "Francés",
   "locale_name_en": "Inglés",
   "locale_name_es": "Español",
@@ -582,10 +581,10 @@
   "locale_name_pt": "Portugués",
   "settings_routes_section": "Rutas",
   "settings_maps_site": "Sitio para « Ir »",
-  "settings_maps_site_hint": "el sitio que abre el botón « Ir »",
-  "settings_data_section": "Datos",
   "settings_source_down": "La fuente en tiempo real no está disponible actualmente, así que los precios mostrados pueden estar desactualizados.",
   "settings_price_disclaimer": "Precios declarados por las gasolineras, sin garantía.",
+  "settings_source_section": "Fuente de los precios",
+  "settings_source_value_down": "no disponible",
   "settings_feedback_section": "Contacto",
   "settings_feedback_email_title": "Escríbenos",
   "settings_feedback_github_title": "Notificar un problema en GitHub",
@@ -594,6 +593,24 @@
   "feedback_mail_subject": "Comentarios sobre Plein.",
   "feedback_mail_body": "Hola:\n\nMi comentario sobre la aplicación:\n\n\n{details}",
   "settings_cache_section": "Datos sin conexión",
+  "settings_offline_value": [
+    {
+      "declarations": [
+        "input count",
+        "input size",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} zona · {size}",
+        "countPlural=other": "{count} zonas · {size}"
+      }
+    }
+  ],
+  "settings_offline_value_forced": "modo forzado",
+  "settings_offline_value_empty": "vacío",
   "settings_cache_empty": "Aún no hay ninguna zona guardada",
   "settings_cache_summary": [
     {
@@ -635,9 +652,7 @@
   "settings_force_offline_sub": "Solo datos guardados, durante esta sesión",
   "settings_debug_overlay_title": "Superposición de depuración",
   "settings_debug_overlay_sub": "Panel de diagnóstico, durante esta sesión",
-  "settings_app_section": "Aplicación",
   "settings_install_title": "Instalar la aplicación",
-  "settings_install_sub": "en la pantalla de inicio, a pantalla completa",
   "settings_credits_made_with": "Made with ❤️ in Toulouse por",
   "settings_credits_prices_fra": "Precios de Francia:",
   "settings_credits_prices_esp": "Precios de España:",
@@ -645,6 +660,6 @@
   "settings_credits_prices_prt": "Precios de Portugal:",
   "settings_credits_addresses": "· direcciones: {source}",
   "settings_credits_and_extra": "· © Govern d'Andorra · direcciones: IDE Andorra",
-  "settings_credits_misc": "Precios orientativos · rutas: OSRM / Valhalla · mapas: ©",
+  "settings_credits_misc": "Rutas: OSRM / Valhalla · mapas: ©",
   "settings_credits_commit_title": "Ver el commit en GitHub"
 }

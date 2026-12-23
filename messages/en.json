@@ -278,7 +278,6 @@
   "settings_whatsnew_title": "What's new",
   "whatsnew_earlier_show": "See earlier changes",
   "whatsnew_details_aria": "Full release notes",
-  "settings_whatsnew_sub": "The history of changes to the app",
   "changelog_2026_11_18_title": "A sharper map, and what's new at a glance",
   "changelog_2026_11_18_item_map": "The map is redrawn: sharper, with easier-to-read place names, in the light and dark themes alike.",
   "changelog_2026_11_18_item_route_offer": "After a search, the card offers to fuel up on the way to that place, with Directions ›.",
@@ -541,15 +540,14 @@
   "detail_service_price": "{price} €/L",
   "detail_no_services": "No services listed",
   "settings_title": "Settings",
+  "settings_close_aria": "Close the settings",
   "settings_brand_tagline": "A fair price at the pump.",
   "settings_vehicle_section": "Vehicle",
   "settings_profile": "Profile",
   "settings_profile_hint": "switching profile applies {fuel} · {tank} L tank · {consumption} L/100 km",
   "settings_default_fuel": "Default fuel",
   "settings_tank": "Tank",
-  "settings_tank_hint": "used to recommend a station and to plan the stops of a trip",
   "settings_consumption": "Average consumption",
-  "settings_consumption_hint": "used to work out your range and the trip's fuel cost",
   "settings_location_section": "Location",
   "settings_device_position": "Device position",
   "settings_geo_granted": "on: the map follows your position",
@@ -559,13 +557,15 @@
   "settings_geo_failed": "no position found, tap to retry",
   "settings_geo_locating": "locating…",
   "settings_geo_enable": "Turn on",
+  "settings_geo_value_on": "on",
+  "settings_geo_value_denied": "denied",
+  "settings_geo_value_none": "not found",
   "settings_location_hint": "Without location, the map opens on the last area you viewed. If the prompt no longer appears, allow it in your browser settings.",
   "settings_appearance_section": "Appearance",
   "settings_theme_title": "Theme",
   "settings_theme_auto": "Browser theme",
   "settings_theme_dark": "Dark",
   "settings_theme_light": "Light",
-  "settings_theme_hint": "« {auto} » follows your browser's light or dark mode.",
   "settings_accent_title": "Accent color",
   "settings_accent_green": "Green",
   "settings_accent_turquoise": "Turquoise",
@@ -574,7 +574,6 @@
   "settings_accent_hint": "Also colors the lowest prices, on the map and in the lists.",
   "settings_language_section": "Language",
   "settings_language_auto": "Browser language",
-  "settings_language_hint": "« {auto} » follows your browser's preferences.",
   "locale_name_fr": "French",
   "locale_name_en": "English",
   "locale_name_es": "Spanish",
@@ -582,10 +581,10 @@
   "locale_name_pt": "Portuguese",
   "settings_routes_section": "Routes",
   "settings_maps_site": "Site used by « Go there »",
-  "settings_maps_site_hint": "the site the « Go there » button opens",
-  "settings_data_section": "Data",
   "settings_source_down": "The live source is unavailable right now, so the prices shown may be out of date.",
   "settings_price_disclaimer": "Prices declared by the stations, not guaranteed.",
+  "settings_source_section": "Price source",
+  "settings_source_value_down": "unavailable",
   "settings_feedback_section": "Contact",
   "settings_feedback_email_title": "Write to us",
   "settings_feedback_github_title": "Report an issue on GitHub",
@@ -594,6 +593,24 @@
   "feedback_mail_subject": "Feedback on Plein.",
   "feedback_mail_body": "Hello,\n\nMy feedback on the app:\n\n\n{details}",
   "settings_cache_section": "Offline data",
+  "settings_offline_value": [
+    {
+      "declarations": [
+        "input count",
+        "input size",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} area · {size}",
+        "countPlural=other": "{count} areas · {size}"
+      }
+    }
+  ],
+  "settings_offline_value_forced": "mode forced",
+  "settings_offline_value_empty": "empty",
   "settings_cache_empty": "No area stored yet",
   "settings_cache_summary": [
     {
@@ -635,9 +652,7 @@
   "settings_force_offline_sub": "Stored data only, for this session",
   "settings_debug_overlay_title": "Debug overlay",
   "settings_debug_overlay_sub": "Diagnostics panel, for this session",
-  "settings_app_section": "App",
   "settings_install_title": "Install the app",
-  "settings_install_sub": "on your home screen, full screen",
   "settings_credits_made_with": "Made with ❤️ in Toulouse by",
   "settings_credits_prices_fra": "France prices:",
   "settings_credits_prices_esp": "Spain prices:",
@@ -645,6 +660,6 @@
   "settings_credits_prices_prt": "Portugal prices:",
   "settings_credits_addresses": "· addresses: {source}",
   "settings_credits_and_extra": "· © Govern d'Andorra · addresses: IDE Andorra",
-  "settings_credits_misc": "Prices are indicative · routing: OSRM / Valhalla · maps: ©",
+  "settings_credits_misc": "Routing: OSRM / Valhalla · maps: ©",
   "settings_credits_commit_title": "View the commit on GitHub"
 }

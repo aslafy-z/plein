@@ -1,4 +1,4 @@
-import { test, expect, gotoMap } from './fixtures'
+import { test, expect, gotoMap, unfold } from './fixtures'
 
 test('settings expose fuel, vehicle, consumption and data source', async ({ page }) => {
   await gotoMap(page)
@@ -7,6 +7,7 @@ test('settings expose fuel, vehicle, consumption and data source', async ({ page
   await expect(page.getByText('Default fuel')).toBeVisible()
   await expect(page.getByText('Motorcycle', { exact: true })).toBeVisible()
   await expect(page.getByText('Average consumption')).toBeVisible()
+  await unfold(page, 'source')
   await expect(page.getByText('prix-carburants.gouv.fr').first()).toBeVisible()
   await expect(page.getByText('geoportalgasolineras.es').first()).toBeVisible()
   await expect(page.getByText('Made with ❤️ in Toulouse')).toBeVisible()
@@ -16,6 +17,7 @@ test('credits name the price source of each covered country', async ({ page }) =
   await gotoMap(page)
   await page.getByText('Settings', { exact: true }).click()
 
+  await unfold(page, 'source')
   await expect(page.getByText('France prices:')).toBeVisible()
   await expect(page.getByText('Spain prices:')).toBeVisible()
   await expect(page.getByText('Andorra prices:')).toBeVisible()

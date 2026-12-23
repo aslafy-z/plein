@@ -3,7 +3,7 @@
 // These specs pin the visible state that says so — the recentre control turns
 // busy, and the zone names the step it is waiting on rather than claiming to
 // be looking for stations it cannot even locate yet.
-import { test, expect } from './fixtures'
+import { test, expect, unfold } from './fixtures'
 
 /** Hands the pending fix to the test: nothing lands until `__grantFix` runs */
 declare global {
@@ -91,6 +91,7 @@ test('Settings reports a fix under way over the status it will replace', async (
   await grantFix(page)
 
   await page.getByText('Settings', { exact: true }).click()
+  await unfold(page, 'location')
   const row = page.getByRole('button', { name: /Device position/ })
   await expect(row).toBeVisible()
 

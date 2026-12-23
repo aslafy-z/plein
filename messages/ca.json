@@ -278,7 +278,6 @@
   "settings_whatsnew_title": "Novetats",
   "whatsnew_earlier_show": "Mostra els canvis anteriors",
   "whatsnew_details_aria": "Notes completes de la versió",
-  "settings_whatsnew_sub": "L'historial de canvis de l'aplicació",
   "changelog_2026_11_18_title": "Un mapa més nítid, i les novetats d'un cop d'ull",
   "changelog_2026_11_18_item_map": "El mapa s'ha redibuixat: més nítid i amb noms de llocs més llegibles, tant en el tema clar com en el fosc.",
   "changelog_2026_11_18_item_route_offer": "Després d'una cerca, la targeta proposa repostar de camí a aquest lloc, amb Ruta ›.",
@@ -541,15 +540,14 @@
   "detail_service_price": "{price} €/L",
   "detail_no_services": "Sense serveis indicats",
   "settings_title": "Configuració",
+  "settings_close_aria": "Tanca la configuració",
   "settings_brand_tagline": "El ple al preu just.",
   "settings_vehicle_section": "Vehicle",
   "settings_profile": "Perfil",
   "settings_profile_hint": "canviar de perfil aplica {fuel} · dipòsit de {tank} L · {consumption} L/100 km",
   "settings_default_fuel": "Carburant per defecte",
   "settings_tank": "Dipòsit",
-  "settings_tank_hint": "serveix per recomanar una benzinera i planificar les parades d'un trajecte",
   "settings_consumption": "Consum mitjà",
-  "settings_consumption_hint": "serveix per calcular l'autonomia i el cost de carburant del trajecte",
   "settings_location_section": "Ubicació",
   "settings_device_position": "Posició del dispositiu",
   "settings_geo_granted": "activada: el mapa segueix la teva posició",
@@ -559,13 +557,15 @@
   "settings_geo_failed": "posició no trobada, toca per tornar-ho a provar",
   "settings_geo_locating": "s'està cercant…",
   "settings_geo_enable": "Activa",
+  "settings_geo_value_on": "activada",
+  "settings_geo_value_denied": "denegada",
+  "settings_geo_value_none": "no trobada",
   "settings_location_hint": "Sense ubicació, el mapa s'obre a l'última zona consultada. Si l'avís ja no apareix, permet-la a la configuració del navegador.",
   "settings_appearance_section": "Aparença",
   "settings_theme_title": "Tema",
   "settings_theme_auto": "Tema del navegador",
   "settings_theme_dark": "Fosc",
   "settings_theme_light": "Clar",
-  "settings_theme_hint": "« {auto} » segueix el mode clar o fosc del teu navegador.",
   "settings_accent_title": "Color d’accent",
   "settings_accent_green": "Verd",
   "settings_accent_turquoise": "Turquesa",
@@ -574,7 +574,6 @@
   "settings_accent_hint": "També acoloreix els preus més baixos, al mapa i a les llistes.",
   "settings_language_section": "Idioma",
   "settings_language_auto": "Idioma del navegador",
-  "settings_language_hint": "« {auto} » segueix les preferències del teu navegador.",
   "locale_name_fr": "Francès",
   "locale_name_en": "Anglès",
   "locale_name_es": "Espanyol",
@@ -582,10 +581,10 @@
   "locale_name_pt": "Portuguès",
   "settings_routes_section": "Rutes",
   "settings_maps_site": "Lloc per a « Anar-hi »",
-  "settings_maps_site_hint": "el lloc que obre el botó « Anar-hi »",
-  "settings_data_section": "Dades",
   "settings_source_down": "La font en temps real no està disponible actualment, així que els preus mostrats poden estar desactualitzats.",
   "settings_price_disclaimer": "Preus declarats per les benzineres, sense garantia.",
+  "settings_source_section": "Font dels preus",
+  "settings_source_value_down": "no disponible",
   "settings_feedback_section": "Contacte",
   "settings_feedback_email_title": "Escriu-nos",
   "settings_feedback_github_title": "Informa d'un problema a GitHub",
@@ -594,6 +593,24 @@
   "feedback_mail_subject": "Comentaris sobre Plein.",
   "feedback_mail_body": "Hola,\n\nEl meu comentari sobre l'aplicació:\n\n\n{details}",
   "settings_cache_section": "Dades sense connexió",
+  "settings_offline_value": [
+    {
+      "declarations": [
+        "input count",
+        "input size",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} zona · {size}",
+        "countPlural=other": "{count} zones · {size}"
+      }
+    }
+  ],
+  "settings_offline_value_forced": "mode forçat",
+  "settings_offline_value_empty": "buit",
   "settings_cache_empty": "Encara no hi ha cap zona desada",
   "settings_cache_summary": [
     {
@@ -635,9 +652,7 @@
   "settings_force_offline_sub": "Només dades desades, durant aquesta sessió",
   "settings_debug_overlay_title": "Superposició de depuració",
   "settings_debug_overlay_sub": "Tauler de diagnòstic, durant aquesta sessió",
-  "settings_app_section": "Aplicació",
   "settings_install_title": "Instal·la l'aplicació",
-  "settings_install_sub": "a la pantalla d'inici, a pantalla completa",
   "settings_credits_made_with": "Made with ❤️ in Toulouse per",
   "settings_credits_prices_fra": "Preus de França:",
   "settings_credits_prices_esp": "Preus d'Espanya:",
@@ -645,6 +660,6 @@
   "settings_credits_prices_prt": "Preus de Portugal:",
   "settings_credits_addresses": "· adreces: {source}",
   "settings_credits_and_extra": "· © Govern d'Andorra · adreces: IDE Andorra",
-  "settings_credits_misc": "Preus orientatius · rutes: OSRM / Valhalla · mapes: ©",
+  "settings_credits_misc": "Rutes: OSRM / Valhalla · mapes: ©",
   "settings_credits_commit_title": "Veure el commit a GitHub"
 }

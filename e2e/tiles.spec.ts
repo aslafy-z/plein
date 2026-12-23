@@ -1,4 +1,4 @@
-import { test, expect, gotoMap, WEBGL_LAUNCH, leaveWelcome } from './fixtures'
+import { test, expect, gotoMap, WEBGL_LAUNCH, leaveWelcome, unfold } from './fixtures'
 
 // The basemap is OpenFreeMap vector tiles drawn by a MapLibre GL layer under
 // Leaflet's panes (src/lib/tiles.ts). When OpenFreeMap cannot be reached, the
@@ -125,6 +125,7 @@ test('« Force offline mode » stops the vector map\'s tile and glyph requests',
   await expect.poll(() => requests, { timeout: 20_000 }).toBeGreaterThan(0)
 
   await page.getByRole('button', { name: 'Settings' }).first().click()
+  await unfold(page, 'offline')
   const toggle = page.getByTestId('force-offline-toggle')
   await toggle.click()
   await expect(toggle).toHaveAttribute('aria-checked', 'true')

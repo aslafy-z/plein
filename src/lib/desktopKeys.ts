@@ -1,5 +1,5 @@
 // The two keys a window adds to the map's own (lib/mapKeyboard.ts): Escape
-// closes the station page, "/" goes to the search field.
+// closes the station page or Settings, "/" goes to the search field.
 import { useEffect, useRef } from 'react';
 import { useApp } from '../state/store';
 import { useIsDesktop } from './layout';
@@ -25,7 +25,7 @@ export function useDesktopKeys(): void {
       const { screen, mapSheet, searchOpen, whatsNewOpen, back } = appRef.current;
       if (mapSheet || whatsNewOpen) return;
       if (e.key === 'Escape') {
-        if (screen === 'detail' && !searchOpen) back();
+        if ((screen === 'detail' || screen === 'settings') && !searchOpen) back();
         return;
       }
       if (e.key !== '/') return;

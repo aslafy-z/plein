@@ -91,7 +91,7 @@ test('the tile layer is back as soon as the map tab is', async ({ page }) => {
   // Another tab unmounts the map; coming back builds a new one. The layer's
   // read is held back a few seconds, so redrawing only from it made the grid
   // blink out on every round trip — it repaints from the last read at once.
-  await page.getByRole('button', { name: 'Settings' }).first().click()
+  await page.getByRole('button', { name: 'Favorites' }).first().click()
   await page.getByText('Map', { exact: true }).first().click()
   await page.waitForSelector('.leaflet-container')
   await expect

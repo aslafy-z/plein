@@ -1,4 +1,4 @@
-import { test, expect, gotoMap, mapZoom, desktopOnly, DESKTOP_MIN_WIDTH, ZONE_HEADING, filtersChip } from './fixtures'
+import { fuelChip, test, expect, gotoMap, mapZoom, desktopOnly, DESKTOP_MIN_WIDTH, ZONE_HEADING, filtersChip } from './fixtures'
 
 // The desktop arrangement (src/lib/layout.ts). Above DESKTOP_MIN_WIDTH the app
 // fills the window instead of being letterboxed into a phone-shaped column:
@@ -307,4 +307,46 @@ test.describe('the search over the list', () => {
     await page.mouse.click(panel.x + panel.width + 200, 300)
     await expect(page.locator('.search-box input')).toHaveCount(0)
   })
+})
+
+test('Settings take the panel over the map, and close on the screen they came from', async ({ page }) => {
+  await page.getByRole('button', { name: 'Favorites', exact: true }).click()
+  await page.getByRole('button', { name: 'Settings', exact: true }).click()
+  const panel = page.getByTestId('zone-panel')
+  await expect(panel.getByRole('heading', { name: 'Settings' })).toBeVisible()
+  await expect(page.locator('.leaflet-container')).toBeVisible()
+  await page.getByRole('button', { name: 'Close the settings' }).click()
+  await expect(page.getByText('No favorites yet')).toBeVisible()
+
+  // From a station page: Escape goes back to it, and it still closes on the map
+  await page.getByRole('button', { name: 'Map', exact: true }).click()
+  await page.getByTestId('zone-row').first().click()
+  const close = page.getByRole('button', { name: 'Close the station page' })
+  await expect(close).toBeVisible()
+  await page.getByRole('button', { name: 'Settings', exact: true }).click()
+  await expect(close).toHaveCount(0)
+  await page.keyboard.press('Escape')
+  await expect(close).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page.getByTestId('zone-row').first()).toBeVisible()
+  await expect(close).toHaveCount(0)
+})
+
+test('a pin clicked from Settings opens its station', async ({ page }) => {
+  await page.getByRole('button', { name: 'Settings', exact: true }).click()
+  await page.locator('.leaflet-marker-icon[aria-label^="Station U · Croix-Blanche, "]').getByText('1.67').click()
+  await page.getByRole('button', { name: 'Close the station page' }).click()
+  await expect(page.getByRole('heading', { name: 'Settings' })).toBeVisible()
+})
+
+test('a fuel changed in Settings stays once they are closed, and Settings opened by their address close on the map', async ({ page }) => {
+  await page.getByRole('button', { name: 'Settings', exact: true }).click()
+  await page.getByRole('button', { name: 'E85', exact: true }).click()
+  await page.getByRole('button', { name: 'Close the settings' }).click()
+  await expect(fuelChip(page, 'E85')).toBeVisible()
+  await expect.poll(() => new URL(page.url()).searchParams.get('f')).toBe('e85')
+
+  await page.goto('/settings')
+  await page.getByRole('button', { name: 'Close the settings' }).click()
+  await expect(page.getByTestId('zone-row').first()).toBeVisible({ timeout: 15_000 })
 })
