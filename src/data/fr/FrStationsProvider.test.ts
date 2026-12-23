@@ -899,4 +899,37 @@ describe('getStationsAlong', () => {
 
     expect(stations.map((s) => s.id)).toEqual(['fr-7']);
   });
+
+  it('keeps a station by where its forecourt is, not by where the flux put it', async () => {
+    const route = syntheticRoute(30);
+    const north = (km: number) => ({ lat: route[10].lat + km / 111.2, lng: route[10].lng });
+    // [flux, forecourt]: one moves out of the corridor, the other into it
+    const [leaves, enters] = [
+      [north(4.95), north(5.05)],
+      [north(5.05), north(4.95)],
+    ];
+    const rows = [leaves[0], { ...enters[0], lng: enters[0].lng + 0.1 }];
+    const pois = [leaves[1], { ...enters[1], lng: enters[1].lng + 0.1 }];
+    vi.resetModules();
+    vi.stubGlobal('fetch', async (input: string) => ({
+      ok: true,
+      status: 200,
+      json: async () =>
+        String(input).includes('/exports/json')
+          ? rows.map((p, i) => ({
+              id: i + 1,
+              ville: 'Ville',
+              geom: { lat: p.lat, lon: p.lng },
+              gazole_prix: '1.80',
+            }))
+          : { labels: ['Avia'], pois: pois.map((p) => [p.lat, p.lng, 0]) },
+    }));
+    // A fresh module: the brand index is loaded once per session
+    const { FrStationsProvider: Fresh } = await import('./FrStationsProvider');
+
+    const stations = await new Fresh().getStationsAlong(route, 5);
+
+    expect(stations.map((s) => s.id)).toEqual(['fr-2']);
+    expect(stations[0].lat).toBe(pois[1].lat);
+  });
 });

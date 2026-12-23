@@ -39,7 +39,7 @@ Nothing to configure: the basemap is [OpenFreeMap](https://openfreemap.org)'s pu
 | `npm test` | Vitest, `src/**/*.test.ts` |
 | `npm run e2e` | Playwright, `e2e/` — starts the dev server itself |
 | `npm run build` | production build into `dist/` |
-| `npm run verify:live` | hits the real providers and geocoders, to see whether an upstream moved |
+| `npm run verify:live` | hits the real providers and geocoders, to see whether an upstream moved. CI runs it every day and keeps one issue open while a source fails |
 | `npm run deploy` | build + `wrangler deploy`, straight to production — maintainers only, and normally CI's job: PRs get a preview, `main` goes to staging, production is promoted by hand |
 
 Three more regenerate committed assets, so run them when what they generate changed rather than on every change: `build:brands` (the OpenStreetMap brand index behind `public/brands-fr.json`), `build:icons` (the brand icons) and `build:screenshots` (the per-locale screenshots in `docs/screenshots/`, whose selector strings come from the catalogs).
