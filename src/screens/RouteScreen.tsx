@@ -30,6 +30,7 @@ import { isOldPrice } from '../lib/priceAge';
 import { LogoGlyph } from '../components/Logo';
 import RouteMap from '../components/RouteMap';
 import PlaceField from '../components/PlaceField';
+import ReverseIcon from '../components/ReverseIcon';
 import SheetShell from '../components/SheetShell';
 import StagePanel from '../components/StagePanel';
 import RouteTimeline, {
@@ -80,8 +81,53 @@ function RouteFields() {
   // would eat the other's width). The panel of a window stacks them.
   const half: CSSProperties = desktop ? {} : { flex: '1 1 0', minWidth: 0 };
 
-  return (
-    <div style={{ display: 'flex', flexDirection: desktop ? 'column' : 'row', gap: 8 }}>
+  // Between the two ends on a phone, beside them in a window. Its box fills the
+  // gap: the fields lose no more than what a finger needs.
+  const reverse = hasDestination && (
+    <button
+      className="press"
+      onClick={app.reverseTrip}
+      aria-label={m.route_reverse()}
+      title={m.route_reverse()}
+      style={{
+        width: 40,
+        height: 44,
+        flexShrink: 0,
+        alignSelf: 'center',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        cursor: 'pointer',
+        pointerEvents: 'auto',
+      }}
+    >
+      <span
+        style={{
+          width: 32,
+          height: 32,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          borderRadius: '50%',
+          background: C.surface2,
+          border: `1px solid ${C.border09}`,
+        }}
+      >
+        <ReverseIcon color={C.ink} vertical={desktop} />
+      </span>
+    </button>
+  );
+
+  const fields = (
+    <div
+      style={{
+        display: 'flex',
+        flexDirection: desktop ? 'column' : 'row',
+        gap: desktop || !reverse ? 8 : 0,
+        flex: 1,
+        minWidth: 0,
+      }}
+    >
       <div data-testid="route-endpoint-from" style={half}>
         <PlaceField
           target="routeFrom"
@@ -107,6 +153,7 @@ function RouteFields() {
           emptyHint={m.route_search_hint()}
         />
       </div>
+      {!desktop && reverse}
       <div data-testid="route-endpoint-to" style={half}>
         <PlaceField
           target="routeTo"
@@ -148,6 +195,14 @@ function RouteFields() {
         />
       </div>
     </div>
+  );
+  return desktop ? (
+    <div style={{ display: 'flex', gap: 4 }}>
+      {fields}
+      {reverse}
+    </div>
+  ) : (
+    fields
   );
 }
 

@@ -405,6 +405,7 @@
   "route_to_placeholder": "Destino",
   "route_from_clear_aria": "Apagar a partida",
   "route_to_clear_aria": "Apagar o destino",
+  "route_reverse": "Inverter a viagem",
   "route_from_field_title": "Partida",
   "route_to_field_title": "Destino",
   "route_search_hint": "Procure uma cidade ou uma morada para a sua viagem.",

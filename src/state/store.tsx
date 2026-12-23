@@ -165,6 +165,7 @@ import {
 } from '../data/favoritePrices';
 import { distinctNames } from '../lib/stationNames';
 import { isOldPrice, isOutdatedPrice } from '../lib/priceAge';
+import { reversedTrip } from '../lib/reverseTrip';
 import { knownClosed, stationClockMinutes, stationOpenStatus, type OpenStatus } from '../lib/hours';
 import { carryMissing } from '../data/partialArea';
 import { useSharedList } from './sharedList';
@@ -786,6 +787,8 @@ export interface AppStore {
       position is known and the OTHER endpoint is not already it — a trip from
       here to here is not a trip (`selectCanPickCurrentPosition`). */
   useCurrentPositionAsDestination(): void;
+  /** Exchange the two ends, and compute the way back when both are known */
+  reverseTrip(): void;
   searchPlaces(q: string, opts?: GeocodeSearchOptions): Promise<GeocodeResult[]>;
   /** Places looked up and picked — in the map's search or a route field —
       offered back by every search field */
@@ -2803,6 +2806,37 @@ export function AppProvider({ children }: { children: ReactNode }) {
     userPos,
   ]);
 
+  // The way back is computed once its ends are in the state: `startRoute`
+  // reads them there
+  const [reversals, setReversals] = useState(0);
+  const reverseTrip = useCallback(() => {
+    pendingAutoStart.current = false;
+    dropStart();
+    const { from, to } = reversedTrip(
+      {
+        from: { text: fromText, isCurrentPosition: fromIsCurrentPosition, point: fromPoint },
+        to: { text: toText, isCurrentPosition: toIsCurrentPosition, point: toPoint },
+      },
+      geoFixed ? userPos : null,
+    );
+    setFromText(from.text);
+    setFromIsCurrentPosition(from.isCurrentPosition);
+    setFromPoint(from.point);
+    setToText(to.text);
+    setToIsCurrentPosition(to.isCurrentPosition);
+    setToPoint(to.point);
+    setRouteReady(false);
+    if (to.point || to.text.trim()) setReversals((n) => n + 1);
+  }, [
+    dropStart, fromIsCurrentPosition, fromPoint, fromText, geoFixed,
+    toIsCurrentPosition, toPoint, toText, userPos,
+  ]);
+  const startRouteRef = useRef(startRoute);
+  startRouteRef.current = startRoute;
+  useEffect(() => {
+    if (reversals) void startRouteRef.current();
+  }, [reversals]);
+
   // Leaving the route drops a start still waiting: finishing it would pull the
   // user back. Without a result to show, the way back is the form.
   useEffect(() => {
@@ -3145,6 +3179,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       useCurrentPositionAsStart,
       setTo,
       useCurrentPositionAsDestination,
+      reverseTrip,
       searchPlaces,
       searchHistory,
       rememberSearchedPlace,
@@ -3220,7 +3255,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       favorites, toggleFavorite, favoritePrices, stations, roadReach, loadStations,
       fromText, fromIsCurrentPosition,
       toText, toIsCurrentPosition, fromPoint, toPoint,
-      setFrom, useCurrentPositionAsStart, setTo, useCurrentPositionAsDestination,
+      setFrom, useCurrentPositionAsStart, setTo, useCurrentPositionAsDestination, reverseTrip,
       searchPlaces, searchHistory,
       rememberSearchedPlace, routeReady,
       startRoute, geocoding, awaitingFix, editRoute,
