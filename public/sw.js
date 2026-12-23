@@ -4,7 +4,7 @@
 // controlled it, so lazy caching alone would leave a freshly-installed PWA
 // with nothing to boot from offline). After that, hashed build assets are
 // cache-first (immutable); navigations are network-first with the cached
-// shell as offline fallback; basemap tiles are cached lazily (cache-first,
+// shell as fallback, offline or when the network does not answer; basemap tiles are cached lazily (cache-first,
 // capped) so panning around an already-seen area doesn't refetch every tile,
 // and the vector basemap's style, sprite and glyphs are kept next to them so
 // an offline map still has something to draw the tiles with.
@@ -49,6 +49,11 @@ const BASEMAP_CACHE = 'plein-basemap-v2';
 // Build-time data the app enriches its stations with. Separate from the assets
 // because it is not content-hashed: it is revalidated, not immutable.
 const DATA_CACHE = 'plein-data-v2';
+
+// How long a navigation may leave the user on a blank page while a shell is
+// cached. A connection that hangs does not reject: without a limit, a phone
+// with signal and no data never opens the app it holds.
+const NAVIGATION_TIMEOUT_MS = 3000;
 
 // The hosts src/lib/tiles.ts draws from (OpenFreeMap primary, OSM fallback)
 const OPENFREEMAP_HOST = 'tiles.openfreemap.org';
@@ -164,7 +169,79 @@ async function brandIndexFromCache(event, req) {
 
 // Everything the built index.html references under the cache-first prefixes:
 // the entry chunks, the stylesheet, the preloaded fonts and the app icons.
-const PRECACHE_ASSET_RE = /(?:src|href)="(\/(?:assets|icons|fonts)\/[^"]+)"/g;
+const SHELL_ASSET_RE = /(?:src|href)="(\/(?:assets|icons|fonts)\/[^"]+)"/g;
+const shellAssets = (html) => [...new Set([...html.matchAll(SHELL_ASSET_RE)].map((m) => m[1]))];
+
+// The one way a shell gets in: the files it names first, the HTML last. An
+// HTML alone boots on a blank page, so an update cut half-way leaves the
+// previous shell, which is whole. Rejects when a file is missing.
+async function storeShell(res) {
+  const html = await res.clone().text();
+  const assets = await caches.open(ASSET_CACHE);
+  await Promise.all(
+    shellAssets(html).map(async (url) => {
+      if (await assets.match(url)) return;
+      const asset = await fetch(url);
+      if (!asset.ok) throw new Error('shell asset HTTP ' + asset.status + ' ' + url);
+      if (isHtml(asset)) throw new Error('shell asset got HTML ' + url);
+      await assets.put(url, asset);
+    }),
+  );
+  const shell = await caches.open(SHELL_CACHE);
+  await shell.put('/', res);
+}
+
+// Drops the oldest assets past the cap, except what the stored shell names:
+// a version kept for months sits at the head of the queue, behind every logo
+// seen since.
+async function trimAssets(cache) {
+  const keys = await cache.keys();
+  const excess = keys.length - ASSET_MAX_ENTRIES;
+  if (excess <= 0) return;
+  const shell = await (await caches.open(SHELL_CACHE)).match('/');
+  const kept = new Set(shell ? shellAssets(await shell.text()) : []);
+  const old = keys.filter((k) => !kept.has(new URL(k.url).pathname));
+  await Promise.all(old.slice(0, excess).map((k) => cache.delete(k)));
+}
+
+// Network-first, with the cached shell when the network is down or says
+// nothing in time. A late answer still becomes the shell of the next launch,
+// or a network that is always slow would hold the app on one version.
+async function navigate(event, req) {
+  const network = fetch(req).then((res) => {
+    // fetch() only rejects on a network failure: a 500 from the edge or a
+    // maintenance page resolves like any other response. Caching one would
+    // overwrite the good shell and make the error page *the* offline
+    // experience until the next successful navigation.
+    // Nor is every successful navigation the app: /version.json or
+    // /manifest.webmanifest opened in a tab is a navigation too, and
+    // would become what every route boots from offline.
+    if (res.ok && isHtml(res)) {
+      const copy = res.clone();
+      // Not floating: the worker may be killed as soon as the response is
+      // returned, and the write has to survive that. A shell whose files do
+      // not all arrive is not kept: the previous one stays.
+      event.waitUntil(storeShell(copy).catch(() => {}));
+    }
+    return res;
+  });
+  let timer;
+  const timeout = new Promise((resolve) => {
+    timer = setTimeout(resolve, NAVIGATION_TIMEOUT_MS);
+  });
+  try {
+    const res = await Promise.race([network, timeout]);
+    if (res) return res;
+    const shell = await caches.match('/');
+    if (!shell) return await network;
+    event.waitUntil(network.catch(() => {}));
+    return shell;
+  } catch {
+    return (await caches.match('/')) ?? Response.error();
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
 // The first navigation ever happens before this worker controls the page, so
 // without an install-time precache a PWA installed after a single visit opens
@@ -177,21 +254,7 @@ async function precacheShell() {
   // asset URLs a deploy has already replaced.
   const res = await fetch('/', { cache: 'no-cache' });
   if (!res.ok) throw new Error('shell precache HTTP ' + res.status);
-  const html = await res.clone().text();
-  const shell = await caches.open(SHELL_CACHE);
-  await shell.put('/', res);
-
-  const assets = await caches.open(ASSET_CACHE);
-  const urls = [...new Set([...html.matchAll(PRECACHE_ASSET_RE)].map((m) => m[1]))];
-  await Promise.all(
-    urls.map(async (url) => {
-      if (await assets.match(url)) return;
-      const asset = await fetch(url);
-      if (!asset.ok) throw new Error('asset precache HTTP ' + asset.status + ' ' + url);
-      if (isHtml(asset)) throw new Error('asset precache got HTML ' + url);
-      await assets.put(url, asset);
-    }),
-  );
+  await storeShell(res);
 
   // The brand index is not needed to boot — best effort, never fails install.
   await (async () => {
@@ -261,7 +324,7 @@ self.addEventListener('fetch', (event) => {
         if (res.ok && isHtml(res)) return new Response(null, { status: 404, statusText: 'Not Found' });
         if (res.ok) {
           const copy = res.clone();
-          event.waitUntil(cache.put(req, copy).then(() => trimCache(cache, ASSET_MAX_ENTRIES)));
+          event.waitUntil(cache.put(req, copy).then(() => trimAssets(cache)));
         }
         return res;
       }),
@@ -269,27 +332,5 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // App navigations: network-first, cached shell offline
-  if (req.mode === 'navigate') {
-    event.respondWith(
-      fetch(req)
-        .then((res) => {
-          // fetch() only rejects on a network failure: a 500 from the edge or a
-          // maintenance page resolves like any other response. Caching one would
-          // overwrite the good shell and make the error page *the* offline
-          // experience until the next successful navigation.
-          // Nor is every successful navigation the app: /version.json or
-          // /manifest.webmanifest opened in a tab is a navigation too, and
-          // would become what every route boots from offline.
-          if (res.ok && isHtml(res)) {
-            const copy = res.clone();
-            // Not floating: the worker may be killed as soon as the response is
-            // returned, and the write has to survive that.
-            event.waitUntil(caches.open(SHELL_CACHE).then((cache) => cache.put('/', copy)));
-          }
-          return res;
-        })
-        .catch(async () => (await caches.match('/')) ?? Response.error()),
-    );
-  }
+  if (req.mode === 'navigate') event.respondWith(navigate(event, req));
 });
