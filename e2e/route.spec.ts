@@ -89,6 +89,7 @@ test('route comparison: map-first shell, tour, station detail and history', asyn
 test('a trip dropped by another avoid option does not come back with Back', async ({ page }) => {
   await page.goto('/route/results?d=44.8378,-0.5792&dl=Bordeaux')
   await expect(page.getByTestId('route-start-trip')).toBeVisible({ timeout: 30_000 })
+  await openRouteSheet(page)
   await page.getByRole('button', { name: 'Edit', exact: true }).click()
   await page.getByRole('button', { name: 'No tolls' }).click()
   await page.goBack()
