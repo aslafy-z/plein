@@ -1766,10 +1766,14 @@ describe('closed stations', () => {
   const at = (id: string, price: number, hours?: Station['hours']) =>
     station({ id, prices: diesel(price), hours })
 
-  it('crowns the best open station, and leaves the closed one its place in the list', () => {
+  it('crowns the best open station, and ranks the closed one last', () => {
     const a = zone(at('shut', 1.6, byDay), at('open', 1.65, always))
     expect(selectRecommended(a)?.id).toBe('open')
-    expect(selectSorted(a).map((s) => s.id)).toEqual(['shut', 'open'])
+    const order = (over: Partial<AppStore>) => selectSorted({ ...a, ...over }).map((s) => s.id)
+    expect(order({ sort: 'recommended' })).toEqual(['open', 'shut'])
+    // It keeps its place in the orders that promise one thing
+    expect(order({ sort: 'price' })).toEqual(['shut', 'open'])
+    expect(order({ sort: 'recommended', hoursAt: NIGHT + 8 * 3_600_000 })).toEqual(['shut', 'open'])
     expect(selectRecommended({ ...a, hoursAt: NIGHT + 8 * 3_600_000 })?.id).toBe('shut')
   })
 
