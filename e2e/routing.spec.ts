@@ -1,6 +1,6 @@
 import { test, expect, gotoMap, ZONE_HEADING, leaveWelcome, filtersChip, tripForm, emptyFavorites } from './fixtures'
 
-// URL routing (`pathFor` / `navFromPath` and the history effects in the store):
+// URL routing (`src/state/navHistory.ts` and the history effects in the store):
 // every screen owns a URL, a refresh lands back on the screen it was taken on,
 // and the system back button walks the app instead of leaving it. The fiche
 // deep links have their own file (deeplink.spec.ts).

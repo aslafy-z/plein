@@ -1,9 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { isFicheSwap, navFromPath, type NavHistoryState } from './store'
+import {
+  historyWrite,
+  isFicheSwap,
+  navFromPath,
+  type NavHistoryState,
+  type NavView,
+} from './navHistory'
 
-// Which nav changes swap the current history entry instead of stacking one.
-// Everything else about the history effect needs a browser (routing.spec.ts,
-// desktop.spec.ts); this is the decision it is built on.
+// What each move writes in the browser history. The writes themselves need a
+// browser (routing.spec.ts, desktop.spec.ts).
 
 const entry = (over: Partial<NavHistoryState> = {}): NavHistoryState => ({
   plein: true,
@@ -66,5 +71,69 @@ describe('navFromPath', () => {
     expect(() => navFromPath('/station/%E0')).not.toThrow()
     expect(() => navFromPath('/station/abc%')).not.toThrow()
     expect(navFromPath('/station/abc%').screen).toBe('detail')
+  })
+})
+
+describe('historyWrite', () => {
+  const map: NavView = {
+    screen: 'map',
+    detailId: null,
+    prevScreen: 'map',
+    mapSheet: null,
+    whatsNewOpen: null,
+    searchOpen: null,
+  }
+  const on = (view: Partial<NavView> = {}, idx = 2): NavHistoryState => ({
+    plein: true,
+    ...map,
+    ...view,
+    idx,
+  })
+  const moved = { fromPop: false, cameFrom: 'map', replaceAsked: false, sameUrl: false } as const
+
+  it('stacks an entry for a new view, one deeper', () => {
+    const next = historyWrite(on(), { ...map, screen: 'settings' }, moved)
+    expect(next).toMatchObject({ kind: 'push', state: { screen: 'settings', idx: 3 } })
+    expect(historyWrite(on(), { ...map, mapSheet: 'filters' }, moved)?.kind).toBe('push')
+  })
+
+  it('writes the first entry, and the one after onboarding, in place', () => {
+    expect(historyWrite(null, map, { ...moved, cameFrom: null })).toMatchObject({
+      kind: 'replace',
+      state: { plein: true, idx: 0 },
+    })
+    expect(
+      historyWrite(on(), { ...map, screen: 'settings' }, { ...moved, cameFrom: 'onboarding' }),
+    ).toMatchObject({ kind: 'replace', state: { idx: 2 } })
+  })
+
+  it('leaves the address alone during onboarding', () => {
+    expect(historyWrite(null, { ...map, screen: 'onboarding' }, moved)).toBeNull()
+  })
+
+  it('writes only parameters while the view stands, and nothing when they are the same', () => {
+    expect(historyWrite(on(), map, moved)).toMatchObject({ kind: 'params', state: { idx: 2 } })
+    expect(historyWrite(on(), map, { ...moved, sameUrl: true })).toBeNull()
+  })
+
+  it('never stacks on a Back, and refreshes only the entry of the view on screen', () => {
+    const cur = on()
+    const back = { ...moved, fromPop: true }
+    expect(historyWrite(cur, map, back)).toEqual({ kind: 'replace', state: cur })
+    expect(historyWrite(cur, { ...map, screen: 'favs' }, back)).toBeNull()
+  })
+
+  it('swaps one search field for another, and stacks what opens over a search', () => {
+    const from = on({ screen: 'routeSetup', searchOpen: 'routeFrom' })
+    const to: NavView = { ...map, screen: 'routeSetup', searchOpen: 'routeTo' }
+    expect(historyWrite(from, to, moved)?.kind).toBe('replace')
+    expect(
+      historyWrite(from, { ...to, searchOpen: 'routeFrom', whatsNewOpen: 'all' }, moved)?.kind,
+    ).toBe('push')
+  })
+
+  it('replaces when the app asks to', () => {
+    const next = historyWrite(on(), { ...map, screen: 'favs' }, { ...moved, replaceAsked: true })
+    expect(next).toMatchObject({ kind: 'replace', state: { idx: 2 } })
   })
 })
