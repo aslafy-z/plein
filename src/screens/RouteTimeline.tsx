@@ -979,7 +979,10 @@ export default function RouteTimeline() {
                     <div style={{ display: 'flex', marginTop: 10 }}>
                       <ActionPill
                         onClick={() => app.togglePlannedStop(analysis.blockingStop!.id)}
-                        label={m.ribbon_remove_stop_aria()}
+                        label={m.ribbon_remove_stop()}
+                        aria-label={m.ribbon_remove_stop_aria({
+                          station: analysis.blockingStop.name,
+                        })}
                       />
                     </div>
                   )}

@@ -423,6 +423,7 @@
   "ribbon_manual_stops_invalid": "Algumas paragens selecionadas não podem ser planeadas (combustível indisponível ou fora do caminho).",
   "ribbon_go_there": "Ir",
   "ribbon_add_stop_aria": "Adicionar {station} ao percurso",
+  "ribbon_remove_stop": "Remover do percurso",
   "ribbon_remove_stop_aria": "Remover {station} do percurso",
   "route_error_unavailable": "Rota indisponível. Verifique a sua ligação.",
   "ribbon_error_fallback": "Rota indisponível.",
