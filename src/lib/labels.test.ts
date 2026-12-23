@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { placeSublabel, serviceLabel, serviceTagLabel } from './labels'
+import { placeSublabel, serviceLabel, serviceTagLabel, stopHoursLabel } from './labels'
 import { SERVICE_TAGS, type GeocodeResult } from '../data/types'
 
 // No locale is set, so the assertions read the base locale (French).
@@ -37,5 +37,16 @@ describe('serviceTagLabel', () => {
     // the filter pill must not drift from the fiche chip
     expect(serviceTagLabel('adBlue')).toBe('AdBlue')
     expect(serviceLabel('adBlue')).toBe('AdBlue')
+  })
+})
+
+describe('stopHoursLabel', () => {
+  it('says whether the stop is open when the trip gets there', () => {
+    const at = 21 * 60 + 5
+    expect(stopHoursLabel({ open: true, kind: 'open24h' }, at)).toMatch(/^Ouvert à votre arrivée \(≈ 21\D+05\)$/)
+    expect(stopHoursLabel({ open: true, kind: 'openUntil', atMinutes: 1320 }, at)).toMatch(/^Ouvert .*ferme à 22/)
+    expect(stopHoursLabel({ open: false, kind: 'opensAt', atMinutes: 1380 }, at)).toMatch(/^Fermé .*ouvre à 23/)
+    expect(stopHoursLabel({ open: false, kind: 'closed' }, at)).toMatch(/^Fermé à votre arrivée/)
+    expect(stopHoursLabel({ open: false, kind: 'closedToday' }, at)).toMatch(/^Fermé à votre arrivée/)
   })
 })

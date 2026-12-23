@@ -153,6 +153,7 @@ import {
   recordFavoritePrices,
   type FavoritePriceEntry,
 } from '../data/favoritePrices';
+import { stationClockMinutes, stationOpenStatus, type OpenStatus } from '../lib/hours';
 import { normalizeStationId, stationCountry, type StationCountry } from '../data/stationIds';
 import {
   installReady,
@@ -3690,6 +3691,16 @@ export const selectRoutePlan = cached((app: AppStore): RoutePlan | null => {
   });
 });
 
+/** Opening status of a station when the trip reaches it */
+export interface StopHours {
+  /**
+   * Estimated arrival there, leaving now, in minutes from midnight on the
+   * station's wall clock: the one its hours are written in.
+   */
+  arrivalMinutes: number;
+  status: OpenStatus;
+}
+
 /** One plan stop resolved to its display station */
 export interface PlanStopView {
   station: RouteStation;
@@ -3733,6 +3744,12 @@ export interface RouteAnalysis {
    * access; the plan rightly avoids it, the stale label says « no detour »).
    */
   detourMinById: Record<string, number>;
+  /**
+   * What the published hours say about each station shown (plan stops and
+   * alternatives), at the time a departure now would reach it. No entry when
+   * the source does not say.
+   */
+  hoursAtArrivalById: Record<string, StopHours>;
   /** Σ litres to buy across the plan */
   purchaseLitres: number | null;
   /** Σ purchases, integer cents — the only cash figure of the trip */
@@ -3865,6 +3882,24 @@ export function selectRouteAnalysis(app: AppStore): RouteAnalysis {
     });
   }
 
+  // A plan stop is reached after the stops before it; an alternative is timed
+  // straight from the departure, the one stop it would then be.
+  const now = Date.now();
+  const hoursAtArrivalById: Record<string, StopHours> = {};
+  const addHours = (station: RouteStation, minute: number | undefined) => {
+    if (minute == null) return;
+    const at = new Date(now + minute * 60000);
+    const status = stationOpenStatus(station, at);
+    if (status) {
+      hoursAtArrivalById[station.id] = { arrivalMinutes: stationClockMinutes(station, at), status };
+    }
+  };
+  for (const { station, stop } of planStops) addHours(station, stop.arrivalAtMinute);
+  if (legs) {
+    const indexById = new Map(candidates.map((c, i) => [c.station.id, i] as const));
+    for (const s of alternatives) addHours(s, legs.origin[indexById.get(s.id)!]?.durationMin);
+  }
+
   const needsStop = plan ? plan.status !== 'direct' : !!route && route.distanceKm > limitKm;
 
   let arrival: ArrivalEstimate | null = null;
@@ -3903,6 +3938,7 @@ export function selectRouteAnalysis(app: AppStore): RouteAnalysis {
           : null,
     invalidPlannedStopIds,
     detourMinById,
+    hoursAtArrivalById,
     purchaseLitres: plan ? plan.stops.reduce((a, s) => a + s.purchasedLitres, 0) : null,
     purchaseCostCents: plan ? plan.totalPurchaseCostCents : null,
     destinationFuelLitres: plan ? plan.destinationFuelLitres : null,

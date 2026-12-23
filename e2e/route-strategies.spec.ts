@@ -35,6 +35,11 @@ test.describe('with a 20 % departure tank', () => {
       "Leclerc · Valence-d'Agen",
     )
     await expect(page.getByText(/L to buy/).first()).toBeVisible()
+    // Whether it will be open is read at the time the trip gets there
+    await expect(page.getByTestId('plan-stop').getByTestId('stop-hours')).toHaveText(
+      /when you arrive \(≈ \d/,
+    )
+    await expect(page.getByTestId('plan-alternative').getByTestId('stop-hours').first()).toBeVisible()
 
     // « Least detour » → the on-motorway station wins despite its price
     await page.getByText('Least detour').click()
