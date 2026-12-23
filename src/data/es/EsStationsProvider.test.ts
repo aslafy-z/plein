@@ -226,6 +226,34 @@ async function freshProvider() {
 
 const T0 = Date.UTC(2026, 6, 19, 6, 0, 0)
 
+describe('parseRecord fuels and brand', () => {
+  const parse = (over: Record<string, string>) =>
+    parseRecord({ ...BODY.ListaEESSPrecio[0], ...over }, undefined)!
+
+  it('sells the premium 95 as 95 where it is the only one', () => {
+    const only = parse({ 'Precio Gasolina 95 E5 Premium': '1,729' })
+    expect(only.prices.unleaded95?.value).toBe(1.729)
+    expect(only.services).toEqual(['petrolPremium'])
+    expect(only.tags).toContain('additives')
+    const both = parse({ 'Precio Gasolina 95 E5': '1,589', 'Precio Gasolina 95 E5 Premium': '1,729' })
+    expect(both.prices.unleaded95?.value).toBe(1.589)
+    expect(both.extraPrices?.petrolPremium?.value).toBe(1.729)
+  })
+
+  it.each(['(SIN RÓTULO)', 'SIN ROTULO', 'NO ROTULO', 'NO TIENE', 'NINGUNO', '-'])(
+    'reads « %s » as no brand',
+    (label) => {
+      const s = parse({ 'Rótulo': label })
+      expect(s.brand).toBeUndefined()
+      expect(s.name).toBe('Station · MADRID')
+    },
+  )
+
+  it('keeps a brand that only starts like one', () => {
+    expect(parse({ 'Rótulo': 'NO TIENE PRISA' }).brand).toBeDefined()
+  })
+})
+
 describe('province fetch memo', () => {
   afterEach(() => {
     vi.unstubAllGlobals()
