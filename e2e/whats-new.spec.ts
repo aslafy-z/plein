@@ -9,7 +9,7 @@ const sheet = (page: import('@playwright/test').Page) =>
   page.getByRole('dialog', { name: "What's new" })
 // The newest entry, and one from the history behind it (en.json copy)
 const LATEST = "A sharper map, and what's new at a glance"
-const EARLIER = '« My position » as a destination'
+const EARLIER = '“My position” as a destination'
 
 test.describe('a returning user', () => {
   test.use({ seed: { sourceId: 'demo', onboarded: true, changelogSeen: null } })
