@@ -32,8 +32,8 @@ export type TileStyle = 'vector' | 'fallback';
 export type CachedTile = TileCoords & { style: TileStyle };
 
 const OPENFREEMAP_HOST = 'tiles.openfreemap.org';
-/** `/planet/<build>/{z}/{x}/{y}.pbf` — the build is the weekly planet run */
-const VECTOR_PATH = /^\/planet\/[^/]+\/(\d+)\/(\d+)\/(\d+)\.pbf$/;
+/** `/planet/{z}/{x}/{y}.pbf` — the worker leaves the weekly build out (tileCacheKey) */
+const VECTOR_PATH = /^\/planet\/(?:[^/]+\/)?(\d+)\/(\d+)\/(\d+)\.pbf$/;
 const ZXY_PATH = /^\/(\d+)\/(\d+)\/(\d+)\.png$/;
 
 /**

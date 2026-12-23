@@ -37,6 +37,17 @@ async function install(page: Page, url: string) {
   return version
 }
 
+/** The map files are only asked for where WebGL answers, which a headless
+    browser may not have */
+async function claimWebGl(page: Page) {
+  await page.addInitScript(() => {
+    const getContext = HTMLCanvasElement.prototype.getContext
+    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, ...args: unknown[]) {
+      return String(args[0]).startsWith('webgl') ? { getExtension: () => null } : getContext.apply(this, args as never)
+    } as never
+  })
+}
+
 test('opens, then opens again without a network', async ({ page, context, host }) => {
   await install(page, host.url)
 
@@ -50,17 +61,27 @@ test('opens, then opens again without a network', async ({ page, context, host }
   await expect(page.getByText('Settings').first()).toBeVisible()
 })
 
+test('keeps every file of a first visit, the map included', async ({ page, host }) => {
+  await claimWebGl(page)
+  await install(page, host.url)
+
+  const files = () =>
+    page.evaluate(async () => {
+      const cache = await caches.open('plein-assets-v2')
+      const kept = new Set((await cache.keys()).map((r) => r.url))
+      const loaded = performance.getEntriesByType('resource').filter((e) => e.name.startsWith(`${location.origin}/assets/`))
+      return { map: [...kept].some((u) => /maplibre-gl-[^/]*\.js$/.test(u)), missing: loaded.map((e) => e.name).filter((u) => !kept.has(u)) }
+    })
+  await expect.poll(files).toEqual({ map: true, missing: [] })
+})
+
 test.describe('security policy', () => {
   // The one script the test plants on purpose
   test.use({ expectedErrors: /inline script/ })
 
   test('the security policy blocks nothing the app does', async ({ page, host }) => {
-    // The map's canvas is stubbed on: without WebGL its files are never loaded
+    await claimWebGl(page)
     await page.addInitScript(() => {
-      const getContext = HTMLCanvasElement.prototype.getContext
-      HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, ...args: unknown[]) {
-        return String(args[0]).startsWith('webgl') ? { getExtension: () => null } : getContext.apply(this, args as never)
-      } as never
       document.addEventListener('securitypolicyviolation', (e) => {
         const seen = JSON.parse(sessionStorage.getItem('blocked') ?? '[]') as string[]
         sessionStorage.setItem('blocked', JSON.stringify([...seen, `${e.effectiveDirective} ${e.blockedURI}`]))
@@ -121,14 +142,7 @@ test.describe('phone', () => {
   phoneOnly('in a window Settings opens over the map, whose files are then loaded')
 
   test('a deploy that removed the map files is offered as an update', async ({ page, host }) => {
-    // The map files are only asked for where WebGL answers, which a headless
-    // browser may not have
-    await page.addInitScript(() => {
-      const getContext = HTMLCanvasElement.prototype.getContext
-      HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, ...args: unknown[]) {
-        return String(args[0]).startsWith('webgl') ? { getExtension: () => null } : getContext.apply(this, args as never)
-      } as never
-    })
+    await claimWebGl(page)
     // Opened on a screen without a map: its files are not loaded yet
     await page.goto(`${host.url}/settings`)
     await expect(page.getByText('Settings').first()).toBeVisible()

@@ -50,9 +50,9 @@ test('the counter includes the basemap tiles, and « Clear » sweeps them too', 
   // src/lib/swCaches.ts — the current generation plus an abandoned one, which
   // survives until the next worker activates and must still be counted.
   await page.evaluate(async () => {
-    const current = await caches.open('plein-tiles-v5')
-    await current.put('https://tiles.openfreemap.org/planet/20261115_080022_pt/5/16/11.pbf', new Response('t'))
-    await current.put('https://tiles.openfreemap.org/planet/20261115_080022_pt/5/17/11.pbf', new Response('t'))
+    const current = await caches.open('plein-tiles-v6')
+    await current.put('https://tiles.openfreemap.org/planet/5/16/11.pbf', new Response('t'))
+    await current.put('https://tiles.openfreemap.org/planet/5/17/11.pbf', new Response('t'))
     const stale = await caches.open('plein-tiles-v4')
     await stale.put('https://tiles.versatiles.org/tiles/osm/5/18/11', new Response('t'))
   })

@@ -8,6 +8,8 @@ import { BLANK_PBF, BLANK_TILE, dropTileSnapshot, ensureTileSnapshot, tileUrlFor
 // and store path.
 
 const CACHED = 'https://tiles.openfreemap.org/planet/20261115_080022_pt/12/2049/1409.pbf';
+/** The same tile as the worker stores it, whatever its weekly build */
+const STORED = 'https://tiles.openfreemap.org/planet/12/2049/1409.pbf';
 const UNCACHED = 'https://tiles.openfreemap.org/planet/20261115_080022_pt/12/2050/1409.pbf';
 const GLYPHS = 'https://tiles.openfreemap.org/fonts/Noto%20Sans%20Regular/0-255.pbf';
 
@@ -39,24 +41,25 @@ describe('tileUrlFor', () => {
   });
 
   it('lets a cached tile through and blanks the rest', async () => {
-    stubCacheStorage({ 'plein-tiles-v5': [CACHED] });
+    stubCacheStorage({ 'plein-tiles-v6': [STORED] });
     setForcedOffline(true);
     await ensureTileSnapshot();
 
     // Cache Storage answers this one without a network round trip
-    expect(tileUrlFor(CACHED)).toBe(CACHED);
+    expect(tileUrlFor(CACHED)).toBe(STORED);
+    expect(tileUrlFor(CACHED.replace('20261115', '20261122'))).toBe(STORED);
     expect(tileUrlFor(UNCACHED)).toBe(BLANK_TILE);
   });
 
   it('answers the vector map with an empty protobuf, and reads the glyph cache too', async () => {
     // A declined vector tile must still parse: MapLibre reads an empty pbf as
     // a tile with no features. The glyph ranges live in the basemap cache.
-    stubCacheStorage({ 'plein-tiles-v5': [CACHED], 'plein-basemap-v2': [GLYPHS] });
+    stubCacheStorage({ 'plein-tiles-v6': [STORED], 'plein-basemap-v2': [GLYPHS] });
     setForcedOffline(true);
     await ensureTileSnapshot();
 
     expect(tileUrlFor(UNCACHED, BLANK_PBF)).toBe(BLANK_PBF);
-    expect(tileUrlFor(CACHED, BLANK_PBF)).toBe(CACHED);
+    expect(tileUrlFor(CACHED, BLANK_PBF)).toBe(STORED);
     expect(tileUrlFor(GLYPHS, BLANK_PBF)).toBe(GLYPHS);
     // MapLibre fills the font stack in unescaped; the cache key is escaped
     const raw = GLYPHS.replace(/%20/g, ' ');
@@ -72,7 +75,7 @@ describe('tileUrlFor', () => {
   });
 
   it('releases every tile again once the mode is off', async () => {
-    stubCacheStorage({ 'plein-tiles-v5': [CACHED] });
+    stubCacheStorage({ 'plein-tiles-v6': [STORED] });
     setForcedOffline(true);
     await ensureTileSnapshot();
     expect(tileUrlFor(UNCACHED)).toBe(BLANK_TILE);
