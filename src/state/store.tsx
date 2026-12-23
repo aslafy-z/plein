@@ -1195,7 +1195,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [routeState, setRouteState] = useState<RouteState>(initialRouteState);
   const [geocoding, setGeocoding] = useState(false);
   const [awaitingFix, setAwaitingFix] = useState(false);
+  // A start can wait seconds (a fix, the geocoder). `startRun` numbers them:
+  // a run whose number is no longer the current one writes nothing.
   const startingRef = useRef(false);
+  const startRun = useRef(0);
 
   const toastTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const showToast = useCallback((msg: string) => {
@@ -2151,6 +2154,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
     },
     [avoidMotorway, avoidToll, runCorridor, sourceId, vehicle],
   );
+  const computeRouteRef = useRef(computeRoute);
+  computeRouteRef.current = computeRoute;
 
   // ── Route travel matrix (the pipeline's third stage) ───────────────────────
   // Road legs for the fuel-stop plan: origin → stations → destination in ONE
@@ -2474,40 +2479,52 @@ export function AppProvider({ children }: { children: ReactNode }) {
   // the trip on screen is no longer the link's.
   const pendingAutoStart = useRef(initialNav.screen === 'route');
 
+  /** Give up on the start still waiting, if any: the user has moved on from it */
+  const dropStart = useCallback(() => {
+    startRun.current++;
+    startingRef.current = false;
+    setGeocoding(false);
+    setAwaitingFix(false);
+  }, []);
+
   const setFrom = useCallback((text: string, point: GeoPoint | null = null) => {
     pendingAutoStart.current = false;
+    dropStart();
     setFromText(text);
     setFromIsCurrentPosition(false);
     setFromPoint(point);
     setRouteReady(false);
-  }, []);
+  }, [dropStart]);
 
   const useCurrentPositionAsStart = useCallback(() => {
     pendingAutoStart.current = false;
+    dropStart();
     setFromText('');
     setFromIsCurrentPosition(true);
     setFromPoint(null);
     setRouteReady(false);
-  }, []);
+  }, [dropStart]);
 
   const setTo = useCallback((text: string, point: GeoPoint | null = null) => {
     pendingAutoStart.current = false;
+    dropStart();
     setToText(text);
     setToIsCurrentPosition(false);
     setToPoint(point);
     setRouteReady(false);
-  }, []);
+  }, [dropStart]);
 
   // The point is read ONCE, here: the trip goes to where the user was when
   // they picked it. `hasKnownPos` gates the offer (the row is not even
   // rendered without a fix), so `userPos` is a real position at this point.
   const useCurrentPositionAsDestination = useCallback(() => {
     pendingAutoStart.current = false;
+    dropStart();
     setToText('');
     setToIsCurrentPosition(true);
     setToPoint(userPos);
     setRouteReady(false);
-  }, [userPos]);
+  }, [dropStart, userPos]);
 
   const startRoute = useCallback(async (
     toPick?: RouteDestinationPick,
@@ -2521,6 +2538,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     // purpose — the label is copy, the point is the value).
     if (startingRef.current || !(toPick ?? toPoint ?? toText.trim())) return;
     startingRef.current = true;
+    const run = ++startRun.current;
     setGeocoding(true);
     beginRouteTiming();
     try {
@@ -2551,8 +2569,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
       if (fromIsCurrentPosition && !fixAwaited) {
         setAwaitingFix(true);
         from = (await freshFix()) ?? from;
-        setAwaitingFix(false);
       }
+      if (run !== startRun.current) return;
+      setAwaitingFix(false);
       // Past the position check this run IS the trip's compute, whoever asked
       // for it — a link's auto-start still waiting on a fix must not add a
       // second one behind it.
@@ -2577,6 +2596,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
               .then((r) => r[0] ?? null)
               .catch(() => null),
       ]);
+      if (run !== startRun.current) return;
       if (fromHit) {
         from = fromHit.point;
         fromLabel = fromHit.label;
@@ -2602,16 +2622,18 @@ export function AppProvider({ children }: { children: ReactNode }) {
       // full-screen search navigates FROM the open search, and go() stacks
       // the route screen on top of its entry instead of racing a pop.
       go('route');
-      void computeRoute(from, to, {
+      // The latest one: the road options may have changed during the wait
+      void computeRouteRef.current(from, to, {
         from: fromLabel || m.route_from_current_position(),
         to: toLabel || m.route_from_current_position(),
       });
     } finally {
-      startingRef.current = false;
-      setGeocoding(false);
+      if (run === startRun.current) {
+        startingRef.current = false;
+        setGeocoding(false);
+      }
     }
   }, [
-    computeRoute,
     freshFix,
     fromIsCurrentPosition,
     fromPoint,
@@ -2627,6 +2649,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
     toText,
     userPos,
   ]);
+
+  // Leaving the route drops a start still waiting: finishing it would pull the
+  // user back. Without a result to show, the way back is the form.
+  useEffect(() => {
+    if (screen === 'route' || screen === 'routeSetup' || !startingRef.current) return;
+    dropStart();
+    setRouteReady(false);
+  }, [dropStart, screen]);
 
   // A ribbon link runs its compute through the same `startRoute` path a
   // manual setup takes, so geocoding, error toasts and history entries behave
