@@ -1,4 +1,4 @@
-import { test, expect, phoneOnly } from './fixtures'
+import { test, expect, phoneOnly, CHEAPEST_HEADING } from './fixtures'
 
 // The bounce lives for about a second and a half, which a polling locator can
 // miss entirely on a loaded machine. A MutationObserver installed before boot
@@ -48,7 +48,7 @@ test.describe('a newcomer', () => {
     // The hint is spent: a reload lands on the same map without it (the
     // observer flag is per-document, so the reload starts it back at unset)
     await page.reload()
-    await expect(page.getByText('The cheapest near you')).toBeVisible({ timeout: 15_000 })
+    await expect(page.getByText(CHEAPEST_HEADING)).toBeVisible({ timeout: 15_000 })
     await page.waitForTimeout(2000) // past the hint's delay + duration
     await expect(played(page)).toHaveCount(0)
   })
@@ -61,7 +61,7 @@ test.describe('a returning user', () => {
   test('never sees the hint', async ({ page }) => {
     await watchHint(page)
     await page.goto('/')
-    await expect(page.getByText('The cheapest near you')).toBeVisible({ timeout: 15_000 })
+    await expect(page.getByText(CHEAPEST_HEADING)).toBeVisible({ timeout: 15_000 })
     await page.waitForTimeout(2000)
     await expect(played(page)).toHaveCount(0)
   })

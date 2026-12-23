@@ -1,4 +1,4 @@
-import { test, expect } from './fixtures'
+import { test, expect, CHEAPEST_HEADING } from './fixtures'
 
 // Theme resolution: an explicit choice in Settings wins, the browser's
 // prefers-color-scheme decides otherwise, dark is the last resort. The whole
@@ -19,7 +19,7 @@ test('follows the browser preference while no choice is made', async ({ page }) 
 
 test('an explicit choice re-colors in place and survives a reload', async ({ page }) => {
   await page.goto('/')
-  await expect(page.getByText('The cheapest near you')).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByText(CHEAPEST_HEADING)).toBeVisible({ timeout: 15_000 })
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
 
   await page.getByRole('button', { name: 'Settings', exact: true }).click()
@@ -68,7 +68,7 @@ test('an accent preset re-colors in place, composes with the theme and survives 
   page,
 }) => {
   await page.goto('/')
-  await expect(page.getByText('The cheapest near you')).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByText(CHEAPEST_HEADING)).toBeVisible({ timeout: 15_000 })
   await expect(page.locator('html')).toHaveAttribute('data-accent', 'green')
   expect(await accentVar(page)).toBe('#3ddc84')
 

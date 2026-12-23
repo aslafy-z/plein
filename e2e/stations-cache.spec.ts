@@ -1,11 +1,14 @@
-import { test, expect, gotoMap, openZoneList, seedStationsCache } from './fixtures'
+import { test, expect, gotoMap, openZoneList, seedStationsCache, CHEAPEST_HEADING } from './fixtures'
 
 // Slight pans must not refetch stations: every fetch covers MAX_RADIUS_KM
 // (25 km) around its center, so while the displayed zone stays inside a
 // freshly fetched area the store re-uses the cached stations and skips the
 // network entirely — the data equivalent of the prefetched basemap tiles.
 
-test.use({ seed: { sourceId: 'fr', onboarded: true } })
+// lastFix: « near you » turning into « in this area » is how a pan shows below
+test.use({
+  seed: { sourceId: 'fr', onboarded: true, lastFix: { lat: 43.6047, lng: 1.4442 } },
+})
 
 test('a slight pan re-uses the fetched area instead of refetching', async ({ page }) => {
   let gouvCalls = 0
@@ -126,7 +129,7 @@ test('a drag over a revalidating area leaves its single fetch alone', async ({ p
   ])
   await page.reload()
 
-  await expect(page.getByText('The cheapest near you')).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByText(CHEAPEST_HEADING)).toBeVisible({ timeout: 15_000 })
   // The cached paint dispatches and the revalidation goes out in the same
   // load. StrictMode's second mount re-runs it, so the boot count is not
   // exactly one — what matters is that the DRAG adds nothing to it.
@@ -196,7 +199,7 @@ test('a reload paints the fetched area even with the source cut', async ({ page 
   // The zone card is what says the stations are on screen — the sheet handle
   // only exists once they are, so waiting on it first is what keeps
   // `openZoneList` from deciding against a page that has not painted yet.
-  await expect(page.getByText('The cheapest near you')).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByText(CHEAPEST_HEADING)).toBeVisible({ timeout: 15_000 })
   await openZoneList(page)
   await expect(page.getByText('Cacheville').first()).toBeVisible()
 })
@@ -236,7 +239,7 @@ test('an area older than the revalidation window is dated, not merely aged', asy
   ])
   await page.reload()
 
-  await expect(page.getByText('The cheapest near you')).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByText(CHEAPEST_HEADING)).toBeVisible({ timeout: 15_000 })
   // « Prices from Jul 28 », not « 2 days ago »
   await expect(page.getByRole('button', { name: 'Reload the prices' })).toContainText(/Prices from/)
   await openZoneList(page)

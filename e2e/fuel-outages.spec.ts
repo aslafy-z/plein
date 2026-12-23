@@ -1,4 +1,4 @@
-import { test, expect, openZoneList } from './fixtures'
+import { test, expect, openZoneList, CHEAPEST_HEADING } from './fixtures'
 
 // Fuel outages (« ruptures ») come from the French flux only: a fuel in
 // outage carries no price there, so without reading them the app said « not
@@ -100,7 +100,7 @@ test('the list counts the dry stations it leaves out', async ({ page }) => {
     { id: '31000051', ville: 'Wetville', geom: { lat: lat - 0.01, lon: lng }, gazole_prix: '1.985' },
   ])
   await page.goto('/')
-  await expect(page.getByText('The cheapest near you')).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByText(CHEAPEST_HEADING)).toBeVisible({ timeout: 15_000 })
 
   await openZoneList(page)
   await expect(page.getByTestId('zone-row')).toHaveCount(1)

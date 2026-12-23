@@ -62,11 +62,14 @@ export default function ZoneCard({ handle }: { handle?: ReactNode }) {
   // screen to decide with — the search row's « Directions › » asks before.
   const searchedPlace = selectSearchedPlace(app);
 
+  // « Near you » takes knowing where you are: on the default area, the stations
+  // are only those of the area
+  const nearUser = app.hasKnownPos && !app.searchedAway;
   const cardHeading = recoIsCheapest
-    ? app.searchedAway
+    ? !nearUser
       ? m.sheet_cheapest_in_area()
       : m.sheet_cheapest_nearby()
-    : app.searchedAway
+    : !nearUser
       ? m.sheet_best_choice_in_area()
       : m.sheet_best_choice_nearby();
 

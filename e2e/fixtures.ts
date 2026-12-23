@@ -159,9 +159,15 @@ export const WEBGL_LAUNCH = {
   args: ['--enable-unsafe-swiftshader'],
 }
 
+/**
+ * The heading of the zone's card. It says « near you » only where a position
+ * is known (`lastFix` in the seed): specs that are not about that take either.
+ */
+export const CHEAPEST_HEADING = /^The cheapest (near you|in this area)$/
+
 export async function gotoMap(page: import('@playwright/test').Page) {
   await page.goto('/')
-  await expect(page.getByText('The cheapest near you')).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByText(CHEAPEST_HEADING)).toBeVisible({ timeout: 15_000 })
 }
 
 // ── Which arrangement is under test ──────────────────────────────────────────

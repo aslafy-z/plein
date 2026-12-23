@@ -1,4 +1,4 @@
-import { test, expect, desktopOnly } from './fixtures'
+import { test, expect, desktopOnly, CHEAPEST_HEADING } from './fixtures'
 import type { Page } from '@playwright/test'
 
 // #144: panning from one fetched area into the next used to wipe the first
@@ -69,7 +69,7 @@ test('the first area keeps its pins when the next one lands, and the zone keeps 
   const fetches = await mockAreas(page)
   // Zoomed out (≈ 216 m/px) so both areas fit on screen
   await page.goto('/?ll=43.6047,1.4442&z=9&f=diesel&r=5')
-  await expect(page.getByText('The cheapest near you')).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByText(CHEAPEST_HEADING)).toBeVisible({ timeout: 15_000 })
   await expect(pins(page, '1.50').first()).toBeVisible()
   const first = await pins(page, '1.50').count()
 

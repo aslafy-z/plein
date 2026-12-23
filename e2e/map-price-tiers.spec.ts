@@ -1,4 +1,4 @@
-import { test, expect, gotoMap, openZoneList } from './fixtures'
+import { test, expect, gotoMap, openZoneList, CHEAPEST_HEADING } from './fixtures'
 
 // Pin & dot colors follow the loaded area's price tiers: the « good deal » tier
 // (within 1 ct of the cheapest, widened to a quarter of the cheapest→average
@@ -59,7 +59,7 @@ test('the sheet preselects one station, the expanded list highlights every good 
   page,
 }) => {
   // Collapsed: a single preselected card — the cheapest of the zone
-  await expect(page.getByText('The cheapest near you')).toBeVisible()
+  await expect(page.getByText(CHEAPEST_HEADING)).toBeVisible()
   await expect(page.getByText('1.60 €').first()).toBeVisible()
 
   await openZoneList(page)
