@@ -67,6 +67,7 @@ import { getProviders } from '../data/providers';
 import { fuelLabel } from '../lib/labels';
 import { DESKTOP_QUERY } from '../lib/layout';
 import { brandGroup } from '../lib/brandIcons';
+import { listedPrice, netStations, withDiscount, type BrandDiscounts } from '../lib/brandDiscounts';
 import {
   loadPersisted,
   markOnboarded,
@@ -673,6 +674,11 @@ export interface AppStore {
   /** Selected brand labels (persisted). Empty = every brand passes. */
   brandSel: string[];
   toggleBrand(label: string): void;
+  /** Cents off a litre by brand group, already taken off every price here
+      but those of `favoritePrices` */
+  brandDiscounts: BrandDiscounts;
+  /** 0 takes the brand out */
+  setBrandDiscount(brand: string, cents: number): void;
   serviceTags: Partial<Record<ServiceTag, boolean>>;
   toggleServiceTag(t: ServiceTag): void;
   /** What a chip of the map has opened, one at a time */
@@ -1069,6 +1075,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
     ...new Set((initialMap.brands ?? persisted.brandSel ?? []).map(brandGroup)),
   ]);
   usePersisted('brandSel', brandSel);
+  const [brandDiscounts, setBrandDiscounts] = useState<BrandDiscounts>(
+    persisted.brandDiscounts ?? {},
+  );
+  usePersisted('brandDiscounts', brandDiscounts);
+  const setBrandDiscount = useCallback((brand: string, cents: number) => {
+    setBrandDiscounts((d) => withDiscount(d, brand, cents));
+  }, []);
   const [serviceTags, setServiceTags] = useState<Partial<Record<ServiceTag, boolean>>>(() =>
     Object.fromEntries((initialMap.services ?? persisted.serviceTags ?? []).map((t) => [t, true])),
   );
@@ -1089,7 +1102,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
     persisted.onboarded ? initialNav.detailId : null,
   );
   const [detailLookupState, setDetailLookup] = useState<StationLookup | null>(null);
-  const detailLookup = detailLookupState?.id === detailId ? detailLookupState : null;
+  const detailLookup = useMemo((): StationLookup | null => {
+    if (detailLookupState?.id !== detailId) return null;
+    if (detailLookupState.status !== 'found') return detailLookupState;
+    const [station] = netStations([detailLookupState.station], brandDiscounts);
+    return { ...detailLookupState, station };
+  }, [brandDiscounts, detailId, detailLookupState]);
   // Endpoints seeded from the link: a label displays as itself, coordinates
   // without one display as coordinates — either alone is enough (a bare label
   // geocodes through the path `startRoute` already takes).
@@ -1263,13 +1281,34 @@ export function AppProvider({ children }: { children: ReactNode }) {
   );
   const [canInstall, setCanInstall] = useState(installReady());
   const [installDismissed, setInstallDismissed] = useState(persisted.installDismissed ?? false);
-  const [stations, setStations] = useState<StationsState>({
+  const [listedStations, setStations] = useState<StationsState>({
     status: 'idle',
     data: [],
     activeSource: sourceId,
     refreshing: false,
   });
-  const [routeState, setRouteState] = useState<RouteState>(initialRouteState);
+  const [listedRouteState, setRouteState] = useState<RouteState>(initialRouteState);
+  // Everything reads the discounted prices; what is stored keeps the listed ones
+  const netData = useMemo(
+    () => netStations(listedStations.data, brandDiscounts),
+    [brandDiscounts, listedStations.data],
+  );
+  const netOthers = useMemo(
+    () => listedStations.others && netStations(listedStations.others, brandDiscounts),
+    [brandDiscounts, listedStations.others],
+  );
+  const stations = useMemo(
+    (): StationsState => ({ ...listedStations, data: netData, others: netOthers }),
+    [listedStations, netData, netOthers],
+  );
+  const netCorridor = useMemo(
+    () => netStations(listedRouteState.stations, brandDiscounts),
+    [brandDiscounts, listedRouteState.stations],
+  );
+  const routeState = useMemo(
+    (): RouteState => ({ ...listedRouteState, stations: netCorridor }),
+    [listedRouteState, netCorridor],
+  );
   const [geocoding, setGeocoding] = useState(false);
   const [awaitingFix, setAwaitingFix] = useState(false);
   // A start can wait seconds (a fix, the geocoder). `startRun` numbers them:
@@ -3000,13 +3039,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const shareStation = useCallback(
     (target: Station) => {
       const priced = effectiveFuel(target, fuel);
-      const value = priced ? target.prices[priced]?.value : undefined;
+      const price = priced ? target.prices[priced] : undefined;
       share(
         'station',
         stationShareData(
           target,
           window.location.origin,
-          priced && value != null ? { fuelLabel: fuelLabel(priced), value } : null,
+          priced && price ? { fuelLabel: fuelLabel(priced), value: listedPrice(price) } : null,
         ),
       );
     },
@@ -3104,6 +3143,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setRadius,
       brandSel,
       toggleBrand,
+      brandDiscounts,
+      setBrandDiscount,
       serviceTags,
       toggleServiceTag: (t) => setServiceTags((s) => ({ ...s, [t]: !s[t] })),
       mapSheet,
@@ -3213,7 +3254,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }),
     [
       screen, prevScreen, go, back, openStation, fuel, setFuel, sort, radius, setRadius,
-      brandSel, toggleBrand, serviceTags, mapSheet, resetFilters, userPos, geoStatus,
+      brandSel, toggleBrand, brandDiscounts, setBrandDiscount, serviceTags, mapSheet, resetFilters, userPos, geoStatus,
       geoLocating, hoursAt, requestGeolocation, searchPos, searchLabel, searchPin, setSearchArea, resetSearchToUser,
       searchOpen, setSearchOpenNav,
       focusStationId, mapZoom, setMapZoom,
@@ -3744,7 +3785,7 @@ export function stationName(app: Pick<AppStore, 'stations'>, s: Pick<Station, 'i
 
 /** What the fuel list says beside a fuel */
 export type FuelOffer =
-  | { kind: 'price'; price: number; old: boolean }
+  | { kind: 'price'; price: number; listed?: number; old: boolean }
   | { kind: 'loading' }
   /** The circle holds stations, and none of them has this fuel */
   | { kind: 'notSold' }
@@ -3757,7 +3798,7 @@ function lowestOffer(stations: Station[], fuel: FuelId, at: number): FuelOffer |
   const prices = comparable(stations, fuel, at).map((s) => effectivePrice(s, fuel)!);
   if (!prices.length) return null;
   const lowest = prices.reduce((a, b) => (b.value < a.value ? b : a));
-  return { kind: 'price', price: lowest.value, old: isOldPrice(lowest, fuel, at) };
+  return { kind: 'price', price: lowest.value, listed: lowest.listed, old: isOldPrice(lowest, fuel, at) };
 }
 
 /** Does a station deal in this fuel, priced or out of stock? */

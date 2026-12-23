@@ -41,6 +41,8 @@ import {
 import { ACCENTS, THEMES } from '../lib/colorScheme';
 import { CONTENT_MAX_WIDTH, useIsDesktop } from '../lib/layout';
 import { LOCALES, type Locale } from '../lib/locale';
+import Discounts from '../components/Discounts';
+import type { BrandDiscounts } from '../lib/brandDiscounts';
 import { m } from '../paraglide/messages.js';
 import { HAS_NATIVE_MAPS } from '../lib/env';
 import FoldSection, { FOLD_ROW, RowChevron, RowTitle } from '../components/FoldSection';
@@ -57,6 +59,14 @@ const SECTION_LABEL: React.CSSProperties = { ...kicker(), margin: '0 0 10px' };
     a button the browser would set its own. */
 const CHEVRON: React.CSSProperties = { color: C.faint, fontSize: 16 };
 /** Credits links — as dim as the text around them, under the price sources */
+/** The first two brands, and how many more */
+function discountsValue(discounts: BrandDiscounts): string {
+  const brands = Object.keys(discounts);
+  if (!brands.length) return m.settings_discounts_none();
+  const shown = brands.slice(0, 2).join(', ');
+  return brands.length > 2 ? `${shown} ${m.filters_brands_more({ count: brands.length - 2 })}` : shown;
+}
+
 const CREDIT_LINK: React.CSSProperties = { color: C.mut, textDecoration: 'underline' };
 
 const SOURCES: DataSourceId[] = ['auto', 'fr', 'es', 'ad', 'pt', 'demo'];
@@ -1034,6 +1044,14 @@ export default function Settings() {
                 <br />
                 {m.settings_location_privacy()}
               </div>
+            </FoldSection>
+
+            <FoldSection
+              title={m.settings_discounts_section()}
+              value={discountsValue(app.brandDiscounts)}
+              testId="fold-discounts"
+            >
+              <Discounts />
             </FoldSection>
 
             <FoldSection

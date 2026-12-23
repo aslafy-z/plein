@@ -77,14 +77,15 @@ export default function FavoritesMap({
 
   const pins = rows.map((row) => ({
     row,
-    key: [row.f.id, row.f.name, row.price, row.tier, row.old, row.f.id === selectedId].join('~'),
+    key: [row.f.id, row.f.name, row.listed ?? row.price, row.tier, row.old, row.f.id === selectedId].join('~'),
   }));
   useEffect(() => {
     const layer = layerRef.current;
     if (!layer) return;
     layer.clearLayers();
     for (const { row } of pins) {
-      const { f, price, tier, old } = row;
+      const { f, tier, old } = row;
+      const price = row.listed ?? row.price;
       const focused = f.id === selectedId;
       const html =
         price == null ? pricePinDotHtml(tier) : pricePinHtml(fmtPrice(price), { tier, focused, old });

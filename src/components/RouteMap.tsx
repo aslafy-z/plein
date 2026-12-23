@@ -10,6 +10,7 @@
 import { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
 import { C, glassBlur } from '../theme';
+import { listedPrice } from '../lib/brandDiscounts';
 import { m } from '../paraglide/messages.js';
 import { fmtPrice } from '../lib/format';
 import { cumulativeKm, radiusBounds, type GeoPoint } from '../lib/geo';
@@ -291,15 +292,16 @@ export default function RouteMap({
     const planIds = new Set(analysis.planStops.map((p) => p.station.id));
     const shown = [...analysis.planStops.map((p) => p.station), ...analysis.alternatives];
     for (const st of shown) {
-      const price = effectivePrice(st, app.fuel)?.value;
-      if (price == null) continue;
+      const paid = effectivePrice(st, app.fuel);
+      if (!paid) continue;
+      const price = listedPrice(paid);
       const recommended = planIds.has(st.id);
       const focused = st.id === selectedId;
       const html = pricePinHtml(fmtPrice(price), {
         tier: routeStationTier(app, st),
         recommended,
         focused,
-        old: isOldPrice(effectivePrice(st, app.fuel), app.fuel, app.hoursAt),
+        old: isOldPrice(paid, app.fuel, app.hoursAt),
       });
       const marker = L.marker([st.lat, st.lng], {
         icon: L.divIcon({ className: '', html, iconSize: [0, 0], iconAnchor: [0, 0] }),
@@ -321,14 +323,15 @@ export default function RouteMap({
     // has four rows for the whole road; a pump it has no row for is still on
     // the map, one tap from its fiche and from « add as a stop ».
     for (const st of analysis.otherCandidates) {
-      const price = effectivePrice(st, app.fuel)?.value;
-      if (price == null) continue;
+      const paid = effectivePrice(st, app.fuel);
+      if (!paid) continue;
+      const price = listedPrice(paid);
       const focused = st.id === selectedId;
       const html = focused
         ? pricePinHtml(fmtPrice(price), {
             tier: routeStationTier(app, st),
             focused,
-            old: isOldPrice(effectivePrice(st, app.fuel), app.fuel, app.hoursAt),
+            old: isOldPrice(paid, app.fuel, app.hoursAt),
           })
         : pricePinDotHtml(routeStationTier(app, st));
       const marker = L.marker([st.lat, st.lng], {

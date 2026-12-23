@@ -34,7 +34,7 @@ autour de vous et le long de vos trajets, en France, en Espagne, en Andorre et a
 
 - 🗺️ **Carte des prix en direct** : les stations autour de vous, pins colorés de la moins chère (vert) à la plus chère (orange).
 - 🇫🇷🇪🇸🇦🇩🇵🇹 **Quatre pays, une seule carte** : les flux officiels de la France, de l'Espagne, de l'Andorre et du Portugal, pour comparer d'un coup d'œil les pleins de part et d'autre de la frontière.
-- 📋 **Le vrai meilleur choix** : le carburant brûlé pour le détour est compté, si bien qu'une station plus proche peut battre la moins chère.
+- 📋 **Le vrai meilleur choix** : le carburant brûlé pour le détour est compté, si bien qu'une station plus proche peut battre la moins chère. Vos remises de fidélité comptent aussi.
 - 🛣️ **Un plan carburant pour votre trajet** : où s'arrêter, combien de litres et pour quel prix, selon trois stratégies, et ce qu'il reste dans le réservoir à l'arrivée.
 - 🔎 **Recherche de lieux** : villes, adresses et points d'intérêt dans les quatre pays.
 - ⛽ **Tous les carburants, tous les filtres** : Gazole, SP95/98, E10, E85 et GPLc, filtrés par rayon, enseigne, services et AdBlue.

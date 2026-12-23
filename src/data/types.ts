@@ -77,7 +77,10 @@ export const EXTRA_PRODUCT_IDS: ExtraProductId[] = [
 ];
 
 export interface FuelPrice {
-  value: number; // €/L
+  /** €/L, what the driver pays: a loyalty discount entered in Settings is off */
+  value: number;
+  /** €/L on the station's sign, only where `value` has a discount taken off */
+  listed?: number;
   updatedAt?: string; // ISO timestamp
 }
 

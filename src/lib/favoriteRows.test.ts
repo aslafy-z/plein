@@ -10,6 +10,7 @@ const app = (over: Partial<AppStore>) =>
   ({
     favorites: [fav('a'), fav('b')],
     favoritePrices: {},
+    brandDiscounts: {},
     stations: { data: [], status: 'ready' },
     roadReach: {},
     userPos: { lat: 43.6, lng: 1.4 },
@@ -33,6 +34,19 @@ describe('favoriteRows', () => {
     );
     expect(rows[0]).toMatchObject({ price: 1.7, old: false, updatedAt: new Date(NOW - 1000).toISOString() });
     expect(rows[1]).toMatchObject({ price: null, old: false, outOfStock: false });
+  });
+
+  it('takes the discount off a kept price, and keeps the listed one', () => {
+    const rows = favoriteRows(
+      app({
+        favorites: [{ ...fav('a'), name: 'E.Leclerc · Auch' }],
+        brandDiscounts: { 'E.Leclerc': 5 },
+        favoritePrices: {
+          a: { prices: { diesel: { value: 1.7 } }, fetchedAt: NOW },
+        } as unknown as AppStore['favoritePrices'],
+      }),
+    );
+    expect(rows[0]).toMatchObject({ price: 1.65, listed: 1.7 });
   });
 
   it('marks a price too old to be compared', () => {

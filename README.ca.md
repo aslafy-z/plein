@@ -34,7 +34,7 @@ voltant i al llarg dels vostres trajectes, a França, Espanya, Andorra i Portuga
 
 - 🗺️ **Mapa de preus en directe**: les benzineres al vostre voltant, amb xinxetes acolorides de la més barata (verd) a la més cara (taronja).
 - 🇫🇷🇪🇸🇦🇩🇵🇹 **Quatre països, un sol mapa**: els fluxos oficials de França, Espanya, Andorra i Portugal, perquè els proveïments a la frontera es comparin d'un cop d'ull.
-- 📋 **La millor tria de debò**: el combustible cremat en el desviament també compta, i una estació més propera pot guanyar la més barata.
+- 📋 **La millor tria de debò**: el combustible cremat en el desviament també compta, i una estació més propera pot guanyar la més barata. Els vostres descomptes de fidelitat també compten.
 - 🛣️ **Un pla de proveïment per al viatge**: on parar, quants litres i a quin preu, amb tres estratègies, i quant en queda en arribar.
 - 🔎 **Cerca de llocs**: ciutats, adreces i punts d'interès als quatre països.
 - ⛽ **Tots els combustibles, tots els filtres**: Dièsel, SP95/98, E10, E85 i GLP, filtrats per radi, marca, serveis i AdBlue.

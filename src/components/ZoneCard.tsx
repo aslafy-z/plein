@@ -17,6 +17,7 @@ import {
 } from '../state/store';
 import { fmtPrice, distLabel, agoLabel, durationLabel } from '../lib/format';
 import { fuelLabel, openStatusLabel, openStatusShort, zoneTagLabel } from '../lib/labels';
+import ListedPrice from './ListedPrice';
 import { m } from '../paraglide/messages.js';
 import { isOldPrice } from '../lib/priceAge';
 import { stationOpenStatus } from '../lib/hours';
@@ -174,6 +175,7 @@ export default function ZoneCard({ handle }: { handle?: ReactNode }) {
                     .filter(Boolean)
                     .join(' · ')}
                 </span>
+                <ListedPrice price={shownPrice} />
                 {zoneTag && (
                   <span data-testid="zone-tag" style={priceTag}>
                     {zoneTagLabel(zoneTag)}

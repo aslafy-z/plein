@@ -14,6 +14,7 @@ import type {
   VehicleId,
 } from '../data/types';
 import { normalizeStationId } from '../data/stationIds';
+import { validDiscounts, type BrandDiscounts } from '../lib/brandDiscounts';
 import { SERVICE_TAGS } from '../data/types';
 
 const LS_KEY = 'plein.settings.v1';
@@ -86,6 +87,8 @@ export interface PersistedSettings {
   favorites: FavoriteStation[];
   /** Selected brand groups in the filters (empty/absent = every brand) */
   brandSel: string[];
+  /** Loyalty discounts the driver entered (lib/brandDiscounts.ts) */
+  brandDiscounts: BrandDiscounts;
   /** Active service filters (empty/absent = no service required) */
   serviceTags: ServiceTag[];
   /** Armed by onboarding, spent the first time the map sheet can bounce to
@@ -325,6 +328,7 @@ function dropMalformed(out: Partial<PersistedSettings>): void {
   keep('lastPos', validPoint(fields.lastPos));
   keep('lastFix', validPoint(fields.lastFix));
   keep('brandSel', validList(fields.brandSel, validString));
+  if (fields.brandDiscounts !== undefined) keep('brandDiscounts', validDiscounts(fields.brandDiscounts));
   keep('favorites', validList(fields.favorites, validFavorite));
   keep('searchHistory', validList(fields.searchHistory, validSearchedPlace));
 }

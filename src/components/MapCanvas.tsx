@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
 import { C, pillGlass } from '../theme';
+import { listedPrice } from '../lib/brandDiscounts';
 import { m } from '../paraglide/messages.js';
 import { fmtPrice } from '../lib/format';
 import { haversineKm, radiusBounds, type GeoPoint } from '../lib/geo';
@@ -154,7 +155,7 @@ function pricedIds(app: AppStore, map: L.Map, bounds: L.LatLngBounds | null): Se
     return {
       s,
       cents: priceCents(price.value),
-      label: fmtPrice(price.value),
+      label: fmtPrice(listedPrice(price)),
       old: isOldPrice(price, app.fuel, app.hoursAt),
       inView: bounds == null || bounds.contains([s.lat, s.lng]),
       // Selected first: nothing may cover it
@@ -743,7 +744,7 @@ export default function MapCanvas({
       const focused = app.focusStationId === s.id;
       if (area && !best && !focused && !area.contains([s.lat, s.lng])) continue;
       const dot = !priced.has(s.id);
-      const price = effectivePrice(s, app.fuel)!.value;
+      const price = listedPrice(effectivePrice(s, app.fuel)!);
       const tier = stationTier(app, s, stats);
       const deal = tier === 'deal';
       const old = isOldPrice(effectivePrice(s, app.fuel), app.fuel, app.hoursAt);
