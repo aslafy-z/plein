@@ -19,13 +19,15 @@ import {
   useState,
 } from 'react';
 import { C, display, kicker, mono } from '../theme';
-import { clockLabel, fmtDecimal, fmtPrice, durationLabel } from '../lib/format';
+import { agoLabel, clockLabel, fmtDecimal, fmtPrice, durationLabel } from '../lib/format';
 import type { StationCountry } from '../data/stationIds';
 import { countriesLabel, fuelLabel, stopHoursLabel } from '../lib/labels';
 import { useIsDesktop } from '../lib/layout';
 import { m } from '../paraglide/messages.js';
 import { type RouteStation } from '../data/types';
 import type { InfeasibleDiagnostics, RoutePlan } from '../lib/routeOptimizer';
+import { isOldPrice } from '../lib/priceAge';
+import OldPriceAge from '../components/OldPriceAge';
 import ShareIcon from '../components/ShareIcon';
 import EditIcon from '../components/EditIcon';
 import ActionPill, { ActionPills, actionPillInk } from '../components/ActionPill';
@@ -392,6 +394,7 @@ export default function RouteTimeline() {
 
   // Whether the pump will be open when the trip gets there. Closed is a
   // warning: the plan stops where the tank needs it, not where it is handy.
+  const isOld = (st: RouteStation) => isOldPrice(effectivePrice(st, fuel), fuel, app.hoursAt);
   const hoursLine = (st: RouteStation) => {
     const hours = analysis.hoursAtArrivalById[st.id];
     if (!hours) return null;
@@ -476,10 +479,11 @@ export default function RouteTimeline() {
                   cost: fmtPrice(view.stop.purchaseCostCents / 100),
                 })}
               </div>
+              {isOld(st) && <OldPriceAge ago={agoLabel(effectivePrice(st, fuel)?.updatedAt)} />}
               {hoursLine(st)}
             </div>
             <div style={{ textAlign: 'right', flexShrink: 0 }}>
-              <div style={{ font: mono(700, 22), color: C.accent, whiteSpace: 'nowrap' }}>
+              <div style={{ font: mono(700, 22), color: isOld(st) ? C.mut : C.accent, whiteSpace: 'nowrap' }}>
                 {fmtPrice(effectivePrice(st, fuel)?.value)} €
               </div>
               {/* Fuel of the SHOWN price — Unleaded 95 when E10 fell back on it */}
@@ -561,9 +565,10 @@ export default function RouteTimeline() {
             >
               {st.name}
             </div>
+            {isOld(st) && <OldPriceAge ago={agoLabel(effectivePrice(st, fuel)?.updatedAt)} />}
             {hoursLine(st)}
           </button>
-          <div style={{ font: mono(700, 15), color: C.body, whiteSpace: 'nowrap' }}>
+          <div style={{ font: mono(700, 15), color: isOld(st) ? C.mut : C.body, whiteSpace: 'nowrap' }}>
             {fmtPrice(effectivePrice(st, fuel)?.value)} €
           </div>
           <button

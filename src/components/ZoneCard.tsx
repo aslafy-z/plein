@@ -16,12 +16,14 @@ import {
 import { fmtPrice, distLabel, agoLabel, durationLabel } from '../lib/format';
 import { fuelLabel, openStatusLabel, openStatusShort } from '../lib/labels';
 import { m } from '../paraglide/messages.js';
+import { isOldPrice } from '../lib/priceAge';
 import { stationOpenStatus } from '../lib/hours';
 import BrandAvatar from './BrandAvatar';
 import Freshness from './Freshness';
 import Star from './Star';
 import CrossIcon from './CrossIcon';
 import ActionPill, { ActionPills, actionPillInk } from './ActionPill';
+import OldPriceAge from './OldPriceAge';
 import ZoneEmpty from './ZoneEmpty';
 
 /**
@@ -49,6 +51,8 @@ export default function ZoneCard({ handle }: { handle?: ReactNode }) {
   // (empty circle, or a station selected outside it) — then no chip at all,
   // « +1.67 €/L » against a nonexistent floor is just the price again
   const zoneDelta = selectZoneDelta(app, shown);
+  const shownPrice = shown ? effectivePrice(shown, app.fuel) : undefined;
+  const oldPrice = isOldPrice(shownPrice, app.fuel, app.hoursAt);
   const shownStatus = shown ? stationOpenStatus(shown, new Date(app.hoursAt)) : null;
   // No trip origin — the searched area is beyond any drive from the user, or
   // no position was ever known: no trip figure is honest, so the card shows
@@ -144,13 +148,14 @@ export default function ZoneCard({ handle }: { handle?: ReactNode }) {
                 {[
                   tripOrigin ? distLabel(shown.distKm, shown.estimated) : undefined,
                   shownStatus?.open ? openStatusShort(shownStatus) : undefined,
-                  m.sheet_updated_ago({
-                    ago: agoLabel(effectivePrice(shown, app.fuel)?.updatedAt),
-                  }),
+                  oldPrice
+                    ? undefined
+                    : m.sheet_updated_ago({ ago: agoLabel(shownPrice?.updatedAt) }),
                 ]
                   .filter(Boolean)
                   .join(' · ')}
               </div>
+              {oldPrice && <OldPriceAge ago={agoLabel(shownPrice?.updatedAt)} />}
               {shownStatus && !shownStatus.open && (
                 <div
                   data-testid="zone-closed"
@@ -161,8 +166,8 @@ export default function ZoneCard({ handle }: { handle?: ReactNode }) {
               )}
             </div>
             <div style={{ textAlign: 'right', flexShrink: 0 }}>
-              <div style={{ font: mono(700, 22), color: C.accent, whiteSpace: 'nowrap' }}>
-                {fmtPrice(effectivePrice(shown, app.fuel)?.value)} €
+              <div style={{ font: mono(700, 22), color: oldPrice ? C.mut : C.accent, whiteSpace: 'nowrap' }}>
+                {fmtPrice(shownPrice?.value)} €
               </div>
               {/* Fuel of the SHOWN price — Unleaded 95 when E10 fell back on it */}
               <div style={{ color: C.mut, fontSize: 11.5, whiteSpace: 'nowrap' }}>

@@ -13,9 +13,11 @@ import {
   selectZoneLoading,
   selectZoneOutageCount,
 } from '../state/store';
-import { distLabel, fmtPrice } from '../lib/format';
+import { agoLabel, distLabel, fmtPrice } from '../lib/format';
+import { isOldPrice } from '../lib/priceAge';
 import { brandGroupLabel, countriesLabel, fuelLabel, serviceTagLabel } from '../lib/labels';
 import { m } from '../paraglide/messages.js';
+import OldPriceAge from './OldPriceAge';
 
 /**
  * What the zone says when it has no station to lead with — the counterpart of
@@ -144,14 +146,16 @@ export default function ZoneEmpty() {
 
 /** What lies just past the circle: fuel, price and distance from its center */
 function NearestLine({ station }: { station: NearbyStation }) {
-  const { fuel } = useApp();
+  const { fuel, hoursAt } = useApp();
+  const price = effectivePrice(station, fuel);
   return (
     <div data-testid="zone-nearest" style={{ color: C.body, fontSize: 14 }}>
       {m.sheet_nearest({
         fuel: fuelLabel(effectiveFuel(station, fuel) ?? fuel),
-        price: fmtPrice(effectivePrice(station, fuel)?.value),
+        price: fmtPrice(price?.value),
         distance: distLabel(station.searchKm, true),
       })}
+      {isOldPrice(price, fuel, hoursAt) && <OldPriceAge ago={agoLabel(price?.updatedAt)} />}
     </div>
   );
 }

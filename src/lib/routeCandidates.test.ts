@@ -65,7 +65,7 @@ describe('selectRouteCandidates', () => {
     const ids = (o: Parameters<typeof selectRouteCandidates>[3]) =>
       candidatesFor(route, stations, o).map((c) => c.station.id)
     expect(ids(opts)).not.toContain('open')
-    const night = { ...opts, isClosedAt: (s: Station) => s.id.startsWith('closed') }
+    const night = { ...opts, isHeldBackAt: (s: Station) => s.id.startsWith('closed') }
     expect(ids(night)).toContain('open')
     // They stay in the set when there is room: a plan may need one
     expect(ids(night)).toHaveLength(4)

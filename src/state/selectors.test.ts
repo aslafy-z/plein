@@ -51,6 +51,7 @@ import {
   selectZoneDelta,
   selectNearestOutside,
   selectZoneFuels,
+  stationTier,
   selectZoneLoading,
   selectZoneOutageCount,
   sortFavoriteRows,
@@ -142,17 +143,17 @@ describe('fuelRange', () => {
     // Not one Spanish pump serves E10 — reading the raw prices left the fiche
     // with no maximum and a 0,00 € saving on every station
     expect(zone.every((s) => s.prices.e10 == null)).toBe(true)
-    expect(fuelRange(zone, 'e10')).toEqual({ min: 1.6, max: 1.75 })
+    expect(fuelRange(zone, 'e10', Date.now())).toEqual({ min: 1.6, max: 1.75 })
     // (1,75 − 1,60) × 50 L = 7,50 € saved on a tank at the cheapest station
-    expect((fuelRange(zone, 'e10')!.max - 1.6) * 50).toBeCloseTo(7.5, 5)
+    expect((fuelRange(zone, 'e10', Date.now())!.max - 1.6) * 50).toBeCloseTo(7.5, 5)
   })
 
   it('holds a single-station range and nulls out a fuel nobody sells', () => {
     const zone = [station({ id: 'fr-1', prices: diesel(1.82) })]
-    expect(fuelRange(zone, 'diesel')).toEqual({ min: 1.82, max: 1.82 })
+    expect(fuelRange(zone, 'diesel', Date.now())).toEqual({ min: 1.82, max: 1.82 })
     // No substitution towards SP95 in France — the E10 range stays empty
-    expect(fuelRange(zone, 'e10')).toBeNull()
-    expect(fuelRange([], 'diesel')).toBeNull()
+    expect(fuelRange(zone, 'e10', Date.now())).toBeNull()
+    expect(fuelRange([], 'diesel', Date.now())).toBeNull()
   })
 })
 
@@ -1135,6 +1136,32 @@ describe('selectRouteAnalysis', () => {
     }
   })
 
+  it('plans no stop on a price older than 30 days while another will do', () => {
+    const hoursAt = Date.parse('2026-12-23T12:00:00Z')
+    const aged = (days: number) =>
+      CORRIDOR.map((s) =>
+        s.id !== 'balanced'
+          ? s
+          : {
+              ...s,
+              prices: {
+                diesel: {
+                  value: 1.55,
+                  updatedAt: new Date(hoursAt - days * 86_400_000).toISOString(),
+                },
+              },
+            },
+      )
+    const stops = (stations: RouteStation[]) =>
+      selectRouteAnalysis(
+        routeApp({ hoursAt, startTankPct: 10, routeMode: 'price', routeState: readyState(stations) }),
+      ).planStops.map((p) => p.station.id)
+    expect(stops(aged(29))).toContain('balanced')
+    expect(stops(aged(31))).not.toContain('balanced')
+    // The only pump there is
+    expect(stops([{ ...aged(31)[1], kmAlong: 50 }])).toEqual(['balanced'])
+  })
+
   it('the strategy changes the plan, and the cheap-but-far pump loses on real detour cost', () => {
     const price = selectRouteAnalysis(routeApp({ startTankPct: 10, routeMode: 'price' }))
     const detour = selectRouteAnalysis(routeApp({ startTankPct: 10, routeMode: 'detour' }))
@@ -1531,6 +1558,57 @@ describe('closed stations', () => {
     expect(a.planStops.map((p) => p.station.id)).toEqual(['open'])
     expect(a.alternatives.map((s) => s.id)).toEqual(['shut'])
     expect(a.hoursAtArrivalById.shut.status.open).toBe(false)
+  })
+})
+
+// ── Old prices ───────────────────────────────────────────────────────────────
+describe('old prices', () => {
+  const NOW = Date.parse('2026-12-23T12:00:00Z')
+  const priced = (id: string, km: number, value: number, days: number) =>
+    station({
+      id,
+      ...north(km),
+      prices: { diesel: { value, updatedAt: new Date(NOW - days * 86_400_000).toISOString() } },
+    })
+  const zone = (...stations: Station[]) =>
+    app({
+      hoursAt: NOW,
+      stations: { status: 'ready', data: stations, activeSource: 'demo', refreshing: false },
+    })
+
+  it('win nothing over a fresher price, and stay listed', () => {
+    const a = zone(priced('old', 1, 1.5, 8), priced('fresh', 1, 1.7, 1), priced('dear', 1, 1.9, 1))
+    expect(selectRecommended(a)?.id).toBe('fresh')
+    expect(selectCheapest(a)?.id).toBe('fresh')
+    expect(selectPriceRange(a)).toEqual({ min: 1.7, max: 1.9 })
+    expect(selectDeals(a).map((s) => s.id)).toEqual(['fresh'])
+    expect(selectVisible(a)).toHaveLength(3)
+    const old = selectVisible(a).find((s) => s.id === 'old')!
+    expect(stationTier(a, old, selectPriceStats(a))).toBe('mid')
+    expect(selectZoneDelta(a, old)).toBeNull()
+  })
+
+  it('are crowned when there is nothing fresher', () => {
+    const a = zone(priced('b', 1, 1.6, 40), priced('a', 1, 1.5, 8))
+    expect(selectRecommended(a)?.id).toBe('a')
+    expect(selectDeals(a)).toEqual([])
+  })
+
+  it('last longer for a fuel whose price rarely moves', () => {
+    const e85 = (id: string, value: number, days: number) =>
+      station({
+        id,
+        ...north(1),
+        prices: { e85: { value, updatedAt: new Date(NOW - days * 86_400_000).toISOString() } },
+      })
+    const a = { ...zone(e85('still', 0.7, 20), e85('fresh', 0.8, 1)), fuel: 'e85' as const }
+    expect(selectCheapest(a)?.id).toBe('still')
+  })
+
+  it('are not the comparison of a station page either', () => {
+    expect(
+      fuelRange([priced('old', 1, 1.5, 8), priced('fresh', 1, 1.7, 1)], 'diesel', NOW),
+    ).toEqual({ min: 1.7, max: 1.7 })
   })
 })
 

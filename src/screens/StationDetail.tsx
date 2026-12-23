@@ -26,6 +26,7 @@ import { dormantSince, fuelOutage } from '../lib/outages';
 import { useIsDesktop } from '../lib/layout';
 import { pinInitialsHtml } from '../lib/text';
 import { m } from '../paraglide/messages.js';
+import { isOldPrice } from '../lib/priceAge';
 import { stationOpenStatus } from '../lib/hours';
 import { brandIconSrc } from '../lib/brandIcons';
 import { addBasemap } from '../lib/tiles';
@@ -219,7 +220,7 @@ export default function StationDetail() {
   // and map derive their numbers from, substitution included (fuelRange
   // reads effectivePrice, so a Spanish zone compares E10 on SP95 prices).
   const rangeFor = (f: FuelId) =>
-    fuelRange(isRoute ? app.routeState.stations : selectVisibleForFuel(app, f), f);
+    fuelRange(isRoute ? app.routeState.stations : selectVisibleForFuel(app, f), f, app.hoursAt);
 
   const scopeLow = isRoute ? m.detail_scope_low_route() : m.detail_scope_low_radius();
   const scopeSave = isRoute ? m.detail_scope_save_route() : m.detail_scope_save_radius();
@@ -227,7 +228,8 @@ export default function StationDetail() {
   const maxForCurrentFuel = rangeFor(app.fuel)?.max ?? null;
 
   // Unleaded 95 stands in for E10 in Spain/Andorra — same substitution as the map
-  const cur = effectivePrice(s, app.fuel)?.value;
+  const curPrice = effectivePrice(s, app.fuel);
+  const cur = curPrice?.value;
   const dSave = cur != null && maxForCurrentFuel != null ? (maxForCurrentFuel - cur) * app.tank : 0;
   const dSaveStr = dSave > 0 ? `−${fmtPrice(dSave)}` : fmtPrice(0);
 
@@ -520,11 +522,14 @@ export default function StationDetail() {
             let note = '';
             let noteColor: string = C.mut;
             const outage = fuelOutage(s, f);
+            const old = isOldPrice(s.prices[f], f, app.hoursAt);
             if (outage) {
               note = outageNote(outage);
               noteColor = C.warn;
             } else if (price == null) {
               note = m.detail_fuel_not_sold();
+            } else if (old) {
+              // Compared with nothing: the line under it says its age
             } else if (min != null && priceCents(price) <= priceCents(min)) {
               // Cent precision, like everywhere: a station reading the same
               // displayed price as the minimum IS the minimum for the user
@@ -555,7 +560,15 @@ export default function StationDetail() {
                     {note}
                   </span>
                   {s.prices[f]?.updatedAt && (
-                    <span style={{ color: C.faint, fontSize: 10.5, display: 'block', marginTop: 1 }}>
+                    <span
+                      style={{
+                        color: old ? C.warn : C.faint,
+                        fontSize: old ? 11.5 : 10.5,
+                        fontWeight: old ? 600 : undefined,
+                        display: 'block',
+                        marginTop: 1,
+                      }}
+                    >
                       {m.detail_updated_ago({ ago: agoLabel(s.prices[f]?.updatedAt) })}
                     </span>
                   )}
@@ -563,7 +576,7 @@ export default function StationDetail() {
                 <span
                   style={{
                     font: mono(700, 18),
-                    color: isCur ? C.accent : C.ink,
+                    color: old ? C.mut : isCur ? C.accent : C.ink,
                     whiteSpace: 'nowrap',
                   }}
                 >
@@ -621,8 +634,9 @@ export default function StationDetail() {
 
         {/* Savings — only for a station that prices the selected fuel: a dry
             pump or a fuel it doesn't sell saves nothing on a fill-up, and a
-            « 0.00 € » card would read as a comparison that was made */}
-        {cur != null && (
+            « 0.00 € » card would read as a comparison that was made. Nor for
+            an old price, which may not be the one at the pump. */}
+        {cur != null && !isOldPrice(curPrice, app.fuel, app.hoursAt) && (
           <div
             style={{
               background: C.accentSoft09,

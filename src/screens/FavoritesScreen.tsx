@@ -9,11 +9,13 @@ import {
   type FavoriteStation,
   type FavSort,
 } from '../state/store';
-import { fmtPrice, distLabel, agoLabel, agoLabelFrom } from '../lib/format';
+import { fmtPrice, distLabel, agoLabel } from '../lib/format';
 import { fuelLabel, openStatusShort } from '../lib/labels';
 import { useIsDesktop } from '../lib/layout';
 import { m } from '../paraglide/messages.js';
+import { isOldPrice } from '../lib/priceAge';
 import { stationOpenStatus } from '../lib/hours';
+import OldPriceAge from '../components/OldPriceAge';
 import { fuelOutage } from '../lib/outages';
 import { haversineKm } from '../lib/geo';
 import BrandAvatar from '../components/BrandAvatar';
@@ -193,11 +195,11 @@ export default function FavoritesScreen() {
               const status = liveStatus ? openStatusShort(liveStatus) : undefined;
               // The source's own update stamp stays the thing shown; a source
               // that doesn't stamp its prices falls back to when we read them
-              const ago = priceInfo?.updatedAt
-                ? agoLabel(priceInfo.updatedAt)
-                : price != null && held
-                  ? agoLabelFrom(held.fetchedAt)
-                  : null;
+              const updatedAt =
+                priceInfo?.updatedAt ??
+                (price != null && held ? new Date(held.fetchedAt).toISOString() : undefined);
+              const ago = updatedAt ? agoLabel(updatedAt) : null;
+              const old = priceInfo != null && isOldPrice({ ...priceInfo, updatedAt }, app.fuel, app.hoursAt);
               return (
                 <div
                   key={f.id}
@@ -240,21 +242,22 @@ export default function FavoritesScreen() {
                           status,
                           outOfStock
                             ? m.favorites_out_of_stock()
-                            : ago
+                            : ago && !old
                               ? m.sheet_updated_ago({ ago })
-                              : price == null
+                              : !ago && price == null
                                 ? m.favorites_tap_to_load()
                                 : undefined,
                         ]
                           .filter(Boolean)
                           .join(' · ')}
                       </div>
+                      {old && <OldPriceAge ago={ago} />}
                     </div>
                     <div style={{ textAlign: 'right', flexShrink: 0 }}>
                       <div
                         style={{
                           font: mono(700, 18),
-                          color: price != null ? C.accent : C.faint,
+                          color: price == null ? C.faint : old ? C.mut : C.accent,
                           whiteSpace: 'nowrap',
                         }}
                       >

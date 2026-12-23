@@ -10,17 +10,18 @@ import {
   selectPriceStats,
   selectDeals,
   effectivePrice,
-  priceTier,
+  stationTier,
   priceCents,
   selectEffectiveSort,
   selectTripOriginKnown,
   selectZoneOutageCount,
 } from '../state/store';
-import { fmtPrice, distLabel } from '../lib/format';
+import { agoLabel, fmtPrice, distLabel } from '../lib/format';
 import { fuelLabel, openStatusShort } from '../lib/labels';
 import { useIsDesktop } from '../lib/layout';
 import { prefersReducedMotion } from '../lib/motion';
 import { m } from '../paraglide/messages.js';
+import { isOldPrice } from '../lib/priceAge';
 import { stationOpenStatus } from '../lib/hours';
 import BrandAvatar from './BrandAvatar';
 
@@ -207,17 +208,20 @@ export default function ZoneList({
           </div>
         )}
         {rows.map((s, i) => {
-          const best = cheapest?.id === s.id;
+          const priceInfo = effectivePrice(s, app.fuel)!;
+          const price = priceInfo.value;
+          // Shown for what it is, with its age where the others are compared
+          const old = isOldPrice(priceInfo, app.fuel, app.hoursAt);
+          const best = !old && cheapest?.id === s.id;
           // Recommended over the sticker-cheapest (closer, better
           // effective price) — flagged so its row explains the card
-          const recoRow = !best && reco?.id === s.id;
+          const recoRow = !old && !best && reco?.id === s.id;
           const isFocus = app.focusStationId === s.id;
-          const price = effectivePrice(s, app.fuel)!.value;
           // Rows are zone stations — the zone floor applies (the cheapest
           // of the circle is a good deal even when the area has cheaper).
           // The recommended row is highlighted like a deal whatever its
           // tier, so it matches its card — without moving the tier bounds.
-          const deal = priceTier(price, stats, true) === 'deal' || recoRow;
+          const deal = stationTier(app, s, stats) === 'deal' || recoRow;
           const delta = (priceCents(price) - priceCents(min)) / 100;
           const rowStatus = stationOpenStatus(s, new Date(app.hoursAt));
 
@@ -251,20 +255,22 @@ export default function ZoneList({
 
           const priceBlock = (
             <div style={{ textAlign: 'right', flexShrink: 0 }}>
-              <div style={{ font: mono(700, 17), color: deal ? C.accent : C.ink, whiteSpace: 'nowrap' }}>
+              <div style={{ font: mono(700, 17), color: old ? C.mut : deal ? C.accent : C.ink, whiteSpace: 'nowrap' }}>
                 {fmtPrice(price)} €
               </div>
               <div
                 style={{
                   fontSize: 11,
                   fontWeight: 600,
-                  color: deal ? C.accent : delta > 0.12 ? C.warn : C.mut,
+                  color: deal ? C.accent : old || delta > 0.12 ? C.warn : C.mut,
                   whiteSpace: 'nowrap',
                 }}
               >
                 {/* Sub-cent deltas read « +0.00 » — at the displayed
                     precision these prices are simply equal, say nothing */}
-                {best
+                {old
+                  ? agoLabel(priceInfo.updatedAt)
+                  : best
                   ? m.sheet_row_best_price()
                   : recoRow
                     ? m.sheet_row_recommended({ delta: fmtPrice(delta) })
