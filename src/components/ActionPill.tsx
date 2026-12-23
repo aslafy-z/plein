@@ -35,6 +35,8 @@ type Props = {
   tone?: ActionPillTone;
   icon?: ReactNode;
   title?: string;
+  /** Set by `shareButton` (ShareCard) */
+  'data-share'?: string;
 } & (
   | { label: string; 'aria-label'?: string }
   | { label?: undefined; 'aria-label': string }
@@ -47,6 +49,7 @@ export default function ActionPill({
   label,
   title,
   'aria-label': ariaLabel,
+  'data-share': dataShare,
 }: Props) {
   const round = label == null;
   const ink = actionPillInk(tone);
@@ -72,6 +75,7 @@ export default function ActionPill({
       onClick={onClick}
       aria-label={ariaLabel}
       title={title ?? ariaLabel}
+      data-share={dataShare}
       style={{
         display: 'flex',
         alignItems: 'center',

@@ -117,6 +117,7 @@ width, never pointer type: a window gets resized and the layout has to follow.
 | fuel and filters | bottom sheet | popover under the fuel button, over the panel |
 | place search | full screen over the map | dropdown attached under the field |
 | favorites | cards, one column | rows in the floating panel, over a map of them |
+| share | the system's sheet, or the clipboard | link copied, and `ShareCard` with its QR code beside the button |
 | station fiche | full screen, mini-map header | beside the list from 1280 px, under it below that, no mini-map |
 | settings | full screen | in the panel's slot, over the live map |
 | route | map fills the stage; the two endpoint fields split ONE line over its top edge (departure left, destination right); setup chips (avoids toggle in place, the tank chip opens the sheet) under them; form → timeline in a bottom sheet, CTA on its bottom edge | map fills the stage; form → timeline in the floating panel; the endpoint fields split the same one line in the overlay row, on a wider cap of their own |

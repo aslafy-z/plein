@@ -30,6 +30,7 @@ import { isOldPrice } from '../lib/priceAge';
 import FuelButton, { tripFuelStyle } from '../components/FuelButton';
 import OldPriceAge from '../components/OldPriceAge';
 import { LogoGlyph } from '../components/Logo';
+import { shareButton } from '../components/ShareCard';
 import ShareIcon from '../components/ShareIcon';
 import EditIcon from '../components/EditIcon';
 import ActionPill, { ActionPills, actionPillInk } from '../components/ActionPill';
@@ -668,6 +669,7 @@ export default function RouteTimeline() {
                 address bar to copy it from — same share path as the map view.
                 Icon-only: a labelled pill squeezes the Catalan eyebrow. */}
             <ActionPill
+              {...shareButton('trip')}
               onClick={() => app.shareRoute()}
               aria-label={m.ribbon_share_aria()}
               icon={<ShareIcon color={actionPillInk('accent')} size={15} />}
