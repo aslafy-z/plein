@@ -48,7 +48,7 @@ export function projectCorridor(route: Route, stations: readonly Station[]): Rou
 /** A station projected onto the route, priced, ready for the matrix call */
 export interface RouteCandidate {
   station: RouteStation;
-  /** km along the route at the nearest polyline vertex, on the route's own
+  /** km along the route at the nearest point of the polyline, on the route's own
       distance scale (demo polylines are straight lines shorter than the
       claimed road distance — the scale keeps both on the same axis) */
   projectionKm: number;
