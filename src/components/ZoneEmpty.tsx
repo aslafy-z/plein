@@ -16,6 +16,7 @@ import {
 import { agoLabel, distLabel, fmtPrice } from '../lib/format';
 import { isOldPrice } from '../lib/priceAge';
 import { brandGroupLabel, countriesLabel, fuelLabel, serviceTagLabel } from '../lib/labels';
+import ListedPrice from './ListedPrice';
 import { m } from '../paraglide/messages.js';
 import OldPriceAge from './OldPriceAge';
 
@@ -155,6 +156,7 @@ function NearestLine({ station }: { station: NearbyStation }) {
         price: fmtPrice(price?.value),
         distance: distLabel(station.searchKm, true),
       })}
+      <ListedPrice price={price} />
       {isOldPrice(price, fuel, hoursAt) && <OldPriceAge ago={agoLabel(price?.updatedAt)} />}
     </div>
   );

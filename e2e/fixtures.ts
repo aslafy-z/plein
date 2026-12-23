@@ -353,7 +353,7 @@ export const filtersChip = (page: Page, active?: number) =>
     exact: true,
   })
 
-/** Unfolds a section of Settings: 'location', 'source', 'offline' or 'contact' */
+/** Unfolds a section of Settings: 'location', 'discounts', 'source', 'offline' or 'contact' */
 export async function unfold(page: Page, section: string) {
   const row = page.getByTestId(`fold-${section}`)
   await expect(row).toBeVisible()

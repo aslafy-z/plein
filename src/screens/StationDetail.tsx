@@ -32,6 +32,7 @@ import { useIsDesktop } from '../lib/layout';
 import { returnFocus } from '../lib/focus';
 import { forgetListPlace } from '../lib/listPlace';
 import { pinInitialsHtml } from '../lib/text';
+import ListedPrice from '../components/ListedPrice';
 import { m } from '../paraglide/messages.js';
 import { isOldPrice } from '../lib/priceAge';
 import { stationOpenStatus } from '../lib/hours';
@@ -557,15 +558,18 @@ export default function StationDetail() {
                 ))}
             </div>
             {leadPrice ? (
-              <div
-                style={{
-                  font: mono(700, 36),
-                  color: leadOld ? C.mut : priceInk[leadTier],
-                  whiteSpace: 'nowrap',
-                }}
-              >
-                {fmtPrice(leadPrice.value)}
-                <span style={{ fontSize: 24 }}> €</span>
+              <div style={{ textAlign: 'right' }}>
+                <div
+                  style={{
+                    font: mono(700, 36),
+                    color: leadOld ? C.mut : priceInk[leadTier],
+                    whiteSpace: 'nowrap',
+                  }}
+                >
+                  {fmtPrice(leadPrice.value)}
+                  <span style={{ fontSize: 24 }}> €</span>
+                </div>
+                <ListedPrice price={leadPrice} />
               </div>
             ) : (
               <div
@@ -651,6 +655,7 @@ export default function StationDetail() {
                         ? outageNote(outage)
                         : m.detail_fuel_not_sold()}
                   </span>
+                  <ListedPrice price={info} />
                   {info && (
                     <span
                       style={{

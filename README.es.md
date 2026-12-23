@@ -34,7 +34,7 @@ a tu alrededor y a lo largo de tus rutas, en Francia, España, Andorra y Portuga
 
 - 🗺️ **Mapa de precios en directo**: las estaciones a tu alrededor, con chinchetas coloreadas de la más barata (verde) a la más cara (naranja).
 - 🇫🇷🇪🇸🇦🇩🇵🇹 **Cuatro países, un solo mapa**: los flujos oficiales de Francia, España, Andorra y Portugal, para comparar de un vistazo los repostajes en la frontera.
-- 📋 **La mejor elección real**: el combustible gastado en el desvío cuenta, así que una estación más cercana puede ganar a la más barata.
+- 📋 **La mejor elección real**: el combustible gastado en el desvío cuenta, así que una estación más cercana puede ganar a la más barata. Tus descuentos de fidelidad también cuentan.
 - 🛣️ **Un plan de repostaje para tu viaje**: dónde parar, cuántos litros y a qué precio, con tres estrategias, y cuánto te queda al llegar.
 - 🔎 **Búsqueda de lugares**: ciudades, direcciones y puntos de interés en los cuatro países.
 - ⛽ **Todos los combustibles, todos los filtros**: Diésel, SP95/98, E10, E85 y GLP, filtrados por radio, marca, servicios y AdBlue.

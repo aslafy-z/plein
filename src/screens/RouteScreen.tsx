@@ -15,6 +15,7 @@ import type { GeocodeResult } from '../data/types';
 import { fmtPrice, durationLabel } from '../lib/format';
 import { countriesLabel } from '../lib/labels';
 import { useIsDesktop, usePanelInset } from '../lib/layout';
+import ListedPrice from '../components/ListedPrice';
 import { m } from '../paraglide/messages.js';
 import {
   useApp,
@@ -565,6 +566,7 @@ function RouteLead({
               >
                 {fmtPrice(price?.value)} €
               </div>
+              <ListedPrice price={price} />
               {gap != null && (
                 <div data-testid="route-lead-tag" style={priceTag}>
                   {m.sheet_row_delta({ delta: fmtPrice(gap) })}
