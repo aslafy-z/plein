@@ -27,6 +27,12 @@ import { LogoGlyph } from './Logo';
 import { useIsDesktop } from '../lib/layout';
 
 /**
+ * Rows that slide in: enough to fill a tall window. Sorting moves the rows, and
+ * the browser replays the entrance of each one it moves, seen or not.
+ */
+const ENTRANCE_ROWS = 30;
+
+/**
  * The stations of the zone under the one its card shows, sorted by effective
  * price (« Best choice », the default), sticker price or distance.
  * A row selects its station on the map (highlighted pin, map pans onto it) —
@@ -284,8 +290,6 @@ export default function ZoneList({
                 }),
             // A fresh zone's rows cascade in (list-enter, styles.css); the
             // stagger caps at 8 so a long list never queues below the fold.
-            // Re-sorts and refreshes keep their DOM nodes (stable keys), so
-            // the animation only plays when rows actually MOUNT.
             ['--stagger' as string]: `${Math.min(i, 8) * 30}ms`,
           };
 
@@ -293,7 +297,7 @@ export default function ZoneList({
             <button
               key={s.id}
               // Back on the list, the rows are where they were: no entrance
-              className={initialScrollTop == null ? 'list-enter' : undefined}
+              className={initialScrollTop == null && i < ENTRANCE_ROWS ? 'list-enter' : undefined}
               data-station-id={s.id}
               data-opens-station={s.id}
               data-testid="zone-row"
