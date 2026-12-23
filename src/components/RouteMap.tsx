@@ -15,6 +15,7 @@ import { fmtPrice } from '../lib/format';
 import { cumulativeKm, radiusBounds, type GeoPoint } from '../lib/geo';
 import { useLeafletMap } from '../lib/leafletMap';
 import { setMarkerLabel } from '../lib/markerLabel';
+import { isOldPrice } from '../lib/priceAge';
 import { pricePinDotHtml, pricePinHtml } from '../lib/pricePin';
 import { USER_DOT_CLASS, USER_DOT_SIZE, userDotHtml } from '../lib/userDot';
 import LocateIcon from './LocateIcon';
@@ -348,6 +349,7 @@ export default function RouteMap({
         tier: routeStationTier(app, st),
         recommended,
         focused,
+        old: isOldPrice(effectivePrice(st, app.fuel), app.fuel, app.hoursAt),
       });
       const marker = L.marker([st.lat, st.lng], {
         icon: L.divIcon({ className: '', html, iconSize: [0, 0], iconAnchor: [0, 0] }),
@@ -369,7 +371,11 @@ export default function RouteMap({
       if (price == null) continue;
       const focused = st.id === selectedId;
       const html = focused
-        ? pricePinHtml(fmtPrice(price), { tier: routeStationTier(app, st), focused })
+        ? pricePinHtml(fmtPrice(price), {
+            tier: routeStationTier(app, st),
+            focused,
+            old: isOldPrice(effectivePrice(st, app.fuel), app.fuel, app.hoursAt),
+          })
         : pricePinDotHtml(routeStationTier(app, st));
       const marker = L.marker([st.lat, st.lng], {
         icon: L.divIcon({ className: '', html, iconSize: [0, 0], iconAnchor: [0, 0] }),
