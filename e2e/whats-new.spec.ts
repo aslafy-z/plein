@@ -88,6 +88,18 @@ test('Settings reopens the log, and Back closes it without leaving the screen', 
   await expect(page.getByText('Default fuel')).toBeVisible()
 })
 
+test.describe('on a window', () => {
+  desktopOnly('the phone sheet is dismissed by its handle')
+
+  test('the cross closes the log', async ({ page }) => {
+    await gotoMap(page)
+    await page.getByText('Settings', { exact: true }).click()
+    await page.getByRole('button', { name: /What's new/ }).click()
+    await sheet(page).getByRole('button', { name: 'Close', exact: true }).click()
+    await expect(sheet(page)).toHaveCount(0)
+  })
+})
+
 test.describe('a newcomer', () => {
   test.use({ seed: { sourceId: 'demo', changelogSeen: null } })
 
