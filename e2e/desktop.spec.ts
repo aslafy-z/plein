@@ -69,7 +69,7 @@ test('the zone list floats over the map, and a row selects on it', async ({ page
   expect(listBox.x).toBeGreaterThan(map.x)
   expect(map.x + map.width).toBeGreaterThan(listBox.x + listBox.width)
 
-  // One click on a row: its fiche opens under the list, which stays put —
+  // One click on a row: its page opens beside the list, which stays put,
   // and closing it hands the zone card back
   await page.locator('button[aria-label^="Open the "][aria-label$=" sheet"]').nth(1).click()
   await expect(page.getByText('Services')).toBeVisible()
@@ -118,7 +118,7 @@ test('the filters are a popover: Escape and a click outside both close it', asyn
   await expect(page.getByText(ZONE_HEADING)).toBeVisible()
 })
 
-test('a station fiche stacks under the list, with the rail still up', async ({ page }) => {
+test('a station page leaves the list and the menu in sight', async ({ page }) => {
   await page.getByText(/Upd\. /).first().click()
 
   await expect(page.getByText('12 route de la Croix-Blanche · 31000 Toulouse')).toBeVisible()
@@ -349,4 +349,57 @@ test('a fuel changed in Settings stays once they are closed, and Settings opened
   await page.goto('/settings')
   await page.getByRole('button', { name: 'Close the settings' }).click()
   await expect(page.getByTestId('zone-row').first()).toBeVisible({ timeout: 15_000 })
+})
+
+test.describe('the station page and the list', () => {
+  const box = async (l: import('@playwright/test').Locator) => (await l.boundingBox())!
+
+  test('stand side by side, and another station changes the page in place', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 620 })
+    const list = page.getByTestId('zone-list')
+    const rows = page.getByTestId('zone-row')
+    await expect(rows.first()).toBeVisible()
+    await page.waitForTimeout(800)
+    const zoom = await mapZoom(page)
+    await rows.first().click()
+    const beside = page.getByTestId('station-beside')
+    await expect(beside).toBeVisible()
+    const panel = await box(page.getByTestId('zone-panel'))
+    expect(panel.width).toBe(772)
+    const l = await box(list)
+    const b = await box(beside)
+    expect(b.x).toBeGreaterThanOrEqual(l.x + l.width - 1)
+    expect(b.y).toBeLessThan(l.y)
+
+    // Both scroll apart: picking a row in sight leaves the list where it is
+    const top = () => list.evaluate((el) => el.scrollTop)
+    await list.evaluate((el) => el.scrollTo(0, 40))
+    const before = await top()
+    await rows.filter({ hasText: 'Carrefour Market' }).click()
+    await expect(beside.getByText('Carrefour Market', { exact: true })).toBeVisible()
+
+    // The map brings the station out from under the wider panel
+    const pin = page.locator('.leaflet-marker-icon[aria-label^="Carrefour Market, "] .pin-bubble')
+    const middle = async () => {
+      // No box while the pin is redrawn as the selected one
+      const p = await pin.boundingBox()
+      return p ? p.x + p.width / 2 : -1
+    }
+    const visible = (panel.x + panel.width + 1280) / 2
+    await expect.poll(async () => Math.abs((await middle()) - visible)).toBeLessThan(30)
+    expect(await top()).toBe(before)
+    // It pans, at the zoom the reader had
+    expect(await mapZoom(page)).toBe(zoom)
+  })
+
+  test('stand one over the other in a narrower window', async ({ page }) => {
+    await page.setViewportSize({ width: 1279, height: 800 })
+    await page.getByTestId('zone-row').first().click()
+    const cta = page.getByRole('button', { name: /^Go there/ })
+    await expect(cta).toBeVisible()
+    await expect(page.getByTestId('station-beside')).toHaveCount(0)
+    expect((await box(page.getByTestId('zone-panel'))).width).toBe(360)
+    const l = await box(page.getByTestId('zone-list'))
+    expect((await box(page.getByRole('button', { name: 'Close the station page' }))).y).toBeGreaterThan(l.y + l.height - 1)
+  })
 })

@@ -116,7 +116,7 @@ width, never pointer type: a window gets resized and the layout has to follow.
 | zone card + list | `MapSheet` (dragged) | `ZonePanel` (floating glass panel) |
 | fuel and filters | bottom sheet | popover under the fuel button, over the panel |
 | place search | full screen over the map | dropdown attached under the field |
-| station fiche | full screen, mini-map header | stacked under the list, no mini-map |
+| station fiche | full screen, mini-map header | beside the list from 1280 px, under it below that, no mini-map |
 | settings | full screen | in the panel's slot, over the live map |
 | route | map fills the stage; the two endpoint fields split ONE line over its top edge (departure left, destination right); setup chips (avoids toggle in place, the tank chip opens the sheet) under them; form → timeline in a bottom sheet, CTA on its bottom edge | map fills the stage; form → timeline in the floating panel; the endpoint fields split the same one line in the overlay row, on a wider cap of their own |
 
@@ -140,7 +140,9 @@ width, never pointer type: a window gets resized and the layout has to follow.
   one « glass » language: `glass` and `floatingPanelStyle` in `theme.ts` are
   the whole vocabulary. MapScreen owns the panel slot; RouteRibbon puts its
   timeline in the same slot. Opening `/station/:id` keeps the map mounted and
-  stacks the fiche UNDER the zone list inside that panel — a list row opens it
+  shows the fiche with the zone list inside that panel: beside it from 1280 px
+  of window (`useStationBeside`, the panel grows by `STATION_PAGE_WIDTH`),
+  under it below that. A list row opens it
   in one click, and the fiche selects its station on the live map (halo +
   pan to the VISIBLE center) and releases it on close. On a phone the row opens
   the full-screen fiche, and Back lands on the open list where it was

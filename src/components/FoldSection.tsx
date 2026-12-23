@@ -1,9 +1,34 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { C } from '../theme';
 
-/** The mark at the end of a row that opens something. The size is stated: inside
-    a button the browser would set its own. */
-export const CHEVRON: React.CSSProperties = { color: C.faint, fontSize: 16 };
+/** The mark at the end of a row: down to unfold it, up to fold it back, right
+    for what opens elsewhere */
+export function RowChevron({ to }: { to: 'down' | 'up' | 'right' }) {
+  const turn = to === 'up' ? 180 : to === 'right' ? -90 : 0;
+  return (
+    <svg
+      width="13"
+      height="9"
+      viewBox="-0.5 0 11 7"
+      aria-hidden
+      style={{
+        color: C.faint,
+        flexShrink: 0,
+        transform: `rotate(${turn}deg)`,
+        transition: 'transform .25s var(--ease-snap)',
+      }}
+    >
+      <path
+        d="M1 1.2 5 5.5l4-4.3"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
 
 export const FOLD_ROW: React.CSSProperties = {
   display: 'flex',
@@ -16,9 +41,14 @@ export const FOLD_ROW: React.CSSProperties = {
   cursor: 'pointer',
 };
 
-/** The name of a row, on its left */
-export function RowTitle({ children }: { children: ReactNode }) {
-  return <span style={{ flex: 1, fontSize: 14.5, fontWeight: 600, color: C.ink }}>{children}</span>;
+/** The name of a row, on its left. Heavier while the row is open: the lines
+    under it have names of their own. */
+export function RowTitle({ open = false, children }: { open?: boolean; children: ReactNode }) {
+  return (
+    <span style={{ flex: 1, fontSize: open ? 15.5 : 14.5, fontWeight: open ? 800 : 600, color: C.ink }}>
+      {children}
+    </span>
+  );
 }
 
 /**
@@ -72,22 +102,13 @@ export default function FoldSection({
         data-testid={testId}
         style={FOLD_ROW}
       >
-        <RowTitle>{title}</RowTitle>
+        <RowTitle open={open}>{title}</RowTitle>
         {value != null && (
           <span style={{ fontSize: 13, color: attention ? C.warn : C.mut, textAlign: 'right' }}>
             {value}
           </span>
         )}
-        <span
-          aria-hidden="true"
-          style={{
-            ...CHEVRON,
-            transform: open ? 'rotate(-90deg)' : 'rotate(90deg)',
-            transition: 'transform .25s var(--ease-snap)',
-          }}
-        >
-          ›
-        </span>
+        <RowChevron to={open ? 'up' : 'down'} />
       </button>
       {/* No style of its own: an inline display would beat `hidden` */}
       <div ref={bodyRef} id={id}>

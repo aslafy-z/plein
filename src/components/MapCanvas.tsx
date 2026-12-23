@@ -752,7 +752,7 @@ export default function MapCanvas({
         const marker = L.marker([s.lat, s.lng], { zIndexOffset: z, icon });
         // Tapping a pin selects the station in the bottom-sheet card
         // (the full detail opens from there) — Google-Maps-like flow.
-        // With a fiche already open (desktop stacks it under the list), the
+        // With a fiche already open (desktop shows it with the list), the
         // tap swaps the fiche to that station instead: the reader is in
         // detail mode, a pin that only re-pointed a hidden card read as dead.
         // Settings hide the card too.
@@ -1007,8 +1007,15 @@ export default function MapCanvas({
   // post-fit programmatic window). The circle depends on nothing but the
   // search area, so the station data landing (or the filters moving) no
   // longer re-frames anything either.
+  const fittedLeftRef = useRef(0);
   useEffect(() => {
     if (!mapRef.current) return;
+    // The panel widening for a station page is about that station, which the
+    // pan below brings into view: fitting the circle in what is left would
+    // zoom out first
+    const widened = fittedLeftRef.current > 0 && leftInset > fittedLeftRef.current;
+    fittedLeftRef.current = leftInset;
+    if (widened && appRef.current.screen === 'detail') return;
     if (userInteractedRef.current || app.focusStationId) return;
     const box = radiusBounds(app.searchPos, app.radius);
     // The sheet overlays the map bottom, the desktop panel its left edge —
