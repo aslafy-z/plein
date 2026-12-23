@@ -744,6 +744,9 @@
   "settings_credits_addresses": "· addresses: {source}",
   "settings_credits_lux_extra": "· stations and addresses: {source}",
   "settings_credits_and_extra": "· © Govern d'Andorra · addresses: IDE Andorra",
-  "settings_credits_misc": "Routing: OSRM / Valhalla · maps: ©",
+  "settings_credits_routing": "Routing:",
+  "settings_credits_search": "· search:",
+  "settings_credits_maps": "Maps: ©",
+  "settings_credits_fix_map": "fix the map",
   "settings_credits_commit_title": "View the commit on GitHub"
 }
