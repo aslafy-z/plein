@@ -219,6 +219,9 @@ export interface StationsFetchOptions {
   onPartial?: (stations: Station[], coveredRadiusKm: number) => void;
 }
 
+/** What a route query can report; the rest only makes sense for a disc */
+export type RouteFetchOptions = Pick<StationsFetchOptions, 'onMissing' | 'onFetchedAt'>;
+
 export interface StationsProvider {
   readonly id: DataSourceId;
   readonly capabilities: SourceCapabilities;
@@ -228,7 +231,7 @@ export interface StationsProvider {
   getStationsAlong(
     polyline: GeoPoint[],
     corridorKm: number,
-    opts?: Pick<StationsFetchOptions, 'onMissing'>,
+    opts?: RouteFetchOptions,
   ): Promise<Station[]>;
   /**
    * Stations by exact id, for a source that can answer cheaper than any geo

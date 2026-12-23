@@ -15,6 +15,7 @@ import type {
   FuelId,
   FuelPrice,
   ServiceTag,
+  RouteFetchOptions,
   SourceCapabilities,
   Station,
   StationsFetchOptions,
@@ -395,9 +396,13 @@ export class EsStationsProvider implements StationsProvider {
     return kept;
   }
 
-  async getStationsAlong(polyline: GeoPoint[], corridorKm: number): Promise<Station[]> {
+  async getStationsAlong(
+    polyline: GeoPoint[],
+    corridorKm: number,
+    opts?: RouteFetchOptions,
+  ): Promise<Station[]> {
     const ids = provincesAlong(polyline, corridorKm);
-    const batches = await Promise.all(ids.map((id) => fetchProvince(id)));
+    const batches = await Promise.all(ids.map((id) => fetchProvince(id, opts)));
     return batches
       .flat()
       .filter(

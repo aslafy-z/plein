@@ -249,6 +249,25 @@ describe('province fetch memo', () => {
     expect(await first).toEqual(await second)
   })
 
+  it('gives a route the time its download was made', async () => {
+    vi.useFakeTimers({ now: T0, toFake: ['Date'] })
+    const provider = await freshProvider()
+    const { settleAll } = deferredFetch()
+    const zone = provider.getStationsNear(MADRID, 5)
+    await settleAll()
+    await zone
+
+    vi.setSystemTime(T0 + 8 * 60_000)
+    const seen: number[] = []
+    const along = provider.getStationsAlong([MADRID, { lat: 40.42, lng: -3.69 }], 5, {
+      onFetchedAt: (at) => seen.push(at),
+    })
+    await settleAll()
+    await along
+    expect(Math.min(...seen)).toBe(T0)
+    vi.useRealTimers()
+  })
+
   it('shares the request between a zone query and a route query', async () => {
     const route: GeoPoint[] = [MADRID, { lat: 40.5, lng: -3.6 }]
 

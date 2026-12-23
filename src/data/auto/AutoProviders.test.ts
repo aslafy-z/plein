@@ -243,7 +243,11 @@ describe('AutoStationsProvider — a failed source', () => {
 
   it('resolves a corridor with every country when all of them answered', async () => {
     stub('getStationsAlong', [station('fr-1', 0)], [station('es-1', 0)])
-    const res = await new AutoStationsProvider().getStationsAlong([TOULOUSE, BARCELONA], 5)
+    const onFetchedAt = vi.fn()
+    const res = await new AutoStationsProvider().getStationsAlong([TOULOUSE, BARCELONA], 5, { onFetchedAt })
+    // The age of a memoized download reaches the caller
+    const [, , sub] = vi.mocked(EsStationsProvider.prototype.getStationsAlong).mock.calls[0]
+    expect(sub?.onFetchedAt).toBe(onFetchedAt)
     expect(res.map((st) => st.id)).toEqual(['fr-1', 'es-1'])
   })
 })

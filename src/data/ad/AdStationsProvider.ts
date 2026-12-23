@@ -13,6 +13,7 @@ import type {
   FuelId,
   FuelPrice,
   ServiceTag,
+  RouteFetchOptions,
   SourceCapabilities,
   Station,
   StationsFetchOptions,
@@ -317,9 +318,13 @@ export class AdStationsProvider implements StationsProvider {
       );
   }
 
-  async getStationsAlong(polyline: GeoPoint[], corridorKm: number): Promise<Station[]> {
+  async getStationsAlong(
+    polyline: GeoPoint[],
+    corridorKm: number,
+    opts?: RouteFetchOptions,
+  ): Promise<Station[]> {
     if (!adCoversAlong(polyline, corridorKm)) return [];
-    const stations = await fetchCountry();
+    const stations = await fetchCountry(opts);
     return stations.filter(
       (st) => nearestOnPolyline({ lat: st.lat, lng: st.lng }, polyline).distKm <= corridorKm,
     );

@@ -15,6 +15,7 @@ import type {
   GeocodeProvider,
   GeocodeResult,
   GeocodeSearchOptions,
+  RouteFetchOptions,
   SourceCapabilities,
   Station,
   StationsFetchOptions,
@@ -208,23 +209,24 @@ export class AutoStationsProvider implements StationsProvider {
   async getStationsAlong(
     polyline: GeoPoint[],
     corridorKm: number,
-    opts?: Pick<StationsFetchOptions, 'onMissing'>,
+    opts?: RouteFetchOptions,
   ): Promise<Station[]> {
+    const sub = { onFetchedAt: opts?.onFetchedAt };
     const tasks: SourceTask[] = [];
     if (frCoversAlong(polyline, corridorKm)) {
       tasks.push({ country: 'fr', task: this.fr.getStationsAlong(polyline, corridorKm) });
     }
     if (esCoversAlong(polyline, corridorKm)) {
-      tasks.push({ country: 'es', task: this.es.getStationsAlong(polyline, corridorKm) });
+      tasks.push({ country: 'es', task: this.es.getStationsAlong(polyline, corridorKm, sub) });
     }
     if (adCoversAlong(polyline, corridorKm)) {
-      tasks.push({ country: 'ad', task: this.ad.getStationsAlong(polyline, corridorKm) });
+      tasks.push({ country: 'ad', task: this.ad.getStationsAlong(polyline, corridorKm, sub) });
     }
     if (ptCoversAlong(polyline, corridorKm)) {
-      tasks.push({ country: 'pt', task: this.pt.getStationsAlong(polyline, corridorKm) });
+      tasks.push({ country: 'pt', task: this.pt.getStationsAlong(polyline, corridorKm, sub) });
     }
     if (luCoversAlong(polyline, corridorKm)) {
-      tasks.push({ country: 'lu', task: this.lu.getStationsAlong(polyline, corridorKm) });
+      tasks.push({ country: 'lu', task: this.lu.getStationsAlong(polyline, corridorKm, sub) });
     }
     return mergeSettled(tasks, opts?.onMissing);
   }

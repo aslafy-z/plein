@@ -2286,15 +2286,19 @@ export function AppProvider({ children }: { children: ReactNode }) {
         // and its retry answers again once the switch is released.
         if (isForcedOffline() && sourceId !== 'demo') throw new Error('forced offline');
         let missing: StationCountry[] | undefined;
+        let sourcedAt = Infinity;
         const raw = await getProviders(sourceId).stations.getStationsAlong(route.polyline, 5, {
           onMissing: (countries) => {
             missing = countries;
+          },
+          onFetchedAt: (at) => {
+            sourcedAt = Math.min(sourcedAt, at);
           },
         });
         if (reqId !== routeReq.current) return;
         // The route corridor is the same shape of problem as the map area: a
         // favorite it crosses keeps its price for the Favorites tab
-        recordFavoritePrices(favoriteIds.current, raw, Date.now());
+        recordFavoritePrices(favoriteIds.current, raw, Math.min(Date.now(), sourcedAt));
         // Project BEFORE the updater, never inside it: React treats updaters as
         // pure and runs them more than once (StrictMode does it deliberately),
         // which paid the corridor's whole projection twice for one commit.

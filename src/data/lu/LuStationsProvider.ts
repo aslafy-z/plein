@@ -12,6 +12,7 @@ import type {
   FuelId,
   FuelPrice,
   ServiceTag,
+  RouteFetchOptions,
   SourceCapabilities,
   Station,
   StationsFetchOptions,
@@ -209,9 +210,13 @@ export class LuStationsProvider implements StationsProvider {
       .map(({ st }) => st);
   }
 
-  async getStationsAlong(polyline: GeoPoint[], corridorKm: number): Promise<Station[]> {
+  async getStationsAlong(
+    polyline: GeoPoint[],
+    corridorKm: number,
+    opts?: RouteFetchOptions,
+  ): Promise<Station[]> {
     if (!luCoversAlong(polyline, corridorKm)) return [];
-    return (await fetchCountry()).filter(
+    return (await fetchCountry(opts)).filter(
       (st) => nearestOnPolyline(st, polyline).distKm <= corridorKm,
     );
   }
