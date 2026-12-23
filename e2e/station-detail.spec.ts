@@ -1,36 +1,45 @@
 import { test, expect, gotoMap, phoneOnly } from './fixtures'
 
 // The demo card recommends Station U · Croix-Blanche (cheapest effective
-// price of the zone), whose fiche is fully deterministic: five priced fuels,
-// all at the zone's lowest, 50 L tank, zone max (diesel) = 1.82 €.
-// The comparison/tier math itself is unit-tested — this checks the fiche
-// actually renders it.
+// price of the zone), whose page is fully deterministic: five priced fuels,
+// all at the zone's lowest. The comparison itself is unit-tested — this checks
+// the page actually renders it.
 
-test('the fiche shows every fuel, its rank in the zone and the savings math', async ({ page }) => {
+test('the page leads with your fuel, then the others and the services', async ({ page }) => {
   await gotoMap(page)
   await page.getByText(/Upd\. /).first().click()
 
-  // Identity: name, address line, « Open 24/7 » badge, brand chip
   await expect(page.getByText('12 route de la Croix-Blanche · 31000 Toulouse')).toBeVisible()
-  await expect(page.getByText('Open 24/7').first()).toBeVisible()
+  // The name says « Station U », the brand is « Système U »
   await expect(page.getByText('Système U')).toBeVisible()
 
-  // Prices card: the five priced fuels are all the zone's lowest
-  await expect(page.getByText('▼ lowest within the radius')).toHaveCount(5)
-  await expect(page.getByText('1.67 €').first()).toBeVisible() // diesel
-  await expect(page.getByText('0.84 €')).toBeVisible() // E85
+  const lead = page.getByTestId('lead-fuel')
+  await expect(lead).toContainText('Diesel')
+  await expect(lead).toContainText('1.67 €')
+  await expect(lead.getByTestId('lead-gap')).toHaveText('cheapest')
+  await expect(lead).toContainText('Open 24/7')
 
-  // Demo data is labelled as such on the fiche — never fake social proof
-  await expect(page.getByText(/demo data/)).toBeVisible()
+  // The lead fuel is not repeated; a fuel at the zone's lowest states no gap
+  const others = page.getByTestId('other-fuel')
+  await expect(others.filter({ hasText: 'Diesel' })).toHaveCount(0)
+  await expect(others.filter({ hasText: 'E85' })).toContainText('0.84 €')
+  await expect(others.filter({ hasText: '+0.' })).toHaveCount(0)
 
-  // Savings on a full tank vs the priciest of the radius:
-  // (1.82 − 1.67) × 50 L = 7.50 €
-  await expect(page.getByText('−7.50 €')).toBeVisible()
-  await expect(page.getByText('on a 50 L fill-up vs the priciest within the radius')).toBeVisible()
+  // Demo data is labelled as such on the page — never fake social proof
+  await expect(page.getByText('demo data', { exact: true })).toBeVisible()
 
-  // Raw service labels, beyond the normalized filter tags
   await expect(page.getByText('Air pump')).toBeVisible()
   await expect(page.getByText('Car wash')).toBeVisible()
+})
+
+test('the page of a dearer station states its gap, and follows the fuel', async ({ page }) => {
+  await page.goto('/station/mo')
+  await expect(page.getByTestId('lead-gap')).toHaveText(/^\+0\.\d\d vs the lowest$/, {
+    timeout: 15_000,
+  })
+  await page.goto('/station/mo?f=e10')
+  await expect(page.getByTestId('lead-fuel')).toContainText('E10')
+  await expect(page.getByTestId('other-fuel').filter({ hasText: 'Diesel' })).toHaveCount(1)
 })
 
 // The mini-map only exists on the phone fiche — the desktop one stacks over

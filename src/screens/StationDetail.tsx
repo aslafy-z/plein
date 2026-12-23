@@ -12,18 +12,19 @@ import {
   useApp,
   selectRouteAnalysis,
   selectVisibleForFuel,
+  effectiveFuel,
   effectivePrice,
-  fuelRange,
-  priceCents,
+  priceGap,
   selectTripOriginKnown,
   stationTrip,
   loadedStationTier,
   routeStationTier,
+  type PriceTier,
 } from '../state/store';
 import { routeBusy } from '../state/routePipeline';
 import { stationCountry } from '../data/stationIds';
 import { fmtPrice, distLabel, agoLabel, dayMonthLabel, durationLabel } from '../lib/format';
-import { fuelLabel, openStatusLabel, outageNote, serviceLabel } from '../lib/labels';
+import { fuelLabel, openStatusLabel, outageNote, serviceList } from '../lib/labels';
 import { dormantSince, fuelOutage } from '../lib/outages';
 import { useIsDesktop } from '../lib/layout';
 import { pinInitialsHtml } from '../lib/text';
@@ -33,12 +34,13 @@ import { stationOpenStatus } from '../lib/hours';
 import { brandIconSrc } from '../lib/brandIcons';
 import { addBasemap } from '../lib/tiles';
 import Star from '../components/Star';
+import OldPriceAge from '../components/OldPriceAge';
 import ShareIcon from '../components/ShareIcon';
 import CrossIcon from '../components/CrossIcon';
 import ActionPill, { ActionPills, actionPillInk } from '../components/ActionPill';
 
 /** Static mini-map centred on the station (replaces the prototype's photo slot) */
-function StationMiniMap({ station }: { station: Station }) {
+function StationMiniMap({ station, tier }: { station: Station; tier: PriceTier }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<L.Map | null>(null);
 
@@ -56,28 +58,6 @@ function StationMiniMap({ station }: { station: Station }) {
     });
     map.setView([station.lat, station.lng], 15);
     addBasemap(map);
-    // The brand's logo on a white tile identifies the station far better
-    // than its initials; brands we have no logo for keep the initials bubble.
-    const iconSrc = brandIconSrc(station.brand ?? station.name);
-    const bubble = iconSrc
-      ? `<div class="pin-bubble" style="background:#fff;border:1px solid ${C.accent};` +
-        `width:34px;height:34px;display:flex;align-items:center;justify-content:center">` +
-        // background-image rather than <img>: a missing file leaves the white
-        // tile instead of a broken-image glyph.
-        `<div style="width:23px;height:23px;background:url('${iconSrc}') center/contain no-repeat"></div>` +
-        `</div>`
-      : `<div class="pin-bubble" style="background:${C.accent};color:${C.onAccent};` +
-        `font:700 13px 'Spline Sans Mono',monospace;padding:5px 9px;border:1px solid ${C.accent}">` +
-        `${pinInitialsHtml(station.init)}</div>`;
-    const html =
-      `<div style="transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center">` +
-      bubble +
-      `<div class="pin-tip" style="border-top:6px solid ${C.accent}"></div></div>`;
-    L.marker([station.lat, station.lng], {
-      icon: L.divIcon({ className: '', html, iconSize: [0, 0], iconAnchor: [0, 0] }),
-      interactive: false,
-      keyboard: false,
-    }).addTo(map);
     mapRef.current = map;
     return () => {
       map.remove();
@@ -85,6 +65,39 @@ function StationMiniMap({ station }: { station: Station }) {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [station.id]);
+
+  // The pin takes the level of the price, as on the big map
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    const frame = { deal: C.accent, mid: C.surface3, high: C.warn }[tier];
+    const ink = { deal: C.onAccent, mid: C.body, high: C.warn }[tier];
+    // The brand's logo on a white tile identifies the station far better
+    // than its initials; brands we have no logo for keep the initials bubble.
+    const iconSrc = brandIconSrc(station.brand ?? station.name);
+    const bubble = iconSrc
+      ? `<div class="pin-bubble" style="background:#fff;border:1px solid ${frame};` +
+        `width:34px;height:34px;display:flex;align-items:center;justify-content:center">` +
+        // background-image rather than <img>: a missing file leaves the white
+        // tile instead of a broken-image glyph.
+        `<div style="width:23px;height:23px;background:url('${iconSrc}') center/contain no-repeat"></div>` +
+        `</div>`
+      : `<div class="pin-bubble" style="background:${tier === 'deal' ? C.accent : C.surface3};color:${ink};` +
+        `font:700 13px 'Spline Sans Mono',monospace;padding:5px 9px;border:1px solid ${frame}">` +
+        `${pinInitialsHtml(station.init)}</div>`;
+    const html =
+      `<div style="transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center">` +
+      bubble +
+      `<div class="pin-tip" style="border-top:6px solid ${frame}"></div></div>`;
+    const marker = L.marker([station.lat, station.lng], {
+      icon: L.divIcon({ className: '', html, iconSize: [0, 0], iconAnchor: [0, 0] }),
+      interactive: false,
+      keyboard: false,
+    }).addTo(map);
+    return () => {
+      marker.remove();
+    };
+  }, [station.id, station.lat, station.lng, station.brand, station.name, station.init, tier]);
 
   return (
     <div
@@ -192,10 +205,11 @@ export default function StationDetail() {
   const routeDetourMin = isRoute
     ? (selectRouteAnalysis(app).detourMinById[routeSt!.id] ?? routeSt!.detourMin)
     : 0;
-  // No trip origin (area out of reach, or no position ever known): no chip
-  // at all rather than a distance that starts nowhere — same rule as the
+  // No trip origin (area out of reach, or no position ever known): no
+  // distance at all rather than one that starts nowhere — same rule as the
   // zone card and rows. The address above already places the station.
-  const placeChip = isRoute
+  const tripOrigin = !isRoute && selectTripOriginKnown(app);
+  const place = isRoute
     ? m.detail_place_chip_route({
         km: Math.round(routeSt!.kmAlong),
         detour:
@@ -203,11 +217,8 @@ export default function StationDetail() {
             ? m.ribbon_no_detour()
             : m.ribbon_detour({ minutes: routeDetourMin }),
       })
-    : selectTripOriginKnown(app)
-      ? m.detail_place_chip_nearby({
-          distance: distLabel(distKm, estimated),
-          duration: durationLabel(driveMin, estimated),
-        })
+    : tripOrigin
+      ? distLabel(distKm, estimated)
       : null;
 
   // Fuels to display: any priced or out-of-stock fuel + always the main fuels
@@ -217,38 +228,30 @@ export default function StationDetail() {
   // Out of everything for a week: say it once above the rows
   const dormant = dormantSince(s);
 
+  // The fuel the page leads with: Unleaded 95 stands in for E10 in Spain and
+  // Andorra, the same substitution as the map
+  const leadFuel = effectiveFuel(s, app.fuel) ?? app.fuel;
+  const leadPrice = effectivePrice(s, app.fuel);
+  const leadOutage = fuelOutage(s, app.fuel);
+  const leadOld = isOldPrice(leadPrice, app.fuel, app.hoursAt);
+  const leadTier = isRoute ? routeStationTier(app, routeSt) : loadedStationTier(app, s.id);
+  const leadAgo = leadPrice?.updatedAt ? agoLabel(leadPrice.updatedAt) : null;
+
   // Comparison set per fuel: stations along the route, or the stations
   // passing the current filters around the user — the SAME set the list
-  // and map derive their numbers from, substitution included (fuelRange
-  // reads effectivePrice, so a Spanish zone compares E10 on SP95 prices).
-  const rangeFor = (f: FuelId) =>
-    fuelRange(isRoute ? app.routeState.stations : selectVisibleForFuel(app, f), f, app.hoursAt);
-
-  const curTier = isRoute ? routeStationTier(app, routeSt) : loadedStationTier(app, s.id);
-  const scopeLow = isRoute ? m.detail_scope_low_route() : m.detail_scope_low_radius();
-  const scopeSave = isRoute ? m.detail_scope_save_route() : m.detail_scope_save_radius();
-
-  const maxForCurrentFuel = rangeFor(app.fuel)?.max ?? null;
-
-  // Unleaded 95 stands in for E10 in Spain/Andorra — same substitution as the map
-  const curPrice = effectivePrice(s, app.fuel);
-  const cur = curPrice?.value;
-  const dSave = cur != null && maxForCurrentFuel != null ? (maxForCurrentFuel - cur) * app.tank : 0;
-  const dSaveStr = dSave > 0 ? `−${fmtPrice(dSave)}` : fmtPrice(0);
-
-  // Most recent update among this station's prices
-  const updatedTimes = Object.values(s.prices)
-    .map((p) => p?.updatedAt)
-    .filter((t): t is string => !!t);
-  const mostRecent =
-    updatedTimes.length > 0
-      ? updatedTimes.reduce((a, b) => (new Date(a).getTime() >= new Date(b).getTime() ? a : b))
-      : undefined;
+  // and map derive their numbers from.
+  const gapFor = (f: FuelId) =>
+    priceGap(
+      s,
+      f,
+      isRoute ? app.routeState.stations : selectVisibleForFuel(app, f),
+      app.hoursAt,
+    );
+  const leadGap = gapFor(app.fuel);
 
   const activeSource = isRoute ? app.sourceId : app.stations.activeSource;
   // The auto source mixes countries — attribute per station (ids are prefixed)
   const stationSource = activeSource === 'auto' ? (stationCountry(s.id) ?? 'fr') : activeSource;
-  const ago = agoLabel(mostRecent);
   // The « auto » source mixes countries, so the credit names the flux that
   // actually served THIS station — never a domain hard-coded per screen.
   const sourceName =
@@ -262,11 +265,15 @@ export default function StationDetail() {
             ? 'precoscombustiveis.dgeg.gov.pt'
             : null;
   const footerText = sourceName
-    ? m.detail_footer_source({ ago, source: sourceName })
-    : m.detail_footer_demo({ ago });
+    ? m.detail_source({ source: sourceName })
+    : m.detail_source_demo();
 
-  // Address line already shows the city; the third chip adds brand or context
-  const thirdChip = s.brand ?? (s.highway ? m.detail_highway() : s.address ? null : s.city);
+  const addressLine = [s.address, [s.postalCode, s.city].filter(Boolean).join(' ')]
+    .filter(Boolean)
+    .join(' · ');
+  // The name nearly always holds the brand; only what it leaves out is said
+  const brandMissing = s.brand != null && !s.name.toLowerCase().includes(s.brand.toLowerCase());
+  const chip = brandMissing ? s.brand : s.brand == null && s.highway ? m.detail_highway() : null;
   const status = stationOpenStatus(s, new Date(app.hoursAt));
 
   const onViewOnMap = () => {
@@ -347,7 +354,7 @@ export default function StationDetail() {
             background: C.mapBg,
           }}
         >
-          <StationMiniMap station={s} />
+          <StationMiniMap station={s} tier={leadTier} />
           <button
             onClick={onViewOnMap}
             style={{
@@ -432,66 +439,30 @@ export default function StationDetail() {
       )}
 
       <div style={{ padding: '18px 20px 8px', display: 'flex', flexDirection: 'column', gap: 18 }}>
-        {/* Title + chips */}
+        {/* Title */}
         <div>
           <div style={display(21, 700)}>{s.name}</div>
-          {s.address && (
-            <div style={{ color: C.mut, fontSize: 13, marginTop: 4 }}>
-              {s.address}
-              {s.postalCode || s.city
-                ? ` · ${[s.postalCode, s.city].filter(Boolean).join(' ')}`
-                : ''}
-            </div>
+          {addressLine && (
+            <div style={{ color: C.mut, fontSize: 13, marginTop: 4 }}>{addressLine}</div>
           )}
-          <div style={{ display: 'flex', gap: 8, marginTop: 10, flexWrap: 'wrap' }}>
-            {status && (
-              <span
-                style={{
-                  background: status.open ? C.accentSoft14 : C.warnSoft14,
-                  color: status.open ? C.accent : C.warn,
-                  fontSize: 12,
-                  fontWeight: 700,
-                  padding: '5px 10px',
-                  borderRadius: 14,
-                  whiteSpace: 'nowrap',
-                }}
-              >
-                {openStatusLabel(status)}
-              </span>
-            )}
-            {placeChip && (
-              <span
-                style={{
-                  background: C.surface2,
-                  color: C.body,
-                  fontSize: 12,
-                  fontWeight: 500,
-                  padding: '5px 10px',
-                  borderRadius: 14,
-                  border: `1px solid ${C.border09}`,
-                  whiteSpace: 'nowrap',
-                }}
-              >
-                {placeChip}
-              </span>
-            )}
-            {thirdChip && (
-              <span
-                style={{
-                  background: C.surface2,
-                  color: C.body,
-                  fontSize: 12,
-                  fontWeight: 500,
-                  padding: '5px 10px',
-                  borderRadius: 14,
-                  border: `1px solid ${C.border09}`,
-                  whiteSpace: 'nowrap',
-                }}
-              >
-                {thirdChip}
-              </span>
-            )}
-          </div>
+          {chip && (
+            <span
+              style={{
+                display: 'inline-block',
+                marginTop: 10,
+                background: C.surface2,
+                color: C.body,
+                fontSize: 12,
+                fontWeight: 500,
+                padding: '5px 10px',
+                borderRadius: 14,
+                border: `1px solid ${C.border09}`,
+                whiteSpace: 'nowrap',
+              }}
+            >
+              {chip}
+            </span>
+          )}
         </div>
 
         {dormant != null && (
@@ -510,87 +481,146 @@ export default function StationDetail() {
           </div>
         )}
 
-        {/* Prices card */}
+        {/* Your fuel */}
         <div
+          data-testid="lead-fuel"
           style={{
             background: C.surface,
             border: `1px solid ${C.border}`,
             borderRadius: 16,
-            overflow: 'hidden',
           }}
         >
-          {shownFuels.map((f) => {
-            const price = s.prices[f]?.value;
-            const min = rangeFor(f)?.min ?? null;
-            let note = '';
-            let noteColor: string = C.mut;
-            const outage = fuelOutage(s, f);
-            const old = isOldPrice(s.prices[f], f, app.hoursAt);
-            if (outage) {
-              note = outageNote(outage);
-              noteColor = C.warn;
-            } else if (price == null) {
-              note = m.detail_fuel_not_sold();
-            } else if (old) {
-              // Compared with nothing: the line under it says its age
-            } else if (min != null && priceCents(price) <= priceCents(min)) {
-              // Cent precision, like everywhere: a station reading the same
-              // displayed price as the minimum IS the minimum for the user
-              note = scopeLow;
-              noteColor = C.accent;
-            } else if (min != null) {
-              note = m.detail_price_above_min({
-                delta: fmtPrice((priceCents(price) - priceCents(min)) / 100),
-              });
-            }
-            const isCur = f === app.fuel;
-            return (
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: 16 }}>
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div style={{ color: C.ink, fontSize: 17, fontWeight: 700 }}>{fuelLabel(leadFuel)}</div>
+              {leadGap != null && (
+                <div
+                  data-testid="lead-gap"
+                  style={{ color: C.body, fontSize: 13, fontWeight: 600, marginTop: 3 }}
+                >
+                  {leadGap > 0
+                    ? m.detail_price_above_min({ delta: fmtPrice(leadGap) })
+                    : m.sheet_tag_cheapest()}
+                </div>
+              )}
+              {leadAgo &&
+                (leadOld ? (
+                  <OldPriceAge ago={leadAgo} />
+                ) : (
+                  <div style={{ color: C.mut, fontSize: 13, marginTop: 2 }}>
+                    {m.detail_updated_ago({ ago: leadAgo })}
+                  </div>
+                ))}
+            </div>
+            {leadPrice ? (
               <div
-                key={f}
                 style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 12,
-                  padding: '14px 16px',
-                  borderBottom: `1px solid ${C.divider}`,
+                  font: mono(700, 36),
+                  color: leadOld ? C.mut : priceInk[leadTier],
+                  whiteSpace: 'nowrap',
                 }}
               >
-                <span style={{ flex: 1, color: C.ink, fontSize: 15, fontWeight: isCur ? 800 : 600 }}>
-                  {fuelLabel(f)}
-                </span>
-                <span style={{ textAlign: 'right' }}>
-                  <span style={{ color: noteColor, fontSize: 11.5, fontWeight: 600, display: 'block' }}>
-                    {note}
-                  </span>
-                  {s.prices[f]?.updatedAt && (
-                    <span
-                      style={{
-                        color: old ? C.warn : C.faint,
-                        fontSize: old ? 11.5 : 10.5,
-                        fontWeight: old ? 600 : undefined,
-                        display: 'block',
-                        marginTop: 1,
-                      }}
-                    >
-                      {m.detail_updated_ago({ ago: agoLabel(s.prices[f]?.updatedAt) })}
-                    </span>
-                  )}
-                </span>
-                <span
+                {fmtPrice(leadPrice.value)}
+                <span style={{ fontSize: 24 }}> €</span>
+              </div>
+            ) : (
+              <div
+                style={{
+                  color: leadOutage ? C.warn : C.mut,
+                  fontSize: 14,
+                  fontWeight: 600,
+                  textAlign: 'right',
+                }}
+              >
+                {leadOutage ? outageNote(leadOutage) : m.detail_fuel_not_sold()}
+              </div>
+            )}
+          </div>
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'baseline',
+              gap: 12,
+              padding: '12px 16px',
+              borderTop: `1px solid ${C.border}`,
+              fontSize: 14,
+            }}
+          >
+            <span
+              style={{
+                flex: 1,
+                color: status ? (status.open ? C.ink : C.warn) : C.mut,
+                fontWeight: status ? 700 : 500,
+              }}
+            >
+              {status ? openStatusLabel(status) : m.hours_unknown()}
+            </span>
+            {place && (
+              <span style={{ color: C.body, fontWeight: 600, whiteSpace: 'nowrap' }}>{place}</span>
+            )}
+          </div>
+        </div>
+
+        {/* The other fuels */}
+        <div style={{ padding: '0 16px' }}>
+          {shownFuels
+            .filter((f) => f !== leadFuel)
+            .map((f, i) => {
+              const info = s.prices[f];
+              const outage = fuelOutage(s, f);
+              const old = isOldPrice(info, f, app.hoursAt);
+              const gap = info ? gapFor(f) : null;
+              const ago = info?.updatedAt ? agoLabel(info.updatedAt) : null;
+              return (
+                <div
+                  key={f}
+                  data-testid="other-fuel"
                   style={{
-                    font: mono(700, 18),
-                    color: old ? C.mut : isCur ? priceInk[curTier] : C.ink,
-                    whiteSpace: 'nowrap',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 12,
+                    minHeight: 42,
+                    borderTop: i > 0 ? `1px solid ${C.divider}` : undefined,
                   }}
                 >
-                  {price == null ? '—' : `${fmtPrice(price)} €`}
-                </span>
-              </div>
-            );
-          })}
-          <div style={{ padding: '10px 16px', background: C.navBg, color: C.mut, fontSize: 11.5 }}>
-            {footerText}
-          </div>
+                  <span
+                    style={{ flex: 1, color: info ? C.ink : C.mut, fontSize: 15, fontWeight: 600 }}
+                  >
+                    {fuelLabel(f)}
+                  </span>
+                  <span
+                    style={{
+                      color: old || outage ? C.warn : C.mut,
+                      fontSize: info ? 12 : 13,
+                      textAlign: 'right',
+                    }}
+                  >
+                    {info
+                      ? [
+                          gap ? m.sheet_row_delta({ delta: fmtPrice(gap) }) : undefined,
+                          // Said again only where it is not the age above
+                          ago && (old || ago !== leadAgo) ? m.detail_updated_ago({ ago }) : undefined,
+                        ]
+                          .filter(Boolean)
+                          .join(' · ')
+                      : outage
+                        ? outageNote(outage)
+                        : m.detail_fuel_not_sold()}
+                  </span>
+                  {info && (
+                    <span
+                      style={{
+                        font: mono(700, 16),
+                        color: old ? C.mut : C.ink,
+                        whiteSpace: 'nowrap',
+                      }}
+                    >
+                      {fmtPrice(info.value)} €
+                    </span>
+                  )}
+                </div>
+              );
+            })}
         </div>
 
         {/* Services */}
@@ -598,15 +628,15 @@ export default function StationDetail() {
           <div style={{ ...kicker(), marginBottom: 10 }}>{m.detail_services()}</div>
           {s.services.length > 0 ? (
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-              {s.services.map((sv, i) => {
+              {serviceList(s.services).map(({ id, label }) => {
                 // The Spanish and Andorran fluxes price the extra products
                 // they list (AdBlue included) — showing the figure is both
                 // the honest reason the station carries the chip and data
                 // the app used to parse and throw away.
-                const price = s.extraPrices?.[sv as ExtraProductId];
+                const price = s.extraPrices?.[id as ExtraProductId];
                 return (
                   <span
-                    key={`${sv}-${i}`}
+                    key={id}
                     style={{
                       display: 'inline-flex',
                       alignItems: 'baseline',
@@ -620,7 +650,7 @@ export default function StationDetail() {
                       whiteSpace: 'nowrap',
                     }}
                   >
-                    {serviceLabel(sv)}
+                    {label}
                     {price && (
                       <span style={{ font: mono(700, 12.5), color: C.ink }}>
                         {m.detail_service_price({ price: fmtPrice(price.value) })}
@@ -635,31 +665,7 @@ export default function StationDetail() {
           )}
         </div>
 
-        {/* Savings — only for a station that prices the selected fuel: a dry
-            pump or a fuel it doesn't sell saves nothing on a fill-up, and a
-            « 0.00 € » card would read as a comparison that was made. Nor for
-            an old price, which may not be the one at the pump. */}
-        {cur != null && !isOldPrice(curPrice, app.fuel, app.hoursAt) && (
-          <div
-            style={{
-              background: C.accentSoft09,
-              border: `1px solid ${C.accentBorder}`,
-              borderRadius: 16,
-              padding: '14px 16px',
-              display: 'flex',
-              alignItems: 'center',
-              gap: 12,
-            }}
-          >
-            <div style={{ font: mono(700, 20), color: C.accent, whiteSpace: 'nowrap' }}>
-              {dSaveStr} €
-            </div>
-            <div style={{ color: C.body2, fontSize: 12.5, lineHeight: 1.45 }}>
-              {m.detail_saving_on_tank({ tank: app.tank, scope: scopeSave })}
-            </div>
-          </div>
-        )}
-
+        <div style={{ color: C.mut, fontSize: 12 }}>{footerText}</div>
       </div>
 
       {/* CTA — sticky so the primary action stays reachable on a fiche long
@@ -668,7 +674,9 @@ export default function StationDetail() {
           screen. No NavBar below it, so the bar carries the safe-area inset. */}
       <div style={stickyBarStyle()}>
         <button className="press" onClick={() => app.openInMaps(s)} style={ctaStyle()}>
-          {m.detail_go_there()}
+          {tripOrigin
+            ? m.sheet_go_there({ duration: durationLabel(driveMin, estimated) })
+            : m.sheet_go_there_no_eta()}
         </button>
       </div>
     </>

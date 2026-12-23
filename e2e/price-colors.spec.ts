@@ -47,7 +47,7 @@ const palette = (page: Page) =>
 
 test('a price has the same color on the map, the card, a row, Favorites and its page', async ({
   page,
-}) => {
+}, testInfo) => {
   await page.route('**/proxy/fr/**', (route) =>
     route.fulfill({
       json: {
@@ -112,5 +112,9 @@ test('a price has the same color on the map, the card, a row, Favorites and its 
     const own = page.getByText(`${price} €`, { exact: true }).filter({ visible: true }).last()
     await expect(own).toBeVisible()
     await expect.poll(() => color(own), { message: `page ${price}` }).toBe(ink[tier])
+    // A phone draws the station on a small map of its own
+    const tip = page.getByLabel('Map of the station').locator('.pin-tip')
+    if (testInfo.project.name === 'mobile' && tier !== 'mid')
+      expect(await tip.evaluate((el) => getComputedStyle(el).borderTopColor)).toBe(ink[tier])
   }
 })

@@ -45,6 +45,6 @@ test('a price of 12 days is grey, dated and never the best', async ({ page }) =>
     await expect(page.getByTestId('zone-tag')).toHaveCount(0)
   }
   await page.goto('/station/fr-31000001')
-  await expect(page.getByText('Upd. 12 days ago').first()).toBeVisible()
-  await expect(page.getByText('▼ lowest within the radius')).toHaveCount(0)
+  await expect(page.getByTestId('lead-fuel')).toContainText('12 days ago')
+  await expect(page.getByTestId('lead-gap')).toHaveCount(0)
 })

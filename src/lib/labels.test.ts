@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { placeSublabel, serviceLabel, serviceTagLabel, stopHoursLabel } from './labels'
+import { placeSublabel, serviceLabel, serviceList, serviceTagLabel, stopHoursLabel } from './labels'
 import { SERVICE_TAGS, type GeocodeResult } from '../data/types'
 
 // No locale is set, so the assertions read the base locale (French).
@@ -37,6 +37,30 @@ describe('serviceTagLabel', () => {
     // the filter pill must not drift from the fiche chip
     expect(serviceTagLabel('adBlue')).toBe('AdBlue')
     expect(serviceLabel('adBlue')).toBe('AdBlue')
+  })
+})
+
+describe('serviceList', () => {
+  it('says each idea once, in the words of the app', () => {
+    const published = [
+      'Boutique alimentaire',
+      'Boutique non alimentaire',
+      'Lavage automatique',
+      'Lavage manuel',
+      'Vente de gaz domestique (Butane, Propane)',
+    ]
+    expect(serviceList(published).map((s) => s.label)).toEqual([
+      'Boutique',
+      'Lavage auto',
+      'Lavage manuel',
+      'Butane, propane',
+    ])
+  })
+
+  it('leaves a service it does not know as published', () => {
+    expect(serviceList(['Piste poids lourds'])).toEqual([
+      { id: 'Piste poids lourds', label: 'Piste poids lourds' },
+    ])
   })
 })
 

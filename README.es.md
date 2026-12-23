@@ -22,7 +22,7 @@ a tu alrededor y a lo largo de tus rutas, en Francia, España, Andorra y Portuga
 
 <p align="center">
   <img src="docs/screenshots/es/map.png" width="23%" alt="Mapa de precios alrededor de Madrid" title="Los precios a tu alrededor" />
-  <img src="docs/screenshots/es/station.png" width="23%" alt="Ficha de una estación: precio por combustible, diferencia con la más barata, servicios y ahorro en un depósito" title="La ficha de una estación" />
+  <img src="docs/screenshots/es/station.png" width="23%" alt="Ficha de una estación: precio por combustible, diferencia con la más barata, horario y servicios" title="La ficha de una estación" />
   <img src="docs/screenshots/es/trip.png" width="23%" alt="Ruta Madrid → Barcelona en el mapa, con las estaciones y sus precios a lo largo del trayecto" title="Tu ruta en el mapa" />
   <img src="docs/screenshots/es/route.png" width="23%" alt="Comparación de estaciones en una ruta Madrid → Barcelona" title="En tu ruta" />
 </p>
