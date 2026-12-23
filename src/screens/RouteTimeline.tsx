@@ -23,7 +23,7 @@ import { agoLabel, clockLabel, fmtDecimal, fmtPrice, durationLabel } from '../li
 import type { StationCountry } from '../data/stationIds';
 import { countriesLabel, fuelLabel, stopHoursLabel } from '../lib/labels';
 import { useIsDesktop } from '../lib/layout';
-import ListedPrice from '../components/ListedPrice';
+import PriceNote from '../components/PriceNote';
 import { m } from '../paraglide/messages.js';
 import { type RouteStation } from '../data/types';
 import type { InfeasibleDiagnostics, RoutePlan } from '../lib/routeOptimizer';
@@ -524,7 +524,7 @@ export default function RouteTimeline() {
               <div style={{ font: mono(700, 22), color: isOld(st) ? C.mut : priceInk[routeStationTier(app, st)], whiteSpace: 'nowrap' }}>
                 {fmtPrice(effectivePrice(st, fuel)?.value)} €
               </div>
-              <ListedPrice price={effectivePrice(st, fuel)} />
+              <PriceNote price={effectivePrice(st, fuel)} />
               {gap != null && (
                 <div data-testid="stop-gap" style={priceTag}>
                   {m.sheet_row_delta({ delta: fmtPrice(gap) })}
@@ -634,7 +634,7 @@ export default function RouteTimeline() {
               <div style={{ font: mono(700, 15), color: isOld(st) ? C.mut : priceInk[routeStationTier(app, st)], whiteSpace: 'nowrap' }}>
                 {fmtPrice(effectivePrice(st, fuel)?.value)} €
               </div>
-              <ListedPrice price={effectivePrice(st, fuel)} />
+              <PriceNote price={effectivePrice(st, fuel)} />
             </div>
           </button>
           <button

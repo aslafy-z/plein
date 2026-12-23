@@ -20,6 +20,8 @@ export interface FavoriteRow {
   price: number | null;
   /** The station's own price, where a discount applies */
   listed?: number;
+  /** The highest price the law allows */
+  maximum?: true;
   /** The source's own stamp, else when the price was read */
   updatedAt?: string;
   /** Too old to be compared */
@@ -57,6 +59,7 @@ export function favoriteRows(app: AppStore): FavoriteRow[] {
       live,
       price,
       listed: info?.listed,
+      maximum: info?.maximum,
       updatedAt,
       old: info != null && isOldPrice({ ...info, updatedAt }, app.fuel, app.hoursAt),
       tier: loadedStationTier(app, f.id),

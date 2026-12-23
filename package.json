@@ -22,6 +22,7 @@
     "e2e:built": "npm run build && playwright test -c playwright.built.config.ts",
     "verify:live": "node scripts/live-providers.mjs",
     "build:brands": "node scripts/build-brand-index.mjs",
+    "build:stations-lu": "node scripts/build-lu-stations.mjs",
     "build:icons": "node scripts/build-brand-icons.mjs",
     "build:screenshots": "node scripts/build-screenshots.mjs",
     "deploy": "npm run build && wrangler deploy"

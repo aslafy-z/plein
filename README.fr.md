@@ -5,7 +5,7 @@
 # Plein.
 
 **Le plein au juste prix** — trouvez les stations-service les moins chères
-autour de vous et le long de vos trajets, en France, en Espagne, en Andorre et au Portugal.
+autour de vous et le long de vos trajets, en France, en Espagne, en Andorre, au Portugal et au Luxembourg.
 
 [English](README.md) · **Français** · [Español](README.es.md) · [Català](README.ca.md) · [Português](README.pt.md)
 
@@ -13,7 +13,7 @@ autour de vous et le long de vos trajets, en France, en Espagne, en Andorre et a
 
 [![Licence MIT](https://img.shields.io/badge/licence-MIT-3ddc84?labelColor=0f1a14)](LICENSE)
 [![PWA](https://img.shields.io/badge/PWA-installable-3ddc84?labelColor=0f1a14)](#-utilisation)
-[![Données](https://img.shields.io/badge/donn%C3%A9es-%F0%9F%87%AB%F0%9F%87%B7%20France%20%C2%B7%20%F0%9F%87%AA%F0%9F%87%B8%20Espagne%20%C2%B7%20%F0%9F%87%A6%F0%9F%87%A9%20Andorre%20%C2%B7%20%F0%9F%87%B5%F0%9F%87%B9%20Portugal-blue?labelColor=0f1a14)](#-sources-de-données)
+[![Données](https://img.shields.io/badge/donn%C3%A9es-%F0%9F%87%AB%F0%9F%87%B7%20France%20%C2%B7%20%F0%9F%87%AA%F0%9F%87%B8%20Espagne%20%C2%B7%20%F0%9F%87%A6%F0%9F%87%A9%20Andorre%20%C2%B7%20%F0%9F%87%B5%F0%9F%87%B9%20Portugal%20%C2%B7%20%F0%9F%87%B1%F0%9F%87%BA%20Luxembourg-blue?labelColor=0f1a14)](#-sources-de-données)
 [![React 18](https://img.shields.io/badge/React-18-61dafb?labelColor=0f1a14&logo=react)](https://react.dev)
 [![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6?labelColor=0f1a14&logo=typescript)](https://www.typescriptlang.org)
 [![Leaflet](https://img.shields.io/badge/Leaflet-1.9-199900?labelColor=0f1a14)](https://leafletjs.com)
@@ -33,10 +33,10 @@ autour de vous et le long de vos trajets, en France, en Espagne, en Andorre et a
 ## ✨ Fonctionnalités
 
 - 🗺️ **Carte des prix en direct** : les stations autour de vous, pins colorés de la moins chère (vert) à la plus chère (orange).
-- 🇫🇷🇪🇸🇦🇩🇵🇹 **Quatre pays, une seule carte** : les flux officiels de la France, de l'Espagne, de l'Andorre et du Portugal, pour comparer d'un coup d'œil les pleins de part et d'autre de la frontière.
+- 🇫🇷🇪🇸🇦🇩🇵🇹🇱🇺 **Cinq pays, une seule carte** : les flux officiels de la France, de l'Espagne, de l'Andorre, du Portugal et du Luxembourg, pour comparer d'un coup d'œil les pleins de part et d'autre de la frontière.
 - 📋 **Le vrai meilleur choix** : le carburant brûlé pour le détour est compté, si bien qu'une station plus proche peut battre la moins chère. Vos remises de fidélité comptent aussi.
 - 🛣️ **Un plan carburant pour votre trajet** : où s'arrêter, combien de litres et pour quel prix, selon trois stratégies, et ce qu'il reste dans le réservoir à l'arrivée.
-- 🔎 **Recherche de lieux** : villes, adresses et points d'intérêt dans les quatre pays.
+- 🔎 **Recherche de lieux** : villes, adresses et points d'intérêt dans les cinq pays.
 - ⛽ **Tous les carburants, tous les filtres** : Gazole, SP95/98, E10, E85 et GPLc, filtrés par rayon, enseigne, services et AdBlue.
 - 🏷️ **Les vraies enseignes, les vrais horaires** : noms et logos issus des flux officiels et d'OpenStreetMap, horaires d'ouverture, pompes en rupture et fraîcheur des prix.
 - ⭐ **Favoris et liens** : vos stations au prix du jour, et chaque carte ou trajet se rouvre depuis son adresse.
@@ -90,7 +90,15 @@ Chaque pays apporte ses propres flux officiels pour les prix et le géocodage, c
 | Prix des carburants & enseignes | [Preços dos combustíveis](https://precoscombustiveis.dgeg.gov.pt) (DGEG, Direção-Geral de Energia e Geologia) ; le flux porte l'enseigne (*marca*) mais ni horaires ni E10, et ne couvre que le continent (les Açores et Madère ont leur propre régime) | Dados abertos |
 | Géocodage & autocomplétion | [Photon](https://photon.komoot.io) (instance publique Komoot, index OpenStreetMap), borné au Portugal continental (le pays ne publie pas de géocodeur d'adresses sans clé) | ODbL |
 
-### Communs aux quatre pays
+### 🇱🇺 Luxembourg
+
+| Donnée | Source | Licence |
+| --- | --- | --- |
+| Prix des carburants | [LUSTAT](https://lustat.statec.lu) (STATEC) : l'État fixe un prix maximum par carburant pour tout le pays, affiché dans chaque station avec la mention « prix maximum » | CC0 |
+| Stations | [OpenStreetMap](https://www.openstreetmap.org/) (liste statique générée), sans horaires sauf si la station est toujours ouverte | ODbL |
+| Géocodage & autocomplétion | [Photon](https://photon.komoot.io), borné au Luxembourg | ODbL |
+
+### Communs aux cinq pays
 
 | Donnée | Source | Licence |
 | --- | --- | --- |
@@ -111,4 +119,4 @@ Signalements, traductions et pull requests sont les bienvenus : [CONTRIBUTING.md
 
 ## 📄 Licence
 
-Code sous licence [MIT](LICENSE) © Zadkiel Aharonian. Les données affichées restent soumises aux licences de leurs producteurs (Licence Ouverte pour les données publiques françaises, datos abiertos du MITECO pour les prix espagnols, © Govern d'Andorra pour l'Andorre, dados abertos de la DGEG pour les prix portugais, ODbL pour OpenStreetMap). Les polices **Archivo** et **Spline Sans Mono** de `public/fonts/` sont sous [SIL Open Font License 1.1](public/fonts/) (voir les fichiers `*-OFL.txt` du même dossier).
+Code sous licence [MIT](LICENSE) © Zadkiel Aharonian. Les données affichées restent soumises aux licences de leurs producteurs (Licence Ouverte pour les données publiques françaises, datos abiertos du MITECO pour les prix espagnols, © Govern d'Andorra pour l'Andorre, dados abertos de la DGEG pour les prix portugais, CC0 pour les prix luxembourgeois, ODbL pour OpenStreetMap). Les polices **Archivo** et **Spline Sans Mono** de `public/fonts/` sont sous [SIL Open Font License 1.1](public/fonts/) (voir les fichiers `*-OFL.txt` du même dossier).

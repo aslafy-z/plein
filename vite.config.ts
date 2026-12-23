@@ -157,6 +157,7 @@ const API_UPSTREAMS: Record<string, string> = {
   cartociudad: 'https://www.cartociudad.es',
   ad: 'https://sig.govern.ad',
   pt: 'https://precoscombustiveis.dgeg.gov.pt',
+  lu: 'https://lustat.statec.lu',
   photon: 'https://photon.komoot.io',
 }
 
@@ -191,14 +192,15 @@ function fetchJson(url: string): Promise<{ status: number; body: string }> {
       )
     })
   }
-  return fetch(url, { headers: { 'User-Agent': UA } }).then(async (res) => ({
+  // Node asks for any language (`*`), which lustat.statec.lu answers with a 500
+  return fetch(url, { headers: { 'User-Agent': UA, 'Accept-Language': 'en' } }).then(async (res) => ({
     status: res.status,
     body: await res.text(),
   }))
 }
 
 function apiHandler(req: IncomingMessage, res: ServerResponse): void {
-  const m = (req.url ?? '').match(/^\/(fr|geopf|osrm|valhalla|es|cartociudad|ad|pt|photon)(\/.*)$/)
+  const m = (req.url ?? '').match(/^\/(fr|geopf|osrm|valhalla|es|cartociudad|ad|pt|lu|photon)(\/.*)$/)
   if (!m) {
     res.statusCode = 404
     res.end()

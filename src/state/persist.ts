@@ -303,7 +303,7 @@ function validSearchedPlace(raw: unknown): SearchedPlace | null {
   } as SearchedPlace;
   const country =
     typeof raw.country === 'string' ? (LEGACY_PLACE_COUNTRIES[raw.country] ?? raw.country) : null;
-  if (country === 'ad' || country === 'pt') out.country = country;
+  if (country === 'ad' || country === 'pt' || country === 'lu') out.country = country;
   else delete out.country;
   return out;
 }

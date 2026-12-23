@@ -87,6 +87,8 @@ export function stationTimeZone(station: {
     case 'pt':
       // Madeira keeps the mainland clock, the Azores run an hour behind
       return lng < -20 ? 'Atlantic/Azores' : 'Europe/Lisbon';
+    case 'lu':
+      return 'Europe/Luxembourg';
     default:
       return undefined;
   }
