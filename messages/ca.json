@@ -200,6 +200,8 @@
   ],
   "sheet_no_match": "Cap benzinera no coincideix amb els teus filtres.",
   "sheet_adjust_filters": "Ajusta els filtres",
+  "sheet_nearest": "{fuel} més a prop: {price} €, {distance}",
+  "sheet_widen": "Amplia a {km} km",
   "sheet_active_filters": "Filtres actius:",
   "sheet_zone_count_compact": [
     {

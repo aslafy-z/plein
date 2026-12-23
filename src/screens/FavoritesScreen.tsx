@@ -200,7 +200,7 @@ export default function FavoritesScreen() {
                 priceInfo?.updatedAt ??
                 (price != null && held ? new Date(held.fetchedAt).toISOString() : undefined);
               const ago = updatedAt ? agoLabel(updatedAt) : null;
-              const old = priceInfo != null && isOldPrice({ ...priceInfo, updatedAt }, app.hoursAt);
+              const old = priceInfo != null && isOldPrice({ ...priceInfo, updatedAt }, app.fuel, app.hoursAt);
               return (
                 <div
                   key={f.id}

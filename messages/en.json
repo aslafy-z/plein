@@ -200,6 +200,8 @@
   ],
   "sheet_no_match": "No station matches your filters.",
   "sheet_adjust_filters": "Adjust filters",
+  "sheet_nearest": "Nearest {fuel}: {price} €, {distance}",
+  "sheet_widen": "Widen to {km} km",
   "sheet_active_filters": "Active filters:",
   "sheet_zone_count_compact": [
     {

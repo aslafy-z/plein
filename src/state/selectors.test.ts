@@ -47,6 +47,7 @@ import {
   stationTrip,
   travelMatrixKey,
   selectZoneBrandCounts,
+  selectNearestOutside,
   selectStopGap,
   selectZoneHasList,
   selectZoneRows,
@@ -1653,9 +1654,44 @@ describe('old prices', () => {
     expect(selectRecommended(a)?.id).toBe('a')
   })
 
+  it('last longer for a fuel whose price rarely moves', () => {
+    const e85 = (id: string, value: number, days: number) =>
+      station({
+        id,
+        ...north(1),
+        prices: { e85: { value, updatedAt: new Date(NOW - days * 86_400_000).toISOString() } },
+      })
+    const a = { ...zone(e85('still', 0.7, 20), e85('fresh', 0.8, 1)), fuel: 'e85' as const }
+    expect(selectCheapest(a)?.id).toBe('still')
+  })
+
   it('are not the comparison of a station page either', () => {
     expect(
       fuelRange([priced('old', 1, 1.5, 8), priced('fresh', 1, 1.7, 1)], 'diesel', NOW),
     ).toEqual({ min: 1.7, max: 1.7 })
+  })
+})
+
+describe('selectNearestOutside', () => {
+  const zone = (over: Partial<AppStore>, ...stations: Station[]) =>
+    app({
+      radius: 2,
+      stations: { status: 'ready', data: stations, activeSource: 'demo', refreshing: false },
+      ...over,
+    })
+  const near = station({ id: 'near', ...north(3.2), prices: { e10: { value: 1.7 } } })
+  const far = station({ id: 'far', ...north(9.5), prices: diesel(1.6), brand: 'Avia' })
+  const out = station({ id: 'out', ...north(25.5), prices: diesel(1.5) })
+
+  it('gives the nearest station selling the fuel, and the radius that reaches it', () => {
+    const a = zone({}, out, far, near)
+    expect(selectNearestOutside(a)).toMatchObject({ station: { id: 'far' }, radiusKm: 10 })
+    expect(selectVisible({ ...a, radius: 10 }).map((s) => s.id)).toEqual(['far'])
+  })
+
+  it('gives nothing past the largest radius, or for a station the filters leave out', () => {
+    expect(selectNearestOutside(zone({}, out))).toBeNull()
+    expect(selectNearestOutside(zone({ brandSel: ['Esso'] }, far))).toBeNull()
+    expect(selectNearestOutside(zone({}))).toBeNull()
   })
 })

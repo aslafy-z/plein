@@ -200,6 +200,8 @@
   ],
   "sheet_no_match": "Ninguna gasolinera coincide con tus filtros.",
   "sheet_adjust_filters": "Ajustar los filtros",
+  "sheet_nearest": "{fuel} más cerca: {price} €, {distance}",
+  "sheet_widen": "Ampliar a {km} km",
   "sheet_active_filters": "Filtros activos:",
   "sheet_zone_count_compact": [
     {
