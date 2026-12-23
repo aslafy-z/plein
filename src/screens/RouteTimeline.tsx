@@ -745,7 +745,7 @@ export default function RouteTimeline() {
                     minWidth: 0,
                     background: active ? C.accent : 'transparent',
                     color: active ? C.onAccent : C.ink,
-                    padding: '8px 12px 9px',
+                    padding: narrow ? '8px 8px 9px 10px' : '8px 12px 9px',
                     borderRadius: 16,
                     border: `1px solid ${active ? C.accent : C.border15}`,
                     cursor: 'pointer',

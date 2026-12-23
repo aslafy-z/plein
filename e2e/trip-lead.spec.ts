@@ -56,3 +56,26 @@ test('each option says its price and its detour, and shows its own stops', async
   }
   expect(stops.size).toBe(count)
 })
+
+for (const locale of ['fr', 'en', 'es', 'ca', 'pt']) {
+  test.describe(`three options in ${locale}`, () => {
+    test.use({ seed: { sourceId: 'demo', onboarded: true, locale } })
+
+    test('hold side by side on a narrow phone', async ({ page }, testInfo) => {
+      test.skip(testInfo.project.name === 'desktop', 'the panel is wider than a phone')
+      await page.setViewportSize({ width: 360, height: 740 })
+      await page.goto(
+        '/route/results?a=43.6047,1.4442&al=Capitole&d=44.8378,-0.5792&dl=Bordeaux&f=diesel&t=30&c=9&tp=15',
+      )
+      const options = page.getByTestId('route-option')
+      await expect(options).toHaveCount(3, { timeout: 30_000 })
+      await page.evaluate(() => document.fonts.ready)
+      const over = await options.evaluateAll((els) =>
+        els.flatMap((el) =>
+          [...el.children].filter((line) => line.scrollWidth > line.clientWidth).map((l) => l.textContent),
+        ),
+      )
+      expect(over).toEqual([])
+    })
+  })
+}
