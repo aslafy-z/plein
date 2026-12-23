@@ -23,6 +23,7 @@ import { m } from '../paraglide/messages.js';
 import type { GeocodeCountry, GeocodeResult } from '../data/types';
 import { countriesLabel, placeSublabel } from '../lib/labels';
 import { useIsDesktop, useVisualViewport } from '../lib/layout';
+import { SEARCH_KEY } from '../lib/desktopKeys';
 import { useApp, type SearchTarget } from '../state/store';
 import { enterChoice, searchRows } from '../state/searchHistory';
 import LocateIcon from './LocateIcon';
@@ -88,6 +89,8 @@ export interface PlaceFieldProps {
   onPickCurrentPosition?(): void;
   clearAria?: string;
   autoFocus?: boolean;
+  /** The field "/" goes to on this screen */
+  searchKey?: boolean;
   /** Extra action button per row (the map's « Directions › ») */
   rowAction?: PlaceFieldRowAction;
   /** Appended to each row's sublabel (map: « see the stations here ») */
@@ -359,6 +362,7 @@ export default function PlaceField(props: PlaceFieldProps) {
       <input
         ref={inputRef}
         type="text"
+        {...(props.searchKey ? SEARCH_KEY : null)}
         value={phone ? panelText : editing ? text : props.value}
         placeholder={props.placeholder}
         // A place is not a login: opt out of autofill overlays, which

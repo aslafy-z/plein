@@ -2,6 +2,7 @@ import { lazy, Suspense, useState } from 'react';
 import { useApp, type Screen } from './state/store';
 import { useIsDesktop } from './lib/layout';
 import { useDebugMode } from './lib/debugMode';
+import { useDesktopKeys } from './lib/desktopKeys';
 import Onboarding from './screens/Onboarding';
 import MapScreen from './screens/MapScreen';
 import FavoritesScreen from './screens/FavoritesScreen';
@@ -31,6 +32,7 @@ export default function App() {
   const { screen } = app;
   const desktop = useIsDesktop();
   const debug = useDebugMode();
+  useDesktopKeys();
   /** A lazy part did not load: the rest goes on, and the bar says so */
   const [partFailed, setPartFailed] = useState(false);
 
