@@ -267,7 +267,7 @@ export default function RouteMap({
     }).addTo(layer);
 
     // Autonomy limit
-    if (analysis.needsStop) {
+    if (analysis.showLimit) {
       const cum = cumulativeKm(route.polyline);
       const limit = pointAtKm(route.polyline, cum, analysis.limitKm);
       if (limit) {

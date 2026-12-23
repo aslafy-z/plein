@@ -1251,7 +1251,7 @@ describe('selectRouteAnalysis', () => {
     expect(a.plan?.status).toBe('direct')
     expect(a.planStops).toEqual([])
     expect(a.purchaseCostCents).toBe(0)
-    expect(a.needsStop).toBe(false)
+    expect(a.showLimit).toBe(false)
     expect(a.arrival?.kind).toBe('direct')
     // Cheap corridor stations are still offered — as alternatives, never as
     // a required or « optimal » stop
@@ -1263,11 +1263,26 @@ describe('selectRouteAnalysis', () => {
     // (KM 55) can open the plan, whatever the strategy prefers further on
     for (const routeMode of ['balanced', 'price', 'detour'] as const) {
       const a = selectRouteAnalysis(routeApp({ startTankPct: 10, routeMode }))
-      expect(a.needsStop).toBe(true)
+      expect(a.showLimit).toBe(true)
       expect(a.limitKm).toBe(60)
       expect(a.plan?.status).toBe('planned')
       expect(a.planStops[0].station.id).toBe('on-route-pricey')
     }
+  })
+
+  it('shows no range limit past the destination', () => {
+    // A full tank covers the 260 km: the stop is the driver's wish, or the
+    // price of arriving with a full tank
+    const wished = selectRouteAnalysis(
+      routeApp({ startTankPct: 100, plannedStops: { 'on-route-pricey': true } }),
+    )
+    expect(wished.plan?.status).toBe('planned')
+    expect(wished.limitKm).toBeGreaterThan(ROUTE_KM)
+    expect(wished.showLimit).toBe(false)
+    const fuller = selectRouteAnalysis(routeApp({ startTankPct: 70, arrivalTankPct: 80 }))
+    expect(fuller.plan?.status).toBe('planned')
+    expect(fuller.limitKm).toBeGreaterThan(ROUTE_KM)
+    expect(fuller.showLimit).toBe(false)
   })
 
   it('plans no stop on a price older than 30 days while another will do', () => {
