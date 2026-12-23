@@ -10,8 +10,8 @@ export const DAY_MS = 86_400_000;
  * fresher one) and `outdated` (no fuel stop is planned on it while a plan does
  * without). Set on the French file of 2026-12-23, each price against the ones
  * under 3 days old in its department: Diesel is 9 cents off at 7 to 14 days
- * and 18 at 14 to 30. E85 stays at 4 cents up to 30 days and LPG at 1 whatever
- * its age, as those two rarely move: an old date says little about them.
+ * and 18 at 14 to 30. E85 stays at 4 cents up to 30 days and LPG under 3
+ * whatever its age, as those two rarely move: an old date says little about them.
  */
 const MOVING = { old: 7, outdated: 30 };
 const STEADY = { old: 30, outdated: 90 };

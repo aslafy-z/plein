@@ -57,6 +57,11 @@ const SOLID = [
   '--c-accent-deep',
 ]
 
+it('tells the browser which theme its own controls are drawn on', () => {
+  expect(CSS).toMatch(/^:root \{[^}]*color-scheme: dark;/m)
+  expect(CSS).toMatch(/^:root\[data-theme='light'\] \{[^}]*color-scheme: light;/m)
+})
+
 describe('accent presets', () => {
   it('lead with the brand green, which is also the fallback', () => {
     expect(ACCENTS[0]).toBe(DEFAULT_ACCENT)

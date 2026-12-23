@@ -67,6 +67,8 @@
    browser's own preference), and src/lib/colorScheme.ts keeps it live.
    A token added to one block MUST be added to the other. */
 :root {
+  /* What the browser draws itself: slider tracks, scrollbars */
+  color-scheme: dark;
   --c-page-bg: #0d0f11;
   --c-bg: #101214;
   --c-bg-0: rgba(16, 18, 20, 0); /* --c-bg, fully transparent (gradients) */
@@ -234,6 +236,7 @@
    ratio — the button stops shouting because the page finally answers it, not
    because the green was dimmed. */
 :root[data-theme='light'] {
+  color-scheme: light;
   --c-page-bg: #dbe2de;
   --c-bg: #e9efeb;
   --c-bg-0: rgba(233, 239, 235, 0);
