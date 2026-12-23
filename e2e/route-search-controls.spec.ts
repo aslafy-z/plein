@@ -192,6 +192,7 @@ test.describe('phone', () => {
     ).toHaveAttribute('aria-expanded', 'true')
     await expect(page.getByRole('slider', { name: 'Tank at departure' })).toBeInViewport()
     await expect(tank).toHaveCount(0)
+    await expect(page.getByText('Diesel', { exact: true })).toHaveCount(1)
     await expect(page.getByRole('button', { name: 'No tolls' })).toHaveCount(1)
   })
 

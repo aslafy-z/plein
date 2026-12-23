@@ -578,7 +578,10 @@ function RouteLead({
     <div>
       <div style={{ display: 'flex', alignItems: 'baseline', gap: 12 }}>
         <div style={{ flex: 1 }}>{kickerLine(m.route_setup_title())}</div>
-        <div style={{ fontSize: 13, fontWeight: 600, color: C.body }}>{fuelLabel(app.fuel)}</div>
+        {/* The open form names the fuel itself, with the way to change it */}
+        {!open && (
+          <div style={{ fontSize: 13, fontWeight: 600, color: C.body }}>{fuelLabel(app.fuel)}</div>
+        )}
       </div>
       {phase === 'error' ? (
         <div style={{ fontSize: 13.5, color: C.warn }}>
