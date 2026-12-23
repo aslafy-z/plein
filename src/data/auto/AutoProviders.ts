@@ -2,13 +2,11 @@
 // Each source is queried only when its coverage area can intersect the
 // searched zone / route corridor, so a Toulouse map costs zero Spanish
 // requests and a Madrid one zero French requests, while the border shows
-// several countries at once. A failed source is never papered over by the
-// others when its stations were REQUIRED: the store would cache the partial
-// merge as a fresh, complete area — no banner, no retry until it goes stale.
-// Near a point, the sources whose coverage contains the query centre own the
-// zone and are required, a neighbour merely grazing the disc is not; along a
-// route every relevant source is. A required failure rejects the call, which
-// hands over to the store's failure path (painted data kept, error shown).
+// several countries at once. A source that fails takes only its own stations
+// with it: the others' are returned and `onMissing` names the country, so the
+// caller can say the answer is incomplete and keep asking. The call rejects
+// when no station came back at all, which hands over to the store's failure
+// path (painted data kept, error shown).
 import type { GeoPoint } from '../../lib/geo';
 import { haversineKm, nearestOnPolyline } from '../../lib/geo';
 import type {
@@ -21,6 +19,7 @@ import type {
   StationsFetchOptions,
   StationsProvider,
 } from '../types';
+import type { StationCountry } from '../stationIds';
 import { FrStationsProvider } from '../fr/FrStationsProvider';
 import { BanGeocodeProvider } from '../fr/BanGeocodeProvider';
 import { GeopfPoiGeocodeProvider } from '../fr/GeopfPoiGeocodeProvider';
@@ -75,23 +74,25 @@ export function frCoversAlong(polyline: GeoPoint[], corridorKm: number): boolean
 // JSON.stringify of writeStationsCache, so the merge caps like a source does.
 const NEAR_CAP = 300;
 
-/** One source's share of a merged query. */
+/** One country's share of a merged query. */
 interface SourceTask {
+  country: StationCountry;
   task: Promise<Station[]>;
-  /** A failure of this source fails the whole query rather than thinning it. */
-  required: boolean;
 }
 
-async function mergeSettled(tasks: SourceTask[]): Promise<Station[]> {
-  if (tasks.length === 0) return [];
+async function mergeSettled(
+  tasks: SourceTask[],
+  onMissing?: (countries: StationCountry[]) => void,
+): Promise<Station[]> {
   const settled = await Promise.allSettled(tasks.map((t) => t.task));
-  const failed = settled.filter((s): s is PromiseRejectedResult => s.status === 'rejected');
-  const requiredFailure = settled.find(
-    (s, i): s is PromiseRejectedResult => s.status === 'rejected' && tasks[i].required,
-  );
-  if (requiredFailure) throw requiredFailure.reason;
-  if (failed.length === tasks.length) throw failed[0].reason;
-  return settled.flatMap((s) => (s.status === 'fulfilled' ? s.value : []));
+  const merged = settled.flatMap((s) => (s.status === 'fulfilled' ? s.value : []));
+  const failed = settled.find((s): s is PromiseRejectedResult => s.status === 'rejected');
+  if (!failed) return merged;
+  // The coverage circles overlap far past the borders, so a healthy neighbour
+  // answering « nothing here » does not stand in for the country that is down.
+  if (merged.length === 0) throw failed.reason;
+  onMissing?.(tasks.filter((_, i) => settled[i].status === 'rejected').map((t) => t.country));
+  return merged;
 }
 
 /**
@@ -125,21 +126,19 @@ export class AutoStationsProvider implements StationsProvider {
     opts?: StationsFetchOptions,
   ): Promise<Station[]> {
     const tasks: SourceTask[] = [];
-    // Radius 0 asks whether the coverage contains the centre itself: that
-    // source owns the zone, and the merge is not a result without it.
     if (frCoversNear(center, radiusKm)) {
-      tasks.push({ task: this.fr.getStationsNear(center, radiusKm, opts), required: frCoversNear(center, 0) });
+      tasks.push({ country: 'fr', task: this.fr.getStationsNear(center, radiusKm, opts) });
     }
     if (esCoversNear(center, radiusKm)) {
-      tasks.push({ task: this.es.getStationsNear(center, radiusKm, opts), required: esCoversNear(center, 0) });
+      tasks.push({ country: 'es', task: this.es.getStationsNear(center, radiusKm, opts) });
     }
     if (adCoversNear(center, radiusKm)) {
-      tasks.push({ task: this.ad.getStationsNear(center, radiusKm, opts), required: adCoversNear(center, 0) });
+      tasks.push({ country: 'ad', task: this.ad.getStationsNear(center, radiusKm, opts) });
     }
     if (ptCoversNear(center, radiusKm)) {
-      tasks.push({ task: this.pt.getStationsNear(center, radiusKm, opts), required: ptCoversNear(center, 0) });
+      tasks.push({ country: 'pt', task: this.pt.getStationsNear(center, radiusKm, opts) });
     }
-    const merged = await mergeSettled(tasks);
+    const merged = await mergeSettled(tasks, opts?.onMissing);
     const nearest = capNearest(merged, center);
     // The merge's own cut is a cap like a source's: the disc is complete only
     // up to the farthest station kept (a source's own report passes through
@@ -159,17 +158,25 @@ export class AutoStationsProvider implements StationsProvider {
   // (fr asks for discs hugging the road, es and ad filter on the corridor itself), so
   // « auto » would be the only source silently dropping stations off a long
   // route. The corridor is already narrow enough to keep the payload sane.
-  async getStationsAlong(polyline: GeoPoint[], corridorKm: number): Promise<Station[]> {
-    // Every relevant source is required: a route has no centre to name an
-    // owner, and a corridor missing one country's stations would plan fuel
-    // stops as if that stretch had none.
+  async getStationsAlong(
+    polyline: GeoPoint[],
+    corridorKm: number,
+    opts?: Pick<StationsFetchOptions, 'onMissing'>,
+  ): Promise<Station[]> {
     const tasks: SourceTask[] = [];
-    const add = (task: Promise<Station[]>) => tasks.push({ task, required: true });
-    if (frCoversAlong(polyline, corridorKm)) add(this.fr.getStationsAlong(polyline, corridorKm));
-    if (esCoversAlong(polyline, corridorKm)) add(this.es.getStationsAlong(polyline, corridorKm));
-    if (adCoversAlong(polyline, corridorKm)) add(this.ad.getStationsAlong(polyline, corridorKm));
-    if (ptCoversAlong(polyline, corridorKm)) add(this.pt.getStationsAlong(polyline, corridorKm));
-    return mergeSettled(tasks);
+    if (frCoversAlong(polyline, corridorKm)) {
+      tasks.push({ country: 'fr', task: this.fr.getStationsAlong(polyline, corridorKm) });
+    }
+    if (esCoversAlong(polyline, corridorKm)) {
+      tasks.push({ country: 'es', task: this.es.getStationsAlong(polyline, corridorKm) });
+    }
+    if (adCoversAlong(polyline, corridorKm)) {
+      tasks.push({ country: 'ad', task: this.ad.getStationsAlong(polyline, corridorKm) });
+    }
+    if (ptCoversAlong(polyline, corridorKm)) {
+      tasks.push({ country: 'pt', task: this.pt.getStationsAlong(polyline, corridorKm) });
+    }
+    return mergeSettled(tasks, opts?.onMissing);
   }
 }
 

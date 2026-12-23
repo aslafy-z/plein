@@ -163,6 +163,7 @@ import {
   type FavoritePriceEntry,
 } from '../data/favoritePrices';
 import { knownClosed, stationClockMinutes, stationOpenStatus, type OpenStatus } from '../lib/hours';
+import { carryMissing } from '../data/partialArea';
 import { normalizeStationId, stationCountry, type StationCountry } from '../data/stationIds';
 import {
   installReady,
@@ -304,6 +305,12 @@ export interface StationsState {
   /** Standing failure: the last fetch attempt failed and no success has
    *  cleared it yet. The data shown (if any) is kept, only flagged. */
   lastError?: StationsErrorKind;
+  /**
+   * Countries of the painted area that did not answer, the others having done
+   * so. Always with `lastError: 'source'`, which is what keeps the retries
+   * going.
+   */
+  missing?: StationCountry[];
   /** When the shown data was fetched from the source (cache or live) */
   fetchedAt?: number;
   /** true while shown data stays put and a background attempt is running */
@@ -507,6 +514,8 @@ export type StationsEvent =
       revalidating: boolean;
       /** The disc the cached area answers for, when its record says */
       area?: StationsArea;
+      /** Countries the cached area was fetched without */
+      missing?: StationCountry[];
     }
   | {
       kind: 'request';
@@ -521,6 +530,8 @@ export type StationsEvent =
       fetchedAt: number;
       /** The disc the fetch answers for */
       area?: StationsArea;
+      /** Countries that did not answer */
+      missing?: StationCountry[];
     }
   | { kind: 'failure'; source: DataSourceId; error: StationsErrorKind }
   | {
@@ -543,12 +554,14 @@ export function nextStationsState(prev: StationsState, ev: StationsEvent): Stati
   switch (ev.kind) {
     case 'cache':
       // Painting from cache says nothing about connectivity: a standing
-      // failure notice survives until a live fetch succeeds again.
+      // failure notice survives until a live fetch succeeds again. A missing
+      // country belongs to its area, and leaves with it.
       return {
         status: 'ready',
         ...paintArea(prev, ev),
         activeSource: ev.source,
-        lastError: prev.lastError,
+        lastError: (prev.missing ? undefined : prev.lastError) ?? (ev.missing && 'source'),
+        missing: ev.missing,
         fetchedAt: ev.fetchedAt,
         refreshing: ev.revalidating,
       };
@@ -560,6 +573,8 @@ export function nextStationsState(prev: StationsState, ev: StationsEvent): Stati
         status: 'ready',
         ...paintArea(prev, ev),
         activeSource: ev.source,
+        lastError: ev.missing && 'source',
+        missing: ev.missing,
         fetchedAt: ev.fetchedAt,
         refreshing: false,
       };
@@ -568,7 +583,13 @@ export function nextStationsState(prev: StationsState, ev: StationsEvent): Stati
       // source switch, the previous source's stations must not pass for the
       // new one's.
       if (prev.data.length > 0 && prev.activeSource === ev.source) {
-        return { ...prev, status: 'ready', refreshing: false, lastError: ev.error };
+        return {
+          ...prev,
+          status: 'ready',
+          refreshing: false,
+          lastError: ev.error,
+          missing: undefined,
+        };
       }
       return {
         status: 'error',
@@ -1679,6 +1700,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
           source: sourceId,
           fetchedAt: cached.fetchedAt,
           area: cachedArea(cached),
+          missing: cached.missing,
           revalidating: false,
         });
         reportAreaLoad('cache');
@@ -1700,6 +1722,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
             source: sourceId,
             fetchedAt: cached.fetchedAt,
             area: cachedArea(cached),
+            missing: cached.missing,
             revalidating: false,
           });
           // What is in memory is now this cache entry, not `loadedArea`
@@ -1724,6 +1747,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
             source: sourceId,
             fetchedAt: cached.fetchedAt,
             area: cachedArea(cached),
+            missing: cached.missing,
             revalidating: false,
           });
         }
@@ -1740,6 +1764,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
           source: sourceId,
           fetchedAt: cached.fetchedAt,
           area: cachedArea(cached),
+          missing: cached.missing,
           revalidating: true,
         });
         // What is in memory is now this cache entry, not `loadedArea`: panning
@@ -1759,7 +1784,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
         // A source may answer from a download it memoized minutes ago: the
         // area is as old as the oldest one behind it, not as this call.
         let sourcedAt = Infinity;
-        const data = await bundle.stations.getStationsNear(searchPos, MAX_RADIUS_KM, {
+        let missing: StationCountry[] | undefined;
+        const answer = await bundle.stations.getStationsNear(searchPos, MAX_RADIUS_KM, {
           lowPriority: cached != null,
           force,
           onFetchedAt: (at) => {
@@ -1768,13 +1794,30 @@ export function AppProvider({ children }: { children: ReactNode }) {
           onCapped: (km) => {
             coveredKm = Math.min(coveredKm, km);
           },
+          onMissing: (countries) => {
+            missing = countries;
+          },
         });
         if (reqId !== stationsReq.current) return;
-        const fetchedAt = Math.min(Date.now(), sourcedAt);
-        writeStationsCache(sourceId, searchPos, coveredKm, data, fetchedAt);
+        const answeredAt = Math.min(Date.now(), sourcedAt);
+        const { stations: data, fetchedAt } = carryMissing(
+          { stations: answer, fetchedAt: answeredAt },
+          cached,
+          missing ?? [],
+          searchPos,
+          coveredKm,
+        );
+        writeStationsCache(sourceId, searchPos, coveredKm, data, fetchedAt, missing);
         // A favorite seen in any fetch keeps its price for the Favorites tab
-        recordFavoritePrices(favoriteIds.current, data, fetchedAt);
-        loadedArea.current = { source: sourceId, center: searchPos, radiusKm: coveredKm, fetchedAt };
+        recordFavoritePrices(favoriteIds.current, answer, answeredAt);
+        // Stands for an incomplete answer too: panning inside the area is not a
+        // reason to ask again, the retry of the standing error is.
+        loadedArea.current = {
+          source: sourceId,
+          center: searchPos,
+          radiusKm: coveredKm,
+          fetchedAt: answeredAt,
+        };
         failedArea.current = null;
         dispatchStations({
           kind: 'success',
@@ -1782,6 +1825,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
           source: sourceId,
           fetchedAt,
           area: { center: searchPos, radiusKm: coveredKm },
+          missing,
         });
         reportAreaLoad('network');
       } catch {
@@ -2097,7 +2141,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
         // Forced offline: the stage fails where it failed, like any fetch —
         // and its retry answers again once the switch is released.
         if (isForcedOffline() && sourceId !== 'demo') throw new Error('forced offline');
-        const raw = await getProviders(sourceId).stations.getStationsAlong(route.polyline, 5);
+        let missing: StationCountry[] | undefined;
+        const raw = await getProviders(sourceId).stations.getStationsAlong(route.polyline, 5, {
+          onMissing: (countries) => {
+            missing = countries;
+          },
+        });
         if (reqId !== routeReq.current) return;
         // The route corridor is the same shape of problem as the map area: a
         // favorite it crosses keeps its price for the Favorites tab
@@ -2107,7 +2156,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         // which paid the corridor's whole projection twice for one commit.
         const placed = placeAlongRoute(raw, route);
         markRoute('route:stations');
-        setRouteState((s) => commitCorridor(s, key, placed));
+        setRouteState((s) => commitCorridor(s, key, placed, missing));
       } catch {
         if (reqId !== routeReq.current) return;
         // The geometry is real and stays on screen; only this stage failed, and

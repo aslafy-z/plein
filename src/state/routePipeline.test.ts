@@ -315,3 +315,23 @@ describe('matrix stage', () => {
     expect(other.matrixCells).toBeNull()
   })
 })
+
+describe('a corridor one country is missing from', () => {
+  const placed = commitCorridor(
+    commitGeometry(beginGeometry(initialRouteState, KEY_A), KEY_A, route(550), ENDS_A, TRIP_A),
+    KEY_A,
+    [station('a', 100)],
+    ['es'],
+  )
+
+  it('stands, and names the country until a retry gets it', () => {
+    expect(placed).toMatchObject({ corridor: 'ready', corridorMissing: ['es'] })
+    const retried = commitCorridor(beginCorridor(placed, KEY_A), KEY_A, [station('a', 100)])
+    expect(retried.corridorMissing).toBeUndefined()
+  })
+
+  it('does not follow into another trip', () => {
+    const next = commitGeometry(beginGeometry(placed, KEY_B), KEY_B, route(465), ENDS_B, TRIP_B)
+    expect(next.corridorMissing).toBeUndefined()
+  })
+})

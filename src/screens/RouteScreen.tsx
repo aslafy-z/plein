@@ -15,7 +15,7 @@ import type { CSSProperties } from 'react';
 import { C, ctaStyle, display, floatingPanelStyle, kicker, mono } from '../theme';
 import type { GeocodeResult } from '../data/types';
 import { fmtPrice, durationLabel } from '../lib/format';
-import { fuelLabel } from '../lib/labels';
+import { countriesLabel, fuelLabel } from '../lib/labels';
 import { PANEL_GAP, useIsDesktop, usePanelInset } from '../lib/layout';
 import { m } from '../paraglide/messages.js';
 import {
@@ -423,7 +423,7 @@ function RouteLead({ phase }: { phase: Phase }) {
               marginTop: 2,
             }}
           >
-            {infeasible ? infeasibleTitle(plan.diagnostics, app.arrivalTankPct) : m.ribbon_no_stop_needed()}
+            {infeasible ? infeasibleTitle(plan.diagnostics, app.arrivalTankPct, app.routeState.corridorMissing) : m.ribbon_no_stop_needed()}
           </div>
         </div>
       );
@@ -621,6 +621,15 @@ export default function RouteScreen() {
           : phase === 'form'
             ? ''
             : stageSentence(routeState, selectRouteAnalysis(app).plan)}
+        {/* An incomplete plan already names the country in its own sentence */}
+        {phase === 'ready' &&
+          routeState.corridor === 'ready' &&
+          routeState.corridorMissing &&
+          selectRouteAnalysis(app).plan?.status !== 'infeasible' && (
+            <p>
+              {m.ribbon_corridor_missing({ countries: countriesLabel(routeState.corridorMissing) })}
+            </p>
+          )}
       </div>
       <div
         ref={stageRef}

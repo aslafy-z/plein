@@ -32,6 +32,7 @@ import {
   accentLabel,
   fuelLabel,
   sourceSublabel,
+  countriesLabel,
   sourceTitle,
   themeLabel,
   vehicleLabel,
@@ -1034,7 +1035,9 @@ export default function Settings() {
                   lineHeight: 1.4,
                 }}
               >
-                {m.settings_source_down()}
+                {app.stations.missing
+                  ? m.banner_source_missing({ countries: countriesLabel(app.stations.missing) })
+                  : m.settings_source_down()}
               </div>
             )}
 

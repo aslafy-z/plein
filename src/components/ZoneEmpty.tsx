@@ -37,7 +37,8 @@ export default function ZoneEmpty() {
     );
   }
 
-  const { lastError } = app.stations;
+  // With a country missing, the stations of the others are there to filter
+  const lastError = app.stations.missing ? undefined : app.stations.lastError;
   // Zone empty for the SELECTED fuel: which fuels are actually sold around?
   const soldFuels = selectZoneFuels(app).filter((f) => f !== app.fuel);
 

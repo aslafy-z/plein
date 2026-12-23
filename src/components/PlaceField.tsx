@@ -21,8 +21,7 @@ import { createPortal } from 'react-dom';
 import { C, kicker } from '../theme';
 import { m } from '../paraglide/messages.js';
 import type { GeocodeCountry, GeocodeResult } from '../data/types';
-import { listLabel } from '../lib/format';
-import { countryName, placeSublabel } from '../lib/labels';
+import { countriesLabel, placeSublabel } from '../lib/labels';
 import { useIsDesktop, useVisualViewport } from '../lib/layout';
 import { useApp, type SearchTarget } from '../state/store';
 import { enterChoice, searchRows } from '../state/searchHistory';
@@ -428,13 +427,13 @@ export default function PlaceField(props: PlaceFieldProps) {
           while it still runs, a source is merely late. */}
       {showsWaiting && (
         <div data-testid="search-waiting" style={noticeStyle(phone)}>
-          {m.search_waiting_named({ countries: listLabel(waitingCountries.map(countryName)) })}
+          {m.search_waiting_named({ countries: countriesLabel(waitingCountries) })}
         </div>
       )}
       {unanswered === 'some' && !searching && suggestions.length > 0 && (
         <div data-testid="search-incomplete" style={noticeStyle(phone)}>
           {downCountries.length > 0
-            ? m.search_incomplete_named({ countries: listLabel(downCountries.map(countryName)) })
+            ? m.search_incomplete_named({ countries: countriesLabel(downCountries) })
             : m.search_incomplete()}
         </div>
       )}

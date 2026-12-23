@@ -15,6 +15,7 @@
 // newer result. The store additionally guards on a generation counter, which
 // distinguishes two runs that share the same signature (a stage retried twice).
 import type { DataSourceId, ReachInfo, Route, RouteStation, VehicleId } from '../data/types';
+import type { StationCountry } from '../data/stationIds';
 import type { GeoPoint } from '../lib/geo';
 
 export type StageStatus = 'idle' | 'loading' | 'ready' | 'error';
@@ -61,6 +62,8 @@ export interface RouteState {
   trip: RouteTrip | null;
   /** Corridor stops placed along `route` */
   stations: RouteStation[];
+  /** Countries whose stations `stations` lacks, their source being down */
+  corridorMissing?: StationCountry[];
   geometry: StageStatus;
   corridor: StageStatus;
   /**
@@ -153,6 +156,7 @@ export function commitGeometry(
     // Stops belong to the geometry they were placed along; for a new trip they
     // are dropped and the list shows placeholders until the corridor answers.
     stations: sameTrip ? state.stations : [],
+    corridorMissing: sameTrip ? state.corridorMissing : undefined,
     geometry: 'ready',
     corridor: 'loading',
     // The matrix answers for a candidate set drawn from those stops — a new
@@ -187,9 +191,17 @@ export function commitCorridor(
   state: RouteState,
   key: string,
   stations: RouteStation[],
+  missing?: StationCountry[],
 ): RouteState {
   if (state.key !== key) return state;
-  return { ...state, stations, corridor: 'ready', corridorError: undefined, provisional: false };
+  return {
+    ...state,
+    stations,
+    corridorMissing: missing,
+    corridor: 'ready',
+    corridorError: undefined,
+    provisional: false,
+  };
 }
 
 /** The corridor failed: the real geometry stays, the stops stage is retryable. */
