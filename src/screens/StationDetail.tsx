@@ -24,7 +24,7 @@ import {
   type PriceTier,
 } from '../state/store';
 import { routeBusy } from '../state/routePipeline';
-import { stationCountry } from '../data/stationIds';
+import { priceReportUrl, stationCountry } from '../data/stationIds';
 import { fmtPrice, distLabel, agoLabel, durationLabel, pastDayLabel } from '../lib/format';
 import { fuelLabel, openStatusLabel, outageNote, serviceList } from '../lib/labels';
 import { dormantSince, fuelOutage } from '../lib/outages';
@@ -43,6 +43,7 @@ import { shareButton } from '../components/ShareCard';
 import ShareIcon from '../components/ShareIcon';
 import CrossIcon from '../components/CrossIcon';
 import ActionPill, { ActionPills, actionPillInk } from '../components/ActionPill';
+import ExternalIcon from '../components/ExternalIcon';
 
 /** Static mini-map centred on the station (replaces the prototype's photo slot) */
 function StationMiniMap({ station, tier }: { station: Station; tier: PriceTier }) {
@@ -299,6 +300,7 @@ export default function StationDetail() {
           : stationSource === 'pt'
             ? 'precoscombustiveis.dgeg.gov.pt'
             : null;
+  const reportUrl = priceReportUrl(s.id);
   const footerText = sourceName
     ? m.detail_source({ source: sourceName })
     : m.detail_source_demo();
@@ -707,7 +709,37 @@ export default function StationDetail() {
           )}
         </div>
 
-        <div style={{ color: C.mut, fontSize: 12 }}>{footerText}</div>
+        <div
+          style={{
+            display: 'flex',
+            flexWrap: 'wrap',
+            alignItems: 'center',
+            columnGap: 16,
+            color: C.mut,
+            fontSize: 12,
+          }}
+        >
+          {footerText}
+          {reportUrl && (
+            <a
+              href={reportUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="press"
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 5,
+                minHeight: 40,
+                color: C.body,
+                fontWeight: 600,
+              }}
+            >
+              {m.detail_report_price()}
+              <ExternalIcon color={C.mut} size={12} />
+            </a>
+          )}
+        </div>
       </div>
 
       {/* CTA — sticky so the primary action stays reachable on a fiche long

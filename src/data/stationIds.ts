@@ -36,3 +36,12 @@ export function normalizeStationId(id: string): string {
   if (stationCountry(id) || !/^\d/.test(id)) return id;
   return `fr-${id}`;
 }
+
+/**
+ * The page where a wrong price of this station can be reported, or null. Only
+ * the French site has one per station; an id made of coordinates has none.
+ */
+export function priceReportUrl(id: string): string | null {
+  const official = /^fr-(\d+)$/.exec(id)?.[1];
+  return official ? `https://www.prix-carburants.gouv.fr/station/${official}` : null;
+}
