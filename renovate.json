@@ -1,6 +1,29 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": [
-    "config:recommended"
+  "extends": ["config:recommended", "schedule:weekly"],
+  "minimumReleaseAge": "7 days",
+  "prConcurrentLimit": 3,
+  "packageRules": [
+    {
+      "matchUpdateTypes": ["minor", "patch", "digest"],
+      "groupName": "minor and patch updates"
+    },
+    {
+      "matchPackageNames": ["maplibre-gl", "@maplibre/**", "leaflet", "@types/leaflet"],
+      "groupName": "map"
+    },
+    {
+      "description": "Kept back on purpose: approve from the dependency dashboard",
+      "matchPackageNames": [
+        "react",
+        "react-dom",
+        "@types/react",
+        "@types/react-dom",
+        "@cloudflare/vite-plugin",
+        "@inlang/paraglide-js"
+      ],
+      "matchUpdateTypes": ["major"],
+      "dependencyDashboardApproval": true
+    }
   ]
 }
