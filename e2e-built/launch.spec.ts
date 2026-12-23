@@ -1,0 +1,81 @@
+import type { Page } from '@playwright/test'
+import { test as base, expect } from '../e2e/fixtures'
+import { serveBuild } from './server'
+
+// The rest of the suite drives the dev server, which has no service worker and
+// no hashed files. These specs open the built app, and pin what only it can
+// break: launching, launching again without a network, and changing version.
+
+const test = base.extend<{ host: Awaited<ReturnType<typeof serveBuild>> }>({
+  host: async ({}, use) => {
+    const host = await serveBuild()
+    await use(host)
+    await host.close()
+  },
+})
+
+const card = (page: Page) => page.getByText(/^The (cheapest|best choice)/).first()
+
+/** The entry script of the page on screen, i.e. the version that is running */
+const running = (page: Page) =>
+  page.evaluate(() => document.querySelector('script[src^="/assets/"]')?.getAttribute('src'))
+
+/** The entry script the next launch without a network would start from */
+const stored = (page: Page) =>
+  page.evaluate(async () => {
+    const shell = await caches.match('/')
+    return (await shell?.text())?.match(/src="(\/assets\/[^"]+)"/)?.[1]
+  })
+
+/** Opens the app and waits until it could open again without a network */
+async function install(page: Page, url: string) {
+  await page.goto(url)
+  await expect(card(page)).toBeVisible()
+  await page.evaluate(() => navigator.serviceWorker.ready)
+  const version = await running(page)
+  await expect.poll(() => stored(page)).toBe(version)
+  return version
+}
+
+test('opens, then opens again without a network', async ({ page, context, host }) => {
+  await install(page, host.url)
+
+  host.state.down = true
+  await context.setOffline(true)
+  await page.reload()
+  await expect(card(page)).toBeVisible()
+
+  // Any address of the app opens too, not only the one that was stored
+  await page.goto(`${host.url}/settings`)
+  await expect(page.getByText('Settings').first()).toBeVisible()
+})
+
+test('moves to a new version, and keeps it without a network', async ({ page, host }) => {
+  const before = await install(page, host.url)
+
+  host.deployNext()
+  await page.reload()
+  await expect(card(page)).toBeVisible()
+  const after = await running(page)
+  expect(after).not.toBe(before)
+  await expect.poll(() => stored(page)).toBe(after)
+
+  host.state.down = true
+  await page.reload()
+  await expect(card(page)).toBeVisible()
+  expect(await running(page)).toBe(after)
+})
+
+test('an update cut half-way leaves the previous version', async ({ page, host }) => {
+  const before = await install(page, host.url)
+
+  host.deployNext()
+  host.state.cut = /^\/assets\//
+  await page.reload()
+  await expect.poll(() => running(page)).not.toBe(before)
+
+  host.state.down = true
+  await page.reload()
+  await expect(card(page)).toBeVisible()
+  expect(await running(page)).toBe(before)
+})

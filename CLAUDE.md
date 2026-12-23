@@ -394,6 +394,7 @@ npm run typecheck   # tsc -b --noEmit
 npm test            # vitest unit tests (src/**/*.test.ts, node env)
 npm run e2e         # Playwright (starts the Vite dev server itself) — see
                     # "Where to run the e2e suite" before running this
+npm run e2e:built   # builds, then Playwright on dist/ (e2e-built/)
 npm run build       # tsc + vite build
 ```
 
@@ -465,6 +466,12 @@ npm run build       # tsc + vite build
   per frame, and every drag timed out. `e2e/tiles.spec.ts` turns software
   WebGL back on (`WEBGL_LAUNCH` from `e2e/fixtures.ts`) and is where the
   vector map itself is covered; a new spec about the vector map goes there.
+- **The built app has its own few specs** (`e2e-built/`,
+  `playwright.built.config.ts`, the `built` CI job): launching, launching
+  without a network and changing version, which need the service worker and
+  the hashed files the dev server does not have. Each spec serves `dist/`
+  itself and can take the host down or deploy a next version under the page.
+  Everything else belongs in `e2e/`.
 - **Two projects, two layouts.** `mobile` (Pixel 7) and `desktop` (1440×900)
   now see genuinely different arrangements, so a spec must say which one it is
   about: `phoneOnly()` / `desktopOnly()` from `e2e/fixtures.ts` gate on the
