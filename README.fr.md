@@ -71,7 +71,7 @@ Chaque pays apporte ses propres flux officiels pour les prix et le géocodage, c
 
 | Donnée | Source | Licence |
 | --- | --- | --- |
-| Prix des carburants, horaires & enseignes | [Precios de carburantes](https://geoportalgasolineras.es) (sedeaplicaciones.minetur.gob.es, MITECO) ; l'enseigne (*rótulo*) est portée par le flux | Datos abiertos |
+| Prix des carburants, horaires & enseignes | [Precios de carburantes](https://geoportalgasolineras.es) (energia.serviciosmin.gob.es, MITECO) ; l'enseigne (*rótulo*) est portée par le flux | Datos abiertos |
 | Géocodage & autocomplétion | [CartoCiudad](https://www.cartociudad.es) (IGN) | CC BY 4.0 |
 | Géocodage de secours, quand CartoCiudad ne répond pas | [Photon](https://photon.komoot.io), borné à l'Espagne continentale et aux Baléares | ODbL |
 
