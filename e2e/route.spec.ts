@@ -43,10 +43,9 @@ test('route comparison: map-first shell, tour, station detail and history', asyn
   // included before anything is pinned
   const startTrip = page.getByTestId('route-start-trip')
   await expect(startTrip).toHaveText('Start the trip · 1 stop')
-  // keep the planned stop: the button says so, the trip has the same one stop
-  const stop = page.getByTestId('plan-stop')
-  await stop.getByRole('button', { name: /^Keep this stop: / }).click()
-  await expect(stop.getByRole('button', { name: /^Kept: / })).toHaveText('Kept')
+  // pin the planned stop: the toggle flips, the trip keeps its one stop
+  await page.getByRole('button', { name: /^Add .+ to the trip$/ }).first().click()
+  await expect(page.getByRole('button', { name: /^Remove .+ from the trip$/ }).first()).toBeVisible()
   await expect(startTrip).toHaveText('Start the trip · 1 stop')
   await page.evaluate(() => {
     const w = window as unknown as { __opened: string[] }
