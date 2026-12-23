@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { FuelId, Route, RouteStation, Station } from '../data/types'
+import { fmtPrice } from '../lib/format'
 import {
   beginGeometry,
   beginMatrix,
@@ -1750,6 +1751,16 @@ describe('priceCents', () => {
     expect(priceCents(1.896)).toBe(190)
     expect(priceCents(1.904)).toBe(190)
     expect(priceCents(1.905)).toBe(191)
+  })
+
+  it('agrees with the price on screen for every tenth of a cent', () => {
+    const shown = (v: number) => Number(fmtPrice(v).replace(/\D/g, ''))
+    const apart = Array.from({ length: 2501 }, (_, i) => i / 1000).filter(
+      (v) => priceCents(v) !== shown(v),
+    )
+    expect(apart).toEqual([])
+    // A computed price has more decimals than that
+    expect(priceCents(1.2549)).toBe(shown(1.2549))
   })
 })
 
