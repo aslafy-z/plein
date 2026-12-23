@@ -10,6 +10,7 @@ import {
 import { brandGroupLabel, serviceTagLabel } from '../lib/labels';
 import { useIsDesktop } from '../lib/layout';
 import MapPopup from '../components/MapPopup';
+import { usePopoverPlace } from '../lib/popoverPlace';
 import { m } from '../paraglide/messages.js';
 import {
   brandIconSrc,
@@ -24,11 +25,14 @@ import ActionPill, { ActionPills, actionPillInk } from '../components/ActionPill
 // re-fits the map — far too much work to run on every pixel of a drag.
 const RADIUS_COMMIT_MS = 200;
 
+const POPOVER_WIDTH = 376;
+
 const sectionLabel = kicker();
 
 export default function FiltersSheet() {
   const app = useApp();
   const desktop = useIsDesktop();
+  const place = usePopoverPlace(POPOVER_WIDTH);
   const nbVisible = selectVisible(app).length;
   const knowsBrands = app.stations.data.some((s) => s.brand != null);
   // AdBlue is the one service tag a source may simply not publish (France and
@@ -407,7 +411,7 @@ export default function FiltersSheet() {
       label={m.filters_title()}
       handleAria={m.filters_close_aria()}
       scrimAria={m.filters_close_overlay_aria()}
-      popover={{ right: 16, width: 430 }}
+      popover={{ ...place, width: POPOVER_WIDTH }}
     >
       {body}
     </MapPopup>

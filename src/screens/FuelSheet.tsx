@@ -1,4 +1,3 @@
-import { useLayoutEffect, useState } from 'react';
 import { C, display, mono } from '../theme';
 import { ALL_FUELS, type FuelId } from '../data/types';
 import { useApp, fuelListScope, selectFuelOffer, selectTripFuelOffer } from '../state/store';
@@ -6,33 +5,14 @@ import { fmtPrice } from '../lib/format';
 import { fuelLabel } from '../lib/labels';
 import { useIsDesktop } from '../lib/layout';
 import MapPopup from '../components/MapPopup';
-import { FUEL_BUTTON_ID } from '../components/FuelButton';
+import { usePopoverPlace } from '../lib/popoverPlace';
 import { m } from '../paraglide/messages.js';
 
 const POPOVER_WIDTH = 360;
-const EDGE_PX = 16;
-
-/** The popover hangs under the button, wherever the screen has it, and stays
-    inside the window */
-function usePlaceUnderButton(): { left: number; top: number; maxHeight: string } {
-  const [place, setPlace] = useState({ left: EDGE_PX, top: 68 });
-  useLayoutEffect(() => {
-    const measure = () => {
-      const button = document.getElementById(FUEL_BUTTON_ID)?.getBoundingClientRect();
-      if (!button) return;
-      const max = window.innerWidth - POPOVER_WIDTH - EDGE_PX;
-      setPlace({ left: Math.max(EDGE_PX, Math.min(button.left, max)), top: button.bottom + 8 });
-    };
-    measure();
-    window.addEventListener('resize', measure);
-    return () => window.removeEventListener('resize', measure);
-  }, []);
-  return { ...place, maxHeight: `calc(100% - ${place.top + EDGE_PX}px)` };
-}
 
 export default function FuelSheet() {
   const app = useApp();
-  const place = usePlaceUnderButton();
+  const place = usePopoverPlace(POPOVER_WIDTH);
   const scope = fuelListScope(app);
   const desktop = useIsDesktop();
   const close = () => app.setMapSheet(null);

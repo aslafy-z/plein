@@ -1,4 +1,4 @@
-import { test, expect, gotoMap, mapZoom, desktopOnly, DESKTOP_MIN_WIDTH, ZONE_HEADING } from './fixtures'
+import { test, expect, gotoMap, mapZoom, desktopOnly, DESKTOP_MIN_WIDTH, ZONE_HEADING, filtersChip } from './fixtures'
 
 // The desktop arrangement (src/lib/layout.ts). Above DESKTOP_MIN_WIDTH the app
 // fills the window instead of being letterboxed into a phone-shaped column:
@@ -93,7 +93,7 @@ test('the zone list floats over the map, and a row selects on it', async ({ page
 test('the filters are a popover: Escape and a click outside both close it', async ({ page }) => {
   const dialog = page.getByRole('dialog')
 
-  await page.getByText(/^Filters · \d+$/).click()
+  await filtersChip(page).click()
   await expect(dialog).toBeVisible()
   await expect(dialog.getByText('Search radius')).toBeVisible()
   // The service chips are the same in both arrangements, AdBlue included —
@@ -111,7 +111,7 @@ test('the filters are a popover: Escape and a click outside both close it', asyn
   await expect(dialog).toHaveCount(0)
 
   // …and a click outside, the other thing a window offers that a sheet doesn't
-  await page.getByText(/^Filters · \d+$/).click()
+  await filtersChip(page).click()
   await expect(dialog).toBeVisible()
   await page.getByRole('button', { name: 'Close the filters' }).click({ position: { x: 20, y: 20 } })
   await expect(dialog).toHaveCount(0)
@@ -208,7 +208,7 @@ test('an empty zone hugs the panel instead of filling it with void', async ({ pa
 
   // Carrefour's only station in the demo zone is not open 24/7, so the two
   // filters together leave nothing — no card, and therefore no list
-  await page.getByText(/^Filters · \d+$/).click()
+  await filtersChip(page).click()
   await page.getByRole('button', { name: /^Brands/ }).click()
   await page.getByRole('button', { name: 'Carrefour 1' }).click()
   await page.getByRole('button', { name: 'Open 24/7', exact: true }).click()
@@ -271,4 +271,40 @@ test('"/" goes to the destination on the trip form', async ({ page }) => {
   await page.keyboard.press('/')
   await expect(to).toBeFocused()
   await expect(to).toHaveValue('')
+})
+
+test('Settings leaves the logo to the side menu', async ({ page }) => {
+  await page.getByRole('button', { name: 'Settings', exact: true }).click()
+  await expect(page.getByText('Appearance', { exact: true })).toBeVisible()
+  await expect(page.getByText(/^Plein\.?$/)).toHaveCount(1)
+})
+
+test.describe('the search over the list', () => {
+  const place = (label: string, at: number) => ({ label, sublabel: 'Tarn', point: { lat: 43.93, lng: 2.15 }, kind: 'locality', at })
+  test.use({
+    seed: { sourceId: 'demo', onboarded: true, searchHistory: ['Albi', 'Gaillac', 'Castres', 'Mazamet'].map(place) },
+  })
+
+  test('covers it, and a click on the map closes it', async ({ page }) => {
+    const panel = (await page.getByTestId('zone-panel').boundingBox())!
+    expect(panel.width).toBe(page.viewportSize()!.width >= 1280 ? 400 : 360)
+
+    // The card enters with an animation, which holds what is inside it down
+    const favorite = page.getByRole('button', { name: /^Add .* to favorites$/ }).first()
+    await favorite.evaluate((el) => Promise.all(el.closest('.sheet-swap')!.getAnimations().map((a) => a.finished)))
+    const star = (await favorite.boundingBox())!
+
+    await page.keyboard.press('/')
+    const list = page.getByTestId('search-suggestions')
+    await expect(list.getByTestId('place-row')).toHaveCount(4)
+    // Nothing of the card under it shows through
+    const covered = await page.evaluate(
+      ([x, y]) => document.elementFromPoint(x, y)?.closest('[data-testid=search-suggestions]') != null,
+      [star.x + star.width / 2, star.y + star.height / 2],
+    )
+    expect(covered).toBe(true)
+
+    await page.mouse.click(panel.x + panel.width + 200, 300)
+    await expect(page.locator('.search-box input')).toHaveCount(0)
+  })
 })

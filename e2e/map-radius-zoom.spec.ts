@@ -1,6 +1,6 @@
 // The map auto-fit frames the SEARCH CIRCLE, so the zoom level always reads
 // the radius the user asked for — not the density of the stations inside it.
-import { test, expect, gotoMap, mapZoom } from './fixtures'
+import { test, expect, gotoMap, mapZoom, filtersChip } from './fixtures'
 
 test.beforeEach(async ({ page }) => {
   await gotoMap(page)
@@ -12,7 +12,7 @@ test.beforeEach(async ({ page }) => {
  * fit that follows from the view it starts from.
  */
 async function setRadius(page: import('@playwright/test').Page, km: string) {
-  await page.getByText(/^Filters · \d+$/).click()
+  await filtersChip(page).click()
   const slider = page.locator('input[type=range]')
   // The anchor MUST be read before the slider moves: the radius commits on a
   // short debounce after the input event (FiltersSheet), and the button below

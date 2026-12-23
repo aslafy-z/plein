@@ -1,4 +1,4 @@
-import { test as base, expect } from '@playwright/test'
+import { test as base, expect, type Page } from '@playwright/test'
 
 // Tests run against the deterministic demo data source by default; `seed` is
 // the persisted settings blob installed before the app boots. Storage is only
@@ -314,3 +314,8 @@ export async function leaveWelcome(
   await page.getByRole('button', { name: fuel, exact: true }).click()
   await page.getByRole('button', { name: button, exact: true }).click()
 }
+
+/** The Filters button of the map. Its name says how many stations pass, which
+    a window does not write on it: the panel does, right under. */
+export const filtersChip = (page: Page, count?: number) =>
+  page.getByRole('button', { name: new RegExp(`^Filters, ${count ?? '\\d+'} stations?$`) })

@@ -1,4 +1,4 @@
-import { test, expect, openZoneList, ZONE_HEADING } from './fixtures'
+import { test, expect, openZoneList, ZONE_HEADING, filtersChip } from './fixtures'
 import type { Page } from '@playwright/test'
 
 // The tag beside the card's price compares the shown station to the cheapest
@@ -42,7 +42,7 @@ async function selectPin(page: Page, price: string) {
 
 /** Shrink the search circle to 1 km — the selection survives it */
 async function shrinkRadius(page: Page) {
-  await page.getByText(/^Filters · \d+$/).click()
+  await filtersChip(page).click()
   const slider = page.locator('input[type=range]')
   await slider.fill('1')
   await expect(slider).toHaveValue('1')

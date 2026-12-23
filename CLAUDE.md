@@ -112,9 +112,9 @@ width, never pointer type: a window gets resized and the layout has to follow.
 
 | | phone | desktop |
 | --- | --- | --- |
-| navigation | `NavBar` (bottom tabs) | `SideNav` (rail) |
+| navigation | `NavBar` (bottom tabs) | `SideNav` (a narrow menu, 84 px) |
 | zone card + list | `MapSheet` (dragged) | `ZonePanel` (floating glass panel) |
-| filters | bottom sheet | popover anchored under the chips |
+| fuel and filters | bottom sheet | popover under the fuel button, over the panel |
 | place search | full screen over the map | dropdown attached under the field |
 | station fiche | full screen, mini-map header | stacked under the list, no mini-map |
 | route | map fills the stage; the two endpoint fields split ONE line over its top edge (departure left, destination right); setup chips (avoids toggle in place, the tank chip opens the sheet) under them; form → timeline in a bottom sheet, CTA on its bottom edge | map fills the stage; form → timeline in the floating panel; the endpoint fields split the same one line in the overlay row, on a wider cap of their own |
@@ -141,8 +141,8 @@ width, never pointer type: a window gets resized and the layout has to follow.
   the full-screen fiche, and Back lands on the open list where it was
   (`src/lib/listPlace.ts`).
 - `PANEL_WIDTH`, `PANEL_GAP` and `CONTENT_MAX_WIDTH` live in `layout.ts`. The
-  panel floor is what a station row needs to fit on one line — below it names
-  wrap and the list stops being scannable.
+  panel is 400 px wide, 360 under 1280 px of window (`--panel-w`, styles.css).
+  It holds the search, the fuel, the radius and the filters over the list.
 - The floating panel covers the map's LEFT edge, so `MapCanvas` and `RouteMap`
   take a `leftInset` (the measured panel width + gaps) and pad their auto-fits
   with it: the zone circle and the route corridor land centered in the VISIBLE
@@ -223,7 +223,7 @@ width, never pointer type: a window gets resized and the layout has to follow.
   controls floating over a map (the map-control idiom).
 - App-level notices (`UpdatePrompt`, `FallbackBanner`) are bars at the top of
   `.app-main`, not map controls. The install offer is a bar on the phone only
-  (`InstallPrompt`); on desktop it lives in the side rail's bottom slot with
+  (`InstallPrompt`); on desktop it lives at the foot of the side menu with
   the geolocation notice and the app version — permanent chrome, so it never
   covers the map it is offering to install.
 
@@ -263,7 +263,7 @@ that groups a few before the next promotion.
 - **Never pushed at the user.** The app is opened at the pump or behind the
   wheel, so unread news is a quiet signal only: `WhatsNewButton`, a small
   sparkle (on a phone, at the far end of the map's chip row; on desktop, a
-  « What's new » row at the bottom of the side rail, with a ✕ that puts it
+  « What's new » row at the foot of the side menu, with a ✕ that puts it
   away unread like the install offer's) that wiggles briefly every few
   seconds (`.whatsnew-wiggle`, off under reduced motion — the unread dot
   stays). No bar, no dialog on boot. It appears once the new build runs —

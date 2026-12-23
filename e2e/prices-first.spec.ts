@@ -1,4 +1,4 @@
-import { test, expect } from './fixtures'
+import { test, expect, filtersChip } from './fixtures'
 
 // The price is what the app is opened for: it shows as soon as the circle is
 // known, and the names, the brands and the farther stations join it.
@@ -103,7 +103,7 @@ test.describe('widening the circle past the first page', () => {
       await expect(card).toBeVisible()
       if (down) await expect(page.locator('[data-stations-error="source"]')).toBeAttached()
 
-      await page.getByText(/^Filters · \d+$/).click()
+      await filtersChip(page).click()
       await page.locator('input[type=range]').fill('12')
       await page.getByText(/^Show \d+ stations?$/).click()
       await expect(page.getByText('< 12 km')).toBeVisible()

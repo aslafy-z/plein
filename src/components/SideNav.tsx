@@ -1,27 +1,97 @@
+import type { CSSProperties, ReactNode } from 'react';
 import { C } from '../theme';
 import { APP_VERSION } from '../lib/appUpdate';
 import { m } from '../paraglide/messages.js';
-import { LogoLockup } from './Logo';
-import WhatsNewButton from './WhatsNewButton';
+import { LogoGlyph, Wordmark } from './Logo';
+import LocateIcon from './LocateIcon';
+import { UnreadDot, WhatsNewGlyph } from './WhatsNewButton';
 import { geoNoticeLabel } from '../lib/labels';
 import { selectGeoNotice, useApp } from '../state/store';
 import { TABS, TabIcon, stationPageOnRoute, tabIsActive, tabLabel, tabTarget } from './NavBar';
 
+/** One shape for the whole menu: a picto over a word. « Configuració » is the
+    longest of the five languages, and sets the width. */
+const itemStyle: CSSProperties = {
+  display: 'flex',
+  flexDirection: 'column',
+  alignItems: 'center',
+  justifyContent: 'center',
+  gap: 5,
+  width: 76,
+  height: 58,
+  borderRadius: 14,
+  fontSize: 11.5,
+  lineHeight: 1.1,
+  cursor: 'pointer',
+  transition: 'background .25s var(--ease-snap), color .25s var(--ease-snap)',
+};
+
 /**
- * Desktop navigation: a rail down the side, always visible.
+ * What the app has to say, at the foot of the menu: the same shape as a
+ * section, the whole sentence in its tooltip and its accessible name, and a ✕
+ * in its corner when it can be put away.
+ */
+function Notice({
+  icon,
+  word,
+  sentence,
+  color,
+  onClick,
+  onDismiss,
+  dismissAria,
+}: {
+  icon: ReactNode;
+  word: string;
+  sentence: string;
+  color: string;
+  onClick: () => void;
+  onDismiss?: () => void;
+  dismissAria?: string;
+}) {
+  return (
+    <div style={{ position: 'relative' }}>
+      <button
+        className="press"
+        onClick={onClick}
+        title={sentence}
+        aria-label={sentence}
+        style={{ ...itemStyle, color, fontWeight: 700 }}
+      >
+        <span style={{ position: 'relative', display: 'flex' }}>{icon}</span>
+        {word}
+      </button>
+      {onDismiss && (
+        <button
+          onClick={onDismiss}
+          aria-label={dismissAria}
+          title={dismissAria}
+          style={{
+            position: 'absolute',
+            top: 0,
+            right: 0,
+            width: 24,
+            height: 24,
+            color: C.mut,
+            fontSize: 11,
+            fontWeight: 700,
+            cursor: 'pointer',
+          }}
+        >
+          ✕
+        </button>
+      )}
+    </div>
+  );
+}
+
+/**
+ * Desktop navigation: a narrow menu down the side, always visible, that
+ * leaves the width to the map.
  *
- * The bottom tab bar is a phone shape. On a window it takes the edge the
- * thumb can reach and no cursor ever visits, spends the full width on four
- * buttons, and leaves the top-left — where a desktop user looks for both the
- * product name and the sections — empty. The rail puts all three there, and
- * the labels ride next to the pictos instead of under them, so the tabs read
- * as a list rather than a toolbar.
- *
- * The bottom of the rail carries the app-level footer a desktop window has
- * room for: unread What's new (a sparkle on the phone's map), the install
- * offer (a full-width banner on a phone), the geolocation notice, and the
- * running version. App-level state, not map
- * controls — nothing of this covers the map.
+ * Its foot carries what a window has room for at the level of the app: unread
+ * What's new (a sparkle on the phone's map), the position notice, the install
+ * offer (a full-width banner on a phone), and the running version. Nothing of
+ * this covers the map.
  */
 export default function SideNav() {
   const app = useApp();
@@ -34,23 +104,39 @@ export default function SideNav() {
   return (
     <nav
       style={{
-        width: 208,
+        width: 84,
         flexShrink: 0,
         background: C.navBg,
         borderRight: `1px solid ${C.border}`,
         display: 'flex',
         flexDirection: 'column',
+        alignItems: 'center',
         gap: 4,
-        padding: '18px 12px 14px',
+        padding: '14px 3px 12px',
+        // A short window still reaches the foot
+        overflowY: 'auto',
+        scrollbarWidth: 'none',
       }}
     >
-      {/* The wordmark doubles as the way home, as it does on any website */}
+      {/* The logo doubles as the way home, as it does on any website */}
       <button
         onClick={() => app.go('map')}
         aria-label={m.nav_home_aria()}
-        style={{ display: 'flex', padding: '2px 8px 22px', cursor: 'pointer' }}
+        style={{
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+          gap: 1,
+          flexShrink: 0,
+          alignSelf: 'stretch',
+          margin: '0 13px 10px',
+          padding: '2px 0 16px',
+          borderBottom: `1px solid ${C.border15}`,
+          cursor: 'pointer',
+        }}
       >
-        <LogoLockup tile={32} glyph={21} fontSize={16} />
+        <LogoGlyph size={24} />
+        <Wordmark fontSize={16} />
       </button>
 
       {TABS.map((tab) => {
@@ -62,51 +148,14 @@ export default function SideNav() {
             onClick={() => app.go(tabTarget(tab, app.routeReady))}
             aria-current={active ? 'page' : undefined}
             style={{
-              position: 'relative',
-              display: 'flex',
-              alignItems: 'center',
-              gap: 12,
-              width: '100%',
-              padding: '11px 12px',
-              borderRadius: 12,
+              ...itemStyle,
+              flexShrink: 0,
               background: active ? C.accentSoft15 : 'transparent',
               color: active ? C.accent : C.mut,
-              fontSize: 14,
-              fontWeight: active ? 800 : 600,
-              textAlign: 'left',
-              cursor: 'pointer',
-              transition: 'background .25s var(--ease-snap), color .25s var(--ease-snap)',
+              fontWeight: active ? 700 : 600,
             }}
           >
-            {/* The active tab hangs its bar on the rail's edge, outside the
-                rounded background — a stronger mark than the tint alone */}
-            {active && (
-              <span
-                aria-hidden
-                className="anim-navmark"
-                style={{
-                  position: 'absolute',
-                  left: -12,
-                  top: 9,
-                  bottom: 9,
-                  width: 3,
-                  borderRadius: '0 2px 2px 0',
-                  background: C.accent,
-                }}
-              />
-            )}
-            {/* Fixed picto column: the four glyphs have different widths and
-                the labels must still line up */}
-            <span
-              style={{
-                width: 18,
-                display: 'flex',
-                justifyContent: 'center',
-                flexShrink: 0,
-              }}
-            >
-              <TabIcon tab={tab} color={active ? C.accent : C.faint} size={17} />
-            </span>
+            <TabIcon tab={tab} color={active ? C.accent : C.mut} size={17} />
             {tabLabel(tab)}
           </button>
         );
@@ -117,63 +166,86 @@ export default function SideNav() {
           marginTop: 'auto',
           display: 'flex',
           flexDirection: 'column',
-          gap: 10,
+          alignItems: 'center',
+          gap: 4,
           paddingTop: 16,
+          flexShrink: 0,
         }}
       >
-        <WhatsNewButton size={36} rail />
+        {app.whatsNew.length > 0 && (
+          <Notice
+            icon={
+              <>
+                <WhatsNewGlyph size={17} />
+                <UnreadDot style={{ position: 'absolute', top: -3, left: -7 }} />
+              </>
+            }
+            word={m.whatsnew_title()}
+            sentence={m.whatsnew_button_aria()}
+            color={C.accent}
+            onClick={() => app.setWhatsNewOpen('unread')}
+            onDismiss={() => app.dismissWhatsNew()}
+            dismissAria={m.whatsnew_dismiss_aria()}
+          />
+        )}
 
         {geoNotice && (
-          <button
+          <Notice
+            icon={
+              <LocateIcon
+                color={geoNotice === 'locating' ? C.mut : C.warn}
+                dot={false}
+                size={17}
+                spinning={geoNotice === 'locating'}
+              />
+            }
+            word={m.settings_location_section()}
+            sentence={geoNoticeLabel(geoNotice)}
+            color={geoNotice === 'locating' ? C.mut : C.warn}
             onClick={() => app.requestGeolocation()}
-            style={{
-              fontSize: 11.5,
-              fontWeight: 600,
-              color: C.mut,
-              textAlign: 'left',
-              lineHeight: 1.4,
-              padding: '0 8px',
-              cursor: 'pointer',
-            }}
-          >
-            {geoNoticeLabel(geoNotice)}
-          </button>
+          />
         )}
 
         {app.installBannerVisible && (
-          <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-            <button
-              onClick={() => app.promptInstall()}
-              title={m.install_pitch()}
-              style={{
-                flex: 1,
-                minWidth: 0,
-                fontSize: 12,
-                fontWeight: 700,
-                color: C.accent,
-                border: `1px solid ${C.accentBorder}`,
-                borderRadius: 12,
-                padding: '9px 10px',
-                textAlign: 'center',
-                cursor: 'pointer',
-                whiteSpace: 'nowrap',
-              }}
-            >
-              {m.install_action()}
-            </button>
-            <button
-              onClick={() => app.dismissInstallBanner()}
-              aria-label={m.install_dismiss_aria()}
-              title={m.install_dismiss_aria()}
-              style={{ color: C.mut, fontSize: 13, fontWeight: 700, padding: '0 4px' }}
-            >
-              ✕
-            </button>
-          </div>
+          <Notice
+            icon={<InstallIcon />}
+            word={m.nav_install()}
+            sentence={m.install_pitch()}
+            color={C.accent}
+            onClick={() => app.promptInstall()}
+            onDismiss={() => app.dismissInstallBanner()}
+            dismissAria={m.install_dismiss_aria()}
+          />
         )}
 
-        <div style={{ fontSize: 11, color: C.mut, padding: '0 8px' }}>v{APP_VERSION}</div>
+        <div
+          style={{
+            width: 76,
+            fontSize: 9.5,
+            color: C.mut,
+            textAlign: 'center',
+            overflowWrap: 'anywhere',
+            marginTop: 6,
+          }}
+        >
+          v{APP_VERSION}
+        </div>
       </div>
     </nav>
+  );
+}
+
+function InstallIcon() {
+  return (
+    <svg viewBox="0 0 16 16" width={17} height={17} aria-hidden>
+      <path
+        d="M8 2v7.5M4.8 6.6 8 9.8l3.2-3.2M2.5 13.5h11"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
   );
 }

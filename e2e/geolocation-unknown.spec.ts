@@ -71,7 +71,7 @@ test('a refused fix leaves the default area unclaimed', async ({ page }) => {
   await stubRefusedFix(page)
   await page.goto('/')
 
-  await expect(page.getByText('Default position: Toulouse · turn location on')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Default position: Toulouse · turn location on' })).toBeVisible()
   await expect(page.getByText('The best choice in this area')).toBeVisible()
   await expect(page.locator(USER_DOT)).toHaveCount(0)
   await expect(page.getByRole('button', { name: 'Recentre on my position' })).toHaveAttribute(
@@ -212,7 +212,7 @@ test.describe('a device located before', () => {
     await stubRefusedFix(page)
     await page.goto('/')
 
-    await expect(page.getByText('Last known position · turn location back on')).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Last known position · turn location back on' })).toBeVisible()
     await expect(page.locator(USER_DOT)).toHaveCount(1)
   })
 

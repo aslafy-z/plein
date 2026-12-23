@@ -859,11 +859,11 @@ export default function PlaceField(props: PlaceFieldProps) {
           border: `1px solid ${C.border09}`,
           // The attached list squares the bar's bottom so the two read as one
           borderRadius: showRows ? '22px 22px 0 0' : 22,
-          boxShadow: `0 14px 40px ${C.shadow55}`,
+          boxShadow: props.onClose ? undefined : `0 14px 40px ${C.shadow55}`,
           pointerEvents: 'auto',
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '13px 16px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, height: props.onClose ? 42 : undefined, padding: props.onClose ? '0 16px' : '13px 16px' }}>
           {field(false)}
           {props.onClose ? (
             <button

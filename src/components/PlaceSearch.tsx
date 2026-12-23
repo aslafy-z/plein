@@ -16,9 +16,11 @@ import type { GeocodeResult } from '../data/types';
 import { SEARCH_KEY } from '../lib/desktopKeys';
 import { useApp } from '../state/store';
 import PlaceField from './PlaceField';
+import { useIsDesktop } from '../lib/layout';
 
 export default function PlaceSearch() {
   const app = useApp();
+  const desktop = useIsDesktop();
   // Open/closed is NAV state, not the panel's own: on a phone the search is a
   // screen, and the system Back has to close it rather than leave the map.
   const open = app.searchOpen === 'area';
@@ -31,7 +33,8 @@ export default function PlaceSearch() {
     background: C.surface2,
     border: `1px solid ${C.border09}`,
     borderRadius: 28,
-    boxShadow: `0 8px 24px ${C.shadow40}`,
+    // On the panel's glass there is no map to stand out from
+    ...(desktop ? { height: 44 } : { boxShadow: `0 8px 24px ${C.shadow40}` }),
     pointerEvents: 'auto' as const,
     width: '100%',
   };
@@ -77,7 +80,8 @@ export default function PlaceSearch() {
             gap: 12,
             flex: 1,
             minWidth: 0,
-            padding: app.searchLabel ? '14px 6px 14px 18px' : '14px 18px',
+            alignSelf: 'stretch',
+            padding: desktop ? '0 6px 0 18px' : app.searchLabel ? '14px 6px 14px 18px' : '14px 18px',
           }}
         >
           {pinIcon}

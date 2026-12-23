@@ -79,7 +79,7 @@ test.describe('coming back to the foreground', () => {
     await expect.poll(() => savedFixLat(page)).toBe(LYON.lat)
     // The zone was following the user: it follows them there
     await expect.poll(() => new URL(page.url()).searchParams.get('ll')).toMatch(/^45\.76/)
-    await expect(page.getByText(OLD_NOTICE)).toHaveCount(0)
+    await expect(page.getByRole('button', { name: OLD_NOTICE })).toHaveCount(0)
   })
 
   test('a searched area stays where it is', async ({ page, context }) => {
@@ -114,7 +114,7 @@ test.describe('coming back to the foreground', () => {
     await page.clock.fastForward('02:00:00')
     await toForeground(page)
     // Not refreshed, so it is said to be old instead
-    await expect(page.getByText(OLD_NOTICE)).toBeVisible()
+    await expect(page.getByRole('button', { name: OLD_NOTICE })).toBeVisible()
     expect(await asks(page)).toBe(before)
   })
 })
@@ -138,7 +138,7 @@ test.describe('a fix from last week', () => {
     await context.grantPermissions(['geolocation'])
     await mockDevice(page, 'timeout')
     await gotoMap(page)
-    const notice = page.getByText(OLD_NOTICE)
+    const notice = page.getByRole('button', { name: OLD_NOTICE })
     await expect(notice).toBeVisible()
 
     await setDevice(page, TOULOUSE)

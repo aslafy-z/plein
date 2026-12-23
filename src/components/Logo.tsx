@@ -16,6 +16,14 @@ export function LogoGlyph({ size = 24, color = C.accent }: { size?: number; colo
   );
 }
 
+export function Wordmark({ fontSize }: { fontSize: number }) {
+  return (
+    <span style={{ fontSize, fontWeight: 800, color: C.ink, letterSpacing: '-.02em' }}>
+      Plein<span style={{ color: C.accent }}>.</span>
+    </span>
+  );
+}
+
 /**
  * Glyph + « Plein. » wordmark. `tagline` stacks a line under the wordmark and
  * `glow` haloes the glyph in accent light — the hero variant (Settings
@@ -35,11 +43,7 @@ export function LogoLockup({
   tagline?: string;
   glow?: boolean;
 }) {
-  const wordmark = (
-    <span style={{ fontSize, fontWeight: 800, color: C.ink, letterSpacing: '-.02em' }}>
-      Plein<span style={{ color: C.accent }}>.</span>
-    </span>
-  );
+  const wordmark = <Wordmark fontSize={fontSize} />;
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: tagline != null ? 14 : 10 }}>
       <div

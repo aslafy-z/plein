@@ -153,6 +153,7 @@
   "map_geo_default_pos": "Posició per defecte: Toulouse · activa la ubicació",
   "install_pitch": "Instal·la Plein. per obrir-lo amb un gest, fins i tot sense connexió.",
   "install_action": "⤓ Instal·la l'app",
+  "nav_install": "Instal·lar",
   "install_dismiss_aria": "No tornis a oferir la instal·lació",
   "map_share_view": "Comparteix aquesta vista",
   "map_recenter_aria": "Centra en la meva posició",

@@ -12,7 +12,7 @@ import { C } from '../theme';
  * ended up floating in the middle of nothing. Installing is an app-level offer,
  * not a map control — so it sits with the other app-level notices (a new build
  * available, a data source that fell back) at the top of the screen, in the
- * same bar shape. On desktop the offer lives at the bottom of the side rail
+ * same bar shape. On desktop the offer lives at the foot of the side menu
  * instead (see SideNav): a window has permanent chrome for it, and a bar
  * across the whole region was the loudest thing on every screen.
  */
