@@ -161,8 +161,8 @@ function extraProductLabel(id: ExtraProductId): string {
 
 /**
  * A `Station.services` entry: a known service or product id becomes catalog
- * copy, and free text from the gouv flux (« Vente d'additifs carburants »)
- * passes straight through — nobody can translate what the source invents.
+ * copy, and so do the usual free texts of the gouv flux. One that is not in
+ * the list passes straight through.
  */
 export function serviceLabel(raw: string): string {
   if (EXTRA_PRODUCT_IDS.includes(raw as ExtraProductId)) {
@@ -172,7 +172,32 @@ export function serviceLabel(raw: string): string {
     // The chip has room for the full sentence here, unlike the filter pill
     return raw === 'open24h' ? m.service_open24h_filter() : serviceTagLabel(raw as ServiceTag);
   }
-  return raw;
+  switch (raw) {
+    case 'Boutique alimentaire':
+    case 'Boutique non alimentaire':
+      return m.service_shop();
+    case 'Carburant additivé':
+    case "Vente d'additifs carburants":
+      return m.service_additives();
+    case 'Station de gonflage':
+      return m.service_air_pump();
+    case 'Lavage automatique':
+      return m.service_auto_wash();
+    case 'Lavage manuel':
+      return m.service_hand_wash();
+    case 'Vente de gaz domestique (Butane, Propane)':
+      return m.service_bottled_gas();
+    default:
+      return raw;
+  }
+}
+
+/** The services of a station in words, each idea once */
+export function serviceList(services: readonly string[]): { id: string; label: string }[] {
+  const seen = new Set<string>();
+  return services
+    .map((id) => ({ id, label: serviceLabel(id) }))
+    .filter(({ label }) => !seen.has(label) && seen.add(label));
 }
 
 /** Chip label of a station's opening status, e.g. « Open · closes at 20h30 » */

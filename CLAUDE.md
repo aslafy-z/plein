@@ -39,7 +39,8 @@ it lives only in `messages/fr.json`.
   paragraph as one long line and let the renderer wrap; only actual
   paragraph breaks get a newline.
 - The **only** admitted French outside the catalog is text a source API
-  invents (the gouv flux's free-text services) and proper nouns (enseignes,
+  invents and `serviceLabel()` does not know (the usual gouv services are
+  mapped to catalog copy in `src/lib/labels.ts`) and proper nouns (enseignes,
   domain names, `Haute-Garonne`).
 - **Debug chrome is exempt from the catalog rule.** The debug overlay
   (`src/components/DebugOverlay.tsx` — Settings › Offline data › Debug

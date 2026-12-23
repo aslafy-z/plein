@@ -2,7 +2,7 @@ import { test, expect, gotoMap } from './fixtures'
 
 // The vehicle profile is not cosmetic: switching to « Motorcycle » applies its presets
 // (E10, 15 L tank, 5.0 L/100 km) everywhere — the map chip, the prices
-// compared, the savings math — and survives a reload.
+// compared — and survives a reload.
 
 test('the Motorcycle profile applies its fuel, tank and consumption presets', async ({ page }) => {
   await gotoMap(page)

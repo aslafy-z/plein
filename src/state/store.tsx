@@ -3348,12 +3348,10 @@ function comparable<S extends Pick<Station, 'id' | 'prices'>>(
 }
 
 /**
- * Cheapest and dearest price for a fuel across a comparison set — what the
- * fiche's « the lowest » note and its savings figure are measured against.
+ * Cheapest and dearest price for a fuel across a comparison set.
  * Read through effectivePrice so the set holds the same stations the map and
  * the list show: an E10 comparison in Spain or Andorra is made of SP95
- * prices, and reading the raw `prices.e10` would leave it empty — no max, no
- * saving, a fiche claiming 0,00 € on every Spanish station.
+ * prices, and reading the raw `prices.e10` would leave it empty.
  */
 export function fuelRange(
   stations: Station[],
@@ -3369,6 +3367,27 @@ export function fuelRange(
     if (p > max) max = p;
   }
   return min === Infinity ? null : { min, max };
+}
+
+/**
+ * €/L a station costs over the cheapest of a comparison set, in displayed
+ * cents: 0 when it is that cheapest. Null when there is nothing honest to say:
+ * no other station to compare with, an old price, or a station outside the set
+ * that beats it.
+ */
+export function priceGap(
+  station: Station,
+  fuel: FuelId,
+  set: Station[],
+  at: number,
+): number | null {
+  const price = effectivePrice(station, fuel);
+  const others = set.filter((s) => s.id !== station.id);
+  const range = fuelRange(others, fuel, at);
+  if (!price || !range || isOldPrice(price, at)) return null;
+  const gap = priceCents(price.value) - priceCents(range.min);
+  if (gap > 0) return gap / 100;
+  return others.length < set.length ? 0 : null;
 }
 
 /**

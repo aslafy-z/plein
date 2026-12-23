@@ -48,6 +48,7 @@ import {
   travelMatrixKey,
   selectZoneBrandCounts,
   selectStopGap,
+  priceGap,
   selectZoneHasList,
   selectZoneRows,
   selectZoneTag,
@@ -1622,6 +1623,26 @@ describe('closed stations', () => {
   })
 })
 
+// ── Gap of a station page ────────────────────────────────────────────────────
+describe('priceGap', () => {
+  const at = (id: string, price: number) => station({ id, prices: diesel(price) })
+  const [a, b, c] = [at('a', 1.701), at('b', 1.704), at('c', 1.75)]
+  const gap = (s: Station, set: Station[]) => priceGap(s, 'diesel', set, 0)
+
+  it('compares displayed cents with the cheapest', () => {
+    expect(gap(a, [a, b, c])).toBe(0)
+    expect(gap(b, [a, b, c])).toBe(0)
+    expect(gap(c, [a, b, c])).toBeCloseTo(0.05, 10)
+  })
+
+  it('says nothing for a station alone, or cheaper from outside the set', () => {
+    expect(gap(a, [a])).toBeNull()
+    expect(gap(a, [c])).toBeNull()
+    expect(gap(c, [a])).toBeCloseTo(0.05, 10)
+    expect(gap(station({ id: 'dry' }), [a])).toBeNull()
+  })
+})
+
 // ── Old prices ───────────────────────────────────────────────────────────────
 describe('old prices', () => {
   const NOW = Date.parse('2026-12-23T12:00:00Z')
@@ -1651,6 +1672,16 @@ describe('old prices', () => {
   it('are crowned when there is nothing fresher', () => {
     const a = zone(priced('b', 1, 1.6, 40), priced('a', 1, 1.5, 8))
     expect(selectRecommended(a)?.id).toBe('a')
+  })
+
+  it('gives a station page no gap to state', () => {
+    const [old, fresh, dear] = [
+      priced('old', 1, 1.5, 8),
+      priced('fresh', 1, 1.7, 1),
+      priced('dear', 1, 1.9, 1),
+    ]
+    expect(priceGap(old, 'diesel', [old, fresh, dear], NOW)).toBeNull()
+    expect(priceGap(dear, 'diesel', [old, fresh, dear], NOW)).toBeCloseTo(0.2, 10)
   })
 
   it('are not the comparison of a station page either', () => {

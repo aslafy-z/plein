@@ -22,7 +22,7 @@ voltant i al llarg dels vostres trajectes, a França, Espanya, Andorra i Portuga
 
 <p align="center">
   <img src="docs/screenshots/ca/map.png" width="23%" alt="Mapa de preus al voltant d'Andorra la Vella" title="Els preus al vostre voltant" />
-  <img src="docs/screenshots/ca/station.png" width="23%" alt="Fitxa d'una estació: preu per combustible, diferència amb la més barata, serveis i estalvi en un dipòsit" title="La fitxa d'una estació" />
+  <img src="docs/screenshots/ca/station.png" width="23%" alt="Fitxa d'una estació: preu per combustible, diferència amb la més barata, horari i serveis" title="La fitxa d'una estació" />
   <img src="docs/screenshots/ca/trip.png" width="23%" alt="Trajecte Andorra la Vella → Barcelona al mapa, amb les estacions i els seus preus al llarg del recorregut" title="El vostre trajecte al mapa" />
   <img src="docs/screenshots/ca/route.png" width="23%" alt="Comparació d'estacions en un trajecte Andorra la Vella → Barcelona" title="Al vostre trajecte" />
 </p>

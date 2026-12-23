@@ -22,7 +22,7 @@ you and along your routes, in France, Spain, Andorra and Portugal.
 
 <p align="center">
   <img src="docs/screenshots/en/map.png" width="23%" alt="Price map around Toulouse" title="Prices around you" />
-  <img src="docs/screenshots/en/station.png" width="23%" alt="A station's page: price per fuel, gap to the cheapest, services and savings on a full tank" title="A station's page" />
+  <img src="docs/screenshots/en/station.png" width="23%" alt="A station's page: price per fuel, gap to the cheapest, opening hours and services" title="A station's page" />
   <img src="docs/screenshots/en/trip.png" width="23%" alt="Toulouse → Lille route on the map, with the priced stations along it" title="Your route on the map" />
   <img src="docs/screenshots/en/route.png" width="23%" alt="Station comparison on a Toulouse → Lille route" title="Along your route" />
 </p>
