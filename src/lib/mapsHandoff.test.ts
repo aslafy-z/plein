@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Station } from '../data/types'
-import { mapsHandoffUrl } from './mapsHandoff'
+import { mapsHandoffUrl, tripHandoffUrl } from './mapsHandoff'
 
 // 65 ROUTE D AGDE: the gouv flux puts it at 43.628, 1.48, some 370 m off
 // the TotalEnergies pumps OSM has at 43.62633, 1.47603
@@ -82,5 +82,33 @@ describe('mapsHandoffUrl', () => {
     expect(mapsHandoffUrl('android', { ...feed, brand: undefined, name: 'Station · Balma' })).toBe(
       `geo:43.628,1.48?q=43.628,1.48(${encodeURIComponent('Station · Balma')})`,
     )
+  })
+})
+
+describe('tripHandoffUrl', () => {
+  const from = { lat: 43.6, lng: 1.44 }
+  const to = { lat: 44.84, lng: -0.58 }
+  const base = 'https://www.google.com/maps/dir/?api=1'
+
+  it('starts from the fix of the maps app when the trip names no departure', () => {
+    expect(tripHandoffUrl({ to, stops: [] })).toBe(
+      `${base}&destination=44.84,-0.58&travelmode=driving`,
+    )
+  })
+
+  it('carries the stops in driving order', () => {
+    const stops = [{ lat: 44, lng: 1 }, { lat: 44.5, lng: 0 }]
+    expect(tripHandoffUrl({ from, to, stops })).toBe(
+      `${base}&origin=43.6,1.44&destination=44.84,-0.58&waypoints=44%2C1%7C44.5%2C0&travelmode=driving`,
+    )
+  })
+
+  it('carries what the trip avoids', () => {
+    const avoid = (over: object) =>
+      new URL(tripHandoffUrl({ to, stops: [], ...over })).searchParams.get('avoid')
+    expect(avoid({})).toBeNull()
+    expect(avoid({ avoidToll: true })).toBe('tolls')
+    expect(avoid({ avoidMotorway: true })).toBe('highways')
+    expect(avoid({ avoidToll: true, avoidMotorway: true })).toBe('tolls,highways')
   })
 })
