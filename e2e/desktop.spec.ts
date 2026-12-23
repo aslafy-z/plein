@@ -358,6 +358,9 @@ test.describe('the station page and the list', () => {
     await page.setViewportSize({ width: 1280, height: 620 })
     const list = page.getByTestId('zone-list')
     const rows = page.getByTestId('zone-row')
+    await expect(rows.first()).toBeVisible()
+    await page.waitForTimeout(800)
+    const zoom = await mapZoom(page)
     await rows.first().click()
     const beside = page.getByTestId('station-beside')
     await expect(beside).toBeVisible()
@@ -385,6 +388,8 @@ test.describe('the station page and the list', () => {
     const visible = (panel.x + panel.width + 1280) / 2
     await expect.poll(async () => Math.abs((await middle()) - visible)).toBeLessThan(30)
     expect(await top()).toBe(before)
+    // It pans, at the zoom the reader had
+    expect(await mapZoom(page)).toBe(zoom)
   })
 
   test('stand one over the other in a narrower window', async ({ page }) => {
