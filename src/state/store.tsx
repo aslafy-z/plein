@@ -1646,21 +1646,20 @@ export function AppProvider({ children }: { children: ReactNode }) {
   // the effective-price ranking. One matrix request fills real road km and
   // drive minutes for the stations nearest the user; everything else — and
   // any network failure — falls back to the CROW_ROAD_FACTOR estimate.
-  const [roadReach, setRoadReach] = useState<Record<string, ReachInfo>>({});
+  const [measuredReach, setMeasuredReach] = useState<MeasuredReach | null>(null);
+  const roadReach = useMemo(() => reachFrom(measuredReach, userPos), [measuredReach, userPos]);
   const reachKey = useRef<string | null>(null);
   // Reactive here so the effects below re-run when the switch flips — the
   // fetch paths themselves read `isForcedOffline()` at call time.
   const forcedOffline = useForcedOffline();
   useEffect(() => {
     const provider = getProviders(stations.activeSource).route;
-    // Nothing measurable this round → drop what the last round measured. Those
-    // numbers were measured from a position the user may since have left, and
-    // keeping them would show distances from there; crow-flies is the honest
-    // degradation. The key goes too, so the very same set can be measured
-    // again once it becomes reachable.
+    // Nothing measurable this round → drop what the last round measured;
+    // crow-flies is the honest degradation. The key goes too, so the very same
+    // set can be measured again once it becomes reachable.
     const dropReach = () => {
       reachKey.current = null;
-      setRoadReach((prev) => (Object.keys(prev).length ? {} : prev));
+      setMeasuredReach(null);
     };
     // Forced offline: no matrix request goes out, and crow-flies is the
     // honest degradation, exactly as when nothing is measurable. The demo
@@ -1694,16 +1693,17 @@ export function AppProvider({ children }: { children: ReactNode }) {
       )
       .then((reach) => {
         if (reachKey.current !== key) return;
-        const next: Record<string, ReachInfo> = {};
+        const byId: Record<string, ReachInfo> = {};
         candidates.forEach((s, i) => {
           const r = reach[i];
-          if (r) next[s.id] = r;
+          if (r) byId[s.id] = r;
         });
-        setRoadReach(next);
+        setMeasuredReach({ origin: userPos, byId });
       })
       .catch(() => {
-        // Crow-flies stays on screen; clearing the key lets the next data
-        // refresh retry instead of pinning the failure until the user moves
+        // Clearing the key lets the next data refresh retry instead of
+        // pinning the failure until the user moves. Numbers measured from this
+        // same place stay; `reachFrom` has already dropped any other.
         if (reachKey.current === key) reachKey.current = null;
       });
   }, [stations.activeSource, stations.data, userPos, forcedOffline]);
@@ -2963,6 +2963,30 @@ export function selectReachCandidates(stations: Station[], userPos: GeoPoint): S
     .sort((a, b) => a.crowKm - b.crowKm)
     .slice(0, ROAD_REACH_MAX)
     .map((c) => c.s);
+}
+
+/** Road distances of one matrix answer, with the position they start from */
+export interface MeasuredReach {
+  origin: GeoPoint;
+  byId: Record<string, ReachInfo>;
+}
+
+/** How far the user may drift before measured distances stop being theirs —
+    just over the ~100 m step that makes the store measure again */
+const REACH_ORIGIN_KM = 0.15;
+const NO_REACH: Record<string, ReachInfo> = {};
+
+/**
+ * The measured distances that hold at `pos`: all of them where they were
+ * measured, none from anywhere else. Decided from the position alone, so they
+ * are gone the moment the user has moved, whatever the next call answers.
+ */
+export function reachFrom(
+  measured: MeasuredReach | null,
+  pos: GeoPoint,
+): Record<string, ReachInfo> {
+  if (!measured || haversineKm(measured.origin, pos) > REACH_ORIGIN_KM) return NO_REACH;
+  return measured.byId;
 }
 
 // CROW_ROAD_FACTOR (imported above, re-exported): only the ROAD_REACH_MAX

@@ -20,6 +20,7 @@ import {
   fuelRange,
   priceCents,
   priceTier,
+  reachFrom,
   roadReachOf,
   selectAdBlueAnswerable,
   selectAutonomy,
@@ -532,6 +533,23 @@ describe('selectSorted', () => {
 })
 
 // ── Road-distance scale ──────────────────────────────────────────────────────
+describe('reachFrom', () => {
+  const byId = { a: { distanceKm: 2.6, durationMin: 5 } }
+  const measured = { origin: { lat: 43.6047, lng: 1.4442 }, byId }
+
+  it('keeps the measured distances through a GPS jitter', () => {
+    expect(reachFrom(measured, { lat: 43.6054, lng: 1.4442 })).toBe(byId)
+  })
+
+  it('drops them once the user has left the place they start from', () => {
+    expect(reachFrom(measured, { lat: 43.6247, lng: 1.4442 })).toEqual({})
+  })
+
+  it('has nothing before the first answer', () => {
+    expect(reachFrom(null, measured.origin)).toEqual({})
+  })
+})
+
 describe('roadReachOf', () => {
   it('measures when the matrix covered the station, estimates otherwise', () => {
     expect(roadReachOf(10, { distanceKm: 12.4, durationMin: 21 })).toEqual({
