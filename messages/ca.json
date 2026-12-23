@@ -526,7 +526,7 @@
   "settings_profile_hint": "canviar de perfil aplica {fuel} · dipòsit de {tank} L · {consumption} L/100 km",
   "settings_default_fuel": "Carburant per defecte",
   "settings_tank": "Dipòsit",
-  "settings_tank_hint": "serveix per calcular l'estalvi per ple",
+  "settings_tank_hint": "serveix per planificar les parades d'un trajecte",
   "settings_consumption": "Consum mitjà",
   "settings_consumption_hint": "serveix per calcular l'autonomia i el cost de carburant del trajecte",
   "settings_location_section": "Ubicació",
