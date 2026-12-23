@@ -71,7 +71,7 @@ test('the zone list floats over the map, and a row selects on it', async ({ page
 
   // One click on a row: its page opens beside the list, which stays put,
   // and closing it hands the zone card back
-  await page.locator('button[aria-label^="Open the "][aria-label$=" sheet"]').nth(1).click()
+  await page.getByTestId('zone-row').nth(1).click()
   await expect(page.getByText('Services')).toBeVisible()
   await expect(list).toBeVisible()
   // The rail still says where the reader is
@@ -161,7 +161,7 @@ test('a station page leaves the list and the menu in sight', async ({ page }) =>
 })
 
 test('comparing stations leaves one fiche to close, not a pile', async ({ page }) => {
-  const rows = page.locator('button[aria-label^="Open the "][aria-label$=" sheet"]')
+  const rows = page.getByTestId('zone-row')
   const depth = await page.evaluate(() => history.length)
 
   await rows.nth(0).click()
@@ -183,7 +183,7 @@ test('comparing stations leaves one fiche to close, not a pile', async ({ page }
 })
 
 test('browser back leaves the fiche instead of replaying the stations read', async ({ page }) => {
-  const rows = page.locator('button[aria-label^="Open the "][aria-label$=" sheet"]')
+  const rows = page.getByTestId('zone-row')
 
   await rows.nth(0).click()
   await expect(page.getByText('Services')).toBeVisible()

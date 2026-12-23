@@ -143,7 +143,7 @@ export default function FavoritesScreen() {
                   <button
                     data-testid="favorite-row"
                     onClick={() => locate(f)}
-                    aria-label={m.sheet_locate_aria({ station: f.name })}
+                    title={m.sheet_locate_aria({ station: f.name })}
                     style={{ display: 'flex', alignItems: 'center', gap: 12, flex: 1, minWidth: 0 }}
                   >
                     <BrandAvatar label={f.name} init={f.init} size={40} fontSize={13} />
@@ -472,7 +472,6 @@ function PanelRow({
       <button
         data-testid="favorite-row"
         onClick={onOpen}
-        aria-label={label}
         title={label}
         style={{
           display: 'flex',

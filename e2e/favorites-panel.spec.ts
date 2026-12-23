@@ -88,7 +88,7 @@ test.describe('a favorite the app cannot read by id', () => {
   test('goes to its area on the map', async ({ page }) => {
     await gotoMap(page)
     await page.getByRole('button', { name: 'Favorites', exact: true }).click()
-    await page.getByRole('button', { name: 'Show Station du Port on the map' }).first().click()
+    await page.getByTitle('Show Station du Port on the map').first().click()
     await expect(page.getByTestId('zone-panel')).toBeVisible()
     expect(new URL(page.url()).pathname).toBe('/')
   })
