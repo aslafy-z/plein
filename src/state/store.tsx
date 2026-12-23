@@ -163,8 +163,6 @@ import { showToast } from '../lib/toast';
 
 export * from './selectors';
 
-export * from './selectors';
-
 // ── Constants ────────────────────────────────────────────────────────────────
 /** Toulouse Capitole — default position when geolocation is unavailable */
 export const DEFAULT_POS: GeoPoint = { lat: 43.6047, lng: 1.4442 };

@@ -1773,6 +1773,33 @@ describe('priceCents', () => {
   })
 })
 
+describe('the plan is computed once per set of inputs', () => {
+  const base = routeApp({ startTankPct: 10 })
+
+  it('stands through a change it does not depend on', () => {
+    const { plan } = selectRouteAnalysis(base)
+    expect(plan).not.toBeNull()
+    const typing: AppStore = { ...base, toText: 'Par' }
+    expect(selectRouteAnalysis(typing).plan).toBe(plan)
+    expect(selectRouteOptions(typing)).toBe(selectRouteOptions(base))
+  })
+
+  it.each<Partial<AppStore>>([
+    { routeState: { ...base.routeState } },
+    { sourceId: 'fr' },
+    { fuel: 'e10' },
+    { tank: 40 },
+    { consumption: 7 },
+    { startTankPct: 50 },
+    { arrivalTankPct: 20 },
+    { plannedStops: {} },
+    { hoursAt: base.hoursAt + 300_000 },
+  ])('is computed again with %o', (change) => {
+    const { plan } = selectRouteAnalysis(base)
+    expect(selectRouteAnalysis({ ...base, ...change }).plan).not.toBe(plan)
+  })
+})
+
 describe('selectRouteAnalysis opening hours at arrival', () => {
   // Leaving at 20:00. A device-clock station id: no country, no zone.
   beforeEach(() => {
