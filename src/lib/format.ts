@@ -91,26 +91,22 @@ export function durationLabel(min: number, estimated = false): string {
   );
 }
 
-/** Minutes from midnight as a wall-clock label — « 20 h 30 » is French for 20:30 */
-export function minutesLabel(minutesFromMidnight: number): string {
-  const day = 24 * 60;
-  const mm = ((minutesFromMidnight % day) + day) % day;
-  const hours = Math.floor(mm / 60);
-  return mm % 60 === 0
-    ? m.unit_hours({ hours })
-    : m.unit_hours_minutes({ hours, minutes: String(mm % 60).padStart(2, '0') });
-}
-
 const clockFormats = new Map<string, Intl.DateTimeFormat>();
 
 /** Wall-clock label for a Date, in the active locale's convention */
-export function clockLabel(d: Date): string {
-  let f = clockFormats.get(getLocale());
+export function clockLabel(d: Date, timeZone?: string): string {
+  const key = `${getLocale()} ${timeZone}`;
+  let f = clockFormats.get(key);
   if (!f) {
-    f = new Intl.DateTimeFormat(getLocale(), { hour: 'numeric', minute: '2-digit' });
-    clockFormats.set(getLocale(), f);
+    f = new Intl.DateTimeFormat(getLocale(), { hour: 'numeric', minute: '2-digit', timeZone });
+    clockFormats.set(key, f);
   }
   return f.format(d);
+}
+
+/** Minutes from midnight as the same wall-clock label, wrapping past a day */
+export function minutesLabel(minutesFromMidnight: number): string {
+  return clockLabel(new Date(minutesFromMidnight * 60_000), 'UTC');
 }
 
 const dayMonthFormats = new Map<string, Intl.DateTimeFormat>();

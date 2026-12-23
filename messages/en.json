@@ -65,9 +65,35 @@
   "vehicle_motorcycle": "Motorcycle",
   "brand_independent": "Independents & others",
   "hours_open_24h": "Open 24/7",
-  "hours_open_until": "Open · closes at {time}",
+  "hours_open_until": [
+    {
+      "declarations": [
+        "input time",
+        "input hour"
+      ],
+      "selectors": [
+        "hour"
+      ],
+      "match": {
+        "hour=*": "Open · closes at {time}"
+      }
+    }
+  ],
   "hours_closed_today": "Closed today",
-  "hours_opens_at": "Closed · opens at {time}",
+  "hours_opens_at": [
+    {
+      "declarations": [
+        "input time",
+        "input hour"
+      ],
+      "selectors": [
+        "hour"
+      ],
+      "match": {
+        "hour=*": "Closed · opens at {time}"
+      }
+    }
+  ],
   "hours_closed": "Closed",
   "hours_unknown": "hours unknown",
   "hours_short_open_24h": "open 24/7",
@@ -407,8 +433,36 @@
   "ribbon_plan_buy": "≈ {litres} L to buy · {cost} €",
   "ribbon_litres_short": "≈ {litres} L",
   "ribbon_stop_open": "Open when you arrive (≈ {time})",
-  "ribbon_stop_open_until": "Open when you arrive (≈ {time}), closes at {close}",
-  "ribbon_stop_opens_at": "Closed when you arrive (≈ {time}), opens at {open}",
+  "ribbon_stop_open_until": [
+    {
+      "declarations": [
+        "input time",
+        "input close",
+        "input hour"
+      ],
+      "selectors": [
+        "hour"
+      ],
+      "match": {
+        "hour=*": "Open when you arrive (≈ {time}), closes at {close}"
+      }
+    }
+  ],
+  "ribbon_stop_opens_at": [
+    {
+      "declarations": [
+        "input time",
+        "input open",
+        "input hour"
+      ],
+      "selectors": [
+        "hour"
+      ],
+      "match": {
+        "hour=*": "Closed when you arrive (≈ {time}), opens at {open}"
+      }
+    }
+  ],
   "ribbon_stop_closed": "Closed when you arrive (≈ {time})",
   "ribbon_closed_short": "closed on arrival",
   "ribbon_no_stop_needed": "No fuel stop needed",
@@ -419,10 +473,16 @@
   "ribbon_infeasible_gap": "The stations found cannot be chained beyond KM {km} without eating into the reserve.",
   "ribbon_infeasible_arrival_title": "Cannot arrive with {percent} % in the tank",
   "ribbon_infeasible_arrival": "The stations found do not let you arrive with {percent} % in the tank. Lower the tank on arrival.",
+  "ribbon_infeasible_stop_title": "Trip impossible with this stop",
   "ribbon_manual_stops_invalid": "Some selected stops cannot be planned (fuel not sold there, or off the route).",
   "ribbon_go_there": "Go there",
   "ribbon_add_stop_aria": "Add {station} to the trip",
+  "ribbon_remove_stop": "Remove from the trip",
   "ribbon_remove_stop_aria": "Remove {station} from the trip",
+  "ribbon_keep_stop": "Keep this stop",
+  "ribbon_keep_stop_aria": "Keep this stop: {station}",
+  "ribbon_kept_stop": "Kept",
+  "ribbon_kept_stop_aria": "Kept: {station}",
   "route_error_unavailable": "Route unavailable right now.",
   "route_error_offline": "Route unavailable. Check your connection.",
   "ribbon_error_fallback": "Route unavailable.",

@@ -73,9 +73,11 @@ export function infeasibleTitle(
   diag: InfeasibleDiagnostics | undefined,
   arrivalTankPct: number,
   missing?: readonly StationCountry[],
+  blocking?: RouteStation | null,
 ): string {
   // The trip may well be possible on the stations nobody could list
   if (missing) return m.ribbon_plan_incomplete_title();
+  if (blocking) return m.ribbon_infeasible_stop_title();
   return diag?.arrivalFloorUnmet
     ? m.ribbon_infeasible_arrival_title({ percent: arrivalTankPct })
     : m.ribbon_infeasible_title();
@@ -154,6 +156,23 @@ export const noticeStyle = {
   fontWeight: 700,
   lineHeight: 1.4,
 } as const;
+
+function PinIcon({ color, filled }: { color: string; filled: boolean }) {
+  return (
+    <svg viewBox="0 0 16 16" width={14} height={14} aria-hidden>
+      <path
+        d="M5 1.8h6M6 1.8v4.4L3.8 9.4h8.4L10 6.2V1.8M8 9.4v5"
+        style={{
+          fill: filled ? color : 'none',
+          stroke: color,
+          strokeWidth: 1.5,
+          strokeLinecap: 'round',
+          strokeLinejoin: 'round',
+        }}
+      />
+    </svg>
+  );
+}
 
 export const retryStyle = {
   color: C.accent,
@@ -523,15 +542,19 @@ export default function RouteTimeline() {
           <div style={{ display: 'flex', gap: 10, marginTop: 12, alignItems: 'center' }}>
             <ActionPill onClick={() => app.openInMaps(st)} label={m.ribbon_go_there()} />
             <div style={{ flex: 1 }} />
-            <button
-              className="press"
+            {/* The plan already stops here: what is left to say is that it
+                must, whatever else changes */}
+            <ActionPill
+              tone={inRun ? 'accent' : 'neutral'}
               onClick={() => app.togglePlannedStop(st.id)}
-              title={toggleLabel(st)}
-              aria-label={toggleLabel(st)}
-              style={toggleStyle(st.id, 34)}
-            >
-              {inRun ? '✓' : '+'}
-            </button>
+              icon={<PinIcon color={actionPillInk(inRun ? 'accent' : 'neutral')} filled={inRun} />}
+              label={inRun ? m.ribbon_kept_stop() : m.ribbon_keep_stop()}
+              aria-label={
+                inRun
+                  ? m.ribbon_kept_stop_aria({ station: st.name })
+                  : m.ribbon_keep_stop_aria({ station: st.name })
+              }
+            />
           </div>
         </div>
       </div>
@@ -961,11 +984,29 @@ export default function RouteTimeline() {
                   }}
                 >
                   <div style={{ fontSize: 13.5, fontWeight: 800, color: C.warn }}>
-                    {infeasibleTitle(plan.diagnostics, app.arrivalTankPct)}
+                    {infeasibleTitle(
+                      plan.diagnostics,
+                      app.arrivalTankPct,
+                      undefined,
+                      analysis.blockingStop,
+                    )}
                   </div>
                   <div style={{ fontSize: 12, color: C.mut, marginTop: 3, lineHeight: 1.45 }}>
-                    {infeasibleLabel(plan.diagnostics, analysis.limitKm, app.arrivalTankPct)}
+                    {analysis.blockingStop
+                      ? `${analysis.blockingStop.name} · ${m.ribbon_km_marker({ km: Math.round(analysis.blockingStop.kmAlong) })}`
+                      : infeasibleLabel(plan.diagnostics, analysis.limitKm, app.arrivalTankPct)}
                   </div>
+                  {analysis.blockingStop && (
+                    <div style={{ display: 'flex', marginTop: 10 }}>
+                      <ActionPill
+                        onClick={() => app.togglePlannedStop(analysis.blockingStop!.id)}
+                        label={m.ribbon_remove_stop()}
+                        aria-label={m.ribbon_remove_stop_aria({
+                          station: analysis.blockingStop.name,
+                        })}
+                      />
+                    </div>
+                  )}
                 </div>
               </div>
             )}
