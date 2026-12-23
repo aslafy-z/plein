@@ -14,7 +14,7 @@
 // `data-sheet-no-drag` (a horizontal slider…) keeps its own gesture.
 import { useCallback, useEffect, useRef, type ReactNode } from 'react';
 import { C } from '../theme';
-import { returnFocus, trapTab } from '../lib/focus';
+import { trapTab, useDialogFocus } from '../lib/focus';
 import { prefersReducedMotion } from '../lib/motion';
 import {
   DRAG_SLOP_PX,
@@ -55,11 +55,7 @@ export default function ModalSheet({
   // A modal takes the keyboard with it: focus moves into the sheet when it
   // opens and goes back to whatever opened it (the chip) when it unmounts —
   // however that happens: the handle, the scrim, Escape or the system Back.
-  useEffect(() => {
-    const opener = document.activeElement;
-    sheetRef.current?.focus({ preventScroll: true });
-    return () => returnFocus(opener);
-  }, []);
+  useDialogFocus(sheetRef);
 
   const g = useRef({
     active: false,

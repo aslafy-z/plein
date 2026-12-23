@@ -1,11 +1,13 @@
 // Where the keyboard stands when something opens over a screen, and where it
 // goes once that is closed.
 
+import { useEffect, useRef, type RefObject } from 'react';
+
 const TABBABLE =
   'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 /** Keeps Tab inside `el`, which hides the rest of the screen */
-export function trapTab(e: React.KeyboardEvent, el: HTMLElement | null): void {
+export function trapTab(e: { key: string; shiftKey: boolean; preventDefault(): void }, el: HTMLElement | null): void {
   if (e.key !== 'Tab' || !el) return;
   const stops = [...el.querySelectorAll<HTMLElement>(TABBABLE)];
   if (stops.length === 0) {
@@ -43,4 +45,17 @@ export function returnFocus(...targets: (Element | null)[]): void {
   main.tabIndex = -1;
   main.addEventListener('blur', () => main.removeAttribute('tabindex'), { once: true });
   main.focus({ preventScroll: true });
+}
+
+/** A dialog takes the focus as it opens, and gives it back to its opener */
+export function useDialogFocus(ref: RefObject<HTMLElement>, enabled = true): void {
+  // Kept across the second mount of React's strict mode, which would
+  // otherwise find the dialog itself
+  const opener = useRef<Element | null>(null);
+  useEffect(() => {
+    if (!enabled) return;
+    opener.current ??= document.activeElement;
+    ref.current?.focus({ preventScroll: true });
+    return () => returnFocus(opener.current);
+  }, [enabled, ref]);
 }
