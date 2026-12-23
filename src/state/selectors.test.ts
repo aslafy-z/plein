@@ -51,6 +51,7 @@ import {
   selectZoneDelta,
   selectNearestOutside,
   selectZoneFuels,
+  selectZoneLoading,
   selectZoneOutageCount,
   sortFavoriteRows,
   effectiveFavSort,
@@ -163,6 +164,40 @@ describe('selectVisible', () => {
     station({ id: 'far', ...north(12), prices: diesel(1.6), tags: ['open24h', 'carWash'] }),
     station({ id: 'nofuel', ...north(2), prices: { e10: { value: 1.8 } } }),
   ]
+
+  it('names no station past what a partial answer knows, and keeps its pins', () => {
+    const partial = (over: Partial<AppStore['stations']> = {}) => ({
+      status: 'ready' as const,
+      data: zone,
+      activeSource: 'demo' as const,
+      refreshing: true,
+      partial: true,
+      area: { center: BASE, radiusKm: 8 },
+      ...over,
+    })
+    const within = app({ radius: 5, stations: partial() })
+    expect(selectVisible(within).length).toBeGreaterThan(0)
+    expect(selectZoneLoading(within)).toBe(false)
+
+    const past = [
+      app({ radius: 12, stations: partial() }),
+      app({ radius: 5, searchPos: north(4), stations: partial() }),
+      // Brands may still be missing from the list
+      app({ radius: 5, brandSel: ['Avia'], stations: partial() }),
+    ]
+    for (const a of past) {
+      expect(selectVisible(a)).toEqual([])
+      expect(selectRecommended(a)).toBeNull()
+      expect(selectZoneLoading(a)).toBe(true)
+    }
+    expect(selectMapStations(past[0]).length).toBeGreaterThan(0)
+    // Whole: the same circle is known
+    expect(
+      selectVisible(app({ radius: 12, stations: partial({ partial: undefined }) })).length,
+    ).toBeGreaterThan(0)
+    // Failed: no longer looking
+    expect(selectZoneLoading(app({ radius: 12, stations: partial({ refreshing: false }) }))).toBe(false)
+  })
 
   it('applies the radius, the fuel and every selected service tag', () => {
     const base = app({ stations: { status: 'ready', data: zone, activeSource: 'demo', refreshing: false } })
