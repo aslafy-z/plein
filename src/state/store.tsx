@@ -4175,19 +4175,19 @@ export function selectZoneHasList(app: AppStore): boolean {
   );
 }
 
-/** Autonomy narrative for the route ribbon (depends on tank setting) */
-export function selectAutonomy(app: AppStore): { autonomyKm: number; limitKm: number } {
-  const startFuel = (app.tank * app.startTankPct) / 100;
-  const autonomyKm = Math.round((startFuel / app.consumption) * 100);
-  // The explicit reserve function draws the "you must stop" line, scaled by
-  // the standing route's motorway factor like the optimizer's reach — or the
-  // marker sits past the point where the plan says the car runs dry.
+/**
+ * How far the tank goes before its reserve, in km rounded to ten. It is both
+ * the range said at the departure and the place of the "you must stop" line.
+ * Scaled by the standing route's motorway factor like the optimizer's reach,
+ * or the line sits past the point where the plan says the car runs dry.
+ */
+export function selectRangeLimitKm(app: AppStore): number {
   const route = app.routeState.route;
   const factor = route
     ? speedConsumptionFactor(route.durationMin > 0 ? (route.distanceKm / route.durationMin) * 60 : 0)
     : 1;
-  const limitKm = Math.round(usableRangeKm(startFuel, app.consumption) / factor / 10) * 10;
-  return { autonomyKm, limitKm };
+  const startFuel = (app.tank * app.startTankPct) / 100;
+  return Math.round(usableRangeKm(startFuel, app.consumption) / factor / 10) * 10;
 }
 
 /** Arrival narrative of the ribbon's last row, as data */
@@ -4397,7 +4397,6 @@ export interface RouteAnalysis {
    */
   otherCandidates: RouteStation[];
   limitKm: number;
-  autonomyKm: number;
   needsStop: boolean;
   arrival: ArrivalEstimate | null;
   /** Stops the user picked by hand — constrained into the plan */
@@ -4507,7 +4506,7 @@ function alternativeScore(
 /** Everything the route timeline needs, computed from real data */
 export function selectRouteAnalysis(app: AppStore): RouteAnalysis {
   const { routeState } = app;
-  const { limitKm, autonomyKm } = selectAutonomy(app);
+  const limitKm = selectRangeLimitKm(app);
   const route = routeState.route;
   const plan = selectRoutePlan(app);
   const candidates = selectPlanCandidates(app);
@@ -4612,7 +4611,6 @@ export function selectRouteAnalysis(app: AppStore): RouteAnalysis {
     alternatives,
     otherCandidates,
     limitKm,
-    autonomyKm,
     needsStop,
     arrival,
     plannedStops: picked,

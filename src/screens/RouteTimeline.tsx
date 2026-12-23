@@ -288,7 +288,7 @@ export function RouteAwaited() {
       />
       {departureNode(
         routeFromLabel(app),
-        m.ribbon_departure_tank({ percent: app.startTankPct, km: analysis.autonomyKm }),
+        m.ribbon_departure_tank({ percent: app.startTankPct, km: analysis.limitKm }),
       )}
       {[0, 1, 2].map((i) => skeletonNode(i, !desktop))}
       {arrivalNode(routeToLabel(app), '')}
@@ -827,7 +827,7 @@ export default function RouteTimeline() {
         {/* Departure */}
         {departureNode(
           fromLabel,
-          m.ribbon_departure_tank({ percent: app.startTankPct, km: analysis.autonomyKm }),
+          m.ribbon_departure_tank({ percent: app.startTankPct, km: analysis.limitKm }),
         )}
 
         {/* The plan — placeholders while the corridor runs, retry when it

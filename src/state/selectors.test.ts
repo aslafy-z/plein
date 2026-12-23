@@ -22,7 +22,7 @@ import {
   reachFrom,
   roadReachOf,
   selectAdBlueAnswerable,
-  selectAutonomy,
+  selectRangeLimitKm,
   selectByPrice,
   selectFocusStation,
   selectMapStations,
@@ -1096,10 +1096,10 @@ const routeApp = (over: Partial<AppStore> = {}) =>
     ...over,
   })
 
-describe('selectAutonomy', () => {
-  it('derives autonomy from tank × level ÷ consumption, with a ~20 % reserve', () => {
-    expect(selectAutonomy(app())).toEqual({ autonomyKm: 538, limitKm: 430 })
-    expect(selectAutonomy(app({ startTankPct: 10 }))).toEqual({ autonomyKm: 77, limitKm: 60 })
+describe('selectRangeLimitKm', () => {
+  it('derives the range from tank × level ÷ consumption, less a ~20 % reserve', () => {
+    expect(selectRangeLimitKm(app())).toBe(430)
+    expect(selectRangeLimitKm(app({ startTankPct: 10 }))).toBe(60)
   })
 })
 
