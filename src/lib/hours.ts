@@ -155,17 +155,18 @@ function normalized(day: DayHours | undefined): HoursRange[] {
 /**
  * Status of a station open at `nowMin` of `day` in a range ending at `close`
  * (both in minutes from that day's midnight). The closing time is the end of
- * the last range reached without a gap, the following days' included.
+ * the last range reached without a gap, the following days' included. Midnight
+ * is not one when the source says nothing of the day after.
  */
 function openThrough(hours: StationHours, day: number, nowMin: number, close: number): OpenStatus {
   while (close - nowMin < 7 * DAY_MIN) {
     const offset = Math.floor(close / DAY_MIN);
     const minute = close - offset * DAY_MIN;
-    const next = normalized(hours.days[isoDayAfter(day, offset)]).find(
-      (r) => r.open <= minute && minute < r.close,
-    );
+    const after = hours.days[isoDayAfter(day, offset)];
+    const next = normalized(after).find((r) => r.open <= minute && minute < r.close);
     if (!next) {
-      return close - nowMin > DAY_MIN
+      const unknown = minute === 0 && !after?.closed && !after?.ranges.length;
+      return unknown || close - nowMin > DAY_MIN
         ? { open: true, kind: 'open' }
         : { open: true, kind: 'openUntil', atMinutes: close };
     }

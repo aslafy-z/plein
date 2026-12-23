@@ -59,8 +59,6 @@ describe('openStatus', () => {
   })
 })
 
-// Every instant below is pinned in UTC and read in a named zone, so these hold
-// whatever zone the runner is in.
 describe('openStatus through ranges that touch', () => {
   const DAY = 24 * 60
   const week = (days: [number, number][][]): StationHours => ({
@@ -98,11 +96,27 @@ describe('openStatus through ranges that touch', () => {
     expect(openStatus(night, at(23))).toMatchObject({ kind: 'openUntil', atMinutes: DAY + 2 * 60 })
   })
 
+  it('does not say it closes at midnight when nothing is known of the next day', () => {
+    // `X: 24H`, every other day left out
+    const only = week([allDay])
+    const hours: StationHours = { auto24: false, days: { 3: only.days[1] } }
+    expect(openStatus(hours, at(15))).toEqual({ open: true, kind: 'open' })
+    hours.days[4] = { closed: false, ranges: [] }
+    expect(openStatus(hours, at(15))).toEqual({ open: true, kind: 'open' })
+  })
+
+  it('says it when the next day is closed', () => {
+    const hours = week([allDay, allDay, allDay, [], allDay, allDay, allDay])
+    expect(openStatus(hours, at(15))).toEqual({ open: true, kind: 'openUntil', atMinutes: DAY })
+  })
+
   it('is open 24/7 when the whole week holds together', () => {
     expect(openStatus(week(Array(7).fill(allDay)), at(23))).toEqual({ open: true, kind: 'open24h' })
   })
 })
 
+// Every instant below is pinned in UTC and read in a named zone, so these hold
+// whatever zone the runner is in.
 describe('openStatus on the station wall clock', () => {
   it('reads the weekday and the minutes in the given zone, not on the device', () => {
     const hours = staffed(8 * 60, 21 * 60)
