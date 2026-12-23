@@ -591,11 +591,13 @@ describe('roadReachOf', () => {
     expect(roadReachOf(10, { distanceKm: 12.4, durationMin: 21 })).toEqual({
       distKm: 12.4,
       driveMin: 21,
+      estimated: false,
     })
     // No matrix row → crow-flies lifted onto the road scale, never raw
     const est = roadReachOf(10)
     expect(est.distKm).toBeCloseTo(10 * CROW_ROAD_FACTOR, 10)
     expect(est.driveMin).toBe(20)
+    expect(est.estimated).toBe(true)
     // A pump across the street still reads as a minute away
     expect(roadReachOf(0.1).driveMin).toBe(1)
   })
@@ -714,7 +716,11 @@ describe('searchOutOfReach / stationTrip', () => {
       roadReach: { a: { distanceKm: 13.2, durationMin: 14 } },
     })
     expect(selectVisible(a).find((s) => s.id === 'a')!.distKm).toBe(13.2)
-    expect(stationTrip(a, a.stations.data[0])).toEqual({ distKm: 13.2, driveMin: 14 })
+    expect(stationTrip(a, a.stations.data[0])).toEqual({
+      distKm: 13.2,
+      driveMin: 14,
+      estimated: false,
+    })
   })
 })
 

@@ -239,7 +239,7 @@ export default function ZoneList({
                 </div>
                 <div style={{ fontSize: 12, color: C.mut, marginTop: 1 }}>
                   {[
-                    tripOrigin ? distLabel(s.distKm) : undefined,
+                    tripOrigin ? distLabel(s.distKm, s.estimated) : undefined,
                     rowStatus ? openStatusShort(rowStatus) : undefined,
                   ]
                     .filter(Boolean)

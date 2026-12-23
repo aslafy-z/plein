@@ -3389,6 +3389,13 @@ export function reachFrom(
 /** ~40 km/h door-to-pump, for stations the reach matrix did not cover */
 const FALLBACK_MIN_PER_KM = 1.5;
 
+export interface StationTrip {
+  distKm: number;
+  driveMin: number;
+  /** Worked out from the crow-flies distance: the figures carry an « ≈ » */
+  estimated: boolean;
+}
+
 /**
  * Distance & drive time to a station, ALWAYS on the road scale: measured
  * numbers when the reach matrix covered it, an estimate derived from
@@ -3398,11 +3405,12 @@ const FALLBACK_MIN_PER_KM = 1.5;
 export function roadReachOf(
   crowKm: number,
   reach?: ReachInfo,
-): { distKm: number; driveMin: number } {
+): StationTrip {
   const distKm = reach?.distanceKm ?? crowKm * CROW_ROAD_FACTOR;
   return {
     distKm,
     driveMin: Math.max(1, Math.round(reach ? reach.durationMin : distKm * FALLBACK_MIN_PER_KM)),
+    estimated: reach == null,
   };
 }
 
@@ -3446,7 +3454,7 @@ export function stationTrip(
   app: Pick<AppStore, 'userPos' | 'searchPos' | 'roadReach'>,
   s: Pick<Station, 'id' | 'lat' | 'lng'>,
   outOfReach: boolean = searchOutOfReach(app),
-): { distKm: number; driveMin: number } {
+): StationTrip {
   const p = { lat: s.lat, lng: s.lng };
   if (outOfReach) return roadReachOf(haversineKm(app.searchPos, p));
   return roadReachOf(haversineKm(app.userPos, p), app.roadReach[s.id]);
