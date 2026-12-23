@@ -40,6 +40,8 @@ describe('distLabel', () => {
   it('uses metres under 1 km, tenths of km above', () => {
     expect(distLabel(0.85)).toBe('850 m')
     expect(distLabel(2.34)).toBe('2,3 km')
+    expect(distLabel(2.34, true)).toBe('≈ 2,3 km')
+    expect(durationLabel(4, true)).toBe('≈ 4 min')
   })
 })
 

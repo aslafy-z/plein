@@ -183,7 +183,7 @@ export default function StationDetail() {
   if (!s) return pending ? <StationDetailPending desktop={desktop} /> : null;
 
   // Same trip origin as the zone the fiche was opened from
-  const { distKm, driveMin } = stationTrip(app, s);
+  const { distKm, driveMin, estimated } = stationTrip(app, s);
   // Same figure the timeline card shows: the minutes on the plan's own legs
   // (routed when the matrix answered), the load-time estimate as fallback
   const routeDetourMin = isRoute
@@ -202,8 +202,8 @@ export default function StationDetail() {
       })
     : selectTripOriginKnown(app)
       ? m.detail_place_chip_nearby({
-          distance: distLabel(distKm),
-          duration: durationLabel(driveMin),
+          distance: distLabel(distKm, estimated),
+          duration: durationLabel(driveMin, estimated),
         })
       : null;
 

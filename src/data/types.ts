@@ -148,6 +148,8 @@ export interface NearbyStation extends Station {
   /** km from the search area center (drives the radius filter) */
   searchKm: number;
   driveMin: number;
+  /** `distKm` and `driveMin` are worked out from crow-flies, not measured */
+  estimated: boolean;
 }
 
 /** A station enriched with route-relative info */

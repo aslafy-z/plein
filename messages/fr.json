@@ -8,6 +8,7 @@
   "unit_percent": "{percent} %",
   "unit_size_under_kilobyte": "moins de 1 ko",
   "unit_minutes": "{minutes} min",
+  "unit_about": "≈ {value}",
   "unit_hours": "{hours} h",
   "unit_hours_minutes": "{hours} h {minutes}",
   "time_just_now": "à l'instant",
