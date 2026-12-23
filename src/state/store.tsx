@@ -3895,9 +3895,11 @@ export const selectSorted = cached((app: AppStore): NearbyStation[] => {
     return [...selectVisible(app)].sort((a, b) => a.distKm - b.distKm);
   const eff = (s: NearbyStation) => rankPrice(app, s);
   const at = new Date(app.hoursAt);
-  const shut = (s: NearbyStation) => Number(knownClosed(s, at));
-  return [...selectVisible(app)].sort((a, b) => {
-    if (shut(a) !== shut(b)) return shut(a) - shut(b);
+  const visible = selectVisible(app);
+  // Told once per station: the clock of its zone is too slow for a comparison
+  const shut = new Set(visible.filter((s) => knownClosed(s, at)));
+  return [...visible].sort((a, b) => {
+    if (shut.has(a) !== shut.has(b)) return shut.has(a) ? 1 : -1;
     const ea = eff(a);
     const eb = eff(b);
     if (ea === eb) return a.distKm - b.distKm;
