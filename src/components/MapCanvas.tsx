@@ -25,7 +25,7 @@ import {
   selectRecommended,
   selectPriceStats,
   effectivePrice,
-  priceTier,
+  stationTier,
   selectTripOriginKnown,
   type AppStore,
 } from '../state/store';
@@ -704,7 +704,7 @@ export default function MapCanvas({
       const focused = app.focusStationId === s.id;
       const dot = !priced.has(s.id) && !focused;
       const price = effectivePrice(s, app.fuel)!.value;
-      const tier = priceTier(price, stats, s.searchKm <= app.radius);
+      const tier = stationTier(app, s, stats);
       // The recommended pin wears the deal green whatever its tier — it must
       // agree with its green sheet card
       const deal = tier === 'deal' || best;

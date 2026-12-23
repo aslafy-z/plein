@@ -162,6 +162,7 @@ import {
   recordFavoritePrices,
   type FavoritePriceEntry,
 } from '../data/favoritePrices';
+import { isOldPrice, isOutdatedPrice } from '../lib/priceAge';
 import { knownClosed, stationClockMinutes, stationOpenStatus, type OpenStatus } from '../lib/hours';
 import { carryMissing } from '../data/partialArea';
 import { normalizeStationId, stationCountry, type StationCountry } from '../data/stationIds';
@@ -430,6 +431,17 @@ function paintArea(
 
 export type { RouteState };
 
+/**
+ * A stop the plan does without when it can: closed `minute` minutes after a
+ * departure at `departureAt`, or priced too long ago to rely on.
+ */
+function heldBackAt(s: RouteStation, fuel: FuelId, departureAt: number, minute: number): boolean {
+  return (
+    knownClosed(s, new Date(departureAt + minute * 60_000)) ||
+    isOutdatedPrice(effectivePrice(s, fuel), departureAt)
+  );
+}
+
 /** Candidate stations of the current route plan — pure, shared by the matrix
     effect and the selectors so both always describe the same set. A plan
     stands as long as a corridor stands: `stations` may be the previous key's
@@ -453,7 +465,7 @@ function planCandidatesFor(
       usableRangeKm((vehicle.tank * vehicle.startTankPct) / 100, vehicle.consumption) /
       speedConsumptionFactor(route.durationMin > 0 ? (route.distanceKm / route.durationMin) * 60 : 0),
     requiredIds: Object.keys(plannedStops).filter((id) => plannedStops[id]),
-    isClosedAt: (s, minute) => knownClosed(s, new Date(hoursAt + minute * 60_000)),
+    isHeldBackAt: (s, minute) => heldBackAt(s, fuel, hoursAt, minute),
   });
 }
 
@@ -3275,6 +3287,22 @@ export function effectivePrice(
 }
 
 /**
+ * The stations whose price can win a comparison: the old ones only count when
+ * there is nothing fresher.
+ */
+function comparable<S extends Pick<Station, 'id' | 'prices'>>(
+  stations: S[],
+  fuel: FuelId,
+  at: number,
+): S[] {
+  const fresh = stations.filter((s) => {
+    const price = effectivePrice(s, fuel);
+    return price != null && !isOldPrice(price, at);
+  });
+  return fresh.length ? fresh : stations;
+}
+
+/**
  * Cheapest and dearest price for a fuel across a comparison set — what the
  * fiche's « the lowest » note and its savings figure are measured against.
  * Read through effectivePrice so the set holds the same stations the map and
@@ -3285,10 +3313,11 @@ export function effectivePrice(
 export function fuelRange(
   stations: Station[],
   fuel: FuelId,
+  at: number,
 ): { min: number; max: number } | null {
   let min = Infinity;
   let max = -Infinity;
-  for (const s of stations) {
+  for (const s of comparable(stations, fuel, at)) {
     const p = effectivePrice(s, fuel)?.value;
     if (p == null) continue;
     if (p < min) min = p;
@@ -3654,9 +3683,9 @@ export const selectSorted = cached((app: AppStore): NearbyStation[] => {
   });
 });
 
-/** Cheapest STICKER price of the zone — labels (« best price ») and deltas */
+/** Cheapest STICKER price of the zone, old ones aside — labels (« best price ») and deltas */
 export function selectCheapest(app: AppStore): NearbyStation | null {
-  return selectByPrice(app)[0] ?? null;
+  return comparable(selectByPrice(app), app.fuel, app.hoursAt)[0] ?? null;
 }
 
 // effectiveLiterPrice (imported above, re-exported): the per-litre price with
@@ -3731,14 +3760,15 @@ const RECO_TIE_CENTS = 1;
  * difference they cannot even see.
  *
  * A station known to be closed is only crowned when the whole zone is: a
- * better price is no use at a pump that is shut.
+ * better price is no use at a pump that is shut. Likewise an old price, which
+ * may not be the one at the pump any more.
  */
 export const selectRecommended = cached((app: AppStore): NearbyStation | null => {
   const f = app.fuel;
   const at = new Date(app.hoursAt);
   const visible = selectVisible(app);
   const open = visible.filter((s) => !knownClosed(s, at));
-  const zone = open.length ? open : visible;
+  const zone = comparable(open.length ? open : visible, f, app.hoursAt);
   const eff = (s: NearbyStation) =>
     priceCents(effectiveLiterPrice(app, effectivePrice(s, f)!.value, s.distKm));
   let min = Infinity;
@@ -3838,7 +3868,7 @@ export interface PriceStats {
 export const selectPriceStats = cached((app: AppStore): PriceStats | null => {
   const f = app.fuel;
   // The painted area only: the retained areas' pins are colored against it
-  const pins = selectAreaPins(app);
+  const pins = comparable(selectAreaPins(app), f, app.hoursAt);
   if (!pins.length) return null;
   let min = Infinity;
   let max = -Infinity;
@@ -3851,7 +3881,7 @@ export const selectPriceStats = cached((app: AppStore): PriceStats | null => {
   }
   const mean = sum / pins.length;
   let zoneMin = Infinity;
-  for (const s of selectVisible(app)) {
+  for (const s of comparable(selectVisible(app), f, app.hoursAt)) {
     const p = effectivePrice(s, f)!.value;
     if (p < zoneMin) zoneMin = p;
   }
@@ -3884,20 +3914,28 @@ export function priceTier(price: number, stats: PriceStats | null, inZone = fals
   return 'mid';
 }
 
+/** Tier of a station's own price: an old one is neither a deal nor expensive */
+export function stationTier(
+  app: AppStore,
+  s: NearbyStation,
+  stats: PriceStats | null,
+): PriceTier {
+  const price = effectivePrice(s, app.fuel);
+  if (!price || isOldPrice(price, app.hoursAt)) return 'mid';
+  return priceTier(price.value, stats, s.searchKm <= app.radius);
+}
+
 /** Zone stations in the « good deal » tier, cheapest first */
 export const selectDeals = cached((app: AppStore): NearbyStation[] => {
   // The distribution is shared with whoever already asked for it this render
   const stats = selectPriceStats(app);
   if (!stats) return [];
-  const f = app.fuel;
-  return selectByPrice(app).filter(
-    (s) => priceTier(effectivePrice(s, f)!.value, stats, true) === 'deal',
-  );
+  return selectByPrice(app).filter((s) => stationTier(app, s, stats) === 'deal');
 });
 
 export const selectPriceRange = cached((app: AppStore): { min: number; max: number } | null => {
   const f = app.fuel;
-  const zone = selectVisible(app);
+  const zone = comparable(selectVisible(app), f, app.hoursAt);
   if (!zone.length) return null;
   // True extremes of the raw prices — selectByPrice ranks in cents with a
   // distance tie-break, so its first/last are not the exact min/max anymore
@@ -3931,18 +3969,18 @@ export interface ZoneDelta {
  * nothing: an EMPTY circle (a selected pin keeps its card even when the
  * radius holds no station — pins are not radius-limited, see
  * selectMapStations) or a station selected OUTSIDE the circle, which has no
- * « zone » to be cheap or dear in either.
+ * « zone » to be cheap or dear in either. An old price is not compared.
  */
 export function selectZoneDelta(app: AppStore, station: NearbyStation | null): ZoneDelta | null {
   if (!station) return null;
   const range = selectPriceRange(app);
-  if (!range || station.searchKm > app.radius) return null;
+  const price = effectivePrice(station, app.fuel);
+  if (!range || station.searchKm > app.radius || isOldPrice(price, app.hoursAt)) return null;
   const min = priceCents(range.min);
   if (selectCheapest(app)?.id === station.id) {
     return { amount: (priceCents(range.max) - min) / 100, best: true };
   }
-  const price = effectivePrice(station, app.fuel)?.value ?? 0;
-  return { amount: (priceCents(price) - min) / 100, best: false };
+  return { amount: (priceCents(price?.value ?? 0) - min) / 100, best: false };
 }
 
 /** Autonomy narrative for the route ribbon (depends on tank setting) */
@@ -4024,8 +4062,8 @@ const selectPlanLegs = cached((app: AppStore): PlanLegs | null => {
  * User-picked stops (plannedStops) are constrained INTO the plan; the ones the
  * optimizer cannot place (no price for the fuel, off the corridor) surface in
  * `selectRouteAnalysis().invalidPlannedStopIds` instead of being ignored.
- * A station closed when the trip gets there is a stop only when no plan does
- * without, or when the user picked it.
+ * A station closed when the trip gets there, or whose price is outdated, is a
+ * stop only when no plan does without, or when the user picked it.
  */
 export const selectRoutePlan = cached((app: AppStore): RoutePlan | null => {
   const { routeState } = app;
@@ -4060,7 +4098,7 @@ export const selectRoutePlan = cached((app: AppStore): RoutePlan | null => {
       requiredStationIds: required,
       quality: legs.quality,
     },
-    (id, minute) => knownClosed(stationById.get(id)!, new Date(app.hoursAt + minute * 60_000)),
+    (id, minute) => heldBackAt(stationById.get(id)!, app.fuel, app.hoursAt, minute),
   );
 });
 
@@ -4219,8 +4257,6 @@ export function selectRouteAnalysis(app: AppStore): RouteAnalysis {
   }
   const planIds = new Set(plan?.stops.map((s) => s.stationId) ?? []);
   const legs = plan ? selectPlanLegs(app) : null;
-  const closedAt = (s: RouteStation, minute = 0) =>
-    knownClosed(s, new Date(app.hoursAt + minute * 60_000));
   const ranked = !legs
     ? []
     : candidates
@@ -4233,10 +4269,10 @@ export function selectRouteAnalysis(app: AppStore): RouteAnalysis {
         .map((e) => ({
           station: e.c.station,
           score: alternativeScore(app, e.c.priceMilli, e.detour!),
-          closed: closedAt(e.c.station, e.minute),
+          heldBack: heldBackAt(e.c.station, app.fuel, app.hoursAt, e.minute ?? 0),
         }))
-        // Closed when the trip gets there comes last; among the others the
-        // strategy score is the ONLY ranking. Sorting the departure tank's
+        // Closed when the trip gets there, or outdated, comes last; among the
+        // others the strategy score is the ONLY ranking. Sorting the departure tank's
         // reach ahead of it looks prudent and is not: on a 20 % tank it fills
         // the list with whatever sits in the first 120 km — two pumps 20 min
         // off the road beat an on-corridor bargain further on — and an
@@ -4245,7 +4281,7 @@ export function selectRouteAnalysis(app: AppStore): RouteAnalysis {
         // is what says where the dry point falls.
         .sort(
           (a, b) =>
-            Number(a.closed) - Number(b.closed) ||
+            Number(a.heldBack) - Number(b.heldBack) ||
             a.score - b.score ||
             (a.station.id < b.station.id ? -1 : 1),
         )
