@@ -1049,10 +1049,7 @@ export default function Settings() {
                 color: C.mut,
               }}
             >
-              <span style={{ fontWeight: 700, color: C.body }}>
-                {m.settings_price_disclaimer_title()}
-              </span>
-              {m.settings_price_disclaimer_body()}
+              {m.settings_price_disclaimer()}
             </div>
           </div>
         </div>
