@@ -689,6 +689,7 @@ export default function PlaceField(props: PlaceFieldProps) {
           <button
             onClick={props.onClear}
             aria-label={props.clearAria ?? m.search_clear_aria()}
+            className="reach"
             style={{
               flexShrink: 0,
               alignSelf: 'stretch',
