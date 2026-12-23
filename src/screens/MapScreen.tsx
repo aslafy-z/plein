@@ -3,7 +3,14 @@ import { C, floatingPanelGlass, floatingPanelSlot } from '../theme';
 import { SERVICE_TAGS } from '../data/types';
 import { geoNoticeLabel } from '../lib/labels';
 import { forgetListPlace, listPlace } from '../lib/listPlace';
-import { PANEL_GAP, useIsDesktop, usePanelInset } from '../lib/layout';
+import {
+  PANEL_GAP,
+  PANEL_WIDTH,
+  STATION_PAGE_WIDTH,
+  useIsDesktop,
+  usePanelInset,
+  useStationBeside,
+} from '../lib/layout';
 import FuelButton from '../components/FuelButton';
 import { m } from '../paraglide/messages.js';
 import { useApp, selectGeoNotice, selectVisible, selectZoneHasList } from '../state/store';
@@ -27,6 +34,8 @@ export default function MapScreen() {
   // the same floating slot the zone panel uses, over the LIVE map — never a
   // page of its own that would unmount Leaflet on every open/close.
   const fiche = desktop && app.screen === 'detail';
+  // With the room for it, the page stands beside the list
+  const beside = useStationBeside() && fiche;
   // Settings take the same slot, alone
   const settings = desktop && app.screen === 'settings';
 
@@ -221,23 +230,21 @@ export default function MapScreen() {
           )}
         </div>
 
-        {/* Desktop: the floating glass panel. The zone list always rides the
-            top; opening a station stacks its fiche UNDER the list, so the
-            next station is one click away while its details are read — the
-            map at the right never gets covered. */}
+        {/* Desktop: the floating glass panel. Opening a station keeps the list:
+            its page stands beside it, or under it in a narrower window, so
+            the next station is one click away while its details are read. */}
         {desktop && (
           <div
             ref={panelRef}
             data-testid="zone-panel"
-            style={
-              hugPanel
-                ? {
-                    ...floatingPanelSlot,
-                    bottom: 'auto',
-                    maxHeight: `calc(100% - ${PANEL_GAP * 2}px)`,
-                  }
-                : floatingPanelSlot
-            }
+            style={{
+              ...floatingPanelSlot,
+              flexDirection: 'row',
+              ...(beside ? { width: `calc(${PANEL_WIDTH} + ${STATION_PAGE_WIDTH}px)` } : null),
+              ...(hugPanel
+                ? { bottom: 'auto', maxHeight: `calc(100% - ${PANEL_GAP * 2}px)` }
+                : null),
+            }}
           >
             <div aria-hidden style={floatingPanelGlass} />
             {settings ? (
@@ -254,7 +261,16 @@ export default function MapScreen() {
                 <Settings />
               </div>
             ) : (
-              <>
+              <div
+                style={{
+                  position: 'relative',
+                  width: PANEL_WIDTH,
+                  flexShrink: 0,
+                  minHeight: 0,
+                  display: 'flex',
+                  flexDirection: 'column',
+                }}
+              >
                 {/* Above the content: the suggestions drop over the list */}
                 <div
                   style={{
@@ -280,7 +296,7 @@ export default function MapScreen() {
                     display: 'flex',
                     flexDirection: 'column',
                     overflow: 'hidden',
-                    borderRadius: '0 0 17px 17px',
+                    borderRadius: beside ? '0 0 0 17px' : '0 0 17px 17px',
                     borderTop: `1px solid ${C.border08}`,
                   }}
                 >
@@ -288,15 +304,16 @@ export default function MapScreen() {
                     style={{
                       // Nothing to list above a fiche either: the zone gives its
                       // share of the panel back rather than leaving a gap over it
-                      flex: fiche ? (hasList ? '0 1 38%' : '0 0 auto') : 1,
+                      flex: fiche && !beside ? (hasList ? '0 1 38%' : '0 0 auto') : 1,
                       minHeight: 0,
                       display: 'flex',
                       flexDirection: 'column',
                     }}
                   >
-                    <ZonePanel listOnly={fiche} />
+                    {/* Beside a page the card is kept when it is all there is */}
+                    <ZonePanel listOnly={fiche && (hasList || !beside)} />
                   </div>
-                  {fiche && (
+                  {fiche && !beside && (
                     <div
                       key={app.detailId ?? 'fiche'}
                       className="sheet-swap"
@@ -312,7 +329,27 @@ export default function MapScreen() {
                     </div>
                   )}
                 </div>
-              </>
+              </div>
+            )}
+            {beside && (
+              <div
+                key={app.detailId ?? 'fiche'}
+                data-testid="station-beside"
+                className="sheet-swap"
+                style={{
+                  position: 'relative',
+                  flex: 1,
+                  minWidth: 0,
+                  minHeight: 0,
+                  display: 'flex',
+                  flexDirection: 'column',
+                  overflow: 'hidden',
+                  borderRadius: '0 17px 17px 0',
+                  borderLeft: `1px solid ${C.border12}`,
+                }}
+              >
+                <StationDetail />
+              </div>
             )}
           </div>
         )}

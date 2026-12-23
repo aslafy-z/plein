@@ -43,7 +43,7 @@ import { CONTENT_MAX_WIDTH, useIsDesktop } from '../lib/layout';
 import { LOCALES, type Locale } from '../lib/locale';
 import { m } from '../paraglide/messages.js';
 import { HAS_NATIVE_MAPS } from '../lib/env';
-import FoldSection, { CHEVRON, FOLD_ROW, RowTitle } from '../components/FoldSection';
+import FoldSection, { FOLD_ROW, RowChevron, RowTitle } from '../components/FoldSection';
 import ActionPill, { actionPillInk } from '../components/ActionPill';
 import CrossIcon from '../components/CrossIcon';
 import { LogoLockup } from '../components/Logo';
@@ -53,6 +53,9 @@ import { bugReportUrl, environmentLines } from '../lib/issueReport';
 
 const SECTION_LABEL: React.CSSProperties = { ...kicker(), marginBottom: 10 };
 
+/** The mark at the end of a line that opens something. The size is stated: inside
+    a button the browser would set its own. */
+const CHEVRON: React.CSSProperties = { color: C.faint, fontSize: 16 };
 /** Credits links — as dim as the text around them, under the price sources */
 const CREDIT_LINK: React.CSSProperties = { color: C.mut, textDecoration: 'underline' };
 
@@ -1226,7 +1229,7 @@ export default function Settings() {
 
             <button onClick={() => app.setWhatsNewOpen('all')} style={FOLD_ROW}>
               <RowTitle>{m.settings_whatsnew_title()}</RowTitle>
-              <span style={CHEVRON}>›</span>
+              <RowChevron to="right" />
             </button>
             {/* Only while the browser can actually offer it */}
             {app.installReady && (
@@ -1235,7 +1238,7 @@ export default function Settings() {
                 style={{ ...FOLD_ROW, borderTop: `1px solid ${C.divider}` }}
               >
                 <RowTitle>{m.settings_install_title()}</RowTitle>
-                <span style={CHEVRON}>›</span>
+                <RowChevron to="right" />
               </button>
             )}
           </div>

@@ -302,13 +302,13 @@ export default function StationDetail() {
 
   // The fiche itself — the same document in both arrangements. It fills the
   // screen on a phone, opening on a mini-map that gives the address a place.
-  // On a window it stacks under the zone list, over the LIVE map that is
+  // In a window it stands beside or under the zone list, over the LIVE map that is
   // already showing the station — a second map there would say nothing, so
   // its actions move to a compact header row instead.
   const body = (
     <>
       {desktop ? (
-        // Stacked under the list, the fiche is dismissed like a panel — a
+        // With the list in sight, the fiche is dismissed like a panel: a
         // cross, not a « back ». No « view on map » either: the live map at
         // the right is already showing the station.
         <div

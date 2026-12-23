@@ -752,7 +752,7 @@ export default function MapCanvas({
         const marker = L.marker([s.lat, s.lng], { zIndexOffset: z, icon });
         // Tapping a pin selects the station in the bottom-sheet card
         // (the full detail opens from there) — Google-Maps-like flow.
-        // With a fiche already open (desktop stacks it under the list), the
+        // With a fiche already open (desktop shows it with the list), the
         // tap swaps the fiche to that station instead: the reader is in
         // detail mode, a pin that only re-pointed a hidden card read as dead.
         // Settings hide the card too.

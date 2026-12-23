@@ -37,6 +37,12 @@ export const CONTENT_MAX_WIDTH = 760;
  */
 export const PANEL_WIDTH = 'var(--panel-w)';
 
+/** From here a station page stands beside the list, under it below that. The
+    same width as the 400 px panel (`--panel-w`, styles.css). */
+export const BESIDE_QUERY = '(min-width: 1280px)';
+/** Width the station page adds to the panel when it stands beside the list */
+export const STATION_PAGE_WIDTH = 372;
+
 /** Gap between a floating panel and the edges of the map stage it rides */
 export const PANEL_GAP = 12;
 
@@ -108,6 +114,11 @@ export function useMediaQuery(query: string): boolean {
 /** true when the window is wide enough for the desktop arrangement */
 export function useIsDesktop(): boolean {
   return useMediaQuery(DESKTOP_QUERY);
+}
+
+/** true when the station page has room beside the list */
+export function useStationBeside(): boolean {
+  return useMediaQuery(BESIDE_QUERY);
 }
 
 /** What `visualViewport` reports: the part of the window actually on screen */
