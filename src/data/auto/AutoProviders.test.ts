@@ -255,16 +255,19 @@ describe('AutoStationsProvider — stations known so far', () => {
     vi.restoreAllMocks()
   })
 
-  /** France publishes one station, then waits; Spain answers on `land` */
+  /** France publishes one station, then waits for `finish` or `lose`; Spain
+   *  answers on `land` */
   function start() {
     let land!: (stations: Station[]) => void
     let fail!: (reason: Error) => void
     let finish!: () => void
+    let lose!: (reason: Error) => void
     vi.spyOn(FrStationsProvider.prototype, 'getStationsNear').mockImplementation(
       (_center, _radius, opts) => {
         opts?.onPartial?.([station('fr-1', 0)], 8)
-        return new Promise((resolve) => {
+        return new Promise((resolve, reject) => {
           finish = () => resolve([station('fr-1', 0), station('fr-2', 0)])
+          lose = reject
         })
       },
     )
@@ -277,7 +280,7 @@ describe('AutoStationsProvider — stations known so far', () => {
     )
     const onPartial = vi.fn()
     const done = new AutoStationsProvider().getStationsNear(BIARRITZ, 25, { onPartial })
-    return { onPartial, done, land, fail, finish: () => finish() }
+    return { onPartial, done, land, fail, finish: () => finish(), lose: (e: Error) => lose(e) }
   }
 
   it('waits for every country in reach, then publishes what they all cover', async () => {
@@ -295,7 +298,20 @@ describe('AutoStationsProvider — stations known so far', () => {
     expect(onPartial).toHaveBeenCalledTimes(1)
   })
 
-  it('publishes nothing once a country has failed', async () => {
+  it('publishes what a country gave before it failed', async () => {
+    const { onPartial, done, land, lose } = start()
+    lose(new Error('page 2 down'))
+    await Promise.resolve()
+    land([station('es-1', 0)])
+    // The answer itself lacks France: the caller completes it from there
+    expect((await done).map((st) => st.id)).toEqual(['es-1'])
+    expect(onPartial).toHaveBeenCalledTimes(1)
+    const [stations, coveredKm] = onPartial.mock.calls[0] as [Station[], number]
+    expect(stations.map((st) => st.id)).toEqual(['fr-1', 'es-1'])
+    expect(coveredKm).toBe(8)
+  })
+
+  it('publishes nothing when a country failed with nothing', async () => {
     const { onPartial, done, fail, finish } = start()
     fail(new Error('es down'))
     finish()
