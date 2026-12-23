@@ -89,9 +89,9 @@ const MATRIX_MAX_POINTS = 32;
 const selectorCache = new WeakMap<object, Map<string, unknown>>();
 let selectorId = 0;
 
-function cached<A extends (string | number)[], T>(
-  select: (app: AppStore, ...args: A) => T,
-): (app: AppStore, ...args: A) => T {
+function cached<A extends (string | number)[], T, S extends object = AppStore>(
+  select: (app: S, ...args: A) => T,
+): (app: S, ...args: A) => T {
   const id = `${selectorId++}`;
   return (app, ...args) => {
     let entries = selectorCache.get(app);
@@ -1072,11 +1072,59 @@ export function planCandidatesFor(
   });
 }
 
+/** Everything the plan is computed from */
+const PLAN_INPUTS = [
+  'routeState',
+  'sourceId',
+  'fuel',
+  'tank',
+  'consumption',
+  'startTankPct',
+  'arrivalTankPct',
+  'plannedStops',
+  'hoursAt',
+] as const;
+type PlanInputs = Pick<AppStore, (typeof PLAN_INPUTS)[number]>;
+
+let lastPlanInputs: PlanInputs | undefined;
+
+/** One object for as long as no input of the plan changes, whatever else does in the store */
+function planInputs(app: PlanInputs): PlanInputs {
+  const last = lastPlanInputs;
+  if (last && PLAN_INPUTS.every((key) => Object.is(last[key], app[key]))) return last;
+  const { routeState, sourceId, fuel, tank, consumption } = app;
+  const { startTankPct, arrivalTankPct, plannedStops, hoursAt } = app;
+  lastPlanInputs = {
+    routeState,
+    sourceId,
+    fuel,
+    tank,
+    consumption,
+    startTankPct,
+    arrivalTankPct,
+    plannedStops,
+    hoursAt,
+  };
+  return lastPlanInputs;
+}
+
+/**
+ * `cached`, kept across store objects while the inputs of the plan stand: a
+ * letter typed in a field does not run the optimizer again. The selector sees
+ * these inputs only, so that reading anything else is a type error.
+ */
+function cachedOnPlan<A extends (string | number)[], T>(
+  select: (app: PlanInputs, ...args: A) => T,
+): (app: PlanInputs, ...args: A) => T {
+  const onInputs = cached(select);
+  return (app, ...args) => onInputs(planInputs(app), ...args);
+}
+
 /**
  * Candidate stations of the current route plan — the bounded, geographically
  * distributed subset one matrix call can measure (lib/routeCandidates).
  */
-export const selectPlanCandidates = cached((app: AppStore): RouteCandidate[] =>
+export const selectPlanCandidates = cachedOnPlan((app): RouteCandidate[] =>
   planCandidatesFor(
     app.routeState,
     app.fuel,
@@ -1094,7 +1142,7 @@ export const selectPlanCandidates = cached((app: AppStore): RouteCandidate[] =>
  * current candidate set, the geometric estimate otherwise (loading, failure,
  * provider without a matrix backend). The quality flag rides along.
  */
-const selectPlanLegs = cached((app: AppStore): PlanLegs | null => {
+const selectPlanLegs = cachedOnPlan((app): PlanLegs | null => {
   const { routeState } = app;
   const route = routeState.route;
   if (!route) return null;
@@ -1139,7 +1187,7 @@ type PlanScope =
   /** What the strategy chooses on its own */
   | 'free';
 
-const selectRoutePlanFor = cached((app: AppStore, strategy: RouteMode, scope: PlanScope): RoutePlan | null => {
+const selectRoutePlanFor = cachedOnPlan((app, strategy: RouteMode, scope: PlanScope): RoutePlan | null => {
   const { routeState } = app;
   const route = routeState.route;
   if (!route) return null;
@@ -1210,8 +1258,8 @@ export interface RouteOption {
  * are compared without the user's picks, which belong to every plan. Empty
  * when there is nothing to choose between: no stop to make, or a single option.
  */
-export const selectRouteOptions = cached((app: AppStore): RouteOption[] => {
-  const { detourMinById } = selectRouteAnalysis(app);
+export const selectRouteOptions = cachedOnPlan((app): RouteOption[] => {
+  const detourMinById = selectDetourMinById(app);
   const stationById = new Map(app.routeState.stations.map((s) => [s.id, s] as const));
   const byStops = new Map<string, RouteOption>();
   for (const mode of ['balanced', 'price', 'detour'] as const) {
@@ -1357,6 +1405,18 @@ function alternativeDetour(legs: PlanLegs, i: number): { km: number; min: number
   };
 }
 
+/** `RouteAnalysis.detourMinById` */
+const selectDetourMinById = cachedOnPlan((app): Record<string, number> => {
+  const minutes: Record<string, number> = {};
+  const legs = selectPlanLegs(app);
+  if (!legs) return minutes;
+  selectPlanCandidates(app).forEach((c, i) => {
+    const d = alternativeDetour(legs, i);
+    if (d) minutes[c.station.id] = Math.round(d.min);
+  });
+  return minutes;
+});
+
 /**
  * Alternatives ranked the way the SELECTED STRATEGY ranks the plan — the chips
  * have to act on the whole ribbon, not only on the stops the solver kept. Price
@@ -1443,14 +1503,6 @@ export function selectRouteAnalysis(app: AppStore): RouteAnalysis {
         (plannable.length === 1 ? plannable[0] : null))
       : null;
 
-  const detourMinById: Record<string, number> = {};
-  if (legs) {
-    candidates.forEach((c, i) => {
-      const d = alternativeDetour(legs, i);
-      if (d) detourMinById[c.station.id] = Math.round(d.min);
-    });
-  }
-
   // A plan stop is reached after the stops before it; an alternative is timed
   // straight from the departure, the one stop it would then be.
   const hoursAtArrivalById: Record<string, StopHours> = {};
@@ -1505,7 +1557,7 @@ export function selectRouteAnalysis(app: AppStore): RouteAnalysis {
           : null,
     invalidPlannedStopIds,
     blockingStop,
-    detourMinById,
+    detourMinById: plan ? selectDetourMinById(app) : {},
     hoursAtArrivalById,
     purchaseLitres: plan ? plan.stops.reduce((a, s) => a + s.purchasedLitres, 0) : null,
     purchaseCostCents: plan ? plan.totalPurchaseCostCents : null,
