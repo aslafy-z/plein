@@ -50,6 +50,43 @@ test('opens, then opens again without a network', async ({ page, context, host }
   await expect(page.getByText('Settings').first()).toBeVisible()
 })
 
+test.describe('security policy', () => {
+  // The one script the test plants on purpose
+  test.use({ expectedErrors: /inline script/ })
+
+  test('the security policy blocks nothing the app does', async ({ page, host }) => {
+    // The map's canvas is stubbed on: without WebGL its files are never loaded
+    await page.addInitScript(() => {
+      const getContext = HTMLCanvasElement.prototype.getContext
+      HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, ...args: unknown[]) {
+        return String(args[0]).startsWith('webgl') ? { getExtension: () => null } : getContext.apply(this, args as never)
+      } as never
+      document.addEventListener('securitypolicyviolation', (e) => {
+        const seen = JSON.parse(sessionStorage.getItem('blocked') ?? '[]') as string[]
+        sessionStorage.setItem('blocked', JSON.stringify([...seen, `${e.effectiveDirective} ${e.blockedURI}`]))
+      })
+    })
+    const blocked = () => page.evaluate(() => JSON.parse(sessionStorage.getItem('blocked') ?? '[]') as string[])
+
+    await install(page, host.url)
+    for (const path of ['/route', '/settings', '/favorites', '/']) {
+      await page.goto(host.url + path)
+      await page.waitForLoadState('networkidle')
+    }
+    await expect(card(page)).toBeVisible()
+    expect(await blocked()).toEqual([])
+
+    // The policy is there: a script it does not know does not run
+    await page.evaluate(() => {
+      const script = document.createElement('script')
+      script.textContent = 'window.injected = true'
+      document.body.append(script)
+    })
+    expect(await page.evaluate(() => 'injected' in window)).toBe(false)
+    await expect.poll(blocked).toEqual(['script-src-elem inline'])
+  })
+})
+
 test('moves to a new version, and keeps it without a network', async ({ page, host }) => {
   const before = await install(page, host.url)
 

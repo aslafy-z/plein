@@ -26,6 +26,10 @@ const TYPES: Record<string, string> = {
 export async function serveBuild() {
   if (!existsSync(join(DIST, 'index.html'))) throw new Error('dist/ is missing: npm run build')
   let root = DIST
+  // The policy goes out in report-only mode; here it blocks, so that a spec
+  // fails on what it would break
+  const policy = /^\s*Content-Security-Policy[\w-]*:\s*(.+)$/m.exec(readFileSync(join(DIST, '_headers'), 'utf8'))?.[1]
+  if (!policy) throw new Error('dist/_headers has no Content-Security-Policy')
   const temporary: string[] = []
   const state = {
     /** The host does not answer at all */
@@ -42,6 +46,7 @@ export async function serveBuild() {
     const asked = join(root, path)
     const file = existsSync(asked) && statSync(asked).isFile() ? asked : join(root, 'index.html')
     res.writeHead(200, {
+      'content-security-policy': policy,
       'content-type': TYPES[extname(file)] ?? 'application/octet-stream',
       'cache-control': path.startsWith('/assets/')
         ? 'public, max-age=31536000, immutable'
