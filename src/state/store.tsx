@@ -159,12 +159,9 @@ import {
 } from './selectors';
 import { useSharedList } from './sharedList';
 import { normalizeStationId, stationCountry, type StationCountry } from '../data/stationIds';
-import {
-  installReady,
-  isStandalone,
-  promptInstall as nativeInstallPrompt,
-  subscribeInstall,
-} from '../lib/installPrompt';
+import { showToast } from '../lib/toast';
+
+export * from './selectors';
 
 export * from './selectors';
 
@@ -800,12 +797,10 @@ export interface AppStore {
   /** Ask for a station by its id, for a page whose station is not loaded */
   lookupStation(id: string): void;
 
-  // maps + toast
-  toast: string | null;
+  // maps
   /** What Share opened in a window, null when closed */
   shareCard: ShareCard | null;
   closeShareCard(): void;
-  notify(msg: string): void;
   openInMaps(target: Station | RouteStation): void;
   /** Hand the whole trip to Google Maps: departure → `stops` (driving order) → arrival */
   openTripInMaps(stops: readonly Station[]): void;
@@ -814,12 +809,6 @@ export interface AppStore {
   shareMapView(): void;
   /** Share the trip as it stands — same link the address bar carries */
   shareRoute(): void;
-
-  // PWA install
-  installReady: boolean;
-  installBannerVisible: boolean;
-  promptInstall(): void;
-  dismissInstallBanner(): void;
 
   // onboarding
   finishOnboarding(fuel: FuelId, withGeoloc: boolean): void;
@@ -1134,7 +1123,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [themeIsExplicit, setThemeIsExplicit] = useState(() => explicitTheme() != null);
   // Same for the accent: the variables re-color alone, the picker needs state
   const [accent, setAccentState] = useState<Accent>(() => currentAccent());
-  const [toast, setToast] = useState<string | null>(null);
   const [shareCard, setShareCard] = useState<ShareCard | null>(null);
   // Start from the last centered position so the per-area cache hits instantly
   const initialPos = persisted.lastPos ?? DEFAULT_POS;
@@ -1218,8 +1206,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
     },
     [editSearchHistory],
   );
-  const [canInstall, setCanInstall] = useState(installReady());
-  const [installDismissed, setInstallDismissed] = useState(persisted.installDismissed ?? false);
   const [listedStations, setStations] = useState<StationsState>({
     status: 'idle',
     data: [],
@@ -1254,14 +1240,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
   // a run whose number is no longer the current one writes nothing.
   const startingRef = useRef(false);
   const startRun = useRef(0);
-
-  const toastTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  const showToast = useCallback((msg: string) => {
-    clearTimeout(toastTimer.current);
-    setToast(msg);
-    // The time to read it
-    toastTimer.current = setTimeout(() => setToast(null), Math.max(2200, msg.length * 60));
-  }, []);
 
   // ── Geolocation ────────────────────────────────────────────────────────────
   // A fix can take seconds (cold GPS, permission prompt still up) and nothing
@@ -1358,7 +1336,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       },
       { timeout: GEO_TIMEOUT_MS, maximumAge: FIX_MAX_CACHED_MS },
     );
-  }, [endGeoRequest, showToast, stopAsking]);
+  }, [endGeoRequest, stopAsking]);
   const requestGeolocation = useCallback(() => locate(false, true), [locate]);
   useEffect(
     () => () => {
@@ -2261,25 +2239,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
     void refreshFavoritePrices();
   }, [screen, refreshFavoritePrices]);
 
-  // ── PWA install ────────────────────────────────────────────────────────────
-  useEffect(() => subscribeInstall(() => setCanInstall(installReady())), []);
-
-  const promptInstall = useCallback(() => {
-    void nativeInstallPrompt()
-      .then((outcome) => {
-        if (outcome === 'dismissed') {
-          setInstallDismissed(true);
-          savePersisted({ installDismissed: true });
-        }
-      })
-      .catch(() => {}); // a refused prompt is not an error worth surfacing
-  }, []);
-
-  const dismissInstallBanner = useCallback(() => {
-    setInstallDismissed(true);
-    savePersisted({ installDismissed: true });
-  }, []);
-
   // ── Route computation ──────────────────────────────────────────────────────
   // Two stages, committed separately: the itinerary and its map show as soon as
   // the routing engine answers, the corridor stations land after. `routeReq`
@@ -2863,7 +2822,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
     go,
     rememberSearchedPlace,
     requestGeolocation,
-    showToast,
     sourceId,
     toIsCurrentPosition,
     toPoint,
@@ -2957,7 +2915,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }
     pendingAutoStart.current = false;
     void startRoute(undefined, true);
-  }, [autoStartNeedsFix, autoStartWaitOver, geoFixed, geoStatus, screen, showToast, startRoute]);
+  }, [autoStartNeedsFix, autoStartWaitOver, geoFixed, geoStatus, screen, startRoute]);
 
   /** Re-run both stages for the endpoints already resolved. */
   const retryRoute = useCallback(() => {
@@ -3020,7 +2978,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       const from = geoStatus === 'granted' && !fixIsOld ? userPos : null;
       window.open(mapsHandoffUrl(site, target, from), '_blank', 'noopener');
     },
-    [fixIsOld, geoStatus, mapsSite, showToast, userPos],
+    [fixIsOld, geoStatus, mapsSite, userPos],
   );
 
   // The options the trip on screen was computed with
@@ -3040,7 +2998,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       });
       window.open(url, '_blank', 'noopener');
     },
-    [fromIsCurrentPosition, fromPoint, showToast, toPoint, trip],
+    [fromIsCurrentPosition, fromPoint, toPoint, trip],
   );
 
   const copyShareLink = useCallback(
@@ -3054,7 +3012,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         () => showToast(m.toast_share_unavailable()),
       );
     },
-    [showToast],
+    [],
   );
 
   const closeShareCard = useCallback(() => setShareCard(null), []);
@@ -3294,14 +3252,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
       detailId,
       detailLookup,
       lookupStation,
-      installReady: canInstall && !isStandalone(),
-      installBannerVisible: canInstall && !isStandalone() && !installDismissed,
-      promptInstall,
-      dismissInstallBanner,
-      toast,
       shareCard,
       closeShareCard,
-      notify: showToast,
       openInMaps,
       openTripInMaps,
       shareStation,
@@ -3336,8 +3288,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
       arrivalTankPct, setArrivalTankPct,
       setMapSheetNav, sourceId, setSourceId, mapsSite, setMapsSite,
       locale, localeIsExplicit, setLocale, theme, themeIsExplicit, setTheme,
-      accent, setAccent, detailId, detailLookup, lookupStation, toast, shareCard, closeShareCard, showToast,
-      canInstall, installDismissed, promptInstall, dismissInstallBanner, geoFixed, fixIsOld, geoAsking,
+      accent, setAccent, detailId, detailLookup, lookupStation, shareCard, closeShareCard,
+      geoFixed, fixIsOld, geoAsking,
       openInMaps, openTripInMaps, shareStation, shareMapView, shareRoute,
       finishOnboarding, sheetHint, consumeSheetHint,
       whatsNew, whatsNewOpen, setWhatsNewOpenNav, markChangelogSeen,
