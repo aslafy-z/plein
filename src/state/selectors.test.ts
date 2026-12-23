@@ -36,6 +36,7 @@ import {
   selectRecommended,
   selectEffectiveSort,
   selectRouteAnalysis,
+  selectRouteOptions,
   selectVisible,
   routeDeparturePoint,
   routeFromLabel,
@@ -1241,6 +1242,47 @@ describe('selectRouteAnalysis', () => {
     for (const view of selectRouteAnalysis(price).planStops) {
       expect(selectStopGap(price, view)).toBeNull()
     }
+  })
+
+  it('puts the strategies side by side, those with the same stops as one option', () => {
+    const base = routeApp({ startTankPct: 10 })
+    const options = selectRouteOptions(base)
+    expect(options.flatMap((o) => o.modes).sort()).toEqual(['balanced', 'detour', 'price'])
+    const stopsOf = (routeMode: AppStore['routeMode']) =>
+      selectRouteAnalysis({ ...base, routeMode }).planStops
+    const keys = options.map((o) => {
+      const [first, ...rest] = o.modes.map((mode) => stopsOf(mode).map((p) => p.station.id).join())
+      expect(rest.every((k) => k === first)).toBe(true)
+      return first
+    })
+    expect(new Set(keys).size).toBe(options.length)
+
+    // One stop: the price on its sign. Several: the average over the litres
+    const { detourMinById } = selectRouteAnalysis(base)
+    for (const o of options) {
+      const plan = stopsOf(o.modes[0])
+      const litres = plan.reduce((sum, p) => sum + p.stop.purchasedLitres, 0)
+      const cost = plan.reduce((sum, p) => sum + p.stop.purchasedLitres * p.stop.priceMilli, 0)
+      expect(o.price).toBeCloseTo(cost / litres / 1000, 2)
+      expect(o.detourMin).toBe(plan.reduce((sum, p) => sum + detourMinById[p.station.id], 0))
+    }
+  })
+
+  it('offers no option when every strategy stops at the same place, or none does', () => {
+    const only = corridorStation('only', 1.7, 40)
+    expect(
+      selectRouteOptions(routeApp({ startTankPct: 10, routeState: readyState([only]) })),
+    ).toEqual([])
+    expect(selectRouteOptions(routeApp({ startTankPct: 100 }))).toEqual([])
+  })
+
+  it('keeps the options of the strategies when a stop is added by hand', () => {
+    const base = routeApp({ startTankPct: 10 })
+    const picked = { ...base, plannedStops: { 'cheapest-far-detour': true } }
+    expect(selectRouteAnalysis(picked).planStops.map((p) => p.station.id)).toContain(
+      'cheapest-far-detour',
+    )
+    expect(selectRouteOptions(picked)).toEqual(selectRouteOptions(base))
   })
 
   it('judges a price against every station of the trip', () => {

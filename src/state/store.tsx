@@ -4208,10 +4208,16 @@ const selectPlanLegs = cached((app: AppStore): PlanLegs | null => {
  * stop only when no plan does without, or when the user picked it.
  */
 export function selectRoutePlan(app: AppStore): RoutePlan | null {
-  return selectRoutePlanFor(app, app.routeMode);
+  return selectRoutePlanFor(app, app.routeMode, 'picks');
 }
 
-const selectRoutePlanFor = cached((app: AppStore, strategy: RouteMode): RoutePlan | null => {
+type PlanScope =
+  /** The user's picks are constrained into the plan */
+  | 'picks'
+  /** What the strategy chooses on its own */
+  | 'free';
+
+const selectRoutePlanFor = cached((app: AppStore, strategy: RouteMode, scope: PlanScope): RoutePlan | null => {
   const { routeState } = app;
   const route = routeState.route;
   if (!route) return null;
@@ -4220,9 +4226,11 @@ const selectRoutePlanFor = cached((app: AppStore, strategy: RouteMode): RoutePla
   if (!legs) return null;
   const candidates = selectPlanCandidates(app);
   const candidateIds = new Set(candidates.map((c) => c.station.id));
-  const required = Object.keys(app.plannedStops).filter(
+  const picks = Object.keys(app.plannedStops).filter(
     (id) => app.plannedStops[id] && candidateIds.has(id),
   );
+  if (scope === 'free' && picks.length === 0) return selectRoutePlanFor(app, strategy, 'picks');
+  const required = scope === 'picks' ? picks : [];
   const stationById = new Map(candidates.map((c) => [c.station.id, c.station] as const));
   return planRouteOpenFirst(
     {
@@ -4254,7 +4262,7 @@ const selectRoutePlanFor = cached((app: AppStore, strategy: RouteMode): RoutePla
  */
 export function selectStopGap(app: AppStore, view: PlanStopView): number | null {
   const plan = selectRoutePlan(app);
-  const cheapest = selectRoutePlanFor(app, 'price');
+  const cheapest = selectRoutePlanFor(app, 'price', 'picks');
   if (!plan || cheapest?.status !== 'planned') return null;
   const ids = (p: RoutePlan) => p.stops.map((s) => s.stationId).join();
   const price = effectivePrice(view.station, app.fuel);
@@ -4264,6 +4272,50 @@ export function selectStopGap(app: AppStore, view: PlanStopView): number | null 
   const gap = priceCents(price.value) - Math.round(cheapest.totalPurchaseCostCents / litres);
   return gap > 0 ? gap / 100 : null;
 }
+
+/** One way to refuel on the trip, and what it comes to */
+export interface RouteOption {
+  /** The strategies that lead to these stops, the first one names the option */
+  modes: RouteMode[];
+  /** €/L, averaged over the litres bought when there are several stops */
+  price: number;
+  /** Driving minutes the stops add, the halts themselves left out */
+  detourMin: number;
+}
+
+/**
+ * The strategies side by side, those with the same stops as one option. They
+ * are compared without the user's picks, which belong to every plan. Empty
+ * when there is nothing to choose between: no stop to make, or a single option.
+ */
+export const selectRouteOptions = cached((app: AppStore): RouteOption[] => {
+  const { detourMinById } = selectRouteAnalysis(app);
+  const stationById = new Map(app.routeState.stations.map((s) => [s.id, s] as const));
+  const byStops = new Map<string, RouteOption>();
+  for (const mode of ['balanced', 'price', 'detour'] as const) {
+    const plan = selectRoutePlanFor(app, mode, 'free');
+    if (plan?.status !== 'planned') continue;
+    const key = plan.stops.map((s) => s.stationId).join();
+    const same = byStops.get(key);
+    if (same) {
+      same.modes.push(mode);
+      continue;
+    }
+    const litres = plan.stops.reduce((sum, s) => sum + s.purchasedLitres, 0);
+    byStops.set(key, {
+      modes: [mode],
+      price:
+        plan.stops.length === 1 || litres <= 0
+          ? plan.stops[0].priceMilli / 1000
+          : plan.totalPurchaseCostCents / litres / 100,
+      detourMin: plan.stops.reduce(
+        (sum, s) => sum + (detourMinById[s.stationId] ?? stationById.get(s.stationId)?.detourMin ?? 0),
+        0,
+      ),
+    });
+  }
+  return byStops.size > 1 ? [...byStops.values()] : [];
+});
 
 /** Opening status of a station when the trip reaches it */
 export interface StopHours {
