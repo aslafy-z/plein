@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { stationCountry, normalizeStationId } from './stationIds';
+import { stationCountry, normalizeStationId, priceReportUrl } from './stationIds';
 
 describe('stationCountry', () => {
   it('reads the country off the prefix', () => {
@@ -37,5 +37,17 @@ describe('normalizeStationId', () => {
     expect(normalizeStationId('esp-1234')).toBe('es-1234');
     expect(normalizeStationId('and-42')).toBe('ad-42');
     expect(normalizeStationId('prt-67360')).toBe('pt-67360');
+  });
+});
+
+describe('priceReportUrl', () => {
+  it('names the official page of a French station', () => {
+    expect(priceReportUrl('fr-31200009')).toBe('https://www.prix-carburants.gouv.fr/station/31200009');
+  });
+
+  it('has none for the others, nor for a station without an official id', () => {
+    for (const id of ['es-1234', 'ad-42', 'pt-67360', 'su', 'fr-43.60000,1.44000']) {
+      expect(priceReportUrl(id)).toBeNull();
+    }
   });
 });

@@ -601,6 +601,7 @@
   "detail_source": "source: {source}",
   "detail_source_demo": "demo data",
   "detail_source_ad": "Govern d’Andorra (sig.govern.ad)",
+  "detail_report_price": "Report a wrong price",
   "detail_services": "Services",
   "detail_service_price": "{price} €/L",
   "detail_no_services": "No services listed",
