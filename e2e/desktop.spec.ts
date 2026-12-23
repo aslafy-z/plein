@@ -271,4 +271,9 @@ test('"/" goes to the destination on the trip form', async ({ page }) => {
   await page.keyboard.press('/')
   await expect(to).toBeFocused()
   await expect(to).toHaveValue('')
+
+test('Settings leaves the logo to the side menu', async ({ page }) => {
+  await page.getByRole('button', { name: 'Settings', exact: true }).click()
+  await expect(page.getByText('Appearance', { exact: true })).toBeVisible()
+  await expect(page.getByText(/^Plein\.?$/)).toHaveCount(1)
 })
