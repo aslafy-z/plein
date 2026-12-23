@@ -403,6 +403,7 @@
   "route_to_placeholder": "Destination",
   "route_from_clear_aria": "Clear the departure",
   "route_to_clear_aria": "Clear the destination",
+  "route_reverse": "Reverse the trip",
   "route_from_field_title": "Departure",
   "route_to_field_title": "Destination",
   "route_search_hint": "Search for a city or an address for your trip.",

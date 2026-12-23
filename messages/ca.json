@@ -405,6 +405,7 @@
   "route_to_placeholder": "Destinació",
   "route_from_clear_aria": "Esborra l'origen",
   "route_to_clear_aria": "Esborra la destinació",
+  "route_reverse": "Inverteix el trajecte",
   "route_from_field_title": "Sortida",
   "route_to_field_title": "Destinació",
   "route_search_hint": "Cerca una ciutat o una adreça per al teu trajecte.",
