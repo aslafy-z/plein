@@ -1,4 +1,4 @@
-import { test, expect } from './fixtures'
+import { test, expect, CHEAPEST_HEADING } from './fixtures'
 import type { Page } from '@playwright/test'
 
 // Tapping a pin pans the map onto its station, and hopping through two or
@@ -37,7 +37,7 @@ async function mockStationChain(page: Page) {
     route.fulfill({ json: { v: 1, labels: [], pois: [] } }),
   )
   await page.goto('/')
-  await expect(page.getByText('The cheapest near you')).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByText(CHEAPEST_HEADING)).toBeVisible({ timeout: 15_000 })
 }
 
 /**

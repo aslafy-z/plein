@@ -1,4 +1,4 @@
-import { test, expect, gotoMap, mapZoom, openZoneList, phoneOnly } from './fixtures'
+import { test, expect, gotoMap, mapZoom, openZoneList, phoneOnly, CHEAPEST_HEADING } from './fixtures'
 
 test.beforeEach(async ({ page }) => {
   await gotoMap(page)
@@ -31,14 +31,14 @@ test('searching a place moves the zone, reset returns to my position', async ({ 
   // sibling rule, that the same control leaves a free PAN alone, is
   // geolocation-unknown.spec.ts.)
   await page.getByRole('button', { name: 'Back to my position' }).click()
-  await expect(page.getByText('The cheapest near you')).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByText(CHEAPEST_HEADING)).toBeVisible({ timeout: 15_000 })
 })
 
 test('filters sheet opens and applies', async ({ page }) => {
   await page.getByText(/^Filters · \d+$/).click()
   await expect(page.getByText('Search radius')).toBeVisible()
   await page.getByText(/^Show \d+ stations?$/).click()
-  await expect(page.getByText('The cheapest near you')).toBeVisible()
+  await expect(page.getByText(CHEAPEST_HEADING)).toBeVisible()
 })
 
 test('selecting favorite brands keeps only their stations', async ({ page }) => {
@@ -138,7 +138,7 @@ test.describe('the bottom sheet', () => {
 
   test('a quick upward flick on the station card opens the list', async ({ page }) => {
     const handle = page.getByRole('button', { name: /list of stations/ })
-    const box = await page.getByText('The cheapest near you').boundingBox()
+    const box = await page.getByText(CHEAPEST_HEADING).boundingBox()
     if (!box) throw new Error('station card not visible')
 
     // Short (way under half the travel) but fast → the fling rule must open
@@ -238,28 +238,34 @@ test('the user zoom survives a detail round-trip via the back button', async ({ 
   }).toPass()
 })
 
-test('panning the map auto-loads stations of the new area', async ({ page }) => {
-  const box = await page.locator('.leaflet-container').first().boundingBox()
-  if (!box) throw new Error('map container not found')
+test.describe('from a known position', () => {
+  test.use({
+    seed: { sourceId: 'demo', onboarded: true, lastFix: { lat: 43.6047, lng: 1.4442 } },
+  })
 
-  // Zone mode reached: either the zone sheet, or — when the pan left the demo
-  // dataset's coverage — the empty bar. Both prove stations reloaded there.
-  const zone = page
-    .getByText('The cheapest in this area')
-    .or(page.getByText('No station matches'))
+  test('panning the map auto-loads stations of the new area', async ({ page }) => {
+    const box = await page.locator('.leaflet-container').first().boundingBox()
+    if (!box) throw new Error('map container not found')
 
-  // How far one drag pans depends on the auto-fit zoom, so drag until the
-  // app leaves « near you » mode instead of a fixed number of times.
-  const cx = box.x + box.width / 2
-  const cy = box.y + box.height / 2
-  for (let i = 0; i < 6; i++) {
-    await page.mouse.move(cx + 130, cy + 100)
-    await page.mouse.down()
-    await page.mouse.move(cx - 140, cy - 110, { steps: 8 })
-    await page.mouse.up()
-    await page.waitForTimeout(700) // moveend debounce (350 ms) + reload
-    if (await zone.first().isVisible()) break
-  }
+    // Zone mode reached: either the zone sheet, or — when the pan left the demo
+    // dataset's coverage — the empty bar. Both prove stations reloaded there.
+    const zone = page
+      .getByText('The cheapest in this area')
+      .or(page.getByText('No station matches'))
 
-  await expect(zone.first()).toBeVisible({ timeout: 15_000 })
+    // How far one drag pans depends on the auto-fit zoom, so drag until the
+    // app leaves « near you » mode instead of a fixed number of times.
+    const cx = box.x + box.width / 2
+    const cy = box.y + box.height / 2
+    for (let i = 0; i < 6; i++) {
+      await page.mouse.move(cx + 130, cy + 100)
+      await page.mouse.down()
+      await page.mouse.move(cx - 140, cy - 110, { steps: 8 })
+      await page.mouse.up()
+      await page.waitForTimeout(700) // moveend debounce (350 ms) + reload
+      if (await zone.first().isVisible()) break
+    }
+
+    await expect(zone.first()).toBeVisible({ timeout: 15_000 })
+  })
 })

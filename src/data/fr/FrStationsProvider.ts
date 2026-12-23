@@ -4,7 +4,7 @@
 // and raw coordinates are sometimes scaled by 1e5. We parse very defensively and
 // throw on transport failure so the store can fall back to demo data.
 import { IS_DEV } from '../../lib/env';
-import { enrichWithBrands, fuelPoisAlong, fuelPoisNear, type FuelPoi } from './osmBrands';
+import { enrichWithBrands, fuelPoisAlong, fuelPoisNear, LINK_KM, type FuelPoi } from './osmBrands';
 import type { GeoPoint } from '../../lib/geo';
 import { haversineKm, nearestOnPolyline, samplePolyline } from '../../lib/geo';
 import type { DayHours, StationHours } from '../../lib/hours';
@@ -769,10 +769,13 @@ export class FrStationsProvider implements StationsProvider {
     };
 
     const poisPromise = fuelPoisAlong(polyline, corridorKm).catch(() => []);
+    const within = (st: Station, km: number) =>
+      nearestOnPolyline({ lat: st.lat, lng: st.lng }, polyline).distKm <= km;
     await Promise.all(Array.from({ length: Math.min(CONCURRENCY, groups.length) }, runLane));
-    const inCorridor = [...byId.values()].filter(
-      (st) => nearestOnPolyline({ lat: st.lat, lng: st.lng }, polyline).distKm <= corridorKm,
-    );
-    return enrichWithBrands(inCorridor, await poisPromise);
+    // The brand index moves a station onto its forecourt, across the corridor's
+    // edge at times: the final position is the one that counts. The discs reach
+    // a km past the corridor, so what may move in is already here.
+    const candidates = [...byId.values()].filter((st) => within(st, corridorKm + LINK_KM));
+    return enrichWithBrands(candidates, await poisPromise).filter((st) => within(st, corridorKm));
   }
 }

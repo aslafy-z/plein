@@ -1,4 +1,4 @@
-import { test, expect, gotoMap, mapZoom, desktopOnly, DESKTOP_MIN_WIDTH } from './fixtures'
+import { test, expect, gotoMap, mapZoom, desktopOnly, DESKTOP_MIN_WIDTH, CHEAPEST_HEADING } from './fixtures'
 
 // The desktop arrangement (src/lib/layout.ts). Above DESKTOP_MIN_WIDTH the app
 // fills the window instead of being letterboxed into a phone-shaped column:
@@ -52,7 +52,7 @@ test('navigation is a side rail, not a bottom tab bar', async ({ page }) => {
   await page.getByRole('button', { name: 'Settings', exact: true }).click()
   await expect(page.getByText('Default fuel')).toBeVisible()
   await home.click()
-  await expect(page.getByText('The cheapest near you')).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByText(CHEAPEST_HEADING)).toBeVisible({ timeout: 15_000 })
 })
 
 test('the zone list floats over the map, and a row selects on it', async ({ page }) => {
@@ -104,7 +104,7 @@ test('the filters are a popover: Escape and a click outside both close it', asyn
   await expect(dialog).toBeVisible()
   await page.getByRole('button', { name: 'Close the filters' }).click({ position: { x: 20, y: 20 } })
   await expect(dialog).toHaveCount(0)
-  await expect(page.getByText('The cheapest near you')).toBeVisible()
+  await expect(page.getByText(CHEAPEST_HEADING)).toBeVisible()
 })
 
 test('a station fiche stacks under the list, with the rail still up', async ({ page }) => {
@@ -146,7 +146,7 @@ test('a station fiche stacks under the list, with the rail still up', async ({ p
   ])
 
   await page.getByRole('button', { name: 'Close the station page' }).click()
-  await expect(page.getByText('The cheapest near you')).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByText(CHEAPEST_HEADING)).toBeVisible({ timeout: 15_000 })
 })
 
 test('comparing stations leaves one fiche to close, not a pile', async ({ page }) => {
@@ -167,7 +167,7 @@ test('comparing stations leaves one fiche to close, not a pile', async ({ page }
 
   // One ✕ — not one per station compared
   await page.getByRole('button', { name: 'Close the station page' }).click()
-  await expect(page.getByText('The cheapest near you')).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByText(CHEAPEST_HEADING)).toBeVisible({ timeout: 15_000 })
   expect(new URL(page.url()).pathname).toBe('/')
 })
 
@@ -181,7 +181,7 @@ test('browser back leaves the fiche instead of replaying the stations read', asy
   await expect(page).not.toHaveURL(new RegExp(`${first}$`))
 
   await page.goBack()
-  await expect(page.getByText('The cheapest near you')).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByText(CHEAPEST_HEADING)).toBeVisible({ timeout: 15_000 })
   expect(new URL(page.url()).pathname).toBe('/')
 })
 

@@ -1,4 +1,4 @@
-import { test, expect, gotoMap, openZoneList, closeZoneList, phoneOnly } from './fixtures'
+import { test, expect, gotoMap, openZoneList, closeZoneList, phoneOnly, CHEAPEST_HEADING } from './fixtures'
 import type { Page } from '@playwright/test'
 
 // The zone-count math is unit-tested (selectVisible) — these tests check the
@@ -158,7 +158,7 @@ test('a fuel nobody sells in the zone names itself and offers what IS sold', asy
 
   // …and its chips switch straight to a fuel the zone actually sells
   await page.getByRole('button', { name: 'Diesel', exact: true }).click()
-  await expect(page.getByText('The cheapest near you')).toBeVisible()
+  await expect(page.getByText(CHEAPEST_HEADING)).toBeVisible()
   await expect(page.getByText('Diesel ↻')).toBeVisible()
 })
 
