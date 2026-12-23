@@ -78,6 +78,13 @@ test('the two endpoints split one line, departure left, destination right', asyn
 test.describe('window', () => {
   desktopOnly('the inline fields with an attached dropdown are the desktop arrangement')
 
+  test('the main button puts the cursor in the destination', async ({ page }) => {
+    await gotoMap(page)
+    await page.getByText('Route', { exact: true }).click()
+    await page.getByRole('button', { name: 'Where to?' }).click()
+    await expect(page.getByPlaceholder('Destination')).toBeFocused()
+  })
+
   test('the route fields show the search in progress and clear themselves', async ({ page }) => {
     await gotoMap(page)
     await page.getByText('Route', { exact: true }).click()
