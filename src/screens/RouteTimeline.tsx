@@ -476,6 +476,7 @@ export default function RouteTimeline() {
             </span>
           </div>
           <button
+            data-opens-station={st.id}
             onClick={() => app.openStation(st.id)}
             data-testid="stop-station"
             style={{
@@ -572,6 +573,7 @@ export default function RouteTimeline() {
           }}
         >
           <button
+            data-opens-station={st.id}
             onClick={() => app.openStation(st.id)}
             style={{
               flex: 1,
@@ -745,9 +747,9 @@ export default function RouteTimeline() {
               </span>
               {pills}
             </div>
-            <div style={{ ...display(22), marginTop: 4 }}>
+            <h2 style={{ ...display(22), margin: '4px 0 0' }}>
               {fromLabel} → {arrivalPlace}
-            </div>
+            </h2>
             <div
               style={{
                 display: 'flex',

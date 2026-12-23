@@ -25,6 +25,7 @@ import { m } from '../paraglide/messages.js';
 import { C, ctaStyle, display, glass } from '../theme';
 import ActionPill, { actionPillInk } from './ActionPill';
 import ExternalIcon from './ExternalIcon';
+import { returnFocus } from '../lib/focus';
 import ModalSheet from './ModalSheet';
 
 export default function WhatsNewSheet() {
@@ -47,7 +48,10 @@ export default function WhatsNewSheet() {
 
   const cardRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (desktop) cardRef.current?.focus({ preventScroll: true });
+    if (!desktop) return;
+    const opener = document.activeElement;
+    cardRef.current?.focus({ preventScroll: true });
+    return () => returnFocus(opener);
   }, [desktop]);
 
   const { lead, earlier } = splitChangelog(

@@ -161,6 +161,8 @@ export default function MapScreen() {
           background: C.mapBg,
         }}
       >
+        {/* Settings and a station page bring their own title */}
+        {!fiche && !settings && <h1 className="sr-only">{m.nav_map()}</h1>}
         {/* Map area — always the full stage; the sheet (phone) and the
             floating panel (desktop) overlay it */}
         <div style={{ position: 'absolute', inset: 0 }}>

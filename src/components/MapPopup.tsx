@@ -5,6 +5,7 @@
 import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
 import { C, glass } from '../theme';
 import { useIsDesktop } from '../lib/layout';
+import { returnFocus } from '../lib/focus';
 import ModalSheet from './ModalSheet';
 
 export default function MapPopup({
@@ -51,11 +52,7 @@ export default function MapPopup({
     if (!desktop) return;
     const opener = document.activeElement;
     cardRef.current?.focus({ preventScroll: true });
-    return () => {
-      if (opener instanceof HTMLElement && opener.isConnected) {
-        opener.focus({ preventScroll: true });
-      }
-    };
+    return () => returnFocus(opener);
   }, [desktop]);
 
   if (!desktop) {

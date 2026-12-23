@@ -14,6 +14,7 @@
 // `data-sheet-no-drag` (a horizontal slider…) keeps its own gesture.
 import { useCallback, useEffect, useRef, type ReactNode } from 'react';
 import { C } from '../theme';
+import { returnFocus, trapTab } from '../lib/focus';
 import { prefersReducedMotion } from '../lib/motion';
 import {
   DRAG_SLOP_PX,
@@ -29,9 +30,6 @@ const SCRIM_TRANSITION = 'opacity .38s var(--ease-out)';
 /** Unmount fallback if the dismissal slide's transitionend never fires */
 const CLOSE_FALLBACK_MS = 450;
 /** What Tab can land on inside the sheet */
-const TABBABLE =
-  'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
-
 export default function ModalSheet({
   onClose,
   label,
@@ -60,32 +58,8 @@ export default function ModalSheet({
   useEffect(() => {
     const opener = document.activeElement;
     sheetRef.current?.focus({ preventScroll: true });
-    return () => {
-      if (opener instanceof HTMLElement && opener.isConnected) {
-        opener.focus({ preventScroll: true });
-      }
-    };
+    return () => returnFocus(opener);
   }, []);
-
-  // …and Tab stays inside while it is open: the map under the scrim is not
-  // reachable by pointer, so it must not be by keyboard either.
-  const trapTab = (e: React.KeyboardEvent) => {
-    const el = sheetRef.current;
-    if (e.key !== 'Tab' || !el) return;
-    const stops = [...el.querySelectorAll<HTMLElement>(TABBABLE)];
-    if (stops.length === 0) {
-      e.preventDefault();
-      return;
-    }
-    const first = stops[0];
-    const last = stops[stops.length - 1];
-    const at = document.activeElement;
-    const inside = at instanceof Node && el.contains(at) && at !== el;
-    if (e.shiftKey ? !inside || at === first : !inside || at === last) {
-      e.preventDefault();
-      (e.shiftKey ? last : first).focus();
-    }
-  };
 
   const g = useRef({
     active: false,
@@ -373,7 +347,8 @@ export default function ModalSheet({
   }, [dragBegin, dragMove, midFlight]);
 
   return (
-    <div style={{ position: 'absolute', inset: 0, zIndex: 1100 }} onKeyDown={trapTab}>
+    // The map under the scrim is out of a pointer's reach, and of Tab's
+    <div style={{ position: 'absolute', inset: 0, zIndex: 1100 }} onKeyDown={(e) => trapTab(e, sheetRef.current)}>
       <button
         ref={scrimRef}
         onClick={onClose}

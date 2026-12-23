@@ -31,7 +31,7 @@ export default function FuelSheet() {
     >
       <div>
         <div style={{ display: 'flex', alignItems: 'baseline', gap: 12, marginBottom: 6 }}>
-          <span style={{ ...display(20), flex: 1 }}>{m.fuel_list_title()}</span>
+          <h2 style={{ ...display(20), flex: 1, margin: 0 }}>{m.fuel_list_title()}</h2>
           {scope && (
             <span style={{ fontSize: 13, color: C.mut, textAlign: 'right' }}>
               {scope === 'trip'

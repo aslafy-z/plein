@@ -20,6 +20,7 @@ import {
   stationTrip,
   loadedStationTier,
   routeStationTier,
+  type AppStore,
   type PriceTier,
 } from '../state/store';
 import { routeBusy } from '../state/routePipeline';
@@ -28,6 +29,7 @@ import { fmtPrice, distLabel, agoLabel, durationLabel, pastDayLabel } from '../l
 import { fuelLabel, openStatusLabel, outageNote, serviceList } from '../lib/labels';
 import { dormantSince, fuelOutage } from '../lib/outages';
 import { useIsDesktop } from '../lib/layout';
+import { returnFocus } from '../lib/focus';
 import { forgetListPlace } from '../lib/listPlace';
 import { pinInitialsHtml } from '../lib/text';
 import { m } from '../paraglide/messages.js';
@@ -133,10 +135,10 @@ function StationDetailPending({ desktop }: { desktop: boolean }) {
   );
 }
 
-export default function StationDetail() {
-  const app = useApp();
-  const desktop = useIsDesktop();
-
+/** The station of the page, and which of its two contexts it is read in */
+export function selectDetailStation(
+  app: Pick<AppStore, 'stations' | 'routeState' | 'detailId' | 'detailLookup' | 'prevScreen'>,
+) {
   // A pin of an area painted earlier (`others`) opens its fiche too
   const nearby =
     app.stations.data.find((x) => x.id === app.detailId) ??
@@ -146,9 +148,18 @@ export default function StationDetail() {
   // comparisons are route-relative, not home-radius-relative.
   const isRoute = routeSt != null && (app.prevScreen === 'route' || !nearby);
   const lookup = app.detailLookup;
-  const s = isRoute
+  const station = isRoute
     ? routeSt
     : (nearby ?? routeSt ?? (lookup?.status === 'found' ? lookup.station : undefined));
+  return { station, nearby, routeSt, isRoute };
+}
+
+export default function StationDetail() {
+  const app = useApp();
+  const desktop = useIsDesktop();
+
+  const { station: s, nearby, routeSt, isRoute } = selectDetailStation(app);
+  const lookup = app.detailLookup;
 
   // A deep link (/station/:id) boots with `stations.data` still empty: the
   // station is only really unknown once the sources it could come from have
@@ -199,6 +210,27 @@ export default function StationDetail() {
     };
   }, [desktop, nearbyId]);
 
+  // The phone's page replaces the screen: reading starts at its name. In a
+  // window the list stays beside it, and keeps the focus of its reader.
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  const shownStation = s?.id;
+  useEffect(() => {
+    if (!desktop && shownStation) titleRef.current?.focus({ preventScroll: true });
+  }, [desktop, shownStation]);
+  // Closed, the focus goes to what opens this station on the screen under it
+  const detailId = useRef(app.detailId);
+  if (app.detailId) detailId.current = app.detailId;
+  useEffect(
+    () => () => {
+      // Once that screen is drawn
+      requestAnimationFrame(() => {
+        const id = detailId.current;
+        returnFocus(id ? document.querySelector(`[data-opens-station="${CSS.escape(id)}"]`) : null);
+      });
+    },
+    [],
+  );
+
   if (!s) return pending ? <StationDetailPending desktop={desktop} /> : null;
 
   // Same trip origin as the zone the fiche was opened from
@@ -237,7 +269,7 @@ export default function StationDetail() {
   const leadPrice = effectivePrice(s, app.fuel);
   const leadOutage = fuelOutage(s, app.fuel);
   const leadOld = isOldPrice(leadPrice, app.fuel, app.hoursAt);
-  const leadTier = isRoute ? routeStationTier(app, routeSt) : loadedStationTier(app, s.id);
+  const leadTier = isRoute ? routeStationTier(app, routeSt!) : loadedStationTier(app, s.id);
   const leadAgo = leadPrice?.updatedAt ? agoLabel(leadPrice.updatedAt) : null;
 
   // Comparison set per fuel: stations along the route, or the stations
@@ -445,7 +477,13 @@ export default function StationDetail() {
       <div style={{ padding: '18px 20px 8px', display: 'flex', flexDirection: 'column', gap: 18 }}>
         {/* Title */}
         <div>
-          <div style={display(21, 700)}>{stationName(app, s)}</div>
+          <h1
+            ref={titleRef}
+            tabIndex={-1}
+            style={{ ...display(21, 700), margin: 0, outline: 'none' }}
+          >
+            {stationName(app, s)}
+          </h1>
           {addressLine && (
             <div style={{ color: C.mut, fontSize: 13, marginTop: 4 }}>{addressLine}</div>
           )}
@@ -629,7 +667,7 @@ export default function StationDetail() {
 
         {/* Services */}
         <div>
-          <div style={{ ...kicker(), marginBottom: 10 }}>{m.detail_services()}</div>
+          <h2 style={{ ...kicker(), margin: '0 0 10px' }}>{m.detail_services()}</h2>
           {s.services.length > 0 ? (
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
               {serviceList(s.services).map(({ id, label }) => {
