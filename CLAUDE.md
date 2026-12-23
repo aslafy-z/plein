@@ -426,7 +426,9 @@ npm run build       # tsc + vite build
 - **Production (`plein.zadkiel.fr`) only moves on a manual run** — Actions →
   Deploy → Run workflow, `ref` = the commit to promote (default: the tip of
   `main`; an older commit is a rollback). The job rebuilds that commit and
-  refuses one that is not on `main`. Never run `npm run deploy` or dispatch
+  refuses one that is not on `main`, or whose Tests run on `main` is not green
+  (`untested` overrides it, for an urgent fix), then checks that the site
+  answers with that commit (`scripts/promotion.mjs`). Never run `npm run deploy` or dispatch
   that workflow unless the user asked for a production release.
 - **Each promotion announces something or says it does not**: a new What's
   new entry is published as the `release-<id>` GitHub Release, and a

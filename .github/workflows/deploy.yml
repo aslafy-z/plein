@@ -5,7 +5,9 @@
 # - manual run    → production (custom domain plein.zadkiel.fr): Actions →
 #   Deploy → Run workflow, with the commit to promote in `ref` (default: the
 #   tip of main). An older commit is a rollback — same button. The commit has
-#   to be on main: what reaches production went through staging first.
+#   to be on main: what reaches production went through staging first. Its
+#   Tests run on main has to be green too, unless `untested` is ticked.
+#   Once deployed, the job checks that the site answers with that commit.
 #   Each promotion either announces something or says it does not. The newest
 #   What's new entry (src/lib/changelog.ts) at the promoted commit decides:
 #   newer than the last `release-<id>` tag, it is this promotion's news, and
@@ -43,6 +45,10 @@ on:
         default: main
       silent:
         description: Nothing for users to read about (performance, an invisible fix, a rollback). Ship without a What's new entry.
+        type: boolean
+        default: false
+      untested:
+        description: Urgent. Ship although the tests of this commit are not green.
         type: boolean
         default: false
 
@@ -109,6 +115,8 @@ jobs:
     permissions:
       # The `release-<id>` tag and its GitHub Release
       contents: write
+      # The Tests runs of the promoted commit
+      actions: read
     steps:
       - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
         with:
@@ -128,6 +136,8 @@ jobs:
             echo "::error::$sha is not on main — only merged commits are promoted"
             exit 1
           fi
+          # A rollback can land on a commit from before this script
+          cp scripts/promotion.mjs "$RUNNER_TEMP/"
           git checkout --detach "$sha"
           {
             echo "### Promoting \`${sha::7}\` to production"
@@ -138,6 +148,21 @@ jobs:
         with:
           node-version: 22
           cache: npm
+      - name: Check the tests of the commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          UNTESTED: ${{ inputs.untested }}
+        run: |
+          if [ "$UNTESTED" = "true" ]; then
+            echo "::warning::Promoted without checking its tests"
+            echo "Tests: **not checked**, on request." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          sha=$(git rev-parse HEAD)
+          gh run list --workflow tests.yml --commit "$sha" \
+            --json event,status,conclusion,createdAt,url > "$RUNNER_TEMP/runs.json"
+          node "$RUNNER_TEMP/promotion.mjs" tests "$sha" < "$RUNNER_TEMP/runs.json"
       # Before the build: a promotion with nothing said about its news stops
       # here, in seconds.
       - name: Check the What's new entry
@@ -170,6 +195,7 @@ jobs:
       - run: npm ci
       - run: npm run build
       - name: Deploy to production
+        id: deploy
         uses: cloudflare/wrangler-action@ebbaa1584979971c8614a24965b4405ff95890e0 # v4.0.0
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -196,6 +222,11 @@ jobs:
             ${LAST:+--notes-start-tag "release-$LAST"} \
             --latest
           echo "Release: $GITHUB_SERVER_URL/$GH_REPO/releases/tag/release-$ID" >> "$GITHUB_STEP_SUMMARY"
+      # Last, and even without a release: the deploy has happened, this says
+      # whether it is what people get
+      - name: Check that production answers with this commit
+        if: ${{ !cancelled() && steps.deploy.outcome == 'success' }}
+        run: node "$RUNNER_TEMP/promotion.mjs" live https://plein.zadkiel.fr "$(git rev-parse HEAD)"
 
   deploy-preview:
     # Forked PRs don't get secrets — only same-repo PRs deploy a preview.
