@@ -173,18 +173,18 @@ export const kicker = (color: string = C.mut): CSSProperties => ({
 
 /**
  * Compact accent pill — ctaStyle's smaller relatives (the zone card's « Go
- * there », the empty states' way out, a timeline stop's CTA). One skin —
- * accent fill, 800 weight, one radius, the CTA's glow — where four sites had
- * grown four geometries. Callers keep only their type size and placement.
+ * there », the empty states' way out). One skin and one height, a finger's.
+ * Callers keep only their placement.
  */
-export const accentPill = (fontSizePx: TypeSize, padding: string): CSSProperties => ({
+export const accentPill = (): CSSProperties => ({
   background: C.accent,
   color: C.onAccent,
-  fontSize: fontSizePx,
+  fontSize: TYPE.name,
   fontWeight: 800,
   letterSpacing: '.01em',
   borderRadius: 22,
-  padding,
+  minHeight: 44,
+  padding: '10px 22px',
   textAlign: 'center',
   cursor: 'pointer',
   boxShadow: `0 8px 20px ${C.accentGlow25}`,
@@ -318,6 +318,17 @@ export const ctaStyle = (enabled = true): CSSProperties => ({
   transition:
     'transform 0.16s var(--ease-snap), box-shadow 0.25s var(--ease-snap), filter 0.2s var(--ease-snap)',
 });
+
+/**
+ * The second button of a pair, spread over `ctaStyle` or `accentPill`: the
+ * same shape without the accent. Its line is a shadow, so that it adds nothing
+ * to the height.
+ */
+export const secondButton: CSSProperties = {
+  background: C.surface2,
+  color: C.body,
+  boxShadow: `inset 0 0 0 1px ${C.border12}`,
+};
 
 /**
  * Bar holding a sticky CTA at the bottom of a scrolling screen: it stays

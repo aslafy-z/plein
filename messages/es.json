@@ -665,6 +665,7 @@
   "settings_discounts_hint": "Se restan de los precios, las clasificaciones y el coste de las rutas.",
   "settings_discounts_less_aria": "Reducir el descuento de {brand}",
   "settings_discounts_more_aria": "Aumentar el descuento de {brand}",
+  "settings_discounts_remove_aria": "Quitar el descuento de {brand}",
   "settings_discounts_none": "ninguno",
   "price_listed": "precio oficial {price} €",
   "price_maximum": "precio máximo",

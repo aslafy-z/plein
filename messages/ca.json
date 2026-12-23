@@ -665,6 +665,7 @@
   "settings_discounts_hint": "Es resten dels preus, les classificacions i el cost de les rutes.",
   "settings_discounts_less_aria": "Redueix el descompte de {brand}",
   "settings_discounts_more_aria": "Augmenta el descompte de {brand}",
+  "settings_discounts_remove_aria": "Treu el descompte de {brand}",
   "settings_discounts_none": "cap",
   "price_listed": "preu oficial {price} €",
   "price_maximum": "preu màxim",

@@ -1,5 +1,6 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { C, TYPE } from '../theme';
+import CrossIcon from './CrossIcon';
 import { APP_VERSION } from '../lib/appUpdate';
 import { m } from '../paraglide/messages.js';
 import { LogoGlyph, Wordmark } from './Logo';
@@ -72,13 +73,12 @@ function Notice({
             right: 0,
             width: 24,
             height: 24,
-            color: C.mut,
-            fontSize: TYPE.caps,
-            fontWeight: 700,
+            display: 'grid',
+            placeItems: 'center',
             cursor: 'pointer',
           }}
         >
-          ✕
+          <CrossIcon color={C.mut} size={10} />
         </button>
       )}
     </div>
