@@ -71,7 +71,7 @@ describe('describeFavorites', () => {
     const older = starred('es-1', 'Repsol · Coruña (A)', 'Coruña (A)', 'Poligono Pocomaco')
     const newer = starred('es-2', 'Repsol · A Coruña', 'A Coruña', 'Avenida de Finisterre')
     const next = describeFavorites([older, newer], { 'es-1': { name: 'Repsol · A Coruña', init: 'RA', city: 'A Coruña' } })
-    expect([...distinctNames(next.map((f) => ({ ...f, city: f.city! }))).values()]).toEqual(['Repsol · Poligono Pocomaco', 'Repsol · Av. de Finisterre'])
+    expect([...distinctNames(next.map((f) => ({ ...f, city: f.city ?? '', address: f.address ?? '' }))).values()]).toEqual(['Repsol · Poligono Pocomaco', 'Repsol · Av. de Finisterre'])
   })
 
   it('takes the capitals of a French name, never one that lost its brand', () => {
