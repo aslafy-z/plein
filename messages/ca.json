@@ -493,7 +493,7 @@
   "ribbon_estimated_notice": "Desviaments estimats: el càlcul precís de ruta no està disponible.",
   "ribbon_infeasible_title": "Autonomia insuficient per a aquesta ruta",
   "ribbon_infeasible_no_station": "Cap benzinera no és accessible. Surt amb més carburant.",
-  "ribbon_infeasible_leave_with": "Cap benzinera no és accessible. Surt amb almenys un {percent} %.",
+  "ribbon_infeasible_leave_with": "Cap benzinera no és accessible. Surt amb almenys un {percent} % al dipòsit.",
   "ribbon_infeasible_gap": "No es poden encadenar les benzineres trobades més enllà del KM {km} sense tocar la reserva.",
   "ribbon_infeasible_arrival_title": "Impossible arribar amb el {percent} % del dipòsit",
   "ribbon_infeasible_arrival": "Les benzineres trobades no permeten arribar amb el {percent} % al dipòsit. Redueix el dipòsit a l'arribada.",

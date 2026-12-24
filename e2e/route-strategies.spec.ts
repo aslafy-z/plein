@@ -195,7 +195,7 @@ test.describe('a departure tank that reaches no station', () => {
     await computeBordeauxRoute(page)
     await openRouteSheet(page)
     await expect(page.getByTestId('plan-infeasible')).toContainText(
-      /No station is within reach\. Leave with at least \d+\s%\./,
+      /No station is within reach\. Leave with at least \d+\s% in the tank\./,
     )
     await expect(page.getByText(/limit.*KM\s\d+|KM\s\d+.*limit/)).toHaveCount(1)
   })
