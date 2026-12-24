@@ -641,6 +641,11 @@ function RouteLead({
               )}
             </div>
           </div>
+          {plan?.nextFillKm != null && (
+            <div data-testid="route-lead-prices-end" style={{ fontSize: TYPE.fact, color: C.mut, marginTop: 6 }}>
+              {pricesEndLabel(analysis)}
+            </div>
+          )}
           <TripFreshness style={{ marginTop: 8 }} />
         </div>
       );
