@@ -6,9 +6,16 @@ import { BUTTON_RADIUS, C, TYPE, pillGlass } from '../theme';
 
 /** A window's map controls: one glass column in the bottom right corner, for
     what a mouse has no gesture for */
-export default function MapColumn({ children }: { children: ReactNode }) {
+export default function MapColumn({
+  children,
+  columnRef,
+}: {
+  children: ReactNode;
+  columnRef?: RefObject<HTMLDivElement>;
+}) {
   return (
     <div
+      ref={columnRef}
       style={{
         position: 'absolute',
         right: 'calc(14px + env(safe-area-inset-right, 0px))',
