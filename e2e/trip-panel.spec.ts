@@ -36,7 +36,7 @@ test('the fields are the title of the trip, and stay in place', async ({ page })
   const before = (await to.boundingBox())!
   await pickRoutePlace(page, 'to', 'Bordeaux', 'Bordeaux centre')
   const panel = page.getByTestId('route-panel')
-  await expect(page.getByTestId('trip-summary')).toHaveText(/265\skm · .*≈.[\d.]+.L · [\d.]+.€ · ≈.[\d.]+.L.left/)
+  await expect(page.getByTestId('trip-summary')).toHaveText(/265\skm · .*≈\s[\d.]+\sL\sleft\son\sarrival/)
   await expect(panel.getByText('→')).toHaveCount(0)
   expect(await to.boundingBox()).toMatchObject({ x: before.x, y: before.y })
 

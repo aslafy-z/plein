@@ -604,7 +604,6 @@
   "ribbon_tank": "dipòsit de {tank} L",
   "ribbon_trip_cost": "≈ {litres} L · {cost} €",
   "ribbon_trip_cost_left": "≈ {litres} L · {cost} € · queden ≈ {left} L",
-  "ribbon_trip_purchase": "≈ {litres} L per comprar · {cost} € en total",
   "detail_map_aria": "Mapa de la benzinera",
   "detail_loading": "S'està carregant la benzinera…",
   "detail_place_chip_route": "KM {km} · {detour}",

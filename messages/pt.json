@@ -604,7 +604,6 @@
   "ribbon_tank": "depósito {tank} L",
   "ribbon_trip_cost": "≈ {litres} L · {cost} €",
   "ribbon_trip_cost_left": "≈ {litres} L · {cost} € · restam ≈ {left} L",
-  "ribbon_trip_purchase": "≈ {litres} L a abastecer · {cost} € no total",
   "detail_map_aria": "Mapa do posto",
   "detail_loading": "A carregar o posto…",
   "detail_place_chip_route": "KM {km} · {detour}",

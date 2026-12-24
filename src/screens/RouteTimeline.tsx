@@ -722,9 +722,21 @@ export default function RouteTimeline() {
           cost: fmtPrice(analysis.purchaseCostCents / 100),
         }
       : null;
+  // Plans arrive with different amounts left in the tank: without that figure,
+  // one that buys litres it delivers at the destination reads as more expensive
+  const left =
+    analysis.destinationFuelLitres != null ? litresLabel(analysis.destinationFuelLitres) : null;
+  // The card of an only stop already says what to buy there
+  const costLine = !purchase
+    ? null
+    : count === 1
+      ? left && m.ribbon_fuel_at_destination({ litres: left })
+      : left
+        ? m.ribbon_trip_cost_left({ ...purchase, left })
+        : m.ribbon_trip_cost(purchase);
 
   return (
-    <div style={{ padding: desktop ? '4px 0 20px' : '16px 0 20px' }}>
+    <div style={{ padding: '4px 0 20px' }}>
       {/* Header */}
       <div style={{ padding: '0 22px' }}>
         {desktop ? (
@@ -743,15 +755,8 @@ export default function RouteTimeline() {
                 </span>
                 <FuelButton style={tripFuelStyle} />
               </div>
-              {purchase && (
-                <div style={{ fontSize: TYPE.fact, color: C.mut, marginTop: 3 }}>
-                  {analysis.destinationFuelLitres != null
-                    ? m.ribbon_trip_cost_left({
-                        ...purchase,
-                        left: litresLabel(analysis.destinationFuelLitres),
-                      })
-                    : m.ribbon_trip_cost(purchase)}
-                </div>
+              {costLine && (
+                <div style={{ fontSize: TYPE.fact, color: C.mut, marginTop: 3 }}>{costLine}</div>
               )}
             </div>
             {pills}
@@ -783,16 +788,7 @@ export default function RouteTimeline() {
               })}
               <FuelButton style={tripFuelStyle} />
               {m.ribbon_tank({ tank })}
-              {purchase && m.ribbon_trip_purchase(purchase)}
-              {/* The reserve rule makes plans arrive with different amounts
-                  left in the tank — without this figure, a plan that buys
-                  litres it delivers at the destination reads as « more
-                  expensive » than one arriving near empty */}
-              {purchase &&
-                analysis.destinationFuelLitres != null &&
-                m.ribbon_fuel_at_destination({
-                  litres: litresLabel(analysis.destinationFuelLitres),
-                })}
+              {costLine}
             </DottedLine>
           </>
         )}

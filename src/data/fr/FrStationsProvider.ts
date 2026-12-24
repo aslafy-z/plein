@@ -9,6 +9,7 @@ import type { GeoPoint } from '../../lib/geo';
 import { haversineKm, nearestOnPolyline, samplePolyline, roundPoint } from '../../lib/geo';
 import type { DayHours, StationHours } from '../../lib/hours';
 import { titleCase } from '../../lib/text';
+import { frenchAddress } from './address';
 import type {
   FuelId,
   FuelOutage,
@@ -468,7 +469,7 @@ function parseRecord(rec: Raw): Station | null {
     brand: undefined,
     lat: coords.lat,
     lng: coords.lng,
-    address: toStr(rec.adresse) ?? '',
+    address: frenchAddress(toStr(rec.adresse) ?? ''),
     city: ville,
     postalCode: toStr(rec.cp),
     prices,
