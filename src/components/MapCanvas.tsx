@@ -146,9 +146,10 @@ let lastTileRead: CachedTile[] | null = null;
 /**
  * Stations wearing a price bubble: the selected and the recommended ones, then
  * the favorites of the circle, dear or not, then the cheapest of the EFFECTIVE
- * zone — the search circle intersected with the current view — as long as their labels cover nothing better. Stations outside
- * the circle only get one when the circle shows none in view. An old price
- * wins nothing: beside a dearer « cheapest » it would contradict the card.
+ * zone — the search circle intersected with the current view — as long as
+ * their labels cover nothing better. Stations outside the circle only get one
+ * when the circle shows none in view. An old price wins nothing, a favorite's
+ * apart: beside a dearer « cheapest » it would contradict the card.
  */
 function pricedIds(app: AppStore, map: L.Map, bounds: L.LatLngBounds | null): Set<string> {
   const zoneIds = new Set(selectVisible(app).map((s) => s.id));

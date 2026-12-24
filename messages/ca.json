@@ -183,7 +183,7 @@
     }
   ],
   "map_pin_label": "{name}, {price} € el litre",
-  "map_pin_favorite_label": "{name}, preferida, {price} € el litre",
+  "map_pin_favorite_label": "{name}, preferida, {price} € el litre",
   "station_favorite_mark": "preferida",
   "map_place_pin_label": "Torna a {place}",
   "map_loading_stations": "S'estan cercant benzineres…",

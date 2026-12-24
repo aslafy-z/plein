@@ -38,7 +38,7 @@ test.describe('in a crowded zone', () => {
     await expect(pin).toBeVisible()
     await expect(pin.locator('.pin-star')).toBeVisible()
     await expect(page.locator('.pin-star')).toHaveCount(1)
-    await expect(page.getByRole('button', { name: /, favorite, 1\.89 € per litre$/ })).toBeAttached()
+    await expect(page.getByRole('button', { name: /, favorite, 1\.89\s€ per litre$/ })).toBeAttached()
     // The others keep their dots: the zone is too crowded for every price
     await expect(page.locator('.pin-dot').first()).toBeAttached()
   })
