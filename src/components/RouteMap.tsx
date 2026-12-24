@@ -12,7 +12,7 @@ import L from 'leaflet';
 import { BUTTON_RADIUS, C, TYPE, glassBlur, pillGlass } from '../theme';
 import { m } from '../paraglide/messages.js';
 import { fmtPrice } from '../lib/format';
-import { cumulativeKm, radiusBounds, type GeoPoint } from '../lib/geo';
+import { cumulativeKm, pointAtKm, radiusBounds, type GeoPoint } from '../lib/geo';
 import { useIsDesktop } from '../lib/layout';
 import { useLeafletMap, type FitOptions } from '../lib/leafletMap';
 import { pinLabel } from '../lib/labels';
@@ -30,15 +30,6 @@ import {
   routeStationTier,
   tripName,
 } from '../state/store';
-
-/** Vertex at a given km along the polyline (vertex precision is plenty here) */
-function pointAtKm(polyline: GeoPoint[], cum: number[], km: number): GeoPoint | null {
-  if (!polyline.length || km <= 0) return null;
-  for (let i = 0; i < cum.length; i++) {
-    if (cum[i] >= km) return polyline[i];
-  }
-  return null;
-}
 
 /**
  * Last view of the route map, kept across remounts. A phone shows a stop's
@@ -290,8 +281,8 @@ export default function RouteMap({
     // Autonomy limit
     if (analysis.showLimit) {
       const cum = cumulativeKm(route.polyline);
-      const limit = pointAtKm(route.polyline, cum, analysis.limitKm);
-      if (limit) {
+      if (analysis.limitKm > 0 && analysis.limitKm <= cum[cum.length - 1]) {
+        const limit = pointAtKm(route.polyline, cum, analysis.limitKm);
         const html =
           `<div style="width:14px;height:14px;border-radius:50%;background:${C.warn};` +
           `border:3px solid ${C.bg};box-sizing:border-box;` +

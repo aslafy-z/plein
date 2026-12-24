@@ -743,7 +743,7 @@ function RouteLead({
           {routeFromLabel(app)} → {routeToLabel(app)}
         </div>
         <div style={{ fontSize: TYPE.fact, color: C.mut, marginTop: 2 }}>
-          {m.ribbon_departure_tank({ percent: app.startTankPct, km: analysis.limitKm })}
+          {m.ribbon_departure_tank({ percent: app.startTankPct, km: analysis.rangeKm })}
         </div>
       </div>
     );

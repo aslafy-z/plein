@@ -6,7 +6,8 @@
 // can get measured road legs. The selection here is deterministic and favours
 // coverage over global price order — a cluster of cheap stations near the
 // destination must never evict every reachable station near the departure.
-import { cumulativeKm, nearestOnPolyline } from './geo';
+import { drivenKm, minutesBetween } from './crossings';
+import { cumulativeKm, haversineKm, nearestOnPolyline, pointAtKm } from './geo';
 import type { Route, RouteStation, Station } from '../data/types';
 import {
   CROW_ROAD_FACTOR,
@@ -23,6 +24,9 @@ const OFF_ROUTE_MIN_PER_KM = 1.5;
 const detourMinutes = (offRouteKm: number): number =>
   offRouteKm < 0.4 ? 0 : offRouteKm * CROW_ROAD_FACTOR * OFF_ROUTE_MIN_PER_KM * 2;
 
+/** How far from its port a station still serves a ferry */
+const PORT_KM = 10;
+
 /**
  * Project a corridor onto the route: km along it (on the route's OWN distance
  * scale — a simplified polyline measures shorter than the road distance it
@@ -33,13 +37,27 @@ const detourMinutes = (offRouteKm: number): number =>
  * and every recompute would pay for all of them again — so this runs EXACTLY
  * ONCE per corridor, when the route loads, and `selectRouteCandidates` reads
  * the stored fields instead of measuring anything.
+ *
+ * A station nearest to the line of a ferry is reached from the port closest to
+ * it; one far from both is only passed at sea, and left out.
  */
 export function projectCorridor(route: Route, stations: readonly Station[]): RouteStation[] {
   const cum = cumulativeKm(route.polyline);
   const polyLen = cum[cum.length - 1] || 1;
   const scale = route.distanceKm > 0 ? route.distanceKm / polyLen : 1;
-  return stations.map((st) => {
+  return stations.flatMap((st) => {
     const near = nearestOnPolyline({ lat: st.lat, lng: st.lng }, route.polyline, cum);
+    const ferry = route.crossings?.find(
+      (c) => near.alongKm * scale > c.fromKm && near.alongKm * scale < c.toKm,
+    );
+    if (ferry) {
+      const [port] = [ferry.fromKm, ferry.toKm]
+        .map((km) => ({ km, distKm: haversineKm(st, pointAtKm(route.polyline, cum, km / scale)) }))
+        .sort((a, b) => a.distKm - b.distKm);
+      if (port.distKm > PORT_KM) return [];
+      near.alongKm = port.km / scale;
+      near.distKm = port.distKm;
+    }
     return {
       ...st,
       kmAlong: near.alongKm * scale,
@@ -134,11 +152,10 @@ export function selectRouteCandidates(
     });
   }
 
-  const minPerKm = route.distanceKm > 0 ? route.durationMin / route.distanceKm : 1;
   const heldBack = new Set<string>();
   if (opts.isHeldBackAt) {
     for (const c of all) {
-      const minute = c.projectionKm * minPerKm;
+      const minute = minutesBetween(route, 0, c.projectionKm);
       if (opts.isHeldBackAt(c.station, minute)) heldBack.add(c.station.id);
     }
   }
@@ -263,17 +280,16 @@ export interface PlanLegs {
  * being an estimate: plans built on it carry quality 'estimated'.
  */
 export function estimatePlanLegs(route: Route, candidates: readonly RouteCandidate[]): PlanLegs {
-  const minPerKm = route.distanceKm > 0 ? route.durationMin / route.distanceKm : 1;
   const accessKm = (c: RouteCandidate) => c.offRouteKm * CROW_ROAD_FACTOR;
-  const leg = (alongKm: number, extraKm: number): TravelLeg => ({
-    distanceKm: alongKm + extraKm,
-    durationMin: alongKm * minPerKm + extraKm * OFF_ROUTE_MIN_PER_KM,
+  const leg = (fromKm: number, toKm: number, extraKm: number): TravelLeg => ({
+    distanceKm: Math.max(0, toKm - fromKm) + extraKm,
+    durationMin: minutesBetween(route, fromKm, Math.max(fromKm, toKm)) + extraKm * OFF_ROUTE_MIN_PER_KM,
   });
 
   return {
     direct: { distanceKm: route.distanceKm, durationMin: route.durationMin },
-    origin: candidates.map((c) => leg(c.projectionKm, accessKm(c))),
-    destination: candidates.map((c) => leg(route.distanceKm - c.projectionKm, accessKm(c))),
+    origin: candidates.map((c) => leg(0, c.projectionKm, accessKm(c))),
+    destination: candidates.map((c) => leg(c.projectionKm, route.distanceKm, accessKm(c))),
     // Forward pairs under the SAME total order the optimizer sorts its graph by
     // — comparing projectionKm alone left two stations at an identical
     // projection unable to chain in either direction, though the solver orders
@@ -281,7 +297,7 @@ export function estimatePlanLegs(route: Route, candidates: readonly RouteCandida
     between: candidates.map((a) =>
       candidates.map((b) =>
         byRoute(a, b) < 0
-          ? leg(Math.max(0, b.projectionKm - a.projectionKm), accessKm(a) + accessKm(b))
+          ? leg(a.projectionKm, b.projectionKm, accessKm(a) + accessKm(b))
           : null,
       ),
     ),
@@ -328,5 +344,30 @@ export function matrixPlanLegs(
     destination: nodes.map((i) => leg(i, destCol)),
     between: nodes.map((i) => nodes.map((j) => leg(i, j))),
     quality: 'routed',
+  };
+}
+
+/** The legs of a plan without the kilometres made on a ferry. Their minutes stay. */
+export function withoutFerries(
+  legs: PlanLegs,
+  candidates: readonly RouteCandidate[],
+  route: Route,
+): PlanLegs {
+  if (!route.crossings?.length) return legs;
+  const end = route.distanceKm;
+  const drive = (leg: TravelLeg | null, fromKm: number, toKm: number): TravelLeg | null =>
+    leg && {
+      ...leg,
+      distanceKm: Math.max(0, leg.distanceKm - (toKm - fromKm - drivenKm(route, fromKm, toKm))),
+    };
+  const at = candidates.map((c) => c.projectionKm);
+  return {
+    ...legs,
+    direct: drive(legs.direct, 0, end)!,
+    origin: legs.origin.map((leg, i) => drive(leg, 0, at[i])),
+    destination: legs.destination.map((leg, i) => drive(leg, at[i], end)),
+    between: legs.between.map((row, i) =>
+      row.map((leg, j) => (at[i] < at[j] ? drive(leg, at[i], at[j]) : leg)),
+    ),
   };
 }

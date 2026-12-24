@@ -1415,6 +1415,99 @@ describe('selectRouteAnalysis at the geometry stage', () => {
   })
 })
 
+describe('a trip with a ferry', () => {
+  // Marseille to Ajaccio, as OSRM gives it: 350 km on the road, 239 at sea
+  const FERRY = { fromKm: 202, toKm: 441, durationMin: 450 }
+  const ISLAND: Route = {
+    distanceKm: 589,
+    durationMin: 744,
+    polyline: Array.from({ length: 590 }, (_, km) => north(km)),
+    crossings: [FERRY],
+  }
+  const stations = [40, 120, 202, 441, 470, 540].map((km, i) => corridorStation(`s${km}`, 1.7 + i / 100, km))
+  const island = (over: Partial<AppStore> = {}, route = ISLAND) =>
+    selectRouteAnalysis(
+      app({
+        routeState: commitCorridor(
+          commitGeometry(beginGeometry(initialRouteState, 'k'), 'k', route, ENDS, TRIP),
+          'k',
+          stations,
+        ),
+        fromPoint: BASE,
+        toPoint: north(589),
+        tank: 50,
+        consumption: 7,
+        startTankPct: 50,
+        arrivalTankPct: 10,
+        ...over,
+      }),
+    )
+
+  it('burns no fuel at sea, and keeps its hours', () => {
+    const a = island()
+    expect(a.planStops).toHaveLength(1)
+    const [{ stop }] = a.planStops
+    const used = 25 + stop.purchasedLitres - a.destinationFuelLitres!
+    expect(used).toBeGreaterThan(23)
+    expect(used).toBeLessThan(26) // 350 km at 7 L, where 589 would take 41
+    expect(a.plan!.totalDurationMin).toBeGreaterThan(744)
+    // Full enough, it needs no stop
+    expect(island({ startTankPct: 80 }).plan?.status).toBe('direct')
+  })
+
+  it('places the limit of the range on the road, and says the range that is driven', () => {
+    const a = island()
+    expect(a.rangeKm).toBeGreaterThan(202)
+    expect(a.limitKm).toBe(a.rangeKm + 239)
+    for (const startTankPct of [30, 40, 45, 50, 55]) {
+      const { limitKm } = island({ startTankPct })
+      expect(limitKm > 202 && limitKm < 441).toBe(false)
+    }
+  })
+
+  it('makes Cádiz to Las Palmas, three ferries, on half a tank', () => {
+    const a = island({}, {
+      ...ISLAND,
+      distanceKm: 1381,
+      durationMin: 1932,
+      polyline: Array.from({ length: 1382 }, (_, km) => north(km)),
+      crossings: [
+        { fromKm: 3, toKm: 1093, durationMin: 1601 },
+        { fromKm: 1137, toKm: 1151, durationMin: 34 },
+        { fromKm: 1277, toKm: 1381, durationMin: 123 },
+      ],
+    })
+    expect(a.plan?.status).toBe('direct')
+    expect(a.destinationFuelLitres).toBeCloseTo(25 - 173 * 0.07, 0)
+    expect(a.showLimit).toBe(false)
+  })
+
+  it('does not take the sea for a country without prices', () => {
+    const ends = selectRouteAnalysis(
+      app({
+        routeState: commitCorridor(
+          commitGeometry(
+            beginGeometry(initialRouteState, 'k'),
+            'k',
+            { ...ISLAND, distanceKm: 446, durationMin: 600 },
+            ENDS,
+            TRIP,
+          ),
+          'k',
+          stations.slice(0, 3),
+        ),
+      }),
+    )
+    expect(ends.priceEdges).toEqual({ fromKm: null, toKm: null })
+  })
+
+  it('times the stations past it after the hours at sea', () => {
+    const a = island({ plannedStops: { s470: true } })
+    const stop = a.planStops.find((s) => s.station.id === 's470')!.stop
+    expect(stop.arrivalAtMinute).toBeGreaterThan(450 + 180)
+  })
+})
+
 describe('a trip in a country without prices', () => {
   const long = (km: number): Route => ({ ...ROUTE, distanceKm: km, durationMin: km / 1.5 })
   /** Stations at these km of a road of `km`, with 50 L and 6 L/100 km */

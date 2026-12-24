@@ -3,11 +3,12 @@
 //   backed up by Valhalla when it fails or is slow to answer.
 // – « Avoid motorways / tolls »: Valhalla (FOSSGIS public server), whose
 //   costing options support use_highways / use_tolls.
+import { crossingsOf } from '../../lib/crossings';
 import { IS_DEV } from '../../lib/env';
 import { haversineKm, type GeoPoint, roundPoint } from '../../lib/geo';
 import { TtlLru } from '../../lib/lru';
 import { TravelMatrixUnsupportedError } from '../types';
-import type { ReachInfo, Route, RouteOptions, RouteProvider } from '../types';
+import type { Crossing, ReachInfo, Route, RouteOptions, RouteProvider } from '../types';
 
 const OSRM_ROOT = IS_DEV ? '/proxy/osrm' : 'https://router.project-osrm.org';
 const OSRM_BASE = OSRM_ROOT + '/route/v1/driving';
@@ -16,6 +17,8 @@ const VALHALLA_ROOT = IS_DEV ? '/proxy/valhalla' : 'https://valhalla1.openstreet
 const VALHALLA_BASE = VALHALLA_ROOT + '/route';
 const VALHALLA_MATRIX_BASE = VALHALLA_ROOT + '/sources_to_targets';
 const TIMEOUT_MS = 12000;
+/** The route waits for its ferries, which it can do without */
+const CROSSINGS_TIMEOUT_MS = 4000;
 /**
  * Hard ceiling one travel-matrix call may carry, whichever backend answers: the
  * FOSSGIS Valhalla instance caps matrix locations at 50 per side and OSRM's
@@ -56,7 +59,36 @@ interface OsrmResponse {
     distance?: number;
     duration?: number;
     geometry?: { coordinates?: unknown };
+    legs?: Array<{ steps?: Array<{ mode?: string; distance?: number; duration?: number }> }>;
   }>;
+}
+
+/** Two neighbouring points of a road's line are 3 km apart at most; those of a
+    ferry of more than 15 km, 5 at least (measured on twelve trips) */
+const SEA_HOP_KM = 4;
+
+/** The ferries of a route, for one more request: the steps weigh as much as the line */
+async function osrmCrossings(coords: string, polyline: GeoPoint[]): Promise<Crossing[]> {
+  if (!polyline.some((p, i) => i > 0 && haversineKm(polyline[i - 1], p) > SEA_HOP_KM)) return [];
+  const res = await fetch(`${OSRM_BASE}/${coords}?overview=false&steps=true&alternatives=false`, {
+    signal: AbortSignal.timeout(CROSSINGS_TIMEOUT_MS),
+  });
+  if (!res.ok) throw new Error(`OSRM HTTP ${res.status}`);
+  const json = (await res.json()) as OsrmResponse;
+  const steps = json.routes?.[0]?.legs?.flatMap((leg) => leg.steps ?? []) ?? [];
+  return crossingsOf(
+    steps.map((s) => ({
+      ferry: s.mode === 'ferry',
+      km: (s.distance ?? 0) / 1000,
+      min: (s.duration ?? 0) / 60,
+    })),
+  );
+}
+
+/** Without an answer the ferries count as road */
+async function withCrossings(route: Route, ask: () => Promise<Crossing[]>): Promise<Route> {
+  const crossings = await ask().catch(() => []);
+  return crossings.length ? { ...route, crossings } : route;
 }
 
 async function osrmRoute(from: GeoPoint, to: GeoPoint): Promise<Route> {
@@ -80,11 +112,14 @@ async function osrmRoute(from: GeoPoint, to: GeoPoint): Promise<Route> {
   }
   if (!polyline.length) throw new Error('OSRM empty geometry');
 
-  return {
-    distanceKm: (route.distance ?? 0) / 1000,
-    durationMin: (route.duration ?? 0) / 60,
-    polyline,
-  };
+  return withCrossings(
+    {
+      distanceKm: (route.distance ?? 0) / 1000,
+      durationMin: (route.duration ?? 0) / 60,
+      polyline,
+    },
+    () => osrmCrossings(coords, polyline),
+  );
 }
 
 // ── OSRM table (one-to-many road distances) ──────────────────────────────────
@@ -183,8 +218,11 @@ export function decodePolyline6(encoded: string): GeoPoint[] {
 
 interface ValhallaResponse {
   trip?: {
-    summary?: { length?: number; time?: number };
-    legs?: Array<{ shape?: string }>;
+    summary?: { length?: number; time?: number; has_ferry?: boolean };
+    legs?: Array<{
+      shape?: string;
+      maneuvers?: Array<{ type?: number; length?: number; time?: number }>;
+    }>;
   };
 }
 
@@ -203,6 +241,26 @@ function valhallaCosting(opts: RouteOptions): {
       },
     },
   };
+}
+
+/** The maneuver that boards a ferry, and lasts as long as it does */
+const VALHALLA_FERRY_ENTER = 28;
+
+async function valhallaCrossings(body: object): Promise<Crossing[]> {
+  const asked = JSON.stringify({ ...body, directions_type: 'maneuvers' });
+  const res = await fetch(`${VALHALLA_BASE}?json=${encodeURIComponent(asked)}`, {
+    signal: AbortSignal.timeout(CROSSINGS_TIMEOUT_MS),
+  });
+  if (!res.ok) throw new Error(`Valhalla HTTP ${res.status}`);
+  const json = (await res.json()) as ValhallaResponse;
+  const maneuvers = json.trip?.legs?.flatMap((leg) => leg.maneuvers ?? []) ?? [];
+  return crossingsOf(
+    maneuvers.map((s) => ({
+      ferry: s.type === VALHALLA_FERRY_ENTER,
+      km: s.length ?? 0,
+      min: (s.time ?? 0) / 60,
+    })),
+  );
 }
 
 async function valhallaRoute(from: GeoPoint, to: GeoPoint, opts: RouteOptions): Promise<Route> {
@@ -230,11 +288,9 @@ async function valhallaRoute(from: GeoPoint, to: GeoPoint, opts: RouteOptions): 
     throw new Error('Valhalla: an end is far from any road');
   }
 
-  return {
-    distanceKm: trip.summary.length ?? 0,
-    durationMin: (trip.summary.time ?? 0) / 60,
-    polyline,
-  };
+  const { length, time, has_ferry } = trip.summary;
+  const route = { distanceKm: length ?? 0, durationMin: (time ?? 0) / 60, polyline };
+  return has_ferry ? withCrossings(route, () => valhallaCrossings(body)) : route;
 }
 
 // ── Valhalla sources_to_targets (matrix for avoid-options / motorcycle) ──────
