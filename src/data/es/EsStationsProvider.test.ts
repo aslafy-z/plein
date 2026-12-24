@@ -230,6 +230,19 @@ describe('parseRecord fuels and brand', () => {
   const parse = (over: Record<string, string>) =>
     parseRecord({ ...BODY.ListaEESSPrecio[0], ...over }, undefined)!
 
+  it.each([
+    ['CALLE JOSE PAULETE, ', 'Calle Jose Paulete'],
+    ['CALLE EBANISTAS,, 2', 'Calle Ebanistas, 2'],
+    ['POLIGONO LA GARENA, AV. EUROPA, S/N, S/N', 'Poligono La Garena, Av. Europa, S/n'],
+    ['CALLE VIRGEN DE LLUC ,14, 14', 'Calle Virgen De Lluc, 14'],
+    [' ALFONSO X EL SABIO, S/N, ', 'Alfonso X El Sabio, S/n'],
+    // A decimal comma is part of the figure
+    ['AUTOVÍA A-92 KM 7,8, ', 'Autovía A-92 Km 7,8'],
+    ['CR N-141D, 3,3', 'Cr N-141d, 3,3'],
+  ])('reads the address « %s »', (raw, address) => {
+    expect(parse({ 'Dirección': raw }).address).toBe(address)
+  })
+
   it('sells the premium 95 as 95 where it is the only one', () => {
     const only = parse({ 'Precio Gasolina 95 E5 Premium': '1,729' })
     expect(only.prices.unleaded95?.value).toBe(1.729)
