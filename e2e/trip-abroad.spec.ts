@@ -7,13 +7,13 @@ import type { Page } from '@playwright/test'
 const NICE = { lat: 43.7102, lng: 7.262 }
 const NAPLES = { lat: 40.8518, lng: 14.2681 }
 const DOWN = { status: 503, json: {} }
-const trip = (from: typeof NICE, to: typeof NICE) =>
-  `/route/results?a=${from.lat},${from.lng}&al=From&d=${to.lat},${to.lng}&dl=To&f=diesel&m=price&tp=50&t=50&c=6&ap=10`
+const trip = (from: typeof NICE, to: typeof NICE, tank: number) =>
+  `/route/results?a=${from.lat},${from.lng}&al=From&d=${to.lat},${to.lng}&dl=To&f=diesel&m=price&tp=${tank}&t=50&c=6&ap=10`
 
 test.use({ seed: { sourceId: 'fr', onboarded: true, fuel: 'diesel' } })
 
 /** 890 km of road, and one station near Nice */
-async function stubs(page: Page, from: typeof NICE, to: typeof NICE) {
+async function stubs(page: Page, from: typeof NICE, to: typeof NICE, tank = 50) {
   const at = (t: number) => [from.lng + (to.lng - from.lng) * t, from.lat + (to.lat - from.lat) * t]
   const near = { lat: NICE.lat + (NAPLES.lat - NICE.lat) * 0.02, lon: NICE.lng + (NAPLES.lng - NICE.lng) * 0.02 }
   await page.route('**/brands-fr.json', (r) => r.fulfill({ json: { v: 1, labels: [], pois: [] } }))
@@ -39,7 +39,7 @@ async function stubs(page: Page, from: typeof NICE, to: typeof NICE) {
       },
     }),
   )
-  await page.goto(trip(from, to))
+  await page.goto(trip(from, to, tank))
 }
 
 test('a trip abroad fills up before the last price, and says how far that goes', async ({ page }) => {
@@ -51,6 +51,15 @@ test('a trip abroad fills up before the last price, and says how far that goes',
   // No time it cannot know
   await expect(page.getByTestId('route-arrival')).toHaveText('Arrival · To')
   await expect(page.getByTestId('route-start-trip')).toBeVisible()
+})
+
+test('a full tank is told how far it goes, not that it needs no stop', async ({ page }) => {
+  await stubs(page, NICE, NAPLES, 100)
+  await openRouteSheet(page)
+  const edge = /^No prices after KM\s17 · next fill before ≈\sKM\s\d+0$/
+  await expect(page.getByRole('status').filter({ hasText: edge })).toHaveCount(1)
+  await expect(page.getByText(/No (refuelling|fuel) stop needed/i)).toHaveCount(0)
+  await expect(page.getByTestId('prices-edge')).toHaveCount(0)
 })
 
 test('a trip from abroad says where the prices begin', async ({ page }) => {

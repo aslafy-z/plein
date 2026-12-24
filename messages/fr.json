@@ -449,7 +449,7 @@
   "ribbon_km_marker": "KM {km}",
   "ribbon_prices_from": "Pas de prix avant KM {km}",
   "ribbon_prices_to": "Pas de prix après KM {km}",
-  "ribbon_prices_to_next_fill": "Pas de prix après KM {km} · plein suivant avant ≈ KM {next}",
+  "ribbon_prices_to_next_fill": "Pas de prix après KM {km} · prochain plein avant ≈ KM {next}",
   "ribbon_autonomy_limit": "≈ KM {km} · limite d'autonomie sans arrêt",
   "ribbon_recommended_stop": "Arrêt conseillé",
   "ribbon_picked_stop": "Arrêt choisi",

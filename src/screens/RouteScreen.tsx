@@ -939,7 +939,7 @@ export default function RouteScreen() {
           ? startingLabel
           : phase === 'form'
             ? ''
-            : stageSentence(routeState, selectRouteAnalysis(app).plan)}
+            : stageSentence(routeState, selectRouteAnalysis(app))}
         {/* An incomplete plan already names the country in its own sentence */}
         {phase === 'ready' &&
           routeState.corridor === 'ready' &&

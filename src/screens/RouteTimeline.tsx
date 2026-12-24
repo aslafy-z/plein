@@ -27,7 +27,7 @@ import Chip from '../components/Chip';
 import PriceNote from '../components/PriceNote';
 import { m } from '../paraglide/messages.js';
 import { type RouteStation } from '../data/types';
-import type { InfeasibleDiagnostics, RoutePlan } from '../lib/routeOptimizer';
+import type { InfeasibleDiagnostics } from '../lib/routeOptimizer';
 import { isOldPrice } from '../lib/priceAge';
 import FuelButton, { tripFuelStyle } from '../components/FuelButton';
 import DottedLine from '../components/DottedLine';
@@ -78,7 +78,10 @@ export const litresLabel = (litres: number) => fmtDecimal(litres, litres < 10 ? 
 
 /** « No prices after KM 25 », and where the next fill has to come before when
     the plan ends there. Null for a trip whose arrival has prices. */
-export function pricesEndLabel({ plan, priceEdges }: RouteAnalysis): string | null {
+export function pricesEndLabel({
+  plan,
+  priceEdges,
+}: Pick<RouteAnalysis, 'plan' | 'priceEdges'>): string | null {
   if (priceEdges.toKm == null) return null;
   const km = Math.round(priceEdges.toKm);
   return plan?.nextFillKm == null
@@ -144,7 +147,10 @@ function arrivalLabel(arrival: ArrivalEstimate | null, timeZone?: string): strin
  * The plan lands last: once the corridor stands and the matrix stage has
  * settled, the announcement is the plan itself, not the station count.
  */
-export function stageSentence(s: RouteState, plan?: RoutePlan | null): string {
+export function stageSentence(
+  s: RouteState,
+  { plan, priceEdges }: Pick<RouteAnalysis, 'plan' | 'priceEdges'>,
+): string {
   if (s.geometry === 'loading') {
     return s.provisional ? m.ribbon_stage_provisional() : m.ribbon_computing();
   }
@@ -156,7 +162,12 @@ export function stageSentence(s: RouteState, plan?: RoutePlan | null): string {
   if (s.corridor === 'ready') {
     if (s.stations.length === 0) return m.ribbon_stage_no_stations();
     if (s.matrix !== 'loading' && plan) {
-      if (plan.status === 'direct') return m.ribbon_stage_plan_direct();
+      if (plan.status === 'direct') {
+        return (
+          (plan.nextFillKm != null && pricesEndLabel({ plan, priceEdges })) ||
+          m.ribbon_stage_plan_direct()
+        );
+      }
       if (plan.status === 'planned') return m.ribbon_stage_plan_stops({ count: plan.stops.length });
       return s.corridorMissing
         ? m.ribbon_plan_incomplete({ countries: countriesLabel(s.corridorMissing) })
