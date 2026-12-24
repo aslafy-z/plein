@@ -1,4 +1,4 @@
-import { test, expect, desktopOnly, gotoMap } from './fixtures'
+import { test, expect, desktopOnly, gotoMap, settled } from './fixtures'
 import type { Locator } from '@playwright/test'
 
 // In a window the favorites stand in the panel, over a map of them.
@@ -76,6 +76,7 @@ test.describe('two favorites', () => {
     const list = page.getByRole('dialog', { name: 'Fuel' })
     await expect(list).toBeVisible()
     await expect(list).not.toContainText('€')
+    await settled(list)
     await list.getByRole('button', { name: /^Unleaded 98/ }).click()
     await expect(page.getByRole('button', { name: 'Fuel: Unleaded 98, change', exact: true })).toBeVisible()
     await expect(page.getByTestId('favorites-panel')).not.toContainText('1.65')

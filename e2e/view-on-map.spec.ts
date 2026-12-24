@@ -1,4 +1,4 @@
-import { test, expect, fuelChip, phoneOnly } from './fixtures'
+import { test, expect, phoneOnly, pickFuel } from './fixtures'
 
 // The filters left standing on the map must not hide the station a page sends
 // the reader to.
@@ -25,8 +25,7 @@ test.describe('another brand is chosen', () => {
     await expect(page.getByRole('button', { name: /^TotalEnergies · Centre, 1\.82/ }).locator('.pin-bubble')).toBeVisible()
 
     // Another fuel is another question: back to what the filters keep
-    await fuelChip(page, 'Diesel').click()
-    await page.getByRole('dialog', { name: 'Fuel' }).getByRole('button', { name: /^E10/ }).click()
+    await pickFuel(page, 'E10')
     await expect(page.getByText('Selected station')).toHaveCount(0)
     await expect(card).toHaveCount(0)
   })

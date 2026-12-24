@@ -1,4 +1,4 @@
-import { test as base, expect, type Page } from '@playwright/test'
+import { test as base, expect, type Locator, type Page } from '@playwright/test'
 
 // Tests run against the deterministic demo data source by default; `seed` is
 // the persisted settings blob installed before the app boots. Storage is only
@@ -259,11 +259,10 @@ export async function pickRoutePlace(
     await expect(input).toBeVisible()
   }
   await input.fill(text)
-  await page
-    .getByTestId('search-suggestions')
-    .getByText(pickLabel)
-    .first()
-    .click({ timeout: 15_000 })
+  const suggestion = page.getByTestId('search-suggestions').getByText(pickLabel).first()
+  await expect(suggestion).toBeVisible({ timeout: 15_000 })
+  await settled(suggestion)
+  await suggestion.click()
 }
 
 /** The setup form of a trip with no destination: a button asks for one on a
@@ -308,6 +307,7 @@ export async function openTripTank(page: import('@playwright/test').Page) {
   const slider = page.getByRole('slider', { name: 'Tank at departure' })
   if ((await slider.count()) === 0) await page.getByRole('button', { name: /^Tank \d+\s%$/ }).click()
   await expect(slider).toBeVisible()
+  await settled(slider)
 }
 
 /** Collapse the route sheet on a phone (the expanded sheet covers the
@@ -337,6 +337,27 @@ export async function mapZoom(page: import('@playwright/test').Page) {
 
 export { expect }
 
+/**
+ * Waits until nothing that carries this element, or that it carries, moves any
+ * more. Under a click in a sheet still sliding up, press and release fall on
+ * two rows and neither is chosen. A person is never that fast.
+ */
+export async function settled(locator: Locator) {
+  await locator.evaluate((el) =>
+    Promise.allSettled(
+      document
+        .getAnimations()
+        .filter((a) => {
+          const { target } = a.effect as KeyframeEffect
+          // A spinner never ends
+          const ends = Number.isFinite(a.effect!.getComputedTiming().endTime)
+          return ends && target && (target.contains(el) || el.contains(target))
+        })
+        .map((a) => a.finished),
+    ),
+  )
+}
+
 /** The map's fuel chip, while it shows this fuel */
 export const fuelChip = (page: import('@playwright/test').Page, fuel: string) =>
   page.getByRole('button', { name: `Fuel: ${fuel}, change`, exact: true })
@@ -345,6 +366,7 @@ export const fuelChip = (page: import('@playwright/test').Page, fuel: string) =>
 export async function pickFuel(page: import('@playwright/test').Page, fuel: string) {
   await page.getByRole('button', { name: /^Fuel: .*, change$/ }).click()
   const list = page.getByRole('dialog', { name: 'Fuel' })
+  await settled(list)
   await list.getByText(fuel, { exact: true }).click()
   await expect(list).toHaveCount(0)
 }
