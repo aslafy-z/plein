@@ -1182,7 +1182,7 @@ const selectPlanLegs = cachedOnPlan((app): PlanLegs | null => {
       trip,
     );
     if (key === routeState.matrixKey) {
-      const legs = matrixPlanLegs(routeState.matrixCells, candidates.length, route);
+      const legs = matrixPlanLegs(routeState.matrixCells, candidates, route);
       if (legs) return legs;
     }
   }

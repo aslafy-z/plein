@@ -263,13 +263,20 @@ describe('matrixPlanLegs', () => {
   const route = northRoute(100)
   const leg = (d: number) => ({ distanceKm: d, durationMin: d * 0.6 })
 
+  const at = (...km: number[]) =>
+    candidatesFor(
+      route,
+      km.map((k) => station(`km-${k}`, k, 1.8)),
+      { maxCandidates: 5, firstWindowKm: 500 },
+    )
+
   it('reshapes a square provider matrix into optimizer legs', () => {
     const cells = [
       [leg(0), leg(40), leg(100)],
       [leg(40), leg(0), leg(62)],
       [leg(100), leg(61), leg(0)],
     ]
-    const legs = matrixPlanLegs(cells, 1, route)!
+    const legs = matrixPlanLegs(cells, at(40), route)!
     expect(legs.quality).toBe('routed')
     expect(legs.direct).toEqual(leg(100))
     expect(legs.origin).toEqual([leg(40)])
@@ -278,7 +285,63 @@ describe('matrixPlanLegs', () => {
   })
 
   it('rejects a matrix whose shape does not match the candidates', () => {
-    expect(matrixPlanLegs([[leg(0)]], 1, route)).toBeNull()
+    expect(matrixPlanLegs([[leg(0)]], at(40), route)).toBeNull()
+  })
+
+  it('counts no leg shorter than the stretch of the route it covers', () => {
+    // The matrix measures the direct trip 10 % longer than the route does
+    const cells = [
+      [leg(0), leg(30), leg(75), leg(110)],
+      [leg(30), leg(0), leg(20), leg(50)],
+      [leg(75), leg(20), leg(0), leg(33)],
+      [leg(110), leg(50), leg(33), leg(0)],
+    ]
+    const legs = matrixPlanLegs(cells, at(40, 70), route)!
+    const km = (l: { distanceKm: number } | null) => l!.distanceKm
+    expect(km(legs.origin[0])).toBeCloseTo(44, 1)
+    expect(km(legs.origin[1])).toBeCloseTo(77, 1)
+    expect(km(legs.between[0][1])).toBeCloseTo(33, 1)
+    expect(km(legs.destination[0])).toBeCloseTo(66, 1)
+    expect(km(legs.destination[1])).toBeCloseTo(33, 1)
+    expect(legs.origin[0]!.durationMin).toBe(leg(30).durationMin)
+    expect(legs.between[0][1]!.durationMin).toBe(leg(20).durationMin)
+  })
+
+  it('does not credit a pump with a shorter road the car could take without stopping', () => {
+    const long = northRoute(550)
+    const candidates = candidatesFor(
+      long,
+      [station('short-road', 110, 1.89), station('cheap', 260, 1.8)],
+      { maxCandidates: 5, firstWindowKm: 600 },
+    )
+    // 80 km of a smaller road to the first pump, where the route takes 110
+    const road = (distanceKm: number, durationMin: number) => ({ distanceKm, durationMin })
+    const cells = [
+      [road(0, 0), road(80, 68), road(260, 158), road(550, 330)],
+      [road(80, 68), road(0, 0), road(150, 92), road(440, 264)],
+      [road(260, 158), road(150, 92), road(0, 0), road(290, 175)],
+      [road(550, 330), road(440, 264), road(290, 175), road(0, 0)],
+    ]
+    const legs = matrixPlanLegs(cells, candidates, long)!
+    const plan = planRoute({
+      stations: candidates.map((c) => ({
+        id: c.station.id,
+        positionKm: c.projectionKm,
+        priceMilli: c.priceMilli,
+      })),
+      direct: legs.direct,
+      originLegs: legs.origin,
+      destinationLegs: legs.destination,
+      stationLegs: legs.between,
+      tankLitres: 50,
+      consumptionLitresPer100Km: 6.5,
+      startFuelLitres: 35,
+      minDestinationFuelLitres: 5,
+      strategy: 'price',
+      quality: legs.quality,
+    })
+    expect(plan.stops.map((s) => s.stationId)).toEqual(['cheap'])
+    expect(plan.extraDistanceKm).toBeGreaterThanOrEqual(0)
   })
 })
 
