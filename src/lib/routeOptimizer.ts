@@ -31,13 +31,14 @@
 //   VALUE_OF_TIME_CENTS_PER_MIN ≈ 1.40 €) inside the price objective — the
 //   balanced and detour strategies already price the stop through their own
 //   time weight.
-// - FULL TANK: a trip that needs 6 L makes 17 c/L worth one euro, and « Best
-//   trade-off » would pass a pump the driver fills up at. That strategy also
-//   counts, at each stop, the gap to the cheapest candidate price over the
-//   litres a full tank holds beyond those the trip has to buy. The amount is
-//   the same however much the stop buys, so it chooses the pumps and never the
-//   litres: counted on what the stop leaves empty, it would reward filling up
-//   at a dear pump ahead of a cheap one.
+// - FULL TANK: a trip that needs 6 L makes 17 c/L worth one euro, and the plan
+//   would pass a pump the driver fills up at. « Best trade-off » and « Lowest
+//   price » also count, at each stop, the gap to the cheapest candidate price
+//   over the litres a full tank holds beyond those the trip has to buy. The
+//   amount is the same however much the stop buys, so it chooses the pumps and
+//   never the litres: counted on what the stop leaves empty, it would reward
+//   filling up at a dear pump ahead of a cheap one. Both strategies count it,
+//   or « Lowest price » could advise the dearer pump of the two.
 // All three shape the RANKING only: displayed totals remain the litres actually
 // bought at the pump.
 //
@@ -363,7 +364,7 @@ export function planRoute(input: OptimizerInput): RoutePlan {
   /** FULL TANK: units a full tank holds beyond those the trip has to buy */
   const tripUnits = (legLitres(input.direct) + (input.minDestinationFuelLitres ?? 0)) / unit;
   const spareUnits =
-    strategy === 'balanced'
+    strategy !== 'detour'
       ? Math.max(0, Math.round(tankUnits - Math.max(0, tripUnits - startUnits)))
       : 0;
 
