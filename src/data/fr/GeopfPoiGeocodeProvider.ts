@@ -21,8 +21,8 @@ const MIN_SCORE = 0.3;
 
 /**
  * Categories the index files under `poi` that are not offered. Most are
- * places the BAN already answers as localities — communes, EPCIs, lieux-dits. Offering them twice would only
- * push the real points of interest down the list.
+ * places the BAN already answers as localities — communes, EPCIs, lieux-dits.
+ * Offering them twice would only push the real points of interest down.
  */
 const LEFT_OUT: ReadonlySet<string> = new Set([
   'administratif',
