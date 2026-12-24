@@ -1,7 +1,8 @@
 import { test, expect, desktopOnly, ZONE_HEADING } from './fixtures'
 
 // Locale resolution: an explicit choice in Settings wins, the browser's
-// language decides otherwise, French (the source locale) is the last resort.
+// language decides otherwise. A language the app does not have gets English, no
+// language at all French (the source locale): src/lib/locale.test.ts.
 // Every other spec pins `locale: 'en'` through the fixture; these drive the
 // two paths on purpose, so the browser language is set per block rather than
 // inherited.
