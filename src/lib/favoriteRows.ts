@@ -10,12 +10,15 @@ import type { Station } from '../data/types';
 import { haversineKm } from './geo';
 import { knownClosed } from './hours';
 import { fuelOutage } from './outages';
+import { distinctNames } from './stationNames';
 import { netPrices } from './brandDiscounts';
 import { isOldPrice } from './priceAge';
 import type { PinTier } from './pricePin';
 
 export interface FavoriteRow {
   f: FavoriteStation;
+  /** Its name, with the street when another favorite has the same one */
+  name: string;
   /** The station, when the loaded area has it */
   live?: Station;
   price: number | null;
@@ -41,6 +44,9 @@ export interface FavoriteRow {
 /** The favorites, each with the price the app has for it: the loaded area's
     when it covers the station, the one kept for favorites otherwise */
 export function favoriteRows(app: AppStore): FavoriteRow[] {
+  const names = distinctNames(
+    app.favorites.map((f) => ({ ...f, address: f.address ?? '', city: f.city ?? '' })),
+  );
   return app.favorites.map((f) => {
     const live = app.stations.data.find((s) => s.id === f.id);
     const held = live ? undefined : app.favoritePrices[f.id];
@@ -62,6 +68,7 @@ export function favoriteRows(app: AppStore): FavoriteRow[] {
     const { distKm, estimated } = roadReachOf(haversineKm(app.userPos, f), app.roadReach[f.id]);
     return {
       f,
+      name: names.get(f.id) ?? f.name,
       live,
       price,
       listed: info?.listed,

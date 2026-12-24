@@ -766,18 +766,14 @@ button,
   }
 
   /* Station rows get card physics: a 1px lift and a soft shadow, mouse only.
-     The zone list's rows opt in through their data attribute; a card that is
-     not a single button (a favorites card wraps two) carries .row-lift
-     instead. The transition lives outside :hover so the release settles at
-     the same speed. */
-  .app-shell button[data-station-id],
-  .app-shell .row-lift {
+     They opt in through their data attribute. The transition lives outside
+     :hover so the release settles at the same speed. */
+  .app-shell button[data-station-id] {
     transition:
       transform 0.25s var(--ease-snap),
       box-shadow 0.25s var(--ease-snap);
   }
-  .app-shell button[data-station-id]:hover,
-  .app-shell .row-lift:hover {
+  .app-shell button[data-station-id]:hover {
     transform: translateY(-1px);
     box-shadow: 0 4px 14px var(--c-shadow-35);
   }
@@ -1318,8 +1314,7 @@ button,
   .press:not(:disabled):active {
     transform: none;
   }
-  .app-shell button[data-station-id]:hover,
-  .app-shell .row-lift:hover {
+  .app-shell button[data-station-id]:hover {
     transform: none;
     box-shadow: none;
   }

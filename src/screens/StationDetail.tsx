@@ -345,6 +345,7 @@ export default function StationDetail() {
       name: stationName(app, s),
       init: s.init,
       city: s.city,
+      address: s.address,
       lat: s.lat,
       lng: s.lng,
     });

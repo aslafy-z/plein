@@ -145,6 +145,7 @@ export default function ZoneCard({ handle }: { handle?: ReactNode }) {
                       name: stationName(app, shown),
                       init: shown.init,
                       city: shown.city,
+                      address: shown.address,
                       lat: shown.lat,
                       lng: shown.lng,
                     })

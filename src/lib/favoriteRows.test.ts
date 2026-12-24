@@ -54,6 +54,17 @@ describe('favoriteRows', () => {
     expect(rows.map((r) => r.closed)).toEqual([true, false]);
   });
 
+  it('tells apart two favorites of the same name, once their address is known', () => {
+    const repsol = (id: string, address?: string) => ({ ...fav(id), name: 'Repsol · Girona', city: 'Girona', address });
+    const names = (...favorites: AppStore['favorites']) =>
+      favoriteRows(app({ favorites })).map((r) => r.name);
+    expect(names(repsol('a', 'Carrer del Carme 12'), repsol('b', 'Avinguda de França 200'))).toEqual([
+      'Repsol · Carrer del Carme 12',
+      'Repsol · Av. de França 200',
+    ]);
+    expect(names(repsol('a'), repsol('b'))).toEqual(['Repsol · Girona', 'Repsol · Girona']);
+  });
+
   it('tells a fuel the station does not sell from a price not read yet', () => {
     const rows = favoriteRows(
       app({
