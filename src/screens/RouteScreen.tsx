@@ -26,6 +26,7 @@ import { fmtPrice, durationLabel } from '../lib/format';
 import { countriesLabel, planStopLabel } from '../lib/labels';
 import { useIsDesktop, usePanelInset, useTopInset } from '../lib/layout';
 import { TripFreshness } from '../components/Freshness';
+import Chip from '../components/Chip';
 import PriceNote from '../components/PriceNote';
 import { m } from '../paraglide/messages.js';
 import {
@@ -40,6 +41,7 @@ import {
   tripName,
 } from '../state/store';
 import { lastTripAt } from '../state/persist';
+import { corridorRetryable } from '../state/routePipeline';
 import { isOldPrice } from '../lib/priceAge';
 import { parseRouteUrl, tripEnds } from '../lib/routeUrl';
 import { LogoGlyph } from '../components/Logo';
@@ -685,13 +687,29 @@ function RouteLead({
           {route ? app.routeState.endpoints.from : routeFromLabel(app)} →{' '}
           {route ? app.routeState.endpoints.to : routeToLabel(app)}
         </div>
-        {route && (
-          <div style={{ fontSize: TYPE.fact, color: C.mut, marginTop: 2 }}>
-            {m.ribbon_distance_duration({
-              km: Math.round(route.distanceKm),
-              duration: durationLabel(route.durationMin),
-            })}
+        {app.routeState.corridor === 'error' ? (
+          <div
+            data-testid="route-lead-no-stations"
+            style={{ display: 'flex', alignItems: 'center', gap: 10, minHeight: 28, marginTop: 2 }}
+          >
+            <span style={{ flex: 1, fontSize: TYPE.fact, fontWeight: 700, color: C.warn }}>
+              {m.ribbon_corridor_failed_short()}
+            </span>
+            {corridorRetryable(app.routeState) && (
+              <Chip size="small" onClick={() => app.retryCorridor()}>
+                {m.ribbon_retry()}
+              </Chip>
+            )}
           </div>
+        ) : (
+          route && (
+            <div style={{ fontSize: TYPE.fact, color: C.mut, marginTop: 2 }}>
+              {m.ribbon_distance_duration({
+                km: Math.round(route.distanceKm),
+                duration: durationLabel(route.durationMin),
+              })}
+            </div>
+          )
         )}
       </div>
     );

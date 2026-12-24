@@ -565,6 +565,7 @@
   "ribbon_stage_provisional": "S'està calculant una nova ruta. L'anterior encara es mostra.",
   "ribbon_stage_geometry_failed": "Nova ruta no disponible. L'anterior encara es mostra.",
   "ribbon_corridor_failed": "Benzineres no disponibles. La ruta continua visible.",
+  "ribbon_corridor_failed_short": "Benzineres no disponibles.",
   "ribbon_corridor_missing": "{countries}: sense resposta. Poden faltar parades.",
   "ribbon_plan_incomplete_title": "Pla incomplet",
   "ribbon_plan_incomplete": "No s'han trobat prou benzineres. {countries}: sense resposta.",

@@ -1,4 +1,5 @@
 import Chip from './Chip';
+import { stationPageOnRoute } from './NavBar';
 import { useApp } from '../state/store';
 import { useForcedOffline, useIsOnline } from '../lib/connectivity';
 import { countriesLabel } from '../lib/labels';
@@ -32,7 +33,7 @@ function FallbackNotice() {
   const app = useApp();
   const online = useIsOnline();
   const forced = useForcedOffline();
-  const { stations, screen } = app;
+  const { stations, screen, prevScreen } = app;
   if (screen === 'onboarding') return null;
   if (!forced && stations.lastError == null) return null;
   // With nothing loaded there is no price to warn about, and the zone already
@@ -42,6 +43,13 @@ function FallbackNotice() {
   // The failure kind was recorded when the fetch failed; the live `offline`
   // reading covers connectivity lost since then.
   const offline = !online || stations.lastError === 'offline';
+  // This is about the stations of the map: a trip says itself what its own
+  // stations lack, with a retry that asks for them
+  const onTrip =
+    screen === 'route' ||
+    screen === 'routeSetup' ||
+    (screen === 'detail' && stationPageOnRoute(prevScreen));
+  if (onTrip && !forced && !offline) return null;
   return (
     <div
       data-testid="fallback-banner"

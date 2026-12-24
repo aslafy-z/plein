@@ -565,6 +565,7 @@
   "ribbon_stage_provisional": "Calculando una nueva ruta. Se sigue mostrando la anterior.",
   "ribbon_stage_geometry_failed": "Nueva ruta no disponible. Se sigue mostrando la anterior.",
   "ribbon_corridor_failed": "Gasolineras no disponibles. La ruta sigue visible.",
+  "ribbon_corridor_failed_short": "Gasolineras no disponibles.",
   "ribbon_corridor_missing": "{countries}: sin respuesta. Pueden faltar paradas.",
   "ribbon_plan_incomplete_title": "Plan incompleto",
   "ribbon_plan_incomplete": "No se han encontrado suficientes gasolineras. {countries}: sin respuesta.",

@@ -565,6 +565,7 @@
   "ribbon_stage_provisional": "A calcular uma nova viagem. A anterior continua visível.",
   "ribbon_stage_geometry_failed": "Nova viagem indisponível. A anterior continua visível.",
   "ribbon_corridor_failed": "Postos indisponíveis. A viagem continua visível.",
+  "ribbon_corridor_failed_short": "Postos indisponíveis.",
   "ribbon_corridor_missing": "{countries}: sem resposta. Podem faltar paragens.",
   "ribbon_plan_incomplete_title": "Plano incompleto",
   "ribbon_plan_incomplete": "Não foram encontrados postos suficientes. {countries}: sem resposta.",

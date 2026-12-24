@@ -559,6 +559,7 @@
   "ribbon_stage_provisional": "Nouveau trajet en cours de calcul. Le précédent reste affiché.",
   "ribbon_stage_geometry_failed": "Nouveau trajet indisponible. Le précédent reste affiché.",
   "ribbon_corridor_failed": "Stations indisponibles. Le trajet reste affiché.",
+  "ribbon_corridor_failed_short": "Stations indisponibles.",
   "ribbon_corridor_missing": "{countries} : pas de réponse. Des arrêts peuvent manquer.",
   "ribbon_plan_incomplete_title": "Plan incomplet",
   "ribbon_plan_incomplete": "Pas assez de stations trouvées. {countries} : pas de réponse.",
