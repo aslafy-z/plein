@@ -10,7 +10,7 @@
 // silent recompute), the timeline / computing / error states otherwise.
 import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
-import { C, TYPE, ctaStyle, kicker, mono, priceInk, priceTag } from '../theme';
+import { C, TYPE, chipStyle, ctaStyle, kicker, mono, priceInk, priceTag } from '../theme';
 import type { GeocodeResult } from '../data/types';
 import { fmtPrice, durationLabel } from '../lib/format';
 import { countriesLabel } from '../lib/labels';
@@ -208,20 +208,9 @@ function RouteFields() {
 }
 
 /** Tighter in the panel of a window, where four of them hold on one line */
-const chipSkin = (desktop: boolean, on = false): CSSProperties => ({
-  display: 'flex',
-  alignItems: 'center',
-  gap: 4,
-  background: on ? C.accent : 'transparent',
-  color: on ? C.onAccent : C.body,
-  fontSize: TYPE.fact,
-  fontWeight: 700,
-  padding: desktop ? '9px 6px' : '9px 10px',
-  borderRadius: 18,
-  border: `1px solid ${on ? C.accent : C.border15}`,
-  whiteSpace: 'nowrap',
-  transition:
-    'background .25s var(--ease-snap), border-color .25s var(--ease-snap), color .25s var(--ease-snap)',
+const optionStyle = (desktop: boolean, on = false): CSSProperties => ({
+  ...chipStyle('small', on),
+  ...(desktop ? { gap: 4, padding: '0 6px' } : null),
 });
 
 /** A setup control of the trip. The press area runs past the pill, to a full
@@ -258,7 +247,7 @@ function RouteChip({
         cursor: 'pointer',
       }}
     >
-      <span style={chipSkin(desktop, on)}>
+      <span style={optionStyle(desktop, on)}>
         {label}
       </span>
     </button>
@@ -295,9 +284,9 @@ function TripOptions() {
     <div style={{ padding: '4px 16px 16px' }}>
       <div
         data-testid="route-pref-chips"
-        style={{ display: 'flex', flexWrap: 'wrap', columnGap: 4, rowGap: 4 }}
+        style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', columnGap: 4, rowGap: 4 }}
       >
-        <FuelButton style={chipSkin(true)} />
+        <FuelButton style={optionStyle(true)} />
         <RouteChip
           label={m.route_tank_chip({ percent: app.startTankPct })}
           title={m.route_start_tank()}
@@ -477,22 +466,7 @@ function RouteLead({
         cursor: 'pointer',
       }}
     >
-      <span
-        style={{
-          height: 28,
-          boxSizing: 'border-box',
-          display: 'flex',
-          alignItems: 'center',
-          padding: '0 12px',
-          borderRadius: 14,
-          background: C.surface2,
-          border: `1px solid ${C.border12}`,
-          color: C.body,
-          fontSize: TYPE.fact,
-          fontWeight: 600,
-          whiteSpace: 'nowrap',
-        }}
-      >
+      <span style={chipStyle('small')}>
         {m.route_tank_chip({ percent: app.startTankPct })}
       </span>
     </button>

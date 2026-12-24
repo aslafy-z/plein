@@ -47,6 +47,7 @@ import { m } from '../paraglide/messages.js';
 import { HAS_NATIVE_MAPS } from '../lib/env';
 import FoldSection, { FOLD_ROW, RowChevron, RowTitle } from '../components/FoldSection';
 import ActionPill, { actionPillInk } from '../components/ActionPill';
+import Chip from '../components/Chip';
 import CrossIcon from '../components/CrossIcon';
 import { showToast } from '../lib/toast';
 import { askToInstall, useInstallReady } from '../state/installOffer';
@@ -677,28 +678,15 @@ export default function Settings() {
                 {VEHICLES.map((v) => {
                   const active = vehicle === v;
                   return (
-                    <button
+                    <Chip
                       key={v}
-                      className="press"
+                      size="large"
                       onClick={() => app.setVehicle(v)}
-                      aria-pressed={active}
-                      style={{
-                        flex: 1,
-                        background: active ? C.accent : 'transparent',
-                        color: active ? C.onAccent : C.body,
-                        fontSize: TYPE.text,
-                        fontWeight: 700,
-                        padding: '10px 0',
-                        borderRadius: 16,
-                        border: active ? `1px solid ${C.accent}` : `1px solid ${C.border12}`,
-                        cursor: 'pointer',
-                        textAlign: 'center',
-                        transition:
-                          'background .25s var(--ease-snap), border-color .25s var(--ease-snap), color .25s var(--ease-snap), transform .16s var(--ease-snap)',
-                      }}
+                      on={active}
+                      style={{ flex: 1 }}
                     >
                       {vehicleLabel(v)}
-                    </button>
+                    </Chip>
                   );
                 })}
               </div>
@@ -716,27 +704,14 @@ export default function Settings() {
                 {ALL_FUELS.map((f) => {
                   const active = f === fuel;
                   return (
-                    <button
+                    <Chip
                       key={f}
-                      className="press"
+                      size="large"
                       onClick={() => app.setFuel(f)}
-                      aria-pressed={active}
-                      style={{
-                        background: active ? C.accent : 'transparent',
-                        color: active ? C.onAccent : C.body,
-                        fontSize: TYPE.text,
-                        fontWeight: 700,
-                        padding: '8px 14px',
-                        borderRadius: 16,
-                        border: active ? `1px solid ${C.accent}` : `1px solid ${C.border12}`,
-                        cursor: 'pointer',
-                        whiteSpace: 'nowrap',
-                        transition:
-                          'background .25s var(--ease-snap), border-color .25s var(--ease-snap), color .25s var(--ease-snap), transform .16s var(--ease-snap)',
-                      }}
+                      on={active}
                     >
                       {fuelLabel(f)}
-                    </button>
+                    </Chip>
                   );
                 })}
               </div>
@@ -800,27 +775,14 @@ export default function Settings() {
                 {[null, ...THEMES].map((t) => {
                   const active = t == null ? !app.themeIsExplicit : app.themeIsExplicit && app.theme === t;
                   return (
-                    <button
+                    <Chip
                       key={t ?? 'auto'}
-                      className="press"
+                      size="large"
                       onClick={() => app.setTheme(t)}
-                      aria-pressed={active}
-                      style={{
-                        background: active ? C.accent : 'transparent',
-                        color: active ? C.onAccent : C.body,
-                        fontSize: TYPE.text,
-                        fontWeight: 700,
-                        padding: '8px 14px',
-                        borderRadius: 16,
-                        border: active ? `1px solid ${C.accent}` : `1px solid ${C.border12}`,
-                        cursor: 'pointer',
-                        whiteSpace: 'nowrap',
-                        transition:
-                          'background .25s var(--ease-snap), border-color .25s var(--ease-snap), color .25s var(--ease-snap), transform .16s var(--ease-snap)',
-                      }}
+                      on={active}
                     >
                       {t == null ? m.settings_theme_auto() : themeLabel(t)}
-                    </button>
+                    </Chip>
                   );
                 })}
               </div>
@@ -829,33 +791,17 @@ export default function Settings() {
               </div>
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                 {/* Each chip carries its OWN preset's swatch, so the row reads
-                    as a palette; the active one is outlined in the accent it
-                    set, rather than filled — a filled chip would swallow its
-                    own swatch. */}
+                    as a palette. On the filled chip a ring keeps the swatch
+                    apart from its own color. */}
                 {ACCENTS.map((a) => {
                   const active = app.accent === a;
                   return (
-                    <button
+                    <Chip
                       key={a}
-                      className="press"
-                      aria-pressed={active}
+                      size="large"
+                      on={active}
                       onClick={() => app.setAccent(a)}
-                      style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: 8,
-                        background: active ? C.accentSoft : 'transparent',
-                        color: active ? C.ink : C.body,
-                        fontSize: TYPE.text,
-                        fontWeight: 700,
-                        padding: '8px 14px 8px 10px',
-                        borderRadius: 16,
-                        border: active ? `1px solid ${C.accent}` : `1px solid ${C.border12}`,
-                        cursor: 'pointer',
-                        whiteSpace: 'nowrap',
-                        transition:
-                          'background .25s var(--ease-snap), border-color .25s var(--ease-snap), color .25s var(--ease-snap), transform .16s var(--ease-snap)',
-                      }}
+                      style={{ gap: 8, paddingLeft: 10 }}
                     >
                       <span
                         aria-hidden
@@ -864,11 +810,12 @@ export default function Settings() {
                           height: 14,
                           borderRadius: '50%',
                           background: ACCENT_SWATCH[a],
+                          boxShadow: active ? `0 0 0 2px ${C.onAccent}` : undefined,
                           flexShrink: 0,
                         }}
                       />
                       {accentLabel(a)}
-                    </button>
+                    </Chip>
                   );
                 })}
               </div>
@@ -896,27 +843,14 @@ export default function Settings() {
                 {[null, ...LOCALES].map((l) => {
                   const active = l == null ? !app.localeIsExplicit : app.localeIsExplicit && app.locale === l;
                   return (
-                    <button
+                    <Chip
                       key={l ?? 'auto'}
-                      className="press"
+                      size="large"
                       onClick={() => app.setLocale(l)}
-                      aria-pressed={active}
-                      style={{
-                        background: active ? C.accent : 'transparent',
-                        color: active ? C.onAccent : C.body,
-                        fontSize: TYPE.text,
-                        fontWeight: 700,
-                        padding: '8px 14px',
-                        borderRadius: 16,
-                        border: active ? `1px solid ${C.accent}` : `1px solid ${C.border12}`,
-                        cursor: 'pointer',
-                        whiteSpace: 'nowrap',
-                        transition:
-                          'background .25s var(--ease-snap), border-color .25s var(--ease-snap), color .25s var(--ease-snap), transform .16s var(--ease-snap)',
-                      }}
+                      on={active}
                     >
                       {l == null ? m.settings_language_auto() : localeName(l)}
-                    </button>
+                    </Chip>
                   );
                 })}
               </div>
@@ -942,27 +876,14 @@ export default function Settings() {
                 {MAPS_SITE_IDS.map((site) => {
                   const active = site === mapsSite;
                   return (
-                    <button
+                    <Chip
                       key={site}
-                      className="press"
+                      size="large"
                       onClick={() => app.setMapsSite(site)}
-                      aria-pressed={active}
-                      style={{
-                        background: active ? C.accent : 'transparent',
-                        color: active ? C.onAccent : C.body,
-                        fontSize: TYPE.text,
-                        fontWeight: 700,
-                        padding: '8px 14px',
-                        borderRadius: 16,
-                        border: active ? `1px solid ${C.accent}` : `1px solid ${C.border12}`,
-                        cursor: 'pointer',
-                        whiteSpace: 'nowrap',
-                        transition:
-                          'background .25s var(--ease-snap), border-color .25s var(--ease-snap), color .25s var(--ease-snap), transform .16s var(--ease-snap)',
-                      }}
+                      on={active}
                     >
                       {mapsSiteLabel(site)}
-                    </button>
+                    </Chip>
                   );
                 })}
               </div>

@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactNode } from 'react';
-import { C, TYPE, accentPill } from '../theme';
+import { C, TYPE, accentPill, secondButton } from '../theme';
 import { SERVICE_TAGS } from '../data/types';
 import type { NearbyStation } from '../data/types';
 import { useIsDesktop } from '../lib/layout';
@@ -16,6 +16,7 @@ import {
 import { agoLabel, distLabel, fmtPrice } from '../lib/format';
 import { isOldPrice } from '../lib/priceAge';
 import { brandGroupLabel, countriesLabel, fuelLabel, serviceTagLabel } from '../lib/labels';
+import Chip from './Chip';
 import PriceNote from './PriceNote';
 import { m } from '../paraglide/messages.js';
 import OldPriceAge from './OldPriceAge';
@@ -78,9 +79,9 @@ export default function ZoneEmpty() {
           <div style={chipRow}>
             <span style={{ color: C.mut, fontSize: TYPE.text }}>{m.sheet_sold_here()}</span>
             {soldFuels.map((f) => (
-              <button key={f} className="press" onClick={() => app.setFuel(f)} style={fuelChipStyle}>
+              <Chip key={f} size="small" onClick={() => app.setFuel(f)}>
                 {fuelLabel(f)}
-              </button>
+              </Chip>
             ))}
           </div>
         )}
@@ -179,22 +180,19 @@ function WidenButton({ radiusKm }: { radiusKm: number }) {
  */
 function ActiveFilters() {
   const app = useApp();
-  const tags = SERVICE_TAGS.filter((t) => app.serviceTags[t]);
+  const active = [
+    m.map_radius_chip({ km: app.radius }),
+    ...app.brandSel.map((b) => brandGroupLabel(b)),
+    ...SERVICE_TAGS.filter((t) => app.serviceTags[t]).map((t) =>
+      t === 'open24h' ? m.service_open24h_filter() : serviceTagLabel(t),
+    ),
+  ];
 
+  // Text, not chips: nothing here answers a tap
   return (
-    <div style={chipRow}>
-      <span style={{ color: C.mut, fontSize: TYPE.text }}>{m.sheet_active_filters()}</span>
-      <span style={filterChipStyle}>{m.map_radius_chip({ km: app.radius })}</span>
-      {app.brandSel.map((b) => (
-        <span key={b} style={filterChipStyle}>
-          {brandGroupLabel(b)}
-        </span>
-      ))}
-      {tags.map((t) => (
-        <span key={t} style={filterChipStyle}>
-          {t === 'open24h' ? m.service_open24h_filter() : serviceTagLabel(t)}
-        </span>
-      ))}
+    <div style={{ color: C.mut, fontSize: TYPE.text, lineHeight: 1.5 }}>
+      {m.sheet_active_filters()}{' '}
+      <span style={{ color: C.body, fontWeight: 600 }}>{active.join(' · ')}</span>
     </div>
   );
 }
@@ -264,36 +262,9 @@ const chipRow: CSSProperties = {
 };
 
 /** The way out — the only accent the block spends, so it reads as the action */
-const actionStyle: CSSProperties = accentPill(TYPE.name, '12px 22px');
+const actionStyle: CSSProperties = accentPill();
 
 const secondaryStyle: CSSProperties = {
   ...actionStyle,
-  background: C.surface3,
-  color: C.body,
-  border: `1px solid ${C.border09}`,
-  boxShadow: 'none',
-};
-
-/** A fuel the zone does sell: one tap switches to it */
-const fuelChipStyle: CSSProperties = {
-  fontSize: TYPE.fact,
-  fontWeight: 700,
-  color: C.accent,
-  background: C.surface2,
-  padding: '6px 12px',
-  borderRadius: 14,
-  border: `1px solid ${C.border}`,
-  whiteSpace: 'nowrap',
-};
-
-/** A filter that is on: a diagnosis, not a control — muted, and inert */
-const filterChipStyle: CSSProperties = {
-  fontSize: TYPE.fact,
-  fontWeight: 600,
-  color: C.body,
-  background: C.surface2,
-  padding: '6px 12px',
-  borderRadius: 14,
-  border: `1px solid ${C.border}`,
-  whiteSpace: 'nowrap',
+  ...secondButton,
 };
