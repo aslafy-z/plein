@@ -41,6 +41,24 @@ describe('mapsHandoffUrl', () => {
     )
   })
 
+  it.each([
+    ['pt-65123', 'Galp', 'Lisboa', '1000-001'],
+    ['es-5122', 'Repsol', 'Burgos', '09007'],
+    ['lu-node-1', 'Aral', 'Luxembourg', '1470'],
+  ])('hands every app the point of %s, whose source has it right', (id, brand, city, postalCode) => {
+    const name = `${brand} · ${city}`
+    const abroad: Station = { ...feed, id, brand, city, postalCode, name, lat: 40.5, lng: -3.5 }
+    expect(mapsHandoffUrl('google', abroad)).toBe(
+      'https://www.google.com/maps/dir/?api=1&destination=40.5,-3.5&travelmode=driving',
+    )
+    expect(mapsHandoffUrl('waze', abroad)).toBe('https://www.waze.com/ul?ll=40.5%2C-3.5&navigate=yes')
+    expect(mapsHandoffUrl('apple', abroad)).toBe('https://maps.apple.com/?daddr=40.5,-3.5&dirflg=d')
+    expect(mapsHandoffUrl('osm', abroad)).toBe('https://www.openstreetmap.org/directions?to=40.5%2C-3.5')
+    expect(mapsHandoffUrl('android', abroad)).toBe(
+      `geo:40.5,-3.5?q=40.5,-3.5(${encodeURIComponent(name)})`,
+    )
+  })
+
   it("searches by name when the point is only the source's geocode", () => {
     expect(mapsHandoffUrl('google', feed)).toBe(
       `https://www.google.com/maps/dir/?api=1&destination=${query}&travelmode=driving`,

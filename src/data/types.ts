@@ -136,7 +136,7 @@ export interface Station {
    * true when `lat`/`lng` were moved onto a mapped OpenStreetMap fuel POI
    * (src/data/fr/osmBrands.ts) — the forecourt itself rather than wherever
    * the source geocoded the station. Absent: the source's own position, which
-   * can be hundreds of metres off.
+   * can be hundreds of metres off in France and is right elsewhere.
    */
   positionFromPoi?: boolean;
   /** Opening hours when the source provides them (undefined = unknown) */

@@ -6,7 +6,10 @@
 //   coordinates, everywhere: every app routed onto the pumps. A name search
 //   would only add a detour through « Did you mean » (Google) or a list where
 //   other towns and other stations of the brand compete (Apple).
-// - Any other point is the source's own geocode, and every app routed it
+// - Outside France, the source's own position is on the station (a median of
+//   7 to 16 m from the OSM forecourt in Portugal and Spain), so it goes by
+//   coordinates too.
+// - Any other point is the geocode of the French flux, and every app routed it
 //   somewhere else without a word (a motorway interchange, a bridge, a
 //   parking lot), because each one snaps a point to the nearest road. A
 //   branded station with an address goes by name search instead, which found
@@ -21,6 +24,7 @@
 //   one there. Every other app locates the user itself and gets no start.
 // - Nothing to search for (no brand, or no address) keeps the point: a text
 //   search for « Station » would be a lottery.
+import { stationCountry } from '../data/stationIds';
 import type { Station } from '../data/types';
 import type { GeoPoint } from './geo';
 import type { MapsSiteId } from '../state/persist';
@@ -30,6 +34,9 @@ export type MapsHandoff = MapsSiteId | 'android';
 
 /** The name search for a station whose point cannot be trusted; null when the point must do */
 function nameQuery(s: Station): string | null {
+  const country = stationCountry(s.id);
+  // The demo's stations have no country, and stand for French ones
+  if (country != null && country !== 'fr') return null;
   if (s.positionFromPoi || !s.brand || !s.address) return null;
   return encodeURIComponent([s.brand, s.address, s.postalCode, s.city].filter(Boolean).join(' '));
 }
