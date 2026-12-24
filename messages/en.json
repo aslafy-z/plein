@@ -250,6 +250,8 @@
   "search_no_results": "No place matches this search.",
   "search_incomplete": "The list may be incomplete.",
   "search_incomplete_named": "No answer: {countries}.",
+  "search_incomplete_named_abroad": "No answer: {countries} and the towns of other countries.",
+  "search_incomplete_abroad": "No answer: towns of other countries.",
   "search_waiting_named": "Waiting for: {countries}.",
   "search_unavailable": "The place search is not answering right now. Try again in a moment.",
   "sheet_selected_station": "Selected station",

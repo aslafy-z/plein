@@ -250,6 +250,8 @@
   "search_no_results": "Aucun lieu ne correspond à cette recherche.",
   "search_incomplete": "Liste peut-être incomplète.",
   "search_incomplete_named": "Sans réponse : {countries}.",
+  "search_incomplete_named_abroad": "Sans réponse : {countries} et les villes des autres pays.",
+  "search_incomplete_abroad": "Sans réponse : villes des autres pays.",
   "search_waiting_named": "En attente de : {countries}.",
   "search_unavailable": "La recherche de lieux ne répond pas pour le moment. Réessayez dans un instant.",
   "sheet_selected_station": "Station sélectionnée",
