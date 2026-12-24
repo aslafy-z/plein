@@ -162,7 +162,7 @@
   "onboarding_location": "Location: only to find the stations near you",
   "onboarding_start": "Get started",
   "onboarding_skip_location": "Continue without location",
-  "map_radius_chip": "< {km} km",
+  "map_radius_chip": "{km} km radius",
   "map_fuel_aria": "Fuel: {fuel}, change",
   "map_filters_chip": "Filters · {count}",
   "map_filters_aria": [
@@ -200,6 +200,7 @@
   "map_route_loading_geometry": "Calculating the route…",
   "map_route_loading_stations": "Searching for stations along the route…",
   "map_close_list": "Close the list",
+  "search_field_with_place": "{field}: {place}",
   "search_open_aria": "Search for a place",
   "search_prompt": "Search a place or a route…",
   "search_reset_aria": "Back to my position",
@@ -363,7 +364,7 @@
   "filters_brands_unknown": "The public source does not name the station brands.",
   "filters_services_section": "Services",
   "filters_adblue_hint": "AdBlue is only published in Spain and Andorra. French, Portuguese and Luxembourg stations stay listed.",
-  "filters_adblue_unknown": "No source loaded here publishes AdBlue availability.",
+  "filters_adblue_unknown": "AdBlue: not published here",
   "filters_apply": [
     {
       "declarations": [
@@ -625,7 +626,7 @@
   "settings_brand_tagline": "A fair price at the pump.",
   "settings_vehicle_section": "Vehicle",
   "settings_profile": "Profile",
-  "settings_profile_hint": "switching profile applies {fuel} · {tank} L tank · {consumption} L/100 km",
+  "settings_profile_hint": "{vehicle}: {fuel} · {tank} L · {consumption} L/100 km",
   "settings_default_fuel": "Default fuel",
   "settings_tank": "Tank",
   "settings_consumption": "Average consumption",
@@ -645,7 +646,7 @@
   "settings_location_privacy": "The price and routing services receive a rounded position. Plein does not collect it.",
   "settings_appearance_section": "Appearance",
   "settings_theme_title": "Theme",
-  "settings_theme_auto": "Browser theme",
+  "settings_theme_auto": "Automatic",
   "settings_theme_dark": "Dark",
   "settings_theme_light": "Light",
   "settings_accent_title": "Accent color",
@@ -655,7 +656,7 @@
   "settings_accent_violet": "Violet",
   "settings_accent_hint": "Also colors the lowest prices, on the map and in the lists.",
   "settings_language_section": "Language",
-  "settings_language_auto": "Browser language",
+  "settings_language_auto": "Automatic",
   "locale_name_fr": "French",
   "locale_name_en": "English",
   "locale_name_es": "Spanish",

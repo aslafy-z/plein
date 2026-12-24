@@ -16,13 +16,17 @@ const positionRow = (page: import('@playwright/test').Page) =>
 /** The field, and the phone's trigger button that opens it */
 const NAMES = { from: 'Departure', to: 'Destination' } as const
 
+/** On a phone it says its place too: « Departure: Albi » */
+const trigger = (page: import('@playwright/test').Page, field: 'from' | 'to') =>
+  page.getByRole('button', { name: new RegExp(`^${NAMES[field]}(: |$)`) })
+
 /** Open an endpoint's search WITHOUT typing: a dropdown under a focused input
     on a window, the full-screen panel on a phone. */
 async function openField(page: import('@playwright/test').Page, field: 'from' | 'to') {
   const name = NAMES[field]
   const input = page.getByRole('textbox', { name, exact: true })
   if ((await input.count()) === 0) {
-    await page.getByRole('button', { name, exact: true }).click()
+    await trigger(page, field).click()
     await expect(input).toBeVisible()
   } else {
     await input.click()
@@ -44,7 +48,7 @@ async function expectFieldValue(
   const name = NAMES[field]
   const input = page.getByRole('textbox', { name, exact: true })
   if ((await input.count()) > 0) await expect(input).toHaveValue(value)
-  else await expect(page.getByRole('button', { name, exact: true })).toContainText(value)
+  else await expect(trigger(page, field)).toContainText(value)
 }
 
 test('the position is offered to one end at a time, and taken by either', async ({ page }) => {
