@@ -46,7 +46,7 @@ import Discounts from '../components/Discounts';
 import type { BrandDiscounts } from '../lib/brandDiscounts';
 import { m } from '../paraglide/messages.js';
 import { HAS_NATIVE_MAPS } from '../lib/env';
-import FoldSection, { FOLD_ROW, RowChevron, RowTitle } from '../components/FoldSection';
+import FoldSection, { FOLD_ROW, RowChevron, RowTitle, useSectionOpen } from '../components/FoldSection';
 import ActionPill, { actionPillInk } from '../components/ActionPill';
 import Chip from '../components/Chip';
 import CrossIcon from '../components/CrossIcon';
@@ -455,9 +455,11 @@ function useCacheReadout(): CacheReadout {
  */
 function CachedData({ cache, onCleared }: { cache: CacheReadout; onCleared: () => void }) {
   const { stats, round, refresh } = cache;
-  // Hundreds of entries to count: only here, where the section is open
+  const open = useSectionOpen();
+  // Hundreds of entries to count: only while someone looks
   const [tiles, setTiles] = useState<TileCacheStats | null>(null);
   useEffect(() => {
+    if (!open) return;
     let live = true;
     const load = () =>
       void tileCacheStats().then((next) => {
@@ -469,7 +471,7 @@ function CachedData({ cache, onCleared }: { cache: CacheReadout; onCleared: () =
       live = false;
       clearInterval(timer);
     };
-  }, [round]);
+  }, [open, round]);
   const [busy, setBusy] = useState(false);
   const [detailsOpen, setDetailsOpen] = useState(false);
 
@@ -542,7 +544,7 @@ function CachedData({ cache, onCleared }: { cache: CacheReadout; onCleared: () =
           ›
         </span>
       </button>
-      {detailsOpen && <CacheDetails key={round} />}
+      {open && detailsOpen && <CacheDetails key={round} />}
       <button
         onClick={() => void clear()}
         disabled={busy || stats == null || !hasAnything}
