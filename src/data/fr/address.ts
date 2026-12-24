@@ -13,7 +13,8 @@ export function frenchAddress(raw: string): string {
   if (raw !== raw.toUpperCase()) return raw;
   let started = false;
   return raw
-    .replace(/\b([DL]) (?=[AEIOUYHÀÂÉÈÊËÎÏÔÛ][A-ZÀ-Ý])/g, "$1'")
+    // Not \b: it takes the L of « NOËL » for a word of its own
+    .replace(/(^|[^\p{L}\p{N}])([DL]) (?=[AEIOUYHÀÂÉÈÊËÎÏÔÛ][A-ZÀ-Ý])/gu, "$1$2'")
     .replace(/[\p{L}\p{N}]+/gu, (word, at: number, all: string) => {
       if (NUMBER.test(word)) return word.toLowerCase();
       if (/\d/.test(word)) return word;
