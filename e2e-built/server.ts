@@ -26,9 +26,8 @@ const TYPES: Record<string, string> = {
 export async function serveBuild() {
   if (!existsSync(join(DIST, 'index.html'))) throw new Error('dist/ is missing: npm run build')
   let root = DIST
-  // The policy goes out in report-only mode; here it blocks, so that a spec
-  // fails on what it would break
-  const policy = /^\s*Content-Security-Policy[\w-]*:\s*(.+)$/m.exec(readFileSync(join(DIST, '_headers'), 'utf8'))?.[1]
+  // As the host sends it, so that a spec fails on what it would break
+  const policy = /^\s*Content-Security-Policy:\s*(.+)$/m.exec(readFileSync(join(DIST, '_headers'), 'utf8'))?.[1]
   if (!policy) throw new Error('dist/_headers has no Content-Security-Policy')
   const temporary: string[] = []
   const state = {
