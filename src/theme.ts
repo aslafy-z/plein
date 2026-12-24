@@ -292,7 +292,7 @@ export const pillGlass: CSSProperties = {
   border: `1px solid ${C.glassBorder}`,
 };
 
-/** A row of a window's list: lines apart rather than a box each */
+/** A row of a list of stations: lines apart rather than a box each */
 export const panelRowStyle = (selected: boolean): CSSProperties => ({
   minHeight: 52,
   background: selected ? C.surface2 : 'transparent',

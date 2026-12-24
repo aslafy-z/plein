@@ -157,6 +157,10 @@ stays the phone's own (the store asks `DESKTOP_QUERY`, the width alone).
   pan to the VISIBLE center) and releases it on close. On a phone the row opens
   the full-screen fiche, and Back lands on the open list where it was
   (`src/lib/listPlace.ts`).
+- **On a tablet held upright, the phone's layout does not stretch.** Its
+  sheets, the content of the station page and Favorites take `SHEET_WIDTH`
+  (`layout.ts`): the whole screen, and 600 px at most, centered, from 700 px
+  of width. The map and the tab bar keep the whole width.
 - `PANEL_WIDTH`, `PANEL_GAP` and `CONTENT_MAX_WIDTH` live in `layout.ts`. The
   panel is 400 px wide, 360 under 1280 px of window (`--panel-w`, styles.css).
   It holds the search, the fuel, the radius and the filters over the list.

@@ -15,6 +15,7 @@
 import { useCallback, useEffect, useRef, type ReactNode } from 'react';
 import { C } from '../theme';
 import { trapTab, useDialogFocus } from '../lib/focus';
+import { SHEET_WIDTH } from '../lib/layout';
 import { prefersReducedMotion } from '../lib/motion';
 import {
   DRAG_SLOP_PX,
@@ -368,6 +369,8 @@ export default function ModalSheet({
           left: 0,
           right: 0,
           bottom: 0,
+          maxWidth: SHEET_WIDTH,
+          margin: '0 auto',
           background: C.navBg,
           borderRadius: '26px 26px 0 0',
           display: 'flex',

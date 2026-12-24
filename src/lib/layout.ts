@@ -47,6 +47,13 @@ export const CONTENT_MAX_WIDTH = 760;
  */
 export const PANEL_WIDTH = 'var(--panel-w)';
 
+/**
+ * How wide the phone's sheets, station page and Favorites get, centered: the
+ * whole screen, and 600 px at most from 700 px of width, a tablet held upright
+ * (`--sheet-w`, styles.css). The map and the tab bar keep the whole width.
+ */
+export const SHEET_WIDTH = 'var(--sheet-w)';
+
 /** From here a station page stands beside the list, under it below that. The
     same width as the 400 px panel (`--panel-w`, styles.css). */
 export const BESIDE_QUERY = '(min-width: 1280px)';

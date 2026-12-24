@@ -26,7 +26,7 @@ import { isOffline } from '../lib/connectivity';
 import { fmtPrice, distLabel, agoLabel } from '../lib/format';
 import { openStatusShort } from '../lib/labels';
 import { favoriteRows, lowestFavoriteCents, type FavoriteRow } from '../lib/favoriteRows';
-import { CONTENT_MAX_WIDTH, useIsDesktop, usePanelInset, useSideways } from '../lib/layout';
+import { SHEET_WIDTH, useIsDesktop, usePanelInset, useSideways } from '../lib/layout';
 import { forgetListPlace, keepListPlace, listPlace } from '../lib/listPlace';
 import PriceNote from '../components/PriceNote';
 import { m } from '../paraglide/messages.js';
@@ -106,7 +106,7 @@ export default function FavoritesScreen() {
       <div
         style={{
           padding: 'calc(8px + var(--safe-top)) 0 18px',
-          maxWidth: CONTENT_MAX_WIDTH,
+          maxWidth: SHEET_WIDTH,
           margin: '0 auto',
         }}
       >
