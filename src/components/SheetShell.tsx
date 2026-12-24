@@ -58,6 +58,9 @@ export const GLIDE_CATCH_PX = 4;
 // The duration is a token (styles.css --dur-sheet) so reduced motion zeroes
 // it: the sheet then lands on its snap point at once, and no transitionend
 // fires — nothing here waits on one.
+/** The spring lifts the sheet past its rest height: this much of its own colour
+    is painted under its bottom edge, so that no map shows there */
+export const SHEET_FLOOR_PX = 64;
 export const SHEET_TRANSITION = 'transform var(--dur-sheet) var(--ease-out)';
 
 /** Pointer handlers a body region carries so it can drag the sheet. Two
@@ -672,7 +675,7 @@ export default function SheetShell({
         overflow: 'hidden',
         background: C.surface,
         borderRadius: '24px 24px 0 0',
-        boxShadow: `0 -10px 30px ${C.shadow45}`,
+        boxShadow: `0 ${SHEET_FLOOR_PX}px 0 ${C.surface}, 0 -10px 30px ${C.shadow45}`,
         height: layoutH,
         transform: `translateY(${restTy}px)`,
         willChange: 'transform',
