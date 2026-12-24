@@ -227,6 +227,19 @@ export function parseOpeningHours(v: unknown): StationHours | undefined {
 const NO_BRAND =
   /^(\(?sin r[oó]tulo\)?|sin (determinar|asignar)|no( r[oó]tulo| tiene| hay)?|ninguno|libre|blanca|-+)$/i;
 
+/**
+ * The flux joins street and number with a comma even when one is missing, or
+ * already in the other: « CALLE X, », « CALLE X,, 2 », « X, S/N, S/N ». A comma
+ * between two digits is a decimal one (« KM 7,8 ») and stays.
+ */
+function cleanAddress(raw: string): string {
+  const parts = raw
+    .split(/\s+,|,(?!\d)/)
+    .map((part) => part.trim())
+    .filter(Boolean);
+  return parts.filter((part, i) => part !== parts[i - 1]).join(', ');
+}
+
 // ── Record → Station ─────────────────────────────────────────────────────────
 /** @internal exported for unit tests */
 export function parseRecord(rec: Raw, updatedAt: string | undefined): Station | null {
@@ -244,7 +257,7 @@ export function parseRecord(rec: Raw, updatedAt: string | undefined): Station | 
   const rotulo = toStr(rec['Rótulo']);
   const brand = rotulo && !NO_BRAND.test(rotulo) ? titleCase(rotulo) : undefined;
   const city = toStr(rec['Municipio']) ?? toStr(rec['Localidad']) ?? '';
-  const address = toStr(rec['Dirección']) ?? '';
+  const address = cleanAddress(toStr(rec['Dirección']) ?? '');
   const hours = parseOpeningHours(rec['Horario']);
   const tags: ServiceTag[] = hours?.auto24 ? ['open24h'] : [];
   // A price on an extra product means the station sells it — and the flux
