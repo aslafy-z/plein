@@ -223,6 +223,15 @@ export function useLeafletMap(options: LeafletShellOptions): LeafletShell {
       },
     });
 
+    // Leaflet makes each pin a focusable button, but only the mouse presses it
+    const onPinKey = (e: KeyboardEvent) => {
+      if (e.repeat || (e.key !== 'Enter' && e.key !== ' ')) return;
+      if (!(e.target instanceof HTMLElement) || !e.target.matches('.leaflet-marker-icon[role="button"]')) return;
+      e.preventDefault();
+      e.target.click();
+    };
+    el.addEventListener('keydown', onPinKey);
+
     const stopPinHover = installPinHover(map, () => leftInsetRef.current);
 
     // invalidateSize on every container resize; re-frame the caller's bounds
@@ -269,6 +278,7 @@ export function useLeafletMap(options: LeafletShellOptions): LeafletShell {
       ro.disconnect();
       stopKeyboard();
       stopPinHover();
+      el.removeEventListener('keydown', onPinKey);
       el.removeEventListener('wheel', domInteract);
       el.removeEventListener('dblclick', domInteract);
       el.removeEventListener('touchstart', onTouchStart);
