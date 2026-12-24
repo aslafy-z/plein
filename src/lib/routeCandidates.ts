@@ -56,7 +56,6 @@ export interface RouteCandidate {
   offRouteKm: number;
   /** Selected-fuel price, integer milli-euros per litre */
   priceMilli: number;
-  priceUpdatedAt?: string;
 }
 
 export interface CandidateOptions {
@@ -120,7 +119,6 @@ export function selectRouteCandidates(
       projectionKm: s.kmAlong,
       offRouteKm: s.offRouteKm,
       priceMilli: priceMilliPerLitre(price.value),
-      priceUpdatedAt: price.updatedAt,
     });
   }
 

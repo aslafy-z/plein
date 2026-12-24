@@ -1208,7 +1208,6 @@ const selectRoutePlanFor = cachedOnPlan((app, strategy: RouteMode, scope: PlanSc
         id: c.station.id,
         positionKm: c.projectionKm,
         priceMilli: c.priceMilli,
-        priceUpdatedAt: c.priceUpdatedAt,
       })),
       direct: legs.direct,
       originLegs: legs.origin,

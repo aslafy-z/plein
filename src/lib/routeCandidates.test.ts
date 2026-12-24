@@ -320,7 +320,6 @@ describe('demo corridor (Toulouse → Bordeaux)', () => {
         id: c.station.id,
         positionKm: c.projectionKm,
         priceMilli: c.priceMilli,
-        priceUpdatedAt: c.priceUpdatedAt,
       })),
       direct: legs.direct,
       originLegs: legs.origin,
@@ -406,11 +405,11 @@ describe('demo corridor (Toulouse → Bordeaux)', () => {
 
   it('a thirsty vehicle with a small tank cannot bridge the corridor gaps', () => {
     // Full-tank usable range ≈ 47 km — shorter than the Valence → Aiguillon
-    // hop. The plan must come back infeasible with a stranded diagnostic,
+    // hop. The plan must come back infeasible with how far it gets,
     // never a plan that secretly runs the tank dry.
     const plan = planFor('balanced', 40, { tank: 10, consumption: 17 })
     expect(plan.status).toBe('infeasible')
     expect(plan.diagnostics?.noStationInRange).toBe(false)
-    expect(plan.diagnostics?.strandedStationId).toMatchInlineSnapshot(`"au"`)
+    expect(plan.diagnostics?.furthestReachableKm).toMatchInlineSnapshot(`47.4`)
   })
 })

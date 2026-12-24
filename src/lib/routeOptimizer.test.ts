@@ -33,7 +33,6 @@ interface SpecStation {
   km: number
   price: number
   off?: number
-  updatedAt?: string
 }
 
 interface Spec {
@@ -76,7 +75,6 @@ function buildInput(spec: Spec): OptimizerInput {
       id: s.id,
       positionKm: s.km,
       priceMilli: Math.round(s.price * 1000),
-      priceUpdatedAt: s.updatedAt,
     })),
     direct: legs.direct,
     originLegs: legs.origin,
@@ -403,7 +401,7 @@ describe('reachability', () => {
     expect(capped.diagnostics!.furthestReachableKm).toBe(300)
   })
 
-  it('a reachable station that cannot connect onwards → infeasible, stranded there', () => {
+  it('a reachable station that cannot connect onwards → infeasible, told how far it gets', () => {
     const plan = planRoute(
       buildInput({
         routeKm: 800,
@@ -416,10 +414,9 @@ describe('reachability', () => {
       }),
     )
     expect(plan.status).toBe('infeasible')
-    expect(plan.diagnostics).toMatchObject({
-      noStationInRange: false,
-      strandedStationId: 'first',
-    })
+    expect(plan.diagnostics?.noStationInRange).toBe(false)
+    // 100 km to the station, then a full tank
+    expect(plan.diagnostics?.furthestReachableKm).toMatchInlineSnapshot(`331.7`)
   })
 })
 
@@ -706,29 +703,6 @@ describe('required stops', () => {
     )
     expect(plan.status).toBe('infeasible')
     expect(plan.diagnostics?.unreachableRequiredStationId).toBe('too-far')
-  })
-})
-
-// ── Price freshness metadata ─────────────────────────────────────────────────
-describe('price freshness', () => {
-  it('exposes the oldest price stamp among the purchase stops', () => {
-    const plan = planRoute(
-      buildInput({
-        routeKm: 400,
-        startFuel: 10,
-        tank: 20,
-        strategy: 'price',
-        stations: [
-          { id: 'early', km: 100, price: 1.7, updatedAt: '2026-07-24T10:00:00Z' },
-          { id: 'late', km: 300, price: 1.68, updatedAt: '2026-07-20T08:00:00Z' },
-        ],
-      }),
-    )
-    expect(plan.stops.map((s) => s.priceUpdatedAt)).toEqual([
-      '2026-07-24T10:00:00Z',
-      '2026-07-20T08:00:00Z',
-    ])
-    expect(plan.oldestPriceUpdatedAt).toBe('2026-07-20T08:00:00Z')
   })
 })
 
