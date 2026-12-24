@@ -73,6 +73,21 @@ export default function ZoneCard({ handle }: { handle?: ReactNode }) {
     ? m.sheet_best_choice_nearby()
     : m.sheet_best_choice_in_area();
 
+  const facts =
+    shown &&
+    [
+      tripOrigin ? distLabel(shown.distKm, shown.estimated) : undefined,
+      shownStatus?.open ? openStatusShort(shownStatus) : undefined,
+    ]
+      .filter(Boolean)
+      .join(' · ');
+  // Takes the line of the facts when there is none
+  const age = oldPrice ? (
+    <OldPriceAge ago={agoLabel(shownPrice?.updatedAt)} />
+  ) : (
+    shownPrice?.updatedAt && m.sheet_updated_ago({ ago: agoLabel(shownPrice.updatedAt) })
+  );
+
   const stateKey = shown ? 'card' : selectZoneLoading(app) ? 'loading' : 'empty';
   const { lastError } = app.stations;
 
@@ -172,12 +187,7 @@ export default function ZoneCard({ handle }: { handle?: ReactNode }) {
                 style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', gap: '0 12px', marginTop: 1 }}
               >
                 <span style={{ flex: '1 1 7em', minWidth: 0, color: C.mut, fontSize: TYPE.text }}>
-                  {[
-                    tripOrigin ? distLabel(shown.distKm, shown.estimated) : undefined,
-                    shownStatus?.open ? openStatusShort(shownStatus) : undefined,
-                  ]
-                    .filter(Boolean)
-                    .join(' · ')}
+                  {facts || age}
                 </span>
                 <PriceNote price={shownPrice} />
                 {zoneTag && (
@@ -196,12 +206,7 @@ export default function ZoneCard({ handle }: { handle?: ReactNode }) {
               )}
               <div style={{ display: 'flex', alignItems: 'baseline', gap: 12, marginTop: 1 }}>
                 <div style={{ flex: 1, minWidth: 0, color: C.mut, fontSize: TYPE.text }}>
-                  {oldPrice ? (
-                    <OldPriceAge ago={agoLabel(shownPrice?.updatedAt)} />
-                  ) : (
-                    shownPrice?.updatedAt &&
-                    m.sheet_updated_ago({ ago: agoLabel(shownPrice.updatedAt) })
-                  )}
+                  {facts && age}
                 </div>
                 {/* Only when it is not the fuel asked for: Unleaded 95 when
                     E10 fell back on it */}
