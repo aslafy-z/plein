@@ -401,7 +401,6 @@
   "favorites_explore_map": "Explorer la carte",
   "favorites_tap_to_load": "pas encore de prix, toucher pour voir la zone",
   "favorites_remove_aria": "Retirer {station} des favoris",
-  "favorites_footer": "Toucher une station l'ouvre sur la carte.",
   "route_setup_title": "Trajet",
   "route_from_current_position": "Ma position",
   "route_from_placeholder": "Départ",

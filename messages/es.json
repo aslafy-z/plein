@@ -403,7 +403,6 @@
   "favorites_explore_map": "Explorar el mapa",
   "favorites_tap_to_load": "aún sin precio, toca para ver la zona",
   "favorites_remove_aria": "Quitar {station} de favoritas",
-  "favorites_footer": "Al tocar una gasolinera se abre en el mapa.",
   "route_setup_title": "Ruta",
   "route_from_current_position": "Mi posición",
   "route_from_placeholder": "Origen",

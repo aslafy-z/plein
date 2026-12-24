@@ -1,11 +1,11 @@
-// Where a phone's sheet was when one of its rows opened a station page. The
+// Where a phone's list was when one of its rows opened a station page. The
 // page replaces the whole screen, so the open sheet and its scroll have to
 // outlive that screen for Back to land on them.
 
-type Sheet = 'zone' | 'trip';
+type List = 'zone' | 'trip' | 'favorites';
 
-let place: { sheet: Sheet; scrollTop: number } | null = null;
+let place: { list: List; scrollTop: number } | null = null;
 
-export const keepListPlace = (sheet: Sheet, scrollTop: number): void => void (place = { sheet, scrollTop });
-export const listPlace = (sheet: Sheet) => (place?.sheet === sheet ? place : null);
+export const keepListPlace = (list: List, scrollTop: number): void => void (place = { list, scrollTop });
+export const listPlace = (list: List) => (place?.list === list ? place : null);
 export const forgetListPlace = (): void => void (place = null);

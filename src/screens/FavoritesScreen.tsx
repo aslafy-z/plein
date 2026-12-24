@@ -1,4 +1,4 @@
-import { Fragment, useState, type ReactNode } from 'react';
+import { Fragment, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import {
   C,
   TYPE,
@@ -26,6 +26,7 @@ import { fmtPrice, distLabel, agoLabel } from '../lib/format';
 import { fuelLabel, openStatusShort } from '../lib/labels';
 import { favoriteRows, lowestFavoriteCents, type FavoriteRow } from '../lib/favoriteRows';
 import { useIsDesktop, usePanelInset } from '../lib/layout';
+import { forgetListPlace, keepListPlace, listPlace } from '../lib/listPlace';
 import PriceNote from '../components/PriceNote';
 import { m } from '../paraglide/messages.js';
 import { DAY_MS } from '../lib/priceAge';
@@ -56,9 +57,8 @@ const FAV_MAX_WIDTH = 1000;
  * area isn't loaded. The price cell reads the live area when it covers the
  * favorite and the compact favorite-price store otherwise — favorites in two
  * different cities, or two different countries, show their prices side by
- * side, each with an honest age. On a phone a row jumps to the map with the
- * station selected (which loads its area); a window has the map behind the
- * list already, and a row opens the station's page beside it.
+ * side, each with an honest age. A row opens the station's page: over the
+ * screen on a phone, beside the list in a window.
  */
 export default function FavoritesScreen() {
   const app = useApp();
@@ -83,12 +83,37 @@ export default function FavoritesScreen() {
     app.go('map');
   };
 
+  // A page needs its station: one in memory, or one the source gives by id.
+  // For the others the map goes and loads the area.
+  const opens = ({ f, live }: FavoriteRow) => {
+    if (live || app.stations.others?.some((s) => s.id === f.id)) return true;
+    const country = app.sourceId === 'demo' ? null : stationCountry(f.id);
+    return country != null && !isOffline() && getProviders(country).stations.getStationsByIds != null;
+  };
+  const open = (row: FavoriteRow) => {
+    if (!opens(row)) return locate(row.f);
+    if (scrollRef.current) keepListPlace('favorites', scrollRef.current.scrollTop);
+    app.openStation(row.f.id);
+  };
+  const openLabel = (row: FavoriteRow) =>
+    opens(row)
+      ? m.sheet_open_station_aria({ station: row.f.name })
+      : m.sheet_locate_aria({ station: row.f.name });
+
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const [startAt] = useState(() => listPlace('favorites')?.scrollTop ?? 0);
+  useLayoutEffect(() => {
+    if (scrollRef.current) scrollRef.current.scrollTop = startAt;
+  }, [startAt]);
+  useEffect(forgetListPlace, []);
+
   const sortChips = <SortChips sort={effectiveFavSort(sort, originKnown)} onSort={setSort} />;
 
-  if (desktop) return <FavoritesOnMap favs={favs} sortChips={sortChips} locate={locate} />;
+  if (desktop)
+    return <FavoritesOnMap favs={favs} sortChips={sortChips} open={open} openLabel={openLabel} />;
 
   return (
-    <div style={{ flex: 1, minHeight: 0, overflow: 'auto' }}>
+    <div ref={scrollRef} style={{ flex: 1, minHeight: 0, overflow: 'auto' }}>
       <div
         style={{
           padding: 'calc(14px + var(--safe-top)) 20px 18px',
@@ -144,9 +169,10 @@ export default function FavoritesScreen() {
                   }}
                 >
                   <button
+                    data-opens-station={f.id}
                     data-testid="favorite-row"
-                    onClick={() => locate(f)}
-                    title={m.sheet_locate_aria({ station: f.name })}
+                    onClick={() => open(row)}
+                    title={openLabel(row)}
                     style={{ display: 'flex', alignItems: 'center', gap: 12, flex: 1, minWidth: 0 }}
                   >
                     <BrandAvatar label={f.name} init={f.init} size={40} fontSize={TYPE.text} />
@@ -201,20 +227,6 @@ export default function FavoritesScreen() {
                 </div>
               );
             })}
-            <div
-              style={{
-                // Spans every column of the grid — a note about the list, not
-                // a card in it
-                gridColumn: '1 / -1',
-                fontSize: TYPE.fact,
-                color: C.mut,
-                textAlign: 'center',
-                marginTop: 6,
-                lineHeight: 1.5,
-              }}
-            >
-              {m.favorites_footer()}
-            </div>
           </div>
         )}
       </div>
@@ -345,25 +357,18 @@ function NoFavorites() {
 function FavoritesOnMap({
   favs,
   sortChips,
-  locate,
+  open,
+  openLabel,
 }: {
   favs: FavoriteRow[];
   sortChips: ReactNode;
-  locate: (f: FavoriteStation) => void;
+  open: (row: FavoriteRow) => void;
+  openLabel: (row: FavoriteRow) => string;
 }) {
   const app = useApp();
   const page = app.screen === 'detail';
   const { panelRef, panelInset } = usePanelInset(true, page);
   const lowest = lowestFavoriteCents(favs);
-
-  // A page needs its station: one in memory, or one the source gives by id.
-  // For the others the map goes and loads the area.
-  const opens = ({ f, live }: FavoriteRow) => {
-    if (live || app.stations.others?.some((s) => s.id === f.id)) return true;
-    const country = app.sourceId === 'demo' ? null : stationCountry(f.id);
-    return country != null && !isOffline() && getProviders(country).stations.getStationsByIds != null;
-  };
-  const open = (row: FavoriteRow) => (opens(row) ? app.openStation(row.f.id) : locate(row.f));
 
   return (
     <div className="map-stage" style={{ position: 'relative', flex: 1, minHeight: 0 }}>
@@ -421,11 +426,7 @@ function FavoritesOnMap({
                   row={row}
                   lowest={lowest}
                   selected={page && app.detailId === row.f.id}
-                  label={
-                    opens(row)
-                      ? m.sheet_open_station_aria({ station: row.f.name })
-                      : m.sheet_locate_aria({ station: row.f.name })
-                  }
+                  label={openLabel(row)}
                   onOpen={() => open(row)}
                 />
               ))}
