@@ -11,6 +11,7 @@
 // Pure functions returning data: the panel turns rows into markup, and nothing
 // here reaches the network or the clock.
 import { nameContains, placeKey, pointPlace, samePlace } from '../data/geocodeRank';
+import { findTown, withoutArticle } from '../data/townNames';
 import type { GeocodeResult } from '../data/types';
 import type { SearchedPlace } from './persist';
 
@@ -31,6 +32,16 @@ export function pushSearchIn(
   return [{ ...place, at }, ...prev.filter((p) => !samePlace(p, place))].slice(0, MAX_SEARCH_HISTORY);
 }
 
+/** Whether the text is one of the names of this town, its article aside */
+function isTownNamed(place: GeocodeResult, query: string): boolean {
+  const asked = placeKey(query);
+  if (place.kind !== 'locality' || asked === '') return false;
+  if ([place.label, withoutArticle(place.label)].some((name) => placeKey(name) === asked)) return true;
+  // The language only names the row, which is not read here
+  const known = findTown(query, 'fr');
+  return known != null && known.whole && known.covers(place);
+}
+
 /** One row of the suggestion panel, and where it comes from */
 export interface SearchRow {
   place: GeocodeResult;
@@ -48,7 +59,9 @@ export interface SearchRow {
  *
  * The places named by the text itself, whole, come before all others, a
  * remembered one first: « Lyon » is the town, not the « Gare de Lyon » of last
- * week. Of the geocoder's, only a town counts: a street or a shop can bear any name.
+ * week. The geocoder's rows are ranked already and keep their order, so only
+ * the first can be one, and only a town: a street or a shop can bear any name.
+ * A town goes by all its names, « porto » in Spanish as « Oporto ».
  *
  * A text that is a bare position has one row, which waits for no source.
  */
@@ -62,16 +75,21 @@ export function searchRows(
   const recent = [...history]
     .sort((a, b) => b.at - a.at)
     .filter((p) => nameContains(p.label, query));
-  const rows = [
-    ...recent.map((place) => ({ place, fromHistory: true })),
-    ...suggestions
-      .filter((r) => !recent.some((p) => samePlace(p, r)))
-      .map((place) => ({ place, fromHistory: false })),
-  ];
   const asked = placeKey(query);
-  const named = ({ place, fromHistory }: SearchRow) =>
-    asked !== '' && placeKey(place.label) === asked && (fromHistory || place.kind === 'locality');
-  return [...rows.filter(named), ...rows.filter((row) => !named(row))];
+  const first = suggestions[0];
+  const town = first && isTownNamed(first, query) ? first : null;
+  const named = (p: GeocodeResult) =>
+    asked !== '' && (placeKey(p.label) === asked || (town != null && samePlace(p, town)));
+  const remembered = (place: GeocodeResult): SearchRow => ({ place, fromHistory: true });
+  const found = (place: GeocodeResult): SearchRow => ({ place, fromHistory: false });
+  const others = suggestions.filter((r) => !recent.some((p) => samePlace(p, r)));
+  const leads = others.filter((r) => r === town);
+  return [
+    ...recent.filter(named).map(remembered),
+    ...leads.map(found),
+    ...recent.filter((p) => !named(p)).map(remembered),
+    ...others.filter((r) => !leads.includes(r)).map(found),
+  ];
 }
 
 /** What the keyboard's Enter does in the search field — data, the field acts */
