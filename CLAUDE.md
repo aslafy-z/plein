@@ -443,7 +443,7 @@ npm run build       # tsc + vite build
   push alone triggers nothing), so pushing early gets the full verification
   running inline with the rest of the work instead of at the end.
 - Running things locally stays welcome as fast validation while iterating —
-  `npm run typecheck` and `npm test` are cheap everywhere, and a
+  `npm run typecheck` and the unit tests you touched are cheap, and a
   narrowly-targeted Playwright spec can pin down a specific failure (see
   « Where to run the e2e suite »). But local runs complement the push, they
   never gate it: push first, keep committing and pushing fixes to the same
@@ -502,21 +502,19 @@ npm run build       # tsc + vite build
 
 ## Where to run the e2e suite
 
-`npm run e2e` is fast on a local machine, but painfully slow on Claude Code
-cloud sessions — a full run there can eat most of a turn. So:
+The full suite runs in CI, whatever the machine: it loads a personal computer
+heavily, and on Claude Code cloud sessions it eats most of a turn. So:
 
-- **On Claude Code cloud (the sandboxed remote session — that's where you are
-  if `npx playwright test` can't find its pinned browser): prefer CI.** Push
-  the branch and let the `e2e` job in `.github/workflows/tests.yml` run the
-  Playwright suite, then watch the run to completion and read the result
+- Push the branch, open the PR and let the `e2e` job in
+  `.github/workflows/tests.yml` run the Playwright suite, then read the result
   (`playwright-report/` is uploaded as an artifact on failure). Treat the CI
-  run as the verification step — don't call the change verified until the job
+  run as the verification step: don't call the change verified until the job
   is green, and iterate by pushing fixes rather than by re-running in the
-  session. Running one narrowly-targeted spec in-session to debug a specific
-  failure is fine; running the whole suite is not.
-- **On a real local machine: just run `npm run e2e`.** Typecheck and unit
-  tests (`npm run typecheck`, `npm test`) stay in-session everywhere — they're
-  cheap.
+  session.
+- In the session, run `npm run typecheck`, the unit tests of the files you
+  touched (`npx vitest run <file>`), and at most the one Playwright spec you
+  are writing or debugging, on one project, with `--workers=1`. Leave repeated
+  runs that measure how stable a test is to CI.
 
 ### Playwright in the sandbox
 
