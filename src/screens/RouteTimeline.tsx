@@ -52,6 +52,7 @@ import {
   type RouteMode,
   type RouteState,
 } from '../state/store';
+import { corridorRetryable } from '../state/routePipeline';
 
 /** `narrow`: three options share the width of a phone */
 function strategyLabel(mode: RouteMode, narrow: boolean): string {
@@ -904,9 +905,11 @@ export default function RouteTimeline() {
               <span style={{ flex: 1 }}>
                 {routeState.corridorError ?? m.ribbon_corridor_failed()}
               </span>
-              <Chip size="small" onClick={() => app.retryCorridor()}>
-                {m.ribbon_retry()}
-              </Chip>
+              {corridorRetryable(routeState) && (
+                <Chip size="small" onClick={() => app.retryCorridor()}>
+                  {m.ribbon_retry()}
+                </Chip>
+              )}
             </div>
           </div>
         ) : (
@@ -923,9 +926,11 @@ export default function RouteTimeline() {
                           countries: countriesLabel(routeState.corridorMissing),
                         })}
                   </span>
-                  <Chip size="small" onClick={() => app.retryCorridor()}>
-                    {m.ribbon_retry()}
-                  </Chip>
+                  {corridorRetryable(routeState) && (
+                    <Chip size="small" onClick={() => app.retryCorridor()}>
+                      {m.ribbon_retry()}
+                    </Chip>
+                  )}
                 </div>
               </div>
             )}

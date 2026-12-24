@@ -1,4 +1,4 @@
-import { test, expect, openRouteSheet } from './fixtures'
+import { test, expect, openRouteSheet, closeRouteSheet, pickRoutePlace } from './fixtures'
 import type { Page, Route } from '@playwright/test'
 
 // « Automatic » asks every country in reach. One of them down must cost its own
@@ -188,5 +188,56 @@ test.describe('on the way to Madrid', () => {
     await expect(page.getByTestId('corridor-missing')).toContainText(/Not enough stations found\. .*Spain.*: no answer/)
     await expect(page.getByTestId('plan-infeasible')).toHaveCount(0)
     await expect(page.getByText('Not enough range for this trip')).toHaveCount(0)
+  })
+
+  test.describe('then somewhere else', () => {
+    test.use({
+      seed: {
+        sourceId: 'auto',
+        onboarded: true,
+        lastFix: TOULOUSE,
+        lastPos: TOULOUSE,
+        startTankPct: 20,
+        searchHistory: [{ label: 'Figueres', sublabel: 'Girona', point: { lat: 42.2667, lng: 2.9619 } }],
+      },
+    })
+
+    test('the country cannot be asked again while the next trip is computed', async ({ page }) => {
+      const via = { lat: 43.4, lng: 1.1 }
+      await stubSources(page, via)
+      let release = () => {}
+      let asked = 0
+      await page.route('**/proxy/osrm/route/**', async (r) => {
+        const next = ++asked > 1
+        if (next) await new Promise<void>((resolve) => (release = resolve))
+        await r.fulfill({
+          json: {
+            code: 'Ok',
+            routes: [
+              {
+                distance: next ? 250_000 : 1_800_000,
+                duration: 60_000,
+                geometry: { coordinates: [TOULOUSE, via, MADRID].map((p) => [p.lng, p.lat]) },
+              },
+            ],
+          },
+        })
+      })
+      await page.goto(`/route/results?d=${MADRID.lat},${MADRID.lng}&dl=Madrid`)
+      await openRouteSheet(page)
+      const missing = page.getByTestId('corridor-missing')
+      await expect(missing.getByRole('button', { name: 'Try again' })).toBeVisible()
+
+      await closeRouteSheet(page)
+      await pickRoutePlace(page, 'to', 'Figueres', 'Figueres')
+      await expect.poll(() => asked).toBe(2)
+      await openRouteSheet(page)
+      await expect(missing).toBeVisible()
+      await expect(missing.getByRole('button')).toHaveCount(0)
+
+      release()
+      await expect(page.getByText(/250 km ·/).first()).toBeVisible()
+      await expect(missing.getByRole('button', { name: 'Try again' })).toBeVisible()
+    })
   })
 })
