@@ -94,7 +94,8 @@ skips those scripts sees `Cannot find module '../paraglide/messages.js'`.
   on behaviour.
 - The locale is a normal persisted setting inside `plein.settings.v1`, read
   and written by the `custom-appSettings` strategy in `src/lib/locale.ts`.
-  Resolution order: explicit choice → browser language → French.
+  Resolution order: explicit choice → browser language → English when the
+  browser names only languages the app does not have → French when it names none.
 - Adding a locale: add it to `project.inlang/settings.json`, add
   `messages/<locale>.json`, add its name to `localeName()` in `Settings.tsx`,
   add `README.<locale>.md` and its entry in every README's language-switcher

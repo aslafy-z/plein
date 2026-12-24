@@ -3,7 +3,9 @@
 // Paraglide resolves the locale through the strategy list configured in
 // vite.config.ts: `custom-appSettings` first (an explicit choice in Settings),
 // then `preferredLanguage` (what the browser asks for), then `baseLocale`
-// (French). The custom strategy reads and writes the app's own settings blob,
+// (French), for a browser that names no language. One that names only
+// languages the app does not have gets English, from the custom strategy too.
+// The custom strategy reads and writes the app's own settings blob,
 // so the language is a persisted setting like `fuel` or `mapsSite` — no second
 // storage key, and nothing to keep in sync.
 //
@@ -40,11 +42,14 @@ let chosen: string | undefined = loadPersisted().locale;
 
 defineCustomClientStrategy('custom-appSettings', {
   // Paraglide throws on a locale it does not know, for every message
-  getLocale: () => explicitLocale() ?? undefined,
+  getLocale: () => explicitLocale() ?? (askedLocale() === null ? FOREIGN_LOCALE : undefined),
   setLocale: (locale) => {
     if (persisting) savePersisted({ locale });
   },
 });
+
+/** What a reader of a language the app does not have is most likely to read */
+const FOREIGN_LOCALE: Locale = 'en';
 
 const listeners = new Set<() => void>();
 
@@ -63,14 +68,21 @@ export function explicitLocale(): Locale | null {
   return isLocale(chosen) ? chosen : null;
 }
 
-/** Locale the browser asks for, ignoring any explicit choice */
-export function detectedLocale(): Locale {
+/** The first language of the browser the app has: null when it has none of
+    them, undefined when the browser names none */
+function askedLocale(): Locale | null | undefined {
   const preferred = typeof navigator === 'undefined' ? [] : (navigator.languages ?? []);
   for (const tag of preferred) {
     const base = tag.split('-')[0];
     if (isLocale(base)) return base;
   }
-  return baseLocale;
+  return preferred.length > 0 ? null : undefined;
+}
+
+/** Locale the browser gets, ignoring any explicit choice */
+export function detectedLocale(): Locale {
+  const asked = askedLocale();
+  return asked === null ? FOREIGN_LOCALE : (asked ?? baseLocale);
 }
 
 /** Locale in force right now */
