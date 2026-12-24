@@ -423,7 +423,7 @@ export default function PlaceField(props: PlaceFieldProps) {
     padding: 0,
   };
 
-  /** The one notice line of the list: what is still out, or what did not
+  /** The one notice of the list: what is still out, or what did not
       answer. Under the rows, so that none moves under a finger when it comes
       or goes, and stuck to the end of the part on screen, so that it is read
       without scrolling. It covers what the keyboard hides, where rows would
@@ -447,9 +447,6 @@ export default function PlaceField(props: PlaceFieldProps) {
           color: C.mut,
           fontSize: TYPE.fact,
           lineHeight: 1.4,
-          overflow: 'hidden',
-          textOverflow: 'ellipsis',
-          whiteSpace: 'nowrap',
         }}
       >
         {text}
