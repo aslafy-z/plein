@@ -301,6 +301,10 @@ export default function PlaceField(props: PlaceFieldProps) {
         ? m.search_no_results()
         : m.search_unavailable();
 
+  /** Sources are missing from the list on screen — said once the search has
+      concluded: while it still runs, a source is merely late */
+  const showsIncomplete = unanswered === 'some' && !searching && suggestions.length > 0;
+
   /** The rows are the remembered places alone: nobody answered the search */
   const recentsOnly =
     !searching && answeredQuery != null && unanswered !== 'none' && rows.length > 0 && suggestions.length === 0;
@@ -412,15 +416,39 @@ export default function PlaceField(props: PlaceFieldProps) {
     padding: 0,
   };
 
-  /** The one notice line above the rows: what is still out, or what did not
-      answer — the same slot and the same look, one after the other */
-  const noticeStyle = (phone: boolean) => ({
-    padding: phone ? '10px 18px' : '8px 16px',
-    borderBottom: `1px solid ${C.border08}`,
-    color: C.mut,
-    fontSize: TYPE.fact,
-    lineHeight: 1.4,
-  });
+  /** The one notice line of the list: what is still out, or what did not
+      answer. Under the rows, so that none moves under a finger when it comes
+      or goes, and stuck to the end of the part on screen, so that it is read
+      without scrolling. It covers what the keyboard hides, where rows would
+      show under it. */
+  const notice = (phone: boolean, testId: string, text: string) => (
+    <div
+      style={{
+        position: 'sticky',
+        bottom: 0,
+        background: phone ? C.bg : C.surface,
+        borderTop: `1px solid ${C.border08}`,
+        paddingBottom: phone
+          ? `max(${viewport.below}px, env(safe-area-inset-bottom, 0px))`
+          : 0,
+      }}
+    >
+      <div
+        data-testid={testId}
+        style={{
+          padding: phone ? '10px 18px' : '8px 16px',
+          color: C.mut,
+          fontSize: TYPE.fact,
+          lineHeight: 1.4,
+          overflow: 'hidden',
+          textOverflow: 'ellipsis',
+          whiteSpace: 'nowrap',
+        }}
+      >
+        {text}
+      </div>
+    </div>
+  );
 
   const answerStyle = (phone: boolean): React.CSSProperties => ({
     padding: phone ? '14px 18px' : '12px 16px',
@@ -513,22 +541,6 @@ export default function PlaceField(props: PlaceFieldProps) {
   // box where the same lines would only add noise.
   const listContent = (phone: boolean) => (
     <>
-      {/* Said ABOVE the rows it qualifies, where it is read without scrolling:
-          under them it sat past a dozen suggestions, and on a phone behind
-          the keyboard's accessory bar. Only once the search has concluded —
-          while it still runs, a source is merely late. */}
-      {showsWaiting && (
-        <div data-testid="search-waiting" style={noticeStyle(phone)}>
-          {m.search_waiting_named({ countries: countriesLabel(waitingCountries) })}
-        </div>
-      )}
-      {unanswered === 'some' && !searching && suggestions.length > 0 && (
-        <div data-testid="search-incomplete" style={noticeStyle(phone)}>
-          {downCountries.length > 0
-            ? m.search_incomplete_named({ countries: countriesLabel(downCountries) })
-            : m.search_incomplete()}
-        </div>
-      )}
       {/* Above everything, and never filtered by the query: it answers no
           search — it is the one place the app already knows. */}
       {showsPosition && (
@@ -692,6 +704,20 @@ export default function PlaceField(props: PlaceFieldProps) {
           {m.search_unavailable()}
         </div>
       )}
+      {showsWaiting &&
+        notice(
+          phone,
+          'search-waiting',
+          m.search_waiting_named({ countries: countriesLabel(waitingCountries) }),
+        )}
+      {showsIncomplete &&
+        notice(
+          phone,
+          'search-incomplete',
+          downCountries.length > 0
+            ? m.search_incomplete_named({ countries: countriesLabel(downCountries) })
+            : m.search_incomplete(),
+        )}
     </>
   );
 
@@ -773,7 +799,7 @@ export default function PlaceField(props: PlaceFieldProps) {
     // Room past the last row: what the keyboard hides, and 56 px for its
     // accessory bar (passwords, cards), which Chrome on Android lays OVER the
     // page without shrinking the visual viewport.
-    const roomBelow = `calc(env(safe-area-inset-bottom, 0px) + ${viewport.below + 56}px)`;
+    const room = (px: number) => `calc(env(safe-area-inset-bottom, 0px) + ${px}px)`;
     const panel = open
       ? createPortal(
           <div
@@ -880,12 +906,19 @@ export default function PlaceField(props: PlaceFieldProps) {
                   overflowY: 'auto',
                   overscrollBehavior: 'contain',
                   WebkitOverflowScrolling: 'touch',
-                  paddingBottom: roomBelow,
                   // The arrow keys stop above the keyboard as well
-                  scrollPaddingBottom: roomBelow,
+                  scrollPaddingBottom: room(viewport.below + 56),
                 }}
               >
                 {listContent(true)}
+                {/* An element, not a padding: a padding would hold the stuck
+                    notice off the edge. The notice brings the keyboard's part
+                    of the room itself. */}
+                <div
+                  style={{
+                    height: room(showsWaiting || showsIncomplete ? 56 : viewport.below + 56),
+                  }}
+                />
               </div>
             ) : (
               // Never a blank screen: what to type, or that nothing was found.
