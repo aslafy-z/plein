@@ -25,7 +25,7 @@ import CrossIcon from './CrossIcon';
 import { m } from '../paraglide/messages.js';
 import type { GeocodeCountry, GeocodeResult } from '../data/types';
 import { countriesLabel, placeSublabel } from '../lib/labels';
-import { returnFocus, trapTab } from '../lib/focus';
+import { byKeyboard, returnFocus, trapTab } from '../lib/focus';
 import { useIsDesktop, useSideways, useVisualViewport } from '../lib/layout';
 import { SEARCH_KEY } from '../lib/desktopKeys';
 import { useApp, type SearchTarget } from '../state/store';
@@ -228,6 +228,24 @@ export default function PlaceField(props: PlaceFieldProps) {
     setEditing(false);
     cancelSearch();
   };
+  /** The focus comes back to the field without opening it */
+  const settling = useRef(false);
+  /** A place is picked in a field that stays on screen */
+  const settle = () => {
+    setEditing(false);
+    if (!byKeyboard()) {
+      inputRef.current?.blur();
+      return;
+    }
+    const input = inputRef.current;
+    settling.current = true;
+    input?.focus();
+    settling.current = false;
+    // The next letter starts another place, once the name picked is written
+    requestAnimationFrame(() => {
+      if (document.activeElement === input) input?.select();
+    });
+  };
 
   // Opening the phone panel focuses its field; closing clears it and drops
   // the answers still in flight — whichever of the ←, Back, a picked place
@@ -263,6 +281,20 @@ export default function PlaceField(props: PlaceFieldProps) {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [covering]);
+
+  // The map's field goes away as it closes: the keyboard goes on from the
+  // button that takes its place
+  const leaves = desktop && props.onClose != null;
+  useEffect(() => {
+    if (!leaves) return;
+    return () => {
+      if (!byKeyboard()) return;
+      // Once that button is drawn
+      requestAnimationFrame(() =>
+        returnFocus(document.querySelector('.search-box-hit[aria-keyshortcuts]')),
+      );
+    };
+  }, [leaves]);
 
   // Escape closes — the whole field when it is nav-open state (the map), the
   // suggestions when the field always stays on screen (the route).
@@ -322,16 +354,12 @@ export default function PlaceField(props: PlaceFieldProps) {
     if (props.pickNavigates) {
       // The caller's onPick navigates via go(), which closes the search
       // without popping its entry — popping here would race that push
-      if (desktop) {
-        setEditing(false);
-        inputRef.current?.blur();
-      }
+      if (desktop) settle();
     } else if (props.onClose) {
       // The whole field is nav-open state (the map): picking closes it
       props.onClose();
     } else if (desktop) {
-      setEditing(false);
-      inputRef.current?.blur();
+      settle();
     } else if (open) {
       app.setSearchOpen(null);
     }
@@ -406,6 +434,7 @@ export default function PlaceField(props: PlaceFieldProps) {
     setEnterPending(false);
     if (phone) setPanelText(nextText);
     else {
+      setEditing(true);
       setText(nextText);
       props.onChangeText?.(nextText);
     }
@@ -493,7 +522,9 @@ export default function PlaceField(props: PlaceFieldProps) {
         autoCorrect="off"
         spellCheck={false}
         autoFocus={!phone && props.autoFocus}
-        onFocus={phone ? undefined : beginEditing}
+        onFocus={phone ? undefined : () => settling.current || beginEditing()}
+        // Still focused after a pick, a click opens it again
+        onClick={phone ? undefined : beginEditing}
         onBlur={(e) => {
           if (phone || props.onClose) return;
           // Focus moving WITHIN the box (its own ✕) is not leaving the field

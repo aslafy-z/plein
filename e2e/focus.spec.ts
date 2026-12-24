@@ -1,4 +1,5 @@
-import { test, expect, gotoMap, phoneOnly, closeZoneList, openZoneList } from './fixtures'
+import type { Page } from '@playwright/test'
+import { test, expect, gotoMap, desktopOnly, phoneOnly, closeZoneList, openZoneList } from './fixtures'
 
 
 test.describe('phone', () => {
@@ -35,6 +36,82 @@ test.describe('phone', () => {
 
     await page.goBack()
     await expect(page.locator(`[data-station-id="${id}"]`)).toBeFocused()
+  })
+})
+
+test.describe('window', () => {
+  desktopOnly()
+
+  const name = (page: Page) => page.getByTestId('zone-panel').getByRole('heading', { level: 1 })
+
+  test('a station opened with the keyboard starts at its name, and Escape returns to its row', async ({ page }) => {
+    await gotoMap(page)
+    const row = page.getByTestId('zone-row').nth(1)
+    const id = await row.getAttribute('data-station-id')
+    await row.focus()
+    await page.keyboard.press('Enter')
+    await expect(name(page)).toBeFocused()
+    await page.keyboard.press('Escape')
+    await expect(page.locator(`[data-station-id="${id}"]`)).toBeFocused()
+  })
+
+  test('the card on top opens the same way', async ({ page }) => {
+    await gotoMap(page)
+    const card = page.locator('[data-opens-station]:not([data-testid="zone-row"])').first()
+    await card.focus()
+    await page.keyboard.press('Enter')
+    await expect(name(page)).toBeFocused()
+  })
+
+  test('a click with the mouse leaves the focus on its row', async ({ page }) => {
+    await gotoMap(page)
+    const row = page.getByTestId('zone-row').nth(1)
+    await row.click()
+    await expect(name(page)).toBeVisible()
+    await expect(name(page)).not.toBeFocused()
+    await expect(page.locator('[data-testid="zone-row"]:focus')).toHaveCount(1)
+  })
+
+  test.describe('a place looked up before', () => {
+    test.use({
+      seed: {
+        sourceId: 'demo',
+        onboarded: true,
+        searchHistory: [
+          { label: 'Albi', kind: 'city', point: { lat: 43.928, lng: 2.148 } },
+          { label: 'Bordeaux', kind: 'city', point: { lat: 44.84, lng: -0.58 } },
+        ],
+      },
+    })
+
+    test('a place picked on the map leaves the focus on the search', async ({ page }) => {
+      await gotoMap(page)
+      await page.keyboard.press('/')
+      await page.getByPlaceholder('Town, address…').fill('Albi')
+      await expect(page.getByTestId('place-row').first()).toBeVisible()
+      await page.keyboard.press('ArrowDown')
+      await expect(page.getByTestId('place-row').first()).toBeFocused()
+      await page.keyboard.press('Enter')
+      await expect(page.getByRole('button', { name: /^Search a place: Albi/ })).toBeFocused()
+    })
+
+    test('a place picked for a trip leaves the focus in its field, closed', async ({ page }) => {
+      await page.goto('/route')
+      for (const [endpoint, place] of [['from', 'Albi'], ['to', 'Bordeaux']]) {
+        const input = page.getByTestId(`route-endpoint-${endpoint}`).getByRole('textbox')
+        await input.focus()
+        await input.fill(place)
+        const row = page.getByTestId('place-row').filter({ hasText: place }).first()
+        await expect(row).toBeVisible()
+        await row.focus()
+        await page.keyboard.press('Enter')
+        await expect(input).toHaveValue(new RegExp(place))
+        await expect(input).toBeFocused()
+        await expect(page.getByTestId('search-suggestions')).toHaveCount(0)
+        // The next letter would replace the name
+        await expect.poll(() => input.evaluate((el: HTMLInputElement) => el.value.slice(el.selectionStart!, el.selectionEnd!))).toMatch(new RegExp(`^${place}`))
+      }
+    })
   })
 })
 
