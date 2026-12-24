@@ -29,6 +29,8 @@ import {
 } from '../lib/routeCandidates';
 import {
   planRouteOpenFirst,
+  smallestStartTankPct,
+  type OptimizerInput,
   type PlanQuality,
   type PlannedFuelStop,
   type RoutePlan,
@@ -1079,7 +1081,7 @@ export type ArrivalEstimate =
   /** Arrival at `at` (epoch ms) once `stops` refuelling stops are folded in */
   | { kind: 'withStops'; stops: number; at: number; extraMin: number }
   /** The tank cannot make it without stopping */
-  | { kind: 'autonomyShort'; limitKm: number }
+  | { kind: 'autonomyShort' }
   /** The destination is in reach, but not with `percent` % left in the tank */
   | { kind: 'arrivalFloorUnmet'; percent: number }
   | { kind: 'direct'; at: number };
@@ -1246,13 +1248,9 @@ const selectRoutePlanFor = cachedOnPlan((app, strategy: RouteMode, scope: PlanSc
   const route = routeState.route;
   if (!route) return null;
   if (routeState.stations.length === 0 && routeState.corridor !== 'ready') return null;
-  const legs = selectPlanLegs(app);
-  if (!legs) return null;
+  if (!selectPlanLegs(app)) return null;
   const candidates = selectPlanCandidates(app);
-  const candidateIds = new Set(candidates.map((c) => c.station.id));
-  const picks = Object.keys(app.plannedStops).filter(
-    (id) => app.plannedStops[id] && candidateIds.has(id),
-  );
+  const picks = plannablePicks(app);
   if (scope === 'free' && picks.length === 0) return selectRoutePlanFor(app, strategy, 'picks');
   if (scope === 'picks' && picks.length) {
     // Keeping stops the strategy advises on its own leaves its plan as it is
@@ -1262,27 +1260,50 @@ const selectRoutePlanFor = cachedOnPlan((app, strategy: RouteMode, scope: PlanSc
   }
   const required = scope === 'fewest' ? picks : [];
   const stationById = new Map(candidates.map((c) => [c.station.id, c.station] as const));
-  return planRouteOpenFirst(
-    {
-      stations: candidates.map((c) => ({
-        id: c.station.id,
-        positionKm: c.projectionKm,
-        priceMilli: c.priceMilli,
-      })),
-      direct: legs.direct,
-      originLegs: legs.origin,
-      destinationLegs: legs.destination,
-      stationLegs: legs.between,
-      tankLitres: app.tank,
-      consumptionLitresPer100Km: app.consumption,
-      startFuelLitres: (app.tank * app.startTankPct) / 100,
-      minDestinationFuelLitres: (app.tank * app.arrivalTankPct) / 100,
-      strategy,
-      requiredStationIds: required,
-      quality: legs.quality,
-    },
-    (id, minute) => heldBackAt(stationById.get(id)!, app.fuel, app.hoursAt, minute),
+  return planRouteOpenFirst(optimizerInput(app, strategy, required)!, (id, minute) =>
+    heldBackAt(stationById.get(id)!, app.fuel, app.hoursAt, minute),
   );
+});
+
+/** The picked stops the optimizer can place */
+function plannablePicks(app: PlanInputs): string[] {
+  const candidateIds = new Set(selectPlanCandidates(app).map((c) => c.station.id));
+  return Object.keys(app.plannedStops).filter((id) => app.plannedStops[id] && candidateIds.has(id));
+}
+
+/** Null while no route stands */
+function optimizerInput(
+  app: PlanInputs,
+  strategy: RouteMode,
+  requiredStationIds: string[],
+): OptimizerInput | null {
+  const legs = selectPlanLegs(app);
+  if (!legs) return null;
+  return {
+    stations: selectPlanCandidates(app).map((c) => ({
+      id: c.station.id,
+      positionKm: c.projectionKm,
+      priceMilli: c.priceMilli,
+    })),
+    direct: legs.direct,
+    originLegs: legs.origin,
+    destinationLegs: legs.destination,
+    stationLegs: legs.between,
+    tankLitres: app.tank,
+    consumptionLitresPer100Km: app.consumption,
+    startFuelLitres: (app.tank * app.startTankPct) / 100,
+    minDestinationFuelLitres: (app.tank * app.arrivalTankPct) / 100,
+    strategy,
+    requiredStationIds,
+    quality: legs.quality,
+  };
+}
+
+/** `RouteAnalysis.leaveWithPct` */
+const selectLeaveWithPct = cachedOnPlan((app): number | null => {
+  // Which strategy ranks the plans does not change whether one exists
+  const input = optimizerInput(app, 'price', plannablePicks(app));
+  return input && smallestStartTankPct(input, app.startTankPct);
 });
 
 /**
@@ -1399,6 +1420,11 @@ export interface RouteAnalysis {
   invalidPlannedStopIds: string[];
   /** The picked stop without which the trip would be possible */
   blockingStop: RouteStation | null;
+  /**
+   * With no station in reach of the departure tank: the smallest one, in
+   * percent, the trip can be made with. Null when a full one is not enough.
+   */
+  leaveWithPct: number | null;
   /**
    * Minutes a lone stop at this candidate adds to the trip, on the plan's OWN
    * legs — routed whenever the matrix answered. This is what the cards must
@@ -1620,7 +1646,7 @@ export function selectRouteAnalysis(app: AppStore): RouteAnalysis {
     } else if (plan.status === 'infeasible') {
       arrival = plan.diagnostics?.arrivalFloorUnmet
         ? { kind: 'arrivalFloorUnmet', percent: app.arrivalTankPct }
-        : { kind: 'autonomyShort', limitKm };
+        : { kind: 'autonomyShort' };
     } else {
       arrival = { kind: 'direct', at: Date.now() + route.durationMin * 60000 };
     }
@@ -1634,6 +1660,8 @@ export function selectRouteAnalysis(app: AppStore): RouteAnalysis {
     limitKm,
     showLimit,
     arrival,
+    leaveWithPct:
+      plan?.diagnostics?.noStationInRange && !blockingStop ? selectLeaveWithPct(app) : null,
     arrivalTimeZone,
     plannedStops: picked,
     tripStops:

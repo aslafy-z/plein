@@ -91,13 +91,16 @@ export function infeasibleTitle(
 /** Why no plan exists — structured diagnostics become one clear sentence */
 function infeasibleLabel(
   diag: InfeasibleDiagnostics | undefined,
-  limitKm: number,
+  leaveWithPct: number | null,
   arrivalTankPct: number,
 ): string {
   if (diag?.arrivalFloorUnmet) return m.ribbon_infeasible_arrival({ percent: arrivalTankPct });
-  const km = Math.round(diag?.furthestReachableKm ?? limitKm);
-  if (!diag || diag.noStationInRange) return m.ribbon_infeasible_no_station({ km });
-  return m.ribbon_infeasible_gap({ km });
+  if (!diag || diag.noStationInRange) {
+    return leaveWithPct == null
+      ? m.ribbon_infeasible_no_station()
+      : m.ribbon_infeasible_leave_with({ percent: leaveWithPct });
+  }
+  return m.ribbon_infeasible_gap({ km: Math.round(diag.furthestReachableKm) });
 }
 
 function arrivalLabel(arrival: ArrivalEstimate | null, timeZone?: string): string {
@@ -110,7 +113,7 @@ function arrivalLabel(arrival: ArrivalEstimate | null, timeZone?: string): strin
         extra: arrival.extraMin,
       });
     case 'autonomyShort':
-      return m.ribbon_arrival_autonomy_short({ km: arrival.limitKm });
+      return m.ribbon_arrival_autonomy_short();
     case 'arrivalFloorUnmet':
       return m.ribbon_arrival_floor_unmet({ percent: arrival.percent });
     case 'direct':
@@ -977,7 +980,11 @@ export default function RouteTimeline() {
                   <div style={{ fontSize: TYPE.fact, color: C.mut, marginTop: 3, lineHeight: 1.45 }}>
                     {analysis.blockingStop
                       ? `${analysis.blockingStop.name} · ${m.ribbon_km_marker({ km: Math.round(analysis.blockingStop.kmAlong) })}`
-                      : infeasibleLabel(plan.diagnostics, analysis.limitKm, app.arrivalTankPct)}
+                      : infeasibleLabel(
+                          plan.diagnostics,
+                          analysis.leaveWithPct,
+                          app.arrivalTankPct,
+                        )}
                   </div>
                   {analysis.blockingStop && (
                     <div style={{ display: 'flex', marginTop: 10 }}>

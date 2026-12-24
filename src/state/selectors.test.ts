@@ -1734,8 +1734,17 @@ describe('selectRouteAnalysis', () => {
     )
     expect(a.plan?.status).toBe('infeasible')
     expect(a.plan?.diagnostics?.noStationInRange).toBe(true)
-    expect(a.arrival).toEqual({ kind: 'autonomyShort', limitKm: 60 })
+    expect(a.arrival).toEqual({ kind: 'autonomyShort' })
     expect(a.planStops).toEqual([])
+    // The advice holds: with that tank there is a plan, 5 % below there is none
+    const pct = a.leaveWithPct!
+    const statusAt = (startTankPct: number) =>
+      selectRouteAnalysis(
+        routeApp({ startTankPct, routeState: readyState(CORRIDOR.filter((s) => s.kmAlong > 100)) }),
+      ).plan?.status
+    expect(pct % 5).toBe(0)
+    expect(statusAt(pct)).not.toBe('infeasible')
+    expect(statusAt(pct - 5)).toBe('infeasible')
   })
 
   it('the range limit shrinks by the motorway factor, matching the optimizer reach', () => {
@@ -1753,7 +1762,7 @@ describe('selectRouteAnalysis', () => {
     expect(reach).toBeLessThan(55)
     expect(a.limitKm).toBe(Math.round(reach / 10) * 10)
     expect(a.limitKm).toBe(50)
-    expect(a.arrival).toEqual({ kind: 'autonomyShort', limitKm: 50 })
+    expect(a.arrival).toEqual({ kind: 'autonomyShort' })
   })
 
   describe('tripStops — what « Start the trip » hands to Maps', () => {

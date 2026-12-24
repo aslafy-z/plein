@@ -488,7 +488,8 @@
   "ribbon_fuel_at_destination": "≈ {litres} L left on arrival",
   "ribbon_estimated_notice": "Estimated detours: precise route calculation is unavailable.",
   "ribbon_infeasible_title": "Not enough range for this trip",
-  "ribbon_infeasible_no_station": "No station is reachable before the range limit (≈ KM {km}). Leave with more fuel.",
+  "ribbon_infeasible_no_station": "No station is within reach. Leave with more fuel.",
+  "ribbon_infeasible_leave_with": "No station is within reach. Leave with at least {percent} %.",
   "ribbon_infeasible_gap": "The stations found cannot be chained beyond KM {km} without eating into the reserve.",
   "ribbon_infeasible_arrival_title": "Cannot arrive with {percent} % in the tank",
   "ribbon_infeasible_arrival": "The stations found do not let you arrive with {percent} % in the tank. Lower the tank on arrival.",
@@ -589,7 +590,7 @@
       }
     }
   ],
-  "ribbon_arrival_autonomy_short": "without stopping: not enough range (limit ≈ KM {km})",
+  "ribbon_arrival_autonomy_short": "without stopping: not enough range",
   "ribbon_arrival_floor_unmet": "cannot arrive with {percent} % in the tank",
   "ribbon_arrival_direct": "estimated arrival {time} · range OK",
   "ribbon_header": "Your trip",
