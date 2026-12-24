@@ -1,4 +1,4 @@
-import { C, TYPE } from '../theme';
+import { C, CHIP_RADIUS, TYPE } from '../theme';
 import { m } from '../paraglide/messages.js';
 import { LOGO_PATH } from '../lib/logoPath';
 import { useApp, type Screen } from '../state/store';
@@ -122,7 +122,7 @@ export default function NavBar() {
               style={{
                 width: 34,
                 height: 22,
-                borderRadius: 12,
+                borderRadius: CHIP_RADIUS,
                 background: active ? C.accentSoft15 : 'transparent',
                 margin: '0 auto 4px',
                 display: 'flex',
