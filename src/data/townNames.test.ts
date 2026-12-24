@@ -108,6 +108,22 @@ describe('the search of « Automatic » and the towns under another name', () =>
     expect(abroad.rows[0]).toMatchObject({ label: 'Grenade', country: 'es' })
   })
 
+  it('leaves a town begun by its own name to the source of its country', async () => {
+    // Toul is a town too: Enter must not go to Toulouse
+    const toul = await search('toul')
+    expect(toul.rows.slice(0, 2).map((r) => r.label)).toEqual(['Toul', 'Toulouse'])
+    expect(toul.partials.filter(([first]) => first?.label === 'Toulouse')).toEqual([])
+    // No town there says « La Roche », only streets
+    expect((await search('la roche')).rows[0].label).toBe('La Rochelle')
+  })
+
+  it('keeps the row of the source for a town of the home country', async () => {
+    const { rows, partials } = await search('toulouse')
+    expect(partials[0].map((r) => r.label)).toEqual(['Toulouse'])
+    expect(rows[0]).toMatchObject({ label: 'Toulouse', sublabel: '31, Haute-Garonne, Occitanie' })
+    expect(rows.filter((r) => r.label === 'Toulouse')).toHaveLength(1)
+  })
+
   it('follows a change of language', async () => {
     overwriteGetLocale(() => 'es')
     expect((await search('saragosse')).rows[0].label).toBe('Zaragoza')

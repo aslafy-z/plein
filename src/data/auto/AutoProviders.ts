@@ -319,7 +319,9 @@ export interface GeocodeSource {
  * the list, without waiting for a source when the text is certain to mean it.
  * Otherwise (a name begun, or one two towns share) it comes once the home
  * country has answered, after its towns that say the whole text: near Toulouse
- * « Grenade » is the one of Haute-Garonne before the one in Spain.
+ * « Grenade » is the one of Haute-Garonne before the one in Spain. A town of
+ * the home country asked for by its own name keeps the row and the rank its
+ * source gives it.
  */
 export class MergedGeocodeProvider implements GeocodeProvider {
   constructor(
@@ -349,13 +351,15 @@ export class MergedGeocodeProvider implements GeocodeProvider {
     publishWaiting();
     const town = this.findTown?.(query) ?? null;
     const isHome = (country: GeocodeCountry) => home.some((source) => source.country === country);
-    const leads = town !== null && (town.certain || isHome(town.country));
+    const known = town !== null && town.local && isHome(town.country);
+    const leads = town !== null && (town.certain || (isHome(town.country) && !known));
     const homeResults = new Set<GeocodeResult>();
     const withTown = (results: GeocodeResult[]): GeocodeResult[] => {
       if (!town) return results;
       // Enter takes the top row: it must not be this one while a nearer town
       // may still answer
       if (!leads && home.some((source) => waiting.has(source.country))) return results;
+      if (known && results.some(town.covers)) return results;
       const rest = results.filter((r) => !town.covers(r));
       const isNearer = (r: GeocodeResult) =>
         homeResults.has(r) && r.kind === 'locality' && queryCoverage(query, r) === 1;

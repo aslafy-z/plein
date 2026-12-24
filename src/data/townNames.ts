@@ -101,6 +101,8 @@ export interface TownMatch {
   country: GeocodeCountry;
   /** The text is one of the town's names, whole, and no other town's */
   certain: boolean;
+  /** The text is the town's own name or its start, which the source of its country knows */
+  local: boolean;
   /** Whether a source's result is this town, whatever language it names it in */
   covers(result: GeocodeResult): boolean;
 }
@@ -123,12 +125,11 @@ export function findTown(query: string, locale: Locale): TownMatch | null {
   const typed = placeKey(query);
   if (typed.replace(/ /g, '').length < MIN_LETTERS) return null;
   const named = (name: string) => placeKey(name) === typed || placeKey(withoutArticle(name)) === typed;
+  const begins = (name: string) => nameBegins(name, query) || nameBegins(withoutArticle(name), query);
   let town = TOWNS.find((t) => spellings(t).some(named));
   const whole = town !== undefined;
   if (!town) {
-    const begun = TOWNS.filter((t) =>
-      spellings(t).some((name) => nameBegins(name, query) || nameBegins(withoutArticle(name), query)),
-    );
+    const begun = TOWNS.filter((t) => spellings(t).some(begins));
     if (begun.length !== 1) return null;
     town = begun[0];
   }
@@ -139,6 +140,7 @@ export function findTown(query: string, locale: Locale): TownMatch | null {
     row: { label: names[locale] ?? own, sublabel: '', country, point, kind: 'locality' },
     country,
     certain: whole && !shared?.some(named),
+    local: begins(own),
     covers: (result) =>
       (result.kind === 'locality' || result.kind === 'hamlet') &&
       keys.has(placeKey(result.label)) &&
