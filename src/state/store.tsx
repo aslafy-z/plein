@@ -1709,7 +1709,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
       // of it.
       let unanswered = false;
       const lookUp = (text: string) =>
-        geocode.search(text, { abroad: true }).then(
+        // The order of the list under the field: its first row is what is meant
+        geocode.search(text, { abroad: true, near: searchPosRef.current }).then(
           (hits) => hits[0] ?? null,
           () => {
             unanswered = true;
