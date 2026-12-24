@@ -26,6 +26,9 @@ const TIME_VALUE: Record<RouteStrategy, number> = { price: 2, balanced: 35, deto
 const stopCost = (strategy: RouteStrategy) =>
   strategy === 'price' ? REFUEL_STOP_MIN * VALUE_OF_TIME_CENTS_PER_MIN * 20 : 0
 
+/** On a trip with a picked station, what each other stop costs: more than any trip here */
+const UNPICKED = 10_000_000
+
 /** Repeatable numbers in [0, 1) */
 function randomFrom(seed: number): () => number {
   let state = seed
@@ -93,7 +96,11 @@ function cheapest(input: OptimizerInput, only?: readonly Stop[]): number | null 
           leave(
             next,
             left + bought,
-            money - lost + stopCost(strategy) + bought * station.priceMilli,
+            money -
+              lost +
+              stopCost(strategy) +
+              (required.size && !required.has(station.id) ? UNPICKED : 0) +
+              bought * station.priceMilli,
             time,
             stops + 1,
           )
@@ -133,7 +140,7 @@ function randomTrip(random: () => number, strategy: RouteStrategy): OptimizerInp
     startFuelLitres: tankLitres * (0.3 + random() * 0.7),
     minDestinationFuelLitres: random() < 0.5 ? tankLitres * random() * 0.5 : 0,
     strategy,
-    requiredStationIds: random() < 0.3 ? ['s0'] : [],
+    requiredStationIds: random() < 0.5 ? [`s${Math.floor(random() * count)}`] : [],
     quality: 'routed',
   }
 }

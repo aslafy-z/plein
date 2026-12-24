@@ -1194,8 +1194,9 @@ const selectPlanLegs = cachedOnPlan((app): PlanLegs | null => {
  * the store only assembles immutable inputs, the algorithm lives outside it.
  * Null until the corridor has ever answered for a standing route — a plan over
  * stations that were never fetched would be an invention, not a computation.
- * User-picked stops (plannedStops) are constrained INTO the plan; the ones the
- * optimizer cannot place (no price for the fuel, off the corridor) surface in
+ * User-picked stops (plannedStops) are constrained INTO the plan, where others
+ * then stand only when the trip needs them; the ones the optimizer cannot place
+ * (no price for the fuel, off the corridor) surface in
  * `selectRouteAnalysis().invalidPlannedStopIds` instead of being ignored.
  * A station closed when the trip gets there, or whose price is outdated, is a
  * stop only when no plan does without, or when the user picked it.
