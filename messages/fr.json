@@ -147,6 +147,7 @@
   "share_route": "Le trajet {from} → {to}, avec où faire le plein au meilleur prix, sur Plein.",
   "toast_address_not_found": "Adresse introuvable, précisez la destination",
   "toast_station_not_found": "Station introuvable",
+  "toast_station_failed": "Impossible de charger la station pour le moment",
   "toast_position_unknown": "Position inconnue : activez la localisation ou saisissez un point de départ",
   "toast_location_blocked": "Localisation bloquée : autorisez-la pour ce site dans les réglages du navigateur",
   "toast_cache_cleared": "Données en cache supprimées",

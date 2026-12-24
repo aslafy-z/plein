@@ -149,6 +149,7 @@
   "share_route": "La ruta {from} → {to}, amb on fer el ple al millor preu, a Plein.",
   "toast_address_not_found": "Adreça no trobada, concreta la destinació",
   "toast_station_not_found": "Estació no trobada",
+  "toast_station_failed": "No es pot carregar l'estació ara mateix",
   "toast_position_unknown": "Posició desconeguda: activa la ubicació o indica un punt de partida",
   "toast_location_blocked": "Ubicació bloquejada: permet-la per a aquest lloc a la configuració del navegador",
   "toast_cache_cleared": "Dades sense connexió esborrades",
