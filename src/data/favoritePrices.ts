@@ -33,6 +33,8 @@ export interface FavoritePriceEntry {
   /** The station's outages at that read; absent on entries written before
    *  outages were read, which reads as « none known » like on a station */
   outages?: Partial<Record<FuelId, FuelOutage>>;
+  /** For a favorite saved before addresses were kept with it */
+  address?: string;
   fetchedAt: number;
 }
 
@@ -197,6 +199,7 @@ export function recordFavoritePrices(
       id: s.id,
       prices: s.prices,
       ...(s.outages ? { outages: s.outages } : {}),
+      ...(s.address ? { address: s.address } : {}),
       fetchedAt,
     });
     pendingDeletes.delete(s.id);

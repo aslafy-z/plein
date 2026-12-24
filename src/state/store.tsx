@@ -266,6 +266,18 @@ export function setFavoriteIn(
   return pinned ? [...prev, s] : prev.filter((f) => f.id !== s.id);
 }
 
+/** Give their address to the favorites that miss it, as their prices are read.
+    No change when there is none to give. */
+export function addressFavorites(
+  prev: FavoriteStation[],
+  read: Record<string, { address?: string }>,
+): FavoriteStation[] {
+  const missing = (f: FavoriteStation) => !f.address && read[f.id]?.address;
+  return prev.some(missing)
+    ? prev.map((f) => (missing(f) ? { ...f, address: read[f.id].address } : f))
+    : prev;
+}
+
 /** Select `label` in the brand filter, or deselect it when already selected */
 export function toggleBrandIn(sel: string[], label: string): string[] {
   return sel.includes(label) ? sel.filter((b) => b !== label) : [...sel, label];
@@ -797,6 +809,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
     [editFavorites],
   );
   const [favoritePrices, setFavoritePrices] = useState<Record<string, FavoritePriceEntry>>({});
+  useEffect(() => {
+    if (addressFavorites(favoritesRef.current, favoritePrices) !== favoritesRef.current)
+      editFavorites((stored) => addressFavorites(stored, favoritePrices));
+  }, [favoritePrices, editFavorites]);
   const favPricesReq = useRef(0);
   /** When each favorite was last refreshed by the Favorites tab this session —
       a station absent from its own zone must not be re-fetched in a loop */

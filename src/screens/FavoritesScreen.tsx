@@ -24,15 +24,14 @@ import { getProviders } from '../data/providers';
 import { stationCountry } from '../data/stationIds';
 import { isOffline } from '../lib/connectivity';
 import { fmtPrice, distLabel, agoLabel } from '../lib/format';
-import { fuelLabel, openStatusShort } from '../lib/labels';
+import { openStatusShort } from '../lib/labels';
 import { favoriteRows, lowestFavoriteCents, type FavoriteRow } from '../lib/favoriteRows';
-import { useIsDesktop, usePanelInset, useSideways } from '../lib/layout';
+import { CONTENT_MAX_WIDTH, useIsDesktop, usePanelInset, useSideways } from '../lib/layout';
 import { forgetListPlace, keepListPlace, listPlace } from '../lib/listPlace';
 import PriceNote from '../components/PriceNote';
 import { m } from '../paraglide/messages.js';
 import { DAY_MS } from '../lib/priceAge';
 import { stationOpenStatus } from '../lib/hours';
-import OldPriceAge from '../components/OldPriceAge';
 import DottedLine from '../components/DottedLine';
 import BrandAvatar from '../components/BrandAvatar';
 import Chip from '../components/Chip';
@@ -40,18 +39,6 @@ import FavoritesMap from '../components/FavoritesMap';
 import FuelButton from '../components/FuelButton';
 import StagePanel from '../components/StagePanel';
 import Star from '../components/Star';
-
-/**
- * Favorites read as a grid on a tablet and a column on a phone — one
- * `auto-fill` track list does both, collapsing to a single column below the
- * track floor. That floor is deliberately generous: a card narrower than this
- * truncates the station name (« Station U · Croix-… »), which is exactly the
- * word the user is scanning for. A screen narrower than the floor is the floor:
- * `auto-fill` never goes under it, and the price would run off the edge.
- */
-const FAV_GRID = 'repeat(auto-fill, minmax(min(440px, 100%), 1fr))';
-/** Two roomy columns rather than four cramped ones */
-const FAV_MAX_WIDTH = 1000;
 
 /**
  * Favorites — the user's pinned stations (★ on a station detail or on the map
@@ -99,8 +86,8 @@ export default function FavoritesScreen() {
   };
   const openLabel = (row: FavoriteRow) =>
     opens(row)
-      ? m.sheet_open_station_aria({ station: row.f.name })
-      : m.sheet_locate_aria({ station: row.f.name });
+      ? m.sheet_open_station_aria({ station: row.name })
+      : m.sheet_locate_aria({ station: row.name });
 
   const scrollRef = useRef<HTMLDivElement>(null);
   const [startAt] = useState(() => listPlace('favorites')?.scrollTop ?? 0);
@@ -110,128 +97,76 @@ export default function FavoritesScreen() {
   useEffect(forgetListPlace, []);
 
   const sortChips = <SortChips sort={effectiveFavSort(sort, originKnown)} onSort={setSort} />;
+  const lowest = lowestFavoriteCents(favs);
 
-  if (desktop)
-    return <FavoritesOnMap favs={favs} sortChips={sortChips} open={open} openLabel={openLabel} />;
+  if (desktop) return <FavoritesOnMap {...{ favs, lowest, sortChips, open, openLabel }} />;
 
   return (
     <div ref={scrollRef} style={{ flex: 1, minHeight: 0, overflow: 'auto' }}>
       <div
         style={{
-          padding: 'calc(14px + var(--safe-top)) 20px 18px',
-          maxWidth: FAV_MAX_WIDTH,
+          padding: 'calc(8px + var(--safe-top)) 0 18px',
+          maxWidth: CONTENT_MAX_WIDTH,
           margin: '0 auto',
-          width: '100%',
         }}
       >
-        {/* Header */}
-        <div style={{ display: 'flex', alignItems: 'baseline', gap: 10 }}>
-          <h1 style={{ ...display(TYPE.title), flex: 1, margin: 0 }}>{m.favorites_title()}</h1>
-          {favs.length > 0 && (
-            <span style={{ fontSize: TYPE.text, color: C.mut, fontWeight: 600 }}>
-              {m.favorites_count({ count: favs.length })}
-            </span>
-          )}
-        </div>
-        <div style={{ fontSize: TYPE.text, color: C.mut, marginTop: 4 }}>
-          {m.favorites_subtitle()}
-        </div>
-
-        {/* Sort chips — « Recommended » = best price / distance trade-off */}
-        {favs.length > 0 && <div style={{ marginTop: 14 }}>{sortChips}</div>}
-
+        <Head />
         {favs.length === 0 ? (
           <NoFavorites />
         ) : (
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: FAV_GRID,
-              gap: 10,
-              marginTop: 14,
-            }}
-          >
-            {favs.map((row) => {
-              const { f, price, tier, old, updatedAt } = row;
-              return (
-                <div
-                  key={f.id}
-                  // The zone rows' card physics (styles.css): a favorites
-                  // card is two buttons in one box, so the lift rides the
-                  // box rather than a data-station-id button
-                  className="row-lift"
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 4,
-                    background: C.surface,
-                    borderRadius: 16,
-                    border: `1px solid ${C.border}`,
-                    padding: '12px 8px 12px 14px',
-                  }}
-                >
-                  <button
-                    data-opens-station={f.id}
-                    data-testid="favorite-row"
-                    className="reach"
-                    onClick={() => open(row)}
-                    title={openLabel(row)}
-                    style={{ display: 'flex', alignItems: 'center', gap: 12, flex: 1, minWidth: 0 }}
-                  >
-                    <BrandAvatar label={f.name} init={f.init} size={40} fontSize={TYPE.text} />
-                    <div style={{ flex: 1, minWidth: 0, textAlign: 'left' }}>
-                      <div
-                        style={{
-                          fontSize: TYPE.name,
-                          fontWeight: 700,
-                          color: C.ink,
-                          ...twoLines,
-                        }}
-                      >
-                        {f.name}
-                      </div>
-                      <div style={{ fontSize: TYPE.fact, color: C.mut, marginTop: 2 }}>
-                        <Facts row={row} opens={opens(row)} />
-                      </div>
-                      {old && <OldPriceAge ago={updatedAt ? agoLabel(updatedAt) : null} />}
-                    </div>
-                    <div style={{ textAlign: 'right', flexShrink: 0 }}>
-                      <div
-                        style={{
-                          font: mono(700, TYPE.lead),
-                          color: price == null || old ? C.mut : priceInk[tier],
-                          whiteSpace: 'nowrap',
-                        }}
-                      >
-                        {price != null ? `${fmtPrice(price)} €` : '—'}
-                      </div>
-                      {price != null && <PriceNote price={row} />}
-                      <div style={{ fontSize: TYPE.caps, color: C.mut, whiteSpace: 'nowrap' }}>
-                        {m.sheet_per_litre({ fuel: fuelLabel(app.fuel) })}
-                      </div>
-                    </div>
-                  </button>
-                  <button
-                    onClick={() => app.toggleFavorite(f)}
-                    className="reach"
-                    aria-label={m.favorites_remove_aria({ station: f.name })}
-                    style={{
-                      width: 40,
-                      height: 40,
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      flexShrink: 0,
-                    }}
-                  >
-                    <Star filled color={C.accent} size={17} />
-                  </button>
-                </div>
-              );
-            })}
-          </div>
+          <>
+            <CountAndSort count={favs.length}>{sortChips}</CountAndSort>
+            <div style={{ padding: '0 8px' }}>
+              {favs.map((row) => (
+                <Row
+                  key={row.f.id}
+                  row={row}
+                  lowest={lowest}
+                  label={openLabel(row)}
+                  onOpen={() => open(row)}
+                  opens={opens(row)}
+                />
+              ))}
+            </div>
+          </>
         )}
       </div>
+    </div>
+  );
+}
+
+function Head() {
+  const desktop = useIsDesktop();
+  return (
+    <div
+      style={{
+        height: 57,
+        display: 'flex',
+        alignItems: 'center',
+        gap: 10,
+        padding: desktop ? '0 12px 0 20px' : '0 20px',
+      }}
+    >
+      <h1 style={{ ...display(TYPE.title), flex: 1, margin: 0 }}>{m.favorites_title()}</h1>
+      <FuelButton style={chipStyle('large', true)} />
+    </div>
+  );
+}
+
+function CountAndSort({ count, children }: { count: number; children: ReactNode }) {
+  return (
+    <div
+      style={{
+        display: 'flex',
+        flexWrap: 'wrap',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        gap: '8px 6px',
+        padding: '12px 20px 6px',
+      }}
+    >
+      <span style={{ ...kicker(), whiteSpace: 'nowrap' }}>{m.favorites_count({ count })}</span>
+      {children}
     </div>
   );
 }
@@ -353,11 +288,13 @@ function NoFavorites() {
 /** In a window: the favorites in the panel, over a map of them */
 function FavoritesOnMap({
   favs,
+  lowest,
   sortChips,
   open,
   openLabel,
 }: {
   favs: FavoriteRow[];
+  lowest: number | null;
   sortChips: ReactNode;
   open: (row: FavoriteRow) => void;
   openLabel: (row: FavoriteRow) => string;
@@ -366,7 +303,6 @@ function FavoritesOnMap({
   const page = app.screen === 'detail';
   const { panelRef, panelInset } = usePanelInset(true, page);
   const sideways = useSideways();
-  const lowest = lowestFavoriteCents(favs);
 
   return (
     <div className="map-stage" style={{ position: 'relative', flex: 1, minHeight: 0 }}>
@@ -376,40 +312,13 @@ function FavoritesOnMap({
         testId="favorites-panel"
         hug={!page}
         page={page}
-        header={
-          <div
-            style={{
-              height: 57,
-              display: 'flex',
-              alignItems: 'center',
-              gap: 10,
-              padding: '0 12px 0 20px',
-            }}
-          >
-            <h1 style={{ ...display(TYPE.title), flex: 1, margin: 0 }}>{m.favorites_title()}</h1>
-            <FuelButton style={chipStyle('large', true)} />
-          </div>
-        }
+        header={<Head />}
       >
         {favs.length === 0 ? (
           <NoFavorites />
         ) : (
           <>
-            <div
-              style={{
-                display: 'flex',
-                flexWrap: 'wrap',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                gap: '8px 6px',
-                padding: '12px 20px 6px',
-              }}
-            >
-              <span style={{ ...kicker(), whiteSpace: 'nowrap' }}>
-                {m.favorites_count({ count: favs.length })}
-              </span>
-              {sortChips}
-            </div>
+            <CountAndSort count={favs.length}>{sortChips}</CountAndSort>
             <div
               style={{
                 minHeight: 0,
@@ -419,7 +328,7 @@ function FavoritesOnMap({
               }}
             >
               {favs.map((row) => (
-                <PanelRow
+                <Row
                   key={row.f.id}
                   row={row}
                   lowest={lowest}
@@ -436,21 +345,25 @@ function FavoritesOnMap({
   );
 }
 
-function PanelRow({
+function Row({
   row,
   lowest,
-  selected,
+  selected = false,
   label,
   onOpen,
+  opens,
 }: {
   row: FavoriteRow;
   lowest: number | null;
-  selected: boolean;
+  /** Its page stands beside the list */
+  selected?: boolean;
   label: string;
   onOpen: () => void;
+  /** See `Facts` */
+  opens?: boolean;
 }) {
   const app = useApp();
-  const { f, price, tier, old, updatedAt } = row;
+  const { f, name, price, tier, old, updatedAt } = row;
   const delta = price != null && lowest != null ? (priceCents(price) - lowest) / 100 : 0;
   const age = old && updatedAt ? agoLabel(updatedAt) : null;
   return (
@@ -480,10 +393,10 @@ function PanelRow({
               ...twoLines,
             }}
           >
-            {f.name}
+            {name}
           </div>
           <div style={{ fontSize: TYPE.fact, color: C.mut, marginTop: 1 }}>
-            <Facts row={row} />
+            <Facts row={row} opens={opens} />
           </div>
         </div>
         <div style={{ textAlign: 'right', flexShrink: 0 }}>
@@ -506,8 +419,8 @@ function PanelRow({
       </button>
       <button
         onClick={() => app.toggleFavorite(f)}
-        aria-label={m.favorites_remove_aria({ station: f.name })}
-        title={m.favorites_remove_aria({ station: f.name })}
+        aria-label={m.favorites_remove_aria({ station: name })}
+        title={m.favorites_remove_aria({ station: name })}
         style={{
           width: 44,
           display: 'flex',
