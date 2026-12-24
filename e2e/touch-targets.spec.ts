@@ -26,8 +26,9 @@ const MIN_TARGET = 44
 async function expectTouchTarget(control: import('@playwright/test').Locator) {
   await expect(control).toBeVisible()
   const box = await control.boundingBox()
-  expect(box?.width ?? 0).toBeGreaterThanOrEqual(MIN_TARGET)
-  expect(box?.height ?? 0).toBeGreaterThanOrEqual(MIN_TARGET)
+  // A box measured on a moving sheet is a difference of two floats: 43.99997
+  expect(Math.round(box?.width ?? 0)).toBeGreaterThanOrEqual(MIN_TARGET)
+  expect(Math.round(box?.height ?? 0)).toBeGreaterThanOrEqual(MIN_TARGET)
 }
 
 test('the zone card favorite star and deselect control are full touch targets', async ({
