@@ -901,7 +901,7 @@ export default function RouteTimeline() {
                     <span style={{ font: mono(700, TYPE.text), whiteSpace: 'nowrap' }}>
                       {fmtPrice(price)} €
                     </span>
-                    <span style={{ whiteSpace: 'nowrap' }}>
+                    <span>
                       {narrow
                         ? m.ribbon_detour_short({ minutes: detourMin })
                         : detourLabel(detourMin)}

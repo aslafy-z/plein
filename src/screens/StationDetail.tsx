@@ -581,8 +581,9 @@ export default function StationDetail() {
             borderRadius: 16,
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: 16 }}>
-            <div style={{ flex: 1, minWidth: 0 }}>
+          {/* Enlarged, the price goes under the name */}
+          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '4px 12px', padding: 16 }}>
+            <div style={{ flex: 1 }}>
               <div style={{ color: C.ink, fontSize: TYPE.lead, fontWeight: 700 }}>{fuelLabel(leadFuel)}</div>
               {leadGap != null && (
                 <div
@@ -604,7 +605,7 @@ export default function StationDetail() {
                 ))}
             </div>
             {leadPrice ? (
-              <div style={{ textAlign: 'right' }}>
+              <div style={{ marginLeft: 'auto', textAlign: 'right' }}>
                 <div
                   style={{
                     font: mono(700, TYPE.hero),
@@ -628,6 +629,7 @@ export default function StationDetail() {
                   color: leadOutage ? C.warn : C.mut,
                   fontSize: TYPE.text,
                   fontWeight: 600,
+                  marginLeft: 'auto',
                   textAlign: 'right',
                 }}
               >

@@ -181,7 +181,7 @@ function SortChips({ sort, onSort }: { sort: FavSort; onSort: (sort: FavSort) =>
     ['distance', m.favorites_sort_distance()],
   ];
   return (
-    <div style={{ display: 'flex', gap: desktop ? 4 : 8 }}>
+    <div style={{ display: 'flex', flexWrap: 'wrap', gap: desktop ? 4 : 8 }}>
       {sorts.map(([k, label]) => {
         const active = sort === k;
         const disabled = k === 'distance' && !hasKnownPos;
@@ -384,37 +384,40 @@ function Row({
         }}
       >
         <BrandAvatar label={f.name} init={f.init} size={38} fontSize={TYPE.text} />
-        <div style={{ flex: 1, minWidth: 0, textAlign: 'left' }}>
-          <div
-            style={{
-              fontSize: TYPE.name,
-              fontWeight: 700,
-              color: C.ink,
-              ...twoLines,
-            }}
-          >
-            {name}
-          </div>
-          <div style={{ fontSize: TYPE.fact, color: C.mut, marginTop: 1 }}>
-            <Facts row={row} opens={opens} />
-          </div>
-        </div>
-        <div style={{ textAlign: 'right', flexShrink: 0 }}>
-          <div
-            style={{
-              font: mono(700, TYPE.lead),
-              color: price == null || old ? C.mut : priceInk[tier],
-              whiteSpace: 'nowrap',
-            }}
-          >
-            {price != null ? `${fmtPrice(price)} €` : '—'}
-          </div>
-          {price != null && <PriceNote price={row} />}
-          {(age || (!old && delta > 0)) && (
-            <div style={{ ...priceTag, color: age ? C.warn : C.mut }}>
-              {age ?? m.sheet_row_delta({ delta: fmtPrice(delta) })}
+        {/* The base is in the text's own size: enlarged, the price goes under */}
+        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0 12px', flex: 1, minWidth: 0 }}>
+          <div style={{ flex: '1 1 5em', minWidth: 0, textAlign: 'left' }}>
+            <div
+              style={{
+                fontSize: TYPE.name,
+                fontWeight: 700,
+                color: C.ink,
+                ...twoLines,
+              }}
+            >
+              {name}
             </div>
-          )}
+            <div style={{ fontSize: TYPE.fact, color: C.mut, marginTop: 1 }}>
+              <Facts row={row} opens={opens} />
+            </div>
+          </div>
+          <div style={{ marginLeft: 'auto', textAlign: 'right', flexShrink: 0 }}>
+            <div
+              style={{
+                font: mono(700, TYPE.lead),
+                color: price == null || old ? C.mut : priceInk[tier],
+                whiteSpace: 'nowrap',
+              }}
+            >
+              {price != null ? `${fmtPrice(price)} €` : '—'}
+            </div>
+            {price != null && <PriceNote price={row} />}
+            {(age || (!old && delta > 0)) && (
+              <div style={{ ...priceTag, color: age ? C.warn : C.mut }}>
+                {age ?? m.sheet_row_delta({ delta: fmtPrice(delta) })}
+              </div>
+            )}
+          </div>
         </div>
       </button>
       <button
