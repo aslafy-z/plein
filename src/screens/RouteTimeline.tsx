@@ -32,6 +32,7 @@ import { isOldPrice } from '../lib/priceAge';
 import FuelButton, { tripFuelStyle } from '../components/FuelButton';
 import DottedLine from '../components/DottedLine';
 import OldPriceAge from '../components/OldPriceAge';
+import { TripFreshness } from '../components/Freshness';
 import { LogoGlyph } from '../components/Logo';
 import { shareButton } from '../components/ShareCard';
 import ShareIcon from '../components/ShareIcon';
@@ -849,6 +850,7 @@ export default function RouteTimeline() {
             })}
           </div>
         )}
+        <TripFreshness style={{ margin: '8px 0 2px' }} />
         {/* Routed matrix settled without cells → the plan runs on geometric
             estimates. Quiet while the matrix is still loading: flashing the
             notice before the answer had a chance to land would cry wolf. */}

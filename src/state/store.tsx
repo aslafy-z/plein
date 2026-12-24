@@ -444,6 +444,8 @@ export interface AppStore {
   retryRoute(): void;
   /** Re-run only the corridor stage, against the already-committed geometry */
   retryCorridor(): void;
+  /** Read the prices of the trip on screen again, behind the ones it shows */
+  refreshTripPrices(): void;
   /** Stops the user picked for a multi-stop run, by station id */
   plannedStops: Record<string, boolean>;
   togglePlannedStop(id: string): void;
@@ -837,7 +839,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     (): StationsState => ({ ...listedStations, data: netData, others: netOthers }),
     [listedStations, netData, netOthers],
   );
-  const { routeState, computeRoute, retryCorridor } = useRoute({
+  const { routeState, computeRoute, retryCorridor, refreshTripPrices } = useRoute({
     sourceId,
     fuel,
     vehicle,
@@ -849,6 +851,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     plannedStops,
     brandDiscounts,
     hoursAt,
+    onScreen: screen === 'route' || (screen === 'detail' && prevScreen === 'route'),
     onCompute: readHoursNow,
     favoriteIds,
   });
@@ -2116,6 +2119,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       routeState,
       retryRoute,
       retryCorridor,
+      refreshTripPrices,
       plannedStops,
       togglePlannedStop,
       vehicle,
@@ -2168,7 +2172,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       searchPlaces, searchHistory,
       rememberSearchedPlace, routeReady,
       startRoute, geocoding, awaitingFix, editRoute, lastTrip, resumeLastTrip, forgetLastTrip,
-      routeMode, routeState, retryRoute, retryCorridor,
+      routeMode, routeState, retryRoute, retryCorridor, refreshTripPrices,
       plannedStops, togglePlannedStop, vehicle, setVehicle, tank, setTank,
       consumption, setConsumption,
       avoidMotorway, avoidToll, setAvoidMotorway, setAvoidToll, startTankPct, setStartTankPct,
