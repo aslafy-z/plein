@@ -135,6 +135,7 @@ import { useRoute } from './useRoute';
 import { useStations } from './useStations';
 import type { StationsState } from './stationsState';
 import { stationCountry } from '../data/stationIds';
+import { placeKey } from '../lib/stationNames';
 import { showToast } from '../lib/toast';
 import { setPricesPending } from '../lib/warmGate';
 
@@ -278,16 +279,23 @@ export function withPricesRead(
 }
 
 /** Give the favorites what was read of them with their prices: the address
-    they miss, and their name where the source has a better one. No change when
-    there is nothing to give. */
+    they miss, and the name the source writes now. No change when there is
+    nothing to give. In Spain and Portugal the brand comes with the station.
+    Elsewhere it can be missing from a read, so a name is only taken when it is
+    the saved one in other capitals. */
 export function describeFavorites(
   prev: FavoriteStation[],
-  read: Record<string, Pick<FavoritePriceEntry, 'address' | 'name' | 'init'>>,
+  read: Record<string, Pick<FavoritePriceEntry, 'address' | 'name' | 'init' | 'city'>>,
 ): FavoriteStation[] {
   const next = prev.map((f) => {
-    const { address, name = f.name, init = f.init } = read[f.id] ?? {};
+    const { address, name = f.name, init = f.init, city = f.city } = read[f.id] ?? {};
     const addressed = !f.address && address ? { ...f, address } : f;
-    return name === f.name ? addressed : { ...addressed, name, init };
+    if (name === f.name) return addressed;
+    const country = stationCountry(f.id);
+    const branded = country === 'es' || country === 'pt';
+    return branded || placeKey(name) === placeKey(f.name)
+      ? { ...addressed, name, init, city }
+      : addressed;
   });
   return next.some((f, i) => f !== prev[i]) ? next : prev;
 }

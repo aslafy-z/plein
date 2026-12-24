@@ -35,7 +35,7 @@ export function streetOf(address: string): { number: string; street: string } {
 }
 
 /** Two spellings of a place, one key: sources mix accents, hyphens and capitals */
-const placeKey = (place: string) =>
+export const placeKey = (place: string) =>
   place
     .normalize('NFD')
     .replace(/\p{M}/gu, '')

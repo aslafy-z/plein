@@ -1,3 +1,4 @@
+import { distinctNames } from '../lib/stationNames'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   describeFavorites,
@@ -57,11 +58,28 @@ describe('describeFavorites', () => {
   })
 
   it('takes the name that was read, and its initials', () => {
-    const prev = [station('a'), station('b')]
-    const next = describeFavorites(prev, { a: { name: 'Repsol · Grijó', init: 'RG' }, b: { name: prev[1].name, init: 'ZZ' } })
+    const prev = [station('pt-1'), station('pt-2')]
+    const next = describeFavorites(prev, { 'pt-1': { name: 'Repsol · Grijó', init: 'RG' }, 'pt-2': { name: prev[1].name, init: 'ZZ' } })
     expect([next[0].name, next[0].init]).toEqual(['Repsol · Grijó', 'RG'])
     expect(next[1]).toBe(prev[1])
-    expect(describeFavorites(next, { a: { name: 'Repsol · Grijó', init: 'RG' } })).toBe(next)
+    expect(describeFavorites(next, { 'pt-1': { name: 'Repsol · Grijó', init: 'RG' } })).toBe(next)
+  })
+
+  const starred = (id: string, name: string, city: string, address: string) => ({ ...station(id), name, city, address })
+
+  it('renames an older Spanish favorite, which is then told from a new one by its street', () => {
+    const older = starred('es-1', 'Repsol · Coruña (A)', 'Coruña (A)', 'Poligono Pocomaco')
+    const newer = starred('es-2', 'Repsol · A Coruña', 'A Coruña', 'Avenida de Finisterre')
+    const next = describeFavorites([older, newer], { 'es-1': { name: 'Repsol · A Coruña', init: 'RA', city: 'A Coruña' } })
+    expect([...distinctNames(next.map((f) => ({ ...f, city: f.city! }))).values()]).toEqual(['Repsol · Poligono Pocomaco', 'Repsol · Av. de Finisterre'])
+  })
+
+  it('takes the capitals of a French name, never one that lost its brand', () => {
+    const older = starred('fr-1', 'TotalEnergies · Boulogne-Sur-Mer', 'Boulogne-Sur-Mer', '1 Boulevard Daunou')
+    const city = 'Boulogne-sur-Mer'
+    const named = (name: string) => describeFavorites([older], { 'fr-1': { name, init: 'TB', city } })[0]
+    expect(named('TotalEnergies · Boulogne-sur-Mer')).toMatchObject({ name: 'TotalEnergies · Boulogne-sur-Mer', city })
+    expect(named('Station · Boulogne-sur-Mer')).toBe(older)
   })
 
   it('changes nothing when no address came', () => {
