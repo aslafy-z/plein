@@ -1,4 +1,4 @@
-import { test, expect, openRouteSheet } from './fixtures'
+import { test, expect, openRouteSheet, DESKTOP_MIN_WIDTH } from './fixtures'
 import type { Page } from '@playwright/test'
 
 // A trip that ends, or starts, in a country without prices: the timeline says
@@ -44,6 +44,15 @@ async function stubs(page: Page, from: typeof NICE, to: typeof NICE, tank = 50) 
 
 test('a trip abroad fills up before the last price, and says how far that goes', async ({ page }) => {
   await stubs(page, NICE, NAPLES)
+  await expect(
+    page.getByRole('status').filter({
+      hasText: /^Plan computed: 1 fuel stop\. No prices after KM\s17, next fill before about KM\s\d+0\.$/,
+    }),
+  ).toHaveCount(1)
+  // A phone says it before its sheet is open
+  if (page.viewportSize()!.width < DESKTOP_MIN_WIDTH) {
+    await expect(page.getByTestId('route-lead-prices-end')).toHaveText(/^No prices after KM\s17 · next fill before/)
+  }
   await openRouteSheet(page)
   await expect(page.getByTestId('plan-stop')).toContainText('1.70')
   await expect(page.getByTestId('prices-edge')).toHaveText(/^No prices after KM\s17 · next fill before ≈\sKM\s\d+0$/)
@@ -64,6 +73,7 @@ test('a full tank is told how far it goes, not that it needs no stop', async ({ 
 
 test('a trip from abroad says where the prices begin', async ({ page }) => {
   await stubs(page, NAPLES, NICE)
+  await expect(page.getByRole('status').filter({ hasText: /^No prices before KM\s873$/ })).toHaveCount(1)
   await openRouteSheet(page)
   await expect(page.getByTestId('plan-infeasible')).toHaveText(/^No prices before KM\s873$/)
   await expect(page.getByTestId('prices-edge')).toHaveCount(0)
