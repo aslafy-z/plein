@@ -59,7 +59,7 @@ test('a trip finds a town of a country without prices, the map does not', async 
   ])
 
   await page.goto('/')
-  await page.getByLabel('Search for a place').click()
+  await page.getByLabel('Search a place').click()
   await page.getByPlaceholder('Town, address…').fill('Cologne')
   await expect(rows.filter({ hasText: 'Gers' }).first()).toBeVisible({ timeout: 10_000 })
   await expect(page.getByText('Germany')).toHaveCount(0)
