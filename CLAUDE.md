@@ -355,7 +355,7 @@ Anything that does not fit one of them does not get cached.
 
 | class | data | where | lifetime |
 | --- | --- | --- | --- |
-| durable, app-owned | settings, filters, favorites, `searchHistory`, `lastPos`, `lastFix`, `lastFixAt` | localStorage `plein.settings.v1` | none; shape migrations in `persist.ts` `migrate()` |
+| durable, app-owned | settings, filters, favorites, `searchHistory`, `lastPos`, `lastFix`, `lastTrip` (its address, offered for a day), `lastFixAt` | localStorage `plein.settings.v1` | none; shape migrations in `persist.ts` `migrate()` |
 | durable, app-owned | station arrays per fetched area | IndexedDB `plein.cache` (`src/data/cacheStore.ts`) | three tiers, below |
 | memory | province/district memos, `roadReach`, selector memos, brand POI index, geocode + route LRUs | JS maps | the session |
 | static, SW-owned | bundles, icons, fonts, shell, tiles, the basemap's style/sprite/glyphs, `/brands-fr.json`, `/stations-lu.json`, `/brand-icons/*` | Cache Storage (`public/sw.js`) | cache-name version bump + FIFO caps; the tiles also fall to « Clear offline data » |

@@ -71,6 +71,7 @@ import {
   type MapsSiteId,
   type PersistedSettings,
   type SearchedPlace,
+  type LastTrip,
 } from './persist';
 import { pushSearchIn } from './searchHistory';
 import {
@@ -88,10 +89,10 @@ import {
 } from './routePipeline';
 import { mapUrlQuery, parseMapUrl, stationUrlQuery } from '../lib/mapUrl';
 import {
-  coordinateLabel,
   parseRouteUrl,
   routeScreenFromUrl,
   routeUrlQuery,
+  tripEnds,
   type RouteUrlView,
 } from '../lib/routeUrl';
 import {
@@ -232,6 +233,9 @@ export type { RouteState };
  * The mount pass writes nothing: it would only echo back what we just loaded,
  * and it would materialise the storage key for someone who never touched a
  * setting (a `?fuel=` link, for instance, stays a one-off).
+ *
+ * The ref returned is the last value storage knows of: set it to show a value
+ * without saving it.
  */
 function usePersisted<K extends keyof PersistedSettings>(key: K, value: PersistedSettings[K]) {
   const last = useRef(value);
@@ -240,6 +244,7 @@ function usePersisted<K extends keyof PersistedSettings>(key: K, value: Persiste
     last.current = value;
     savePersisted({ [key]: value } as Partial<PersistedSettings>);
   }, [key, value]);
+  return last;
 }
 
 // ── Pure state updaters ──────────────────────────────────────────────────────
@@ -417,6 +422,11 @@ export interface AppStore {
   /** The part of it spent waiting for a fresh position to leave from */
   awaitingFix: boolean;
   editRoute(): void;
+  /** The last trip computed on this device, null once forgotten */
+  lastTrip: LastTrip | null;
+  /** Opens it as its link would, and computes it */
+  resumeLastTrip(): void;
+  forgetLastTrip(): void;
   routeMode: RouteMode;
   setRouteMode(m: RouteMode): void;
   avoidMotorway: boolean;
@@ -571,7 +581,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   );
   const [prevScreen, setPrevScreen] = useState<Screen>('map');
   const [fuel, setFuel] = useState<FuelId>(initialMap.fuel ?? persisted.fuel ?? 'diesel');
-  usePersisted('fuel', fuel);
+  const savedFuel = usePersisted('fuel', fuel);
   // A fuel the user picks is theirs, even when a link already shows it: the
   // value does not change then, and `usePersisted` has nothing to write
   const chooseFuel = useCallback((f: FuelId) => {
@@ -623,25 +633,15 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const [station] = netStations([detailLookupState.station], brandDiscounts);
     return { ...detailLookupState, station };
   }, [brandDiscounts, detailId, detailLookupState]);
-  // Endpoints seeded from the link: a label displays as itself, coordinates
-  // without one display as coordinates — either alone is enough (a bare label
-  // geocodes through the path `startRoute` already takes).
-  const [fromText, setFromText] = useState(
-    () =>
-      initialRoute.fromLabel ??
-      (initialRoute.fromPoint ? coordinateLabel(initialRoute.fromPoint) : ''),
-  );
+  const initialEnds = useRef(tripEnds(initialRoute)).current;
+  const [fromText, setFromText] = useState(initialEnds.fromText);
   // The departure defaults to « wherever I am ». It is a state flag, not a
   // string compared against a label: a translated label would silently stop
   // matching and the app would try to geocode the words « My position ».
   const [fromIsCurrentPosition, setFromIsCurrentPosition] = useState(
-    initialRoute.fromLabel == null && initialRoute.fromPoint == null,
+    initialEnds.fromIsCurrentPosition,
   );
-  const [toText, setToText] = useState(
-    () =>
-      initialRoute.toLabel ??
-      (initialRoute.toPoint ? coordinateLabel(initialRoute.toPoint) : ''),
-  );
+  const [toText, setToText] = useState(initialEnds.toText);
   // The destination is a place, never a flag the URL carries: a link says
   // « to these coordinates », so reopening one shows them rather than telling
   // the reader the trip goes to wherever THEY are.
@@ -652,9 +652,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   // frame: the screen opens on the awaited-trip skeleton, not on a flash of
   // the setup form, while the auto-started compute runs.
   const [routeReady, setRouteReady] = useState(
-    initialNav.screen === 'route' &&
-      initialRoute.toPoint != null &&
-      (initialRoute.fromPoint != null || initialRoute.fromLabel == null),
+    initialNav.screen === 'route' && initialEnds.ready,
   );
   // The link's vehicle assumptions win over the persisted profile but are
   // never written back to it: opening someone else's trip must not silently
@@ -672,7 +670,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   // A link that names a trip decides the avoids too — `x` absent means OFF,
   // or the reader's own « Avoid tolls » would silently reroute the
   // shared trip.
-  const linkNamesTrip = initialRoute.toPoint != null || initialRoute.toLabel != null;
+  const linkNamesTrip = initialEnds.named;
   const [avoidMotorway, setAvoidMotorwayState] = useState<boolean>(
     linkNamesTrip ? (initialRoute.avoidMotorway ?? false) : (persisted.avoidMotorway ?? false),
   );
@@ -689,6 +687,42 @@ export function AppProvider({ children }: { children: ReactNode }) {
     initialRoute.arrivalTankPct ??
       (linkNamesTrip ? 0 : (persisted.arrivalTankPct ?? DEFAULT_ARRIVAL_TANK_PCT)),
   );
+  // The trip of an address the app comes back to with none in memory: the page
+  // was loaded again on another screen (a phone drops it in the background).
+  // What the user has changed since that load is theirs and stays.
+  const assumptions = {
+    fuel, vehicle, tank, consumption, avoidMotorway, avoidToll, startTankPct, arrivalTankPct,
+  };
+  const loadedWith = useRef(assumptions).current;
+  const restoreTrip = (to: Screen, search = window.location.search) => {
+    if ((to !== 'route' && to !== 'routeSetup') || toPoint || toText.trim()) return;
+    const trip = parseRouteUrl(search);
+    const ends = tripEnds(trip);
+    if (!ends.named) return;
+    setFromText(ends.fromText);
+    setFromIsCurrentPosition(ends.fromIsCurrentPosition);
+    setFromPoint(ends.fromPoint);
+    setToText(ends.toText);
+    setToIsCurrentPosition(false);
+    setToPoint(ends.toPoint);
+    if (trip.mode) setRouteMode(trip.mode);
+    const untouched = (key: keyof typeof assumptions) => assumptions[key] === loadedWith[key];
+    if (trip.fuel && untouched('fuel')) {
+      savedFuel.current = trip.fuel;
+      setFuel(trip.fuel);
+    }
+    if (trip.vehicle && untouched('vehicle')) setVehicleState(trip.vehicle);
+    if (trip.tank != null && untouched('tank')) setTankState(trip.tank);
+    if (trip.consumption != null && untouched('consumption')) setConsumptionState(trip.consumption);
+    if (untouched('avoidMotorway')) setAvoidMotorwayState(trip.avoidMotorway ?? false);
+    if (untouched('avoidToll')) setAvoidTollState(trip.avoidToll ?? false);
+    if (trip.startTankPct != null && untouched('startTankPct')) setStartTankPctState(trip.startTankPct);
+    if (untouched('arrivalTankPct')) setArrivalTankPctState(trip.arrivalTankPct ?? 0);
+    setRouteReady(to === 'route' && ends.ready);
+    pendingAutoStart.current = to === 'route';
+  };
+  const restoreTripRef = useRef(restoreTrip);
+  restoreTripRef.current = restoreTrip;
   // Forced migration to « Automatic »: legacy persisted ids ('gouv' before
   // the country rename) and new installs land on 'auto'; only explicit choices
   // of the current scheme survive. The 3-letter country codes older builds
@@ -933,6 +967,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         setMapSheet(st.mapSheet ?? null);
         setWhatsNewOpen(st.whatsNewOpen ?? null);
         setSearchOpen(navSearchTarget(st));
+        restoreTripRef.current(st.screen);
       } else {
         const nav = navFromPath(window.location.pathname);
         setScreen(nav.screen);
@@ -940,6 +975,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         setMapSheet(null);
         setWhatsNewOpen(null);
         setSearchOpen(null);
+        restoreTripRef.current(nav.screen);
       }
     };
     window.addEventListener('popstate', onPop);
@@ -1784,6 +1820,23 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const editRoute = useCallback(() => setScreen('routeSetup'), []);
 
+  const [lastTrip, setLastTrip] = useState<LastTrip | null>(persisted.lastTrip ?? null);
+  const keepLastTrip = useCallback((trip: LastTrip | null) => {
+    setLastTrip(trip);
+    savePersisted({ lastTrip: trip });
+  }, []);
+  const tripStands = routeReady && routeState.geometry === 'ready' && !routeState.provisional;
+  useEffect(() => {
+    if (tripStands && routeQuery) keepLastTrip({ query: routeQuery, at: Date.now() });
+  }, [keepLastTrip, routeQuery, tripStands]);
+  const forgetLastTrip = useCallback(() => keepLastTrip(null), [keepLastTrip]);
+  const resumeLastTrip = useCallback(() => {
+    if (!lastTrip) return;
+    dropStart();
+    restoreTripRef.current('route', lastTrip.query);
+    go('route');
+  }, [dropStart, go, lastTrip]);
+
   const togglePlannedStop = useCallback((id: string) => {
     setPlannedStops((t) => ({ ...t, [id]: !t[id] }));
   }, []);
@@ -2047,6 +2100,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
       geocoding,
       awaitingFix,
       editRoute,
+      lastTrip,
+      resumeLastTrip,
+      forgetLastTrip,
       routeMode,
       setRouteMode,
       avoidMotorway,
@@ -2111,7 +2167,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setFrom, useCurrentPositionAsStart, setTo, useCurrentPositionAsDestination, reverseTrip,
       searchPlaces, searchHistory,
       rememberSearchedPlace, routeReady,
-      startRoute, geocoding, awaitingFix, editRoute,
+      startRoute, geocoding, awaitingFix, editRoute, lastTrip, resumeLastTrip, forgetLastTrip,
       routeMode, routeState, retryRoute, retryCorridor,
       plannedStops, togglePlannedStop, vehicle, setVehicle, tank, setTank,
       consumption, setConsumption,

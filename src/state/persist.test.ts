@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { foldRecentsIntoSearchHistory, loadPersisted, onboardedFromSearch } from './persist'
+import { foldRecentsIntoSearchHistory, lastTripAt, loadPersisted, onboardedFromSearch } from './persist'
 import type { SearchedPlace } from './persist'
 
 // The route's own « Recent » store is gone — a blob written by an older build
@@ -301,5 +301,21 @@ describe('onboardedFromSearch', () => {
     for (const q of ['', '?onboarded=0', '?onboarded=true', '?onboarded', '?debug=1']) {
       expect(onboardedFromSearch(q)).toBe(false)
     }
+  })
+})
+
+describe('lastTripAt', () => {
+  const at = 1_700_000_000_000
+  const trip = { query: '?dl=Bordeaux', at }
+  const hours = (n: number) => at + n * 3_600_000
+
+  it('offers a trip for a day', () => {
+    expect(lastTripAt(trip, hours(23))).toBe(trip)
+    expect(lastTripAt(trip, hours(24))).toBeNull()
+  })
+
+  it('offers nothing without a trip, or from a clock set back', () => {
+    expect(lastTripAt(null, at)).toBeNull()
+    expect(lastTripAt(trip, hours(-1))).toBeNull()
   })
 })

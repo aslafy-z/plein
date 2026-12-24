@@ -249,6 +249,23 @@ export function routeScreenFromUrl(
   return hasTo && hasFrom ? 'route' : 'routeSetup';
 }
 
+/** The two ends a link names, as the trip form holds them. A label displays as
+ *  itself, coordinates without one display as coordinates. */
+export function tripEnds(parsed: ParsedRouteUrl) {
+  const { fromPoint, fromLabel, toPoint, toLabel } = parsed;
+  return {
+    /** Words alone name a place too: they geocode when the trip starts */
+    named: toPoint != null || toLabel != null,
+    fromPoint,
+    fromText: fromLabel ?? (fromPoint ? coordinateLabel(fromPoint) : ''),
+    fromIsCurrentPosition: fromLabel == null && fromPoint == null,
+    toPoint,
+    toText: toLabel ?? (toPoint ? coordinateLabel(toPoint) : ''),
+    /** Nothing left to geocode: the trip can be awaited from the first frame */
+    ready: toPoint != null && (fromPoint != null || fromLabel == null),
+  };
+}
+
 /** What an endpoint carrying coordinates but no label displays as */
 export function coordinateLabel(p: GeoPoint): string {
   const round = (n: number) => String(Number(n.toFixed(5)));
