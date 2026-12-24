@@ -208,6 +208,8 @@ test.describe('on the way to Madrid', () => {
       let release = () => {}
       let asked = 0
       await page.route('**/proxy/osrm/route/**', async (r) => {
+        // Asked about ferries, since the points of this line are far apart
+        if (r.request().url().includes('steps=true')) return r.fulfill({ json: { code: 'Ok', routes: [] } })
         const next = ++asked > 1
         if (next) await new Promise<void>((resolve) => (release = resolve))
         await r.fulfill({

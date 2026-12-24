@@ -491,6 +491,8 @@
   "ribbon_detour": "détour +{minutes} min",
   "ribbon_detour_short": "+{minutes} min",
   "ribbon_km_marker": "KM {km}",
+  "ribbon_crossing": "KM {from} à {to} · ferry ≈ {duration}",
+  "ribbon_ferry_part": "dont {km} km en ferry",
   "ribbon_prices_from": "Pas de prix avant KM {km}",
   "ribbon_prices_to": "Pas de prix après KM {km}",
   "ribbon_prices_to_next_fill": "Pas de prix après KM {km} · prochain plein avant ≈ KM {next}",

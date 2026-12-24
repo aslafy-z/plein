@@ -193,7 +193,8 @@ describe('getRoute, OSRM backed up by Valhalla', () => {
         {
           distance: 245_000,
           duration: 9_000,
-          geometry: { coordinates: [[1.44, 43.6], [-0.58, 44.84]] },
+          // As close together as the points of a road
+          geometry: { coordinates: Array.from({ length: 101 }, (_, i) => [1.44 - 0.0202 * i, 43.6 + 0.0124 * i]) },
         },
       ],
     }),
@@ -320,6 +321,75 @@ describe('getRoute, OSRM backed up by Valhalla', () => {
         null,
         { distanceKm: 9, durationMin: 150 },
       ]);
+    });
+  });
+
+  describe('a trip with a ferry', () => {
+    const NICE: GeoPoint = { lat: 43.7, lng: 7.28 };
+    const BASTIA: GeoPoint = { lat: 42.7, lng: 9.45 };
+    const json = (body: unknown): Answer => ({ ok: true, status: 200, json: async () => body });
+    /** One answer for the line, one for the steps */
+    function stubTwo(line: Answer, steps: Answer) {
+      const urls: string[] = [];
+      vi.stubGlobal('fetch', (input: string) => {
+        urls.push(String(input));
+        const answer = /steps=true|maneuvers/.test(input) ? steps : line;
+        return answer === 'network' ? Promise.reject(new TypeError('Failed to fetch')) : Promise.resolve(answer);
+      });
+      return urls;
+    }
+    const osrmLine = json({
+      code: 'Ok',
+      routes: [{ distance: 260_000, duration: 28_000, geometry: { coordinates: [[7.28, 43.7], [9.45, 42.7]] } }],
+    });
+    const osrmSteps = json({
+      code: 'Ok',
+      routes: [{ legs: [{ steps: [
+        { mode: 'driving', distance: 10_000, duration: 500 },
+        { mode: 'ferry', distance: 240_000, duration: 27_000 },
+        { mode: 'driving', distance: 10_000, duration: 500 },
+      ] }] }],
+    });
+    const crossings = [{ fromKm: 10, toKm: 250, durationMin: 450 }];
+    let nth = 0;
+    const from = () => ({ ...NICE, lat: NICE.lat + ++nth / 1000 });
+
+    it('asks OSRM for the steps, only when the line jumps', async () => {
+      const urls = stubTwo(osrmLine, osrmSteps);
+      expect((await new RealRouteProvider().getRoute(from(), BASTIA)).crossings).toEqual(crossings);
+      expect(urls).toHaveLength(2);
+
+      const road = Array.from({ length: 101 }, (_, i) => [7.28 + 2.17 * (i / 100), 43.7 - i / 100]);
+      const quiet = stubTwo(
+        json({ code: 'Ok', routes: [{ distance: 260_000, duration: 9_000, geometry: { coordinates: road } }] }),
+        osrmSteps,
+      );
+      expect((await new RealRouteProvider().getRoute(from(), BASTIA)).crossings).toBeUndefined();
+      expect(quiet).toHaveLength(1);
+    });
+
+    it('reads the maneuvers of Valhalla when its trip has a ferry', async () => {
+      const urls = stubTwo(
+        json({ trip: {
+          summary: { length: 260, time: 28_000, has_ferry: true },
+          legs: [{ shape: encodePolyline6([NICE, BASTIA]) }],
+        } }),
+        json({ trip: { legs: [{ maneuvers: [
+          { type: 1, length: 10, time: 500 },
+          { type: 28, length: 240, time: 27_000 },
+          { type: 29, length: 10, time: 500 },
+        ] }] } }),
+      );
+      const route = await new RealRouteProvider().getRoute(from(), BASTIA, { avoidToll: true });
+      expect(route.crossings).toEqual(crossings);
+      expect(urls).toHaveLength(2);
+    });
+
+    it('is a trip all the same when the steps do not come', async () => {
+      stubTwo(osrmLine, 'network');
+      const route = await new RealRouteProvider().getRoute(from(), BASTIA);
+      expect(route.distanceKm).toBe(260);
+      expect(route.crossings).toBeUndefined();
     });
   });
 

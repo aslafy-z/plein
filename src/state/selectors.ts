@@ -20,10 +20,12 @@ import {
   speedConsumptionFactor,
   usableRangeKm,
 } from '../lib/fuelEconomics';
+import { atSea, drivenKm, drivingSpeedKmh, placeAtDrivenKm, planPositionKm } from '../lib/crossings';
 import {
   estimatePlanLegs,
   matrixPlanLegs,
   selectRouteCandidates,
+  withoutFerries,
   type PlanLegs,
   type RouteCandidate,
 } from '../lib/routeCandidates';
@@ -1092,19 +1094,25 @@ export function selectZoneHasList(app: AppStore): boolean {
 }
 
 const routeConsumptionFactor = (route: Route): number =>
-  speedConsumptionFactor(route.durationMin > 0 ? (route.distanceKm / route.durationMin) * 60 : 0);
+  speedConsumptionFactor(drivingSpeedKmh(route));
 
 /**
- * How far the tank goes before its reserve, in km rounded to ten. It is both
- * the range said at the departure and the place of the "you must stop" line.
+ * How far the tank goes before its reserve, in km rounded to ten.
  * Scaled by the standing route's motorway factor like the optimizer's reach,
  * or the line sits past the point where the plan says the car runs dry.
  */
-export function selectRangeLimitKm(app: AppStore): number {
+export function selectRangeKm(app: AppStore): number {
   const route = app.routeState.route;
   const factor = route ? routeConsumptionFactor(route) : 1;
   const startFuel = (app.tank * app.startTankPct) / 100;
   return Math.round(usableRangeKm(startFuel, app.consumption) / factor / 10) * 10;
+}
+
+/** Where on the trip the tank runs to its reserve: the "you must stop" line */
+export function selectRangeLimitKm(app: AppStore): number {
+  const route = app.routeState.route;
+  const range = selectRangeKm(app);
+  return route ? Math.round(placeAtDrivenKm(route, range)) : range;
 }
 
 /** Arrival narrative of the ribbon's last row, as data */
@@ -1160,9 +1168,11 @@ export function planCandidatesFor(
     maxCandidates: cap,
     // Scaled like the optimizer's legs (motorway pace burns more), or the
     // window keeps stations the departure fuel cannot actually reach.
-    firstWindowKm:
+    firstWindowKm: placeAtDrivenKm(
+      route,
       usableRangeKm((vehicle.tank * vehicle.startTankPct) / 100, vehicle.consumption) /
-      speedConsumptionFactor(route.durationMin > 0 ? (route.distanceKm / route.durationMin) * 60 : 0),
+        routeConsumptionFactor(route),
+    ),
     requiredIds: Object.keys(plannedStops).filter((id) => plannedStops[id]),
     isHeldBackAt: (s, minute) => heldBackAt(s, fuel, clock, minute),
   });
@@ -1258,10 +1268,10 @@ const selectPlanLegs = cachedOnPlan((app): PlanLegs | null => {
     );
     if (key === routeState.matrixKey) {
       const legs = matrixPlanLegs(routeState.matrixCells, candidates, route);
-      if (legs) return legs;
+      if (legs) return withoutFerries(legs, candidates, route);
     }
   }
-  return estimatePlanLegs(route, candidates);
+  return withoutFerries(estimatePlanLegs(route, candidates), candidates, route);
 });
 
 /**
@@ -1300,8 +1310,8 @@ export const selectPriceEdges = cachedOnPlan((app): PriceEdges => {
   const first = Math.min(...kms);
   const last = Math.max(...kms);
   return {
-    fromKm: first > NO_PRICES_KM ? first : null,
-    toKm: route.distanceKm - last > NO_PRICES_KM ? last : null,
+    fromKm: drivenKm(route, 0, first) > NO_PRICES_KM ? first : null,
+    toKm: drivenKm(route, last, route.distanceKm) > NO_PRICES_KM ? last : null,
   };
 });
 
@@ -1338,11 +1348,14 @@ function planToLastPrice(
   // timed at the average speed of the trip, which can be more than a station
   // needs to the destination: all of them lose the same, so that what sets
   // them apart stays exact.
-  const past = 1 - endKm / route.distanceKm;
-  const cut = (of: keyof TravelLeg) =>
-    Math.min(input.direct[of] * past, ...input.destinationLegs.flatMap((leg) => (leg ? [leg[of]] : [])));
-  const cutKm = cut('distanceKm');
-  const cutMin = cut('durationMin');
+  const past = 1 - endKm / drivenKm(route, 0, route.distanceKm);
+  const lastKm = placeAtDrivenKm(route, endKm);
+  const ferryAfter = atSea(route, lastKm, route.distanceKm).min;
+  const ferryMin = input.ferryMin ?? 0;
+  const cut = (of: keyof TravelLeg, km: number) =>
+    Math.min(km, ...input.destinationLegs.flatMap((leg) => (leg ? [leg[of]] : [])));
+  const cutKm = cut('distanceKm', input.direct.distanceKm * past);
+  const cutMin = cut('durationMin', (input.direct.durationMin - ferryMin) * past + ferryAfter);
   const upToEnd = (leg: TravelLeg): TravelLeg => ({
     distanceKm: leg.distanceKm - cutKm,
     durationMin: leg.durationMin - cutMin,
@@ -1351,12 +1364,13 @@ function planToLastPrice(
     ...input,
     direct: upToEnd(input.direct),
     destinationLegs: input.destinationLegs.map((leg) => leg && upToEnd(leg)),
+    ferryMin: ferryMin - ferryAfter,
     minDestinationFuelLitres: app.tank * LEAVE_PRICES_WITH,
   });
   if (plan.status === 'infeasible') return null;
   const reachKm =
     usableRangeKm(plan.destinationFuelLitres, app.consumption) / routeConsumptionFactor(route);
-  const nextFillKm = Math.floor((endKm + reachKm) / 10) * 10;
+  const nextFillKm = Math.round(placeAtDrivenKm(route, Math.floor((endKm + reachKm) / 10) * 10));
   return nextFillKm < route.distanceKm ? { ...plan, nextFillKm } : null;
 }
 
@@ -1392,7 +1406,10 @@ const selectRoutePlanFor = cachedOnPlan((app, strategy: RouteMode, scope: PlanSc
   const input = optimizerInput(app, strategy, required)!;
   const plan = solve(input);
   if (plan.status !== 'infeasible' || plan.diagnostics?.arrivalFloorUnmet) return plan;
-  return planToLastPrice(app, input, solve) ?? plan;
+  const upToPrices = planToLastPrice(app, input, solve);
+  if (upToPrices || !plan.diagnostics) return upToPrices ?? plan;
+  const furthestReachableKm = placeAtDrivenKm(route, plan.diagnostics.furthestReachableKm);
+  return { ...plan, diagnostics: { ...plan.diagnostics, furthestReachableKm } };
 });
 
 /** The picked stops the optimizer can place */
@@ -1407,18 +1424,20 @@ function optimizerInput(
   strategy: RouteMode,
   requiredStationIds: string[],
 ): OptimizerInput | null {
+  const { route } = app.routeState;
   const legs = selectPlanLegs(app);
-  if (!legs) return null;
+  if (!legs || !route) return null;
   return {
     stations: selectPlanCandidates(app).map((c) => ({
       id: c.station.id,
-      positionKm: c.projectionKm,
+      positionKm: planPositionKm(route, c.projectionKm),
       priceMilli: c.priceMilli,
     })),
     direct: legs.direct,
     originLegs: legs.origin,
     destinationLegs: legs.destination,
     stationLegs: legs.between,
+    ferryMin: atSea(route, 0, route.distanceKm).min,
     tankLitres: app.tank,
     consumptionLitresPer100Km: app.consumption,
     startFuelLitres: (app.tank * app.startTankPct) / 100,
@@ -1535,7 +1554,10 @@ export interface RouteAnalysis {
    * to open and to add.
    */
   otherCandidates: RouteStation[];
+  /** Place of the trip where the departure tank runs to its reserve */
   limitKm: number;
+  /** What that tank can drive; a ferry of the trip puts `limitKm` further */
+  rangeKm: number;
   /** The departure tank runs dry before the arrival */
   showLimit: boolean;
   arrival: ArrivalEstimate | null;
@@ -1809,6 +1831,7 @@ export function selectRouteAnalysis(app: AppStore): RouteAnalysis {
     alternatives,
     otherCandidates,
     limitKm,
+    rangeKm: selectRangeKm(app),
     showLimit,
     arrival,
     leaveWithPct:

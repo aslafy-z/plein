@@ -26,7 +26,8 @@ import { useIsDesktop } from '../lib/layout';
 import Chip from '../components/Chip';
 import PriceNote from '../components/PriceNote';
 import { m } from '../paraglide/messages.js';
-import { type RouteStation } from '../data/types';
+import type { Crossing, RouteStation } from '../data/types';
+import { atSea } from '../lib/crossings';
 import type { InfeasibleDiagnostics } from '../lib/routeOptimizer';
 import { isOldPrice } from '../lib/priceAge';
 import FuelButton, { tripFuelStyle } from '../components/FuelButton';
@@ -350,7 +351,7 @@ export function RouteAwaited() {
       />
       {departureNode(
         routeFromLabel(app),
-        m.ribbon_departure_tank({ percent: app.startTankPct, km: analysis.limitKm }),
+        m.ribbon_departure_tank({ percent: app.startTankPct, km: analysis.rangeKm }),
       )}
       {[0, 1, 2].map((i) => skeletonNode(i, !desktop))}
       {arrivalNode(routeToLabel(app), '')}
@@ -380,6 +381,32 @@ const limitMarker = (limitKm: number, ref?: Ref<HTMLDivElement>) => (
     <div style={{ fontSize: TYPE.fact, color: C.warn, fontWeight: 700 }}>
       {m.ribbon_autonomy_limit({ km: limitKm })}
     </div>
+  </div>
+);
+
+/** A ferry of the trip, at its place on the line, which is dashed along it */
+const crossingNode = (c: Crossing) => (
+  <div
+    key={`ferry-${c.fromKm}`}
+    data-testid="crossing"
+    style={{ position: 'relative', padding: '4px 0 18px', fontSize: TYPE.fact, color: C.mut }}
+  >
+    <div
+      aria-hidden="true"
+      style={{
+        position: 'absolute',
+        left: -19,
+        top: 0,
+        bottom: 8,
+        width: 4,
+        background: `repeating-linear-gradient(${C.bg} 0 5px, transparent 5px 10px)`,
+      }}
+    />
+    {m.ribbon_crossing({
+      from: Math.round(c.fromKm),
+      to: Math.round(c.toKm),
+      duration: durationLabel(c.durationMin),
+    })}
   </div>
 );
 
@@ -741,6 +768,8 @@ export default function RouteTimeline() {
       node: pricesNode(m.ribbon_prices_from({ km: Math.round(fromKm) })),
     });
   }
+  // After the station of the port it leaves
+  for (const c of route.crossings ?? []) onLine.push({ km: c.fromKm, rank: 4, node: crossingNode(c) });
   onLine.sort((a, b) => a.km - b.km || a.rank - b.rank);
 
   // Measured once laid out; the proportional split only stands in for the
@@ -805,6 +834,9 @@ export default function RouteTimeline() {
         ? m.ribbon_trip_cost_left({ ...purchase, left })
         : m.ribbon_trip_cost(purchase);
 
+  const ferryKm = Math.round(atSea(route, 0, route.distanceKm).km);
+  const ferryLine = ferryKm > 0 && m.ribbon_ferry_part({ km: ferryKm });
+
   return (
     <div style={{ padding: '4px 0 20px' }}>
       {/* Header */}
@@ -825,8 +857,11 @@ export default function RouteTimeline() {
                 </span>
                 <FuelButton style={tripFuelStyle} />
               </div>
-              {costLine && (
-                <div style={{ fontSize: TYPE.fact, color: C.mut, marginTop: 3 }}>{costLine}</div>
+              {(ferryLine || costLine) && (
+                <DottedLine style={{ fontSize: TYPE.fact, color: C.mut, marginTop: 3 }}>
+                  {ferryLine}
+                  {costLine}
+                </DottedLine>
               )}
             </div>
             {pills}
@@ -856,6 +891,7 @@ export default function RouteTimeline() {
                 km: Math.round(route.distanceKm),
                 duration: durationLabel(route.durationMin),
               })}
+              {ferryLine}
               <FuelButton style={tripFuelStyle} />
               {m.ribbon_tank({ tank })}
               {costLine}
@@ -958,7 +994,7 @@ export default function RouteTimeline() {
         {/* Departure */}
         {departureNode(
           fromLabel,
-          m.ribbon_departure_tank({ percent: app.startTankPct, km: analysis.limitKm }),
+          m.ribbon_departure_tank({ percent: app.startTankPct, km: analysis.rangeKm }),
         )}
 
         {/* The plan — placeholders while the corridor runs, retry when it

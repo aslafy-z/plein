@@ -62,6 +62,14 @@ export function cumulativeKm(line: GeoPoint[]): number[] {
   return out;
 }
 
+/** The point `km` along a line, given its cumulative km; an end of it past that */
+export function pointAtKm(line: GeoPoint[], cum: number[], km: number): GeoPoint {
+  const i = cum.findIndex((c) => c >= km);
+  if (i < 0) return line[line.length - 1];
+  if (i === 0) return line[0];
+  return lerpPoint(line[i - 1], line[i], (km - cum[i - 1]) / (cum[i] - cum[i - 1]));
+}
+
 // ── Polyline index ───────────────────────────────────────────────────────────
 // `nearestOnPolyline` is asked the same question once PER STATION against the
 // same route: a corridor of a thousand gouv records against an `overview=full`

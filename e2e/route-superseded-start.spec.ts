@@ -39,8 +39,10 @@ async function mockTrip(page: import('@playwright/test').Page) {
     await r.fulfill({ json: { type: 'FeatureCollection', features } }).catch(() => {})
   })
   await page.route('**/proxy/osrm/**', (r) => {
-    const path = decodeURIComponent(new URL(r.request().url()).pathname)
-    if (path.includes('/route/')) routed.push(path)
+    const url = new URL(r.request().url())
+    const path = decodeURIComponent(url.pathname)
+    // The points of this line are far apart: it is asked about ferries as well
+    if (path.includes('/route/') && !url.searchParams.has('steps')) routed.push(path)
     return r.fulfill({
       json: {
         code: 'Ok',
