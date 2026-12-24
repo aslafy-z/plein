@@ -99,7 +99,7 @@ export default function FavoritesScreen() {
   const sortChips = <SortChips sort={effectiveFavSort(sort, originKnown)} onSort={setSort} />;
   const lowest = lowestFavoriteCents(favs);
 
-  if (desktop) return <FavoritesOnMap {...{ favs, lowest, sortChips, open, openLabel }} />;
+  if (desktop) return <FavoritesOnMap {...{ favs, lowest, sortChips, open, openLabel, opens }} />;
 
   return (
     <div ref={scrollRef} style={{ flex: 1, minHeight: 0, overflow: 'auto' }}>
@@ -204,9 +204,8 @@ function SortChips({ sort, onSort }: { sort: FavSort; onSort: (sort: FavSort) =>
 
 /** What is known of a favorite besides its price, in short. A row that opens
     no page loads its area instead, and says so. */
-function Facts({ row, opens }: { row: FavoriteRow; opens?: boolean }) {
+function Facts({ row, opens }: { row: FavoriteRow; opens: boolean }) {
   const app = useApp();
-  const desktop = useIsDesktop();
   const { live, price, old, updatedAt, outOfStock, notSold, distKm, estimated } = row;
   const status = live ? stationOpenStatus(live, new Date(app.hoursAt)) : null;
   const ago = updatedAt ? agoLabel(updatedAt) : null;
@@ -217,17 +216,15 @@ function Facts({ row, opens }: { row: FavoriteRow; opens?: boolean }) {
     status ? openStatusShort(status) : undefined,
     outOfStock
       ? m.favorites_out_of_stock()
-      : desktop
-        ? undefined
-        : ago && dated && !old
-          ? m.sheet_updated_ago({ ago })
-          : notSold
-            ? m.detail_fuel_not_sold()
-            : price != null
-              ? undefined
-              : opens
-                ? m.favorites_no_price()
-                : m.favorites_tap_to_load(),
+      : ago && dated && !old
+        ? m.sheet_updated_ago({ ago })
+        : notSold
+          ? m.detail_fuel_not_sold()
+          : price != null
+            ? undefined
+            : opens
+              ? m.favorites_no_price()
+              : m.favorites_tap_to_load(),
   ].filter(Boolean);
   return <DottedLine gap={10}>{facts}</DottedLine>;
 }
@@ -292,12 +289,14 @@ function FavoritesOnMap({
   sortChips,
   open,
   openLabel,
+  opens,
 }: {
   favs: FavoriteRow[];
   lowest: number | null;
   sortChips: ReactNode;
   open: (row: FavoriteRow) => void;
   openLabel: (row: FavoriteRow) => string;
+  opens: (row: FavoriteRow) => boolean;
 }) {
   const app = useApp();
   const page = app.screen === 'detail';
@@ -335,6 +334,7 @@ function FavoritesOnMap({
                   selected={page && app.detailId === row.f.id}
                   label={openLabel(row)}
                   onOpen={() => open(row)}
+                  opens={opens(row)}
                 />
               ))}
             </div>
@@ -360,7 +360,7 @@ function Row({
   label: string;
   onOpen: () => void;
   /** See `Facts` */
-  opens?: boolean;
+  opens: boolean;
 }) {
   const app = useApp();
   const { f, name, price, tier, old, updatedAt } = row;

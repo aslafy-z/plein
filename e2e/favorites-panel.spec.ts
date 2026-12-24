@@ -83,6 +83,17 @@ test.describe('two favorites', () => {
   })
 })
 
+test.describe('favorites without a price', () => {
+  test.use({ seed: { ...seed, fuel: 'lpg', favorites: [...FAVORITES, FAR] } })
+
+  test('say why', async ({ page }) => {
+    await page.goto('/favorites')
+    const row = (name: string) => page.getByTestId('favorite-row').filter({ hasText: name })
+    await expect(row('Croix-Blanche')).toContainText('not sold here')
+    await expect(row('Station du Port')).toContainText('no price yet, tap to load the area')
+  })
+})
+
 test.describe('a favorite the app cannot read by id', () => {
   test.use({ seed: { ...seed, favorites: [FAR] } })
 
