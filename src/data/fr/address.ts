@@ -5,7 +5,7 @@ const INITIALS = /^(rn|rd|cd|rp|za|zac|zae|zi|zc|zup|cc|bp|pk|sncf|[ivx]{2,})$/i
 const NUMBER = /^\d+(er|ere|e|eme|bis|ter|quater)$/i;
 
 /**
- * The address as it is printed on a sign. About four in ten come in capitals,
+ * An address or a town as it is printed on a sign. About four in ten come in capitals,
  * without their apostrophes: « 80 ROUTE D ESPAGNE » → « 80 Route d'Espagne ».
  * One with any small letter was typed with care and stays as it is.
  */
