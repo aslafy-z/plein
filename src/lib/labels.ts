@@ -16,6 +16,7 @@ import { EXTRA_PRODUCT_IDS, SERVICE_TAGS } from '../data/types';
 import { INDEPENDENT_BRAND_ID } from './brandIcons';
 import type { Accent, Theme } from './colorScheme';
 import { clockLabel, fmtPrice, listLabel, minutesLabel, pastDayLabel } from './format';
+import type { PlanStopRole } from '../state/selectors';
 import type { GeoNotice, ZoneTag } from '../state/store';
 import type { OpenStatus } from './hours';
 import { outageStart } from './outages';
@@ -34,6 +35,19 @@ export function fuelLabel(id: FuelId): string {
       return m.fuel_e85();
     case 'lpg':
       return m.fuel_lpg();
+  }
+}
+
+/** Title of a stop of the plan, `index` counted from 0 */
+export function planStopLabel(role: PlanStopRole, index: number, count: number): string {
+  const place = { index: index + 1, count };
+  switch (role) {
+    case 'picked':
+      return count > 1 ? m.ribbon_plan_stop_index_picked(place) : m.ribbon_picked_stop();
+    case 'needed':
+      return m.ribbon_plan_stop_index_needed(place);
+    case 'advised':
+      return count > 1 ? m.ribbon_plan_stop_index(place) : m.ribbon_recommended_stop();
   }
 }
 
