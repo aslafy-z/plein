@@ -320,7 +320,6 @@ export default function PlaceField(props: PlaceFieldProps) {
   const history =
     props.target === 'area' ? app.searchHistory.filter((p) => !p.abroad) : app.searchHistory;
   const rows = searchRows(history, suggestions, queryText);
-  const historyCount = rows.filter((row) => row.fromHistory).length;
 
   /** Is there anything under the field? The « My position » row counts: it is
       the whole content of an untouched route field, and the gates below (the
@@ -627,7 +626,7 @@ export default function PlaceField(props: PlaceFieldProps) {
           )}
         </div>
       )}
-      {historyCount > 0 && (
+      {rows[0]?.fromHistory && (
         <div style={{ ...kicker(), padding: '10px 16px 2px' }}>
           {m.search_recents_title()}
         </div>
@@ -642,9 +641,9 @@ export default function PlaceField(props: PlaceFieldProps) {
             alignItems: 'center',
             gap: 8,
             padding: phone ? '2px 12px 2px 18px' : '4px 8px 4px 16px',
-            // Where the remembered places end and the geocoder's own
-            // answers start — the two blocks must not read as one list.
-            ...(i === historyCount && historyCount > 0
+            // Between the remembered places and the geocoder's own answers:
+            // the blocks must not read as one list.
+            ...(i > 0 && fromHistory !== rows[i - 1].fromHistory
               ? { borderTop: `1px solid ${C.border}`, marginTop: 4, paddingTop: 8 }
               : phone && i > 0
                 ? { borderTop: `1px solid ${C.border}` }

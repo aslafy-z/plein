@@ -10,7 +10,7 @@
 //
 // Pure functions returning data: the panel turns rows into markup, and nothing
 // here reaches the network or the clock.
-import { nameContains, samePlace } from '../data/geocodeRank';
+import { nameContains, placeKey, samePlace } from '../data/geocodeRank';
 import type { GeocodeResult } from '../data/types';
 import type { SearchedPlace } from './persist';
 
@@ -45,6 +45,10 @@ export interface SearchRow {
  * outranks the geocoder because a place searched before is a place searched
  * again, and it is ordered by when it was last picked rather than by the order
  * storage happens to hold.
+ *
+ * The places named by the text itself, whole, come before all others, a
+ * remembered one first: « Lyon » is the town, not the « Gare de Lyon » of last
+ * week. Of the geocoder's, only a town counts: a street or a shop can bear any name.
  */
 export function searchRows(
   history: SearchedPlace[],
@@ -54,12 +58,16 @@ export function searchRows(
   const recent = [...history]
     .sort((a, b) => b.at - a.at)
     .filter((p) => nameContains(p.label, query));
-  return [
+  const rows = [
     ...recent.map((place) => ({ place, fromHistory: true })),
     ...suggestions
       .filter((r) => !recent.some((p) => samePlace(p, r)))
       .map((place) => ({ place, fromHistory: false })),
   ];
+  const asked = placeKey(query);
+  const named = ({ place, fromHistory }: SearchRow) =>
+    asked !== '' && placeKey(place.label) === asked && (fromHistory || place.kind === 'locality');
+  return [...rows.filter(named), ...rows.filter((row) => !named(row))];
 }
 
 /** What the keyboard's Enter does in the search field — data, the field acts */

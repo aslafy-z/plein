@@ -124,6 +124,24 @@ describe('searchRows', () => {
     expect(rows.some((row) => row.fromHistory)).toBe(false)
   })
 
+  it.each([
+    ['Lyon', 'Gare de Lyon'],
+    ['Paris', '12 Rue de Paris 31000 Toulouse'],
+    ['Nice', 'Venice Beach'],
+  ])('puts the town of « %s » before « %s », looked up before', (town, before) => {
+    const history = [searched(before, 1)]
+    expect(labels(searchRows(history, [place(town)], town.toLowerCase()))).toEqual([town, before])
+    expect(enterChoice(history, [place(town)], town, town, false)).toEqual({ kind: 'pick', place: place(town) })
+  })
+
+  it('keeps the history first while the name is not whole', () => {
+    expect(labels(searchRows([searched('Gare de Lyon', 1)], [place('Lyon')], 'Lyo'))).toEqual(['Gare de Lyon', 'Lyon'])
+  })
+
+  it('keeps it first against a street or a shop of that name', () => {
+    expect(labels(searchRows([searched('Gare de Lyon', 1)], [place('Lyon', 'poi')], 'Lyon'))).toEqual(['Gare de Lyon', 'Lyon'])
+  })
+
   it('leaves the stored history untouched while ordering it', () => {
     const history = [searched('Albi', 1), searched('Pau', 3)]
     searchRows(history, [], '')
