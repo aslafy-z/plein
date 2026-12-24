@@ -556,6 +556,7 @@
   "ribbon_stage_provisional": "A new route is being calculated. The previous trip is still shown.",
   "ribbon_stage_geometry_failed": "New route unavailable. The previous trip is still shown.",
   "ribbon_corridor_failed": "Stations along the route are unavailable. The route itself is still shown.",
+  "ribbon_corridor_failed_short": "Stations unavailable.",
   "ribbon_corridor_missing": "{countries}: no answer. Stops may be missing.",
   "ribbon_plan_incomplete_title": "Plan incomplete",
   "ribbon_plan_incomplete": "Not enough stations found. {countries}: no answer.",
