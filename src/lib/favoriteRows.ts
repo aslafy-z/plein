@@ -29,6 +29,8 @@ export interface FavoriteRow {
   tier: PinTier;
   /** Read, and out of the selected fuel: not a price still to load */
   outOfStock: boolean;
+  /** Read, and the station does not sell the selected fuel */
+  notSold: boolean;
   distKm: number;
   estimated: boolean;
 }
@@ -53,6 +55,7 @@ export function favoriteRows(app: AppStore): FavoriteRow[] {
     const updatedAt =
       info?.updatedAt ??
       (price != null && held ? new Date(held.fetchedAt).toISOString() : undefined);
+    const outOfStock = priced != null && fuelOutage(priced, app.fuel) != null;
     const { distKm, estimated } = roadReachOf(haversineKm(app.userPos, f), app.roadReach[f.id]);
     return {
       f,
@@ -63,7 +66,8 @@ export function favoriteRows(app: AppStore): FavoriteRow[] {
       updatedAt,
       old: info != null && isOldPrice({ ...info, updatedAt }, app.fuel, app.hoursAt),
       tier: loadedStationTier(app, f.id),
-      outOfStock: priced != null && fuelOutage(priced, app.fuel) != null,
+      outOfStock,
+      notSold: priced != null && price == null && !outOfStock,
       distKm,
       estimated,
     };

@@ -56,8 +56,8 @@ test('stations take their brand from the static index', async ({ page }) => {
   await uRow.click()
   await expect(page.getByText('Show 2 stations')).toBeVisible()
 
-  // A brand absent from the zone is still selectable (the « kept for a next
-  // trip » chips), and adding it to the selection never hides matching stations.
+  // A brand absent from the zone is still selectable (the « Not around here »
+  // chips), and adding it to the selection never hides matching stations.
   await page.getByRole('button', { name: 'Shell', exact: true }).click()
   await expect(page.getByText('Show 2 stations')).toBeVisible()
 })

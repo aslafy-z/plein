@@ -379,18 +379,23 @@ function passesBrand(app: AppStore, s: NearbyStation): boolean {
   return app.brandSel.length === 0 || app.brandSel.includes(brandGroup(s.brand));
 }
 
+/** A brand filter or a loyalty discount reads the brand of each station */
+export function selectNeedsBrands(app: Pick<AppStore, 'brandSel' | 'brandDiscounts'>): boolean {
+  return app.brandSel.length > 0 || Object.keys(app.brandDiscounts).length > 0;
+}
+
 /**
  * Does the circle ask for more than a partial answer knows? Past its reach a
  * cheaper station may exist, and its stations may lack their brand: the zone
  * then names none, rather than the wrong one. The pins stay on the map.
  */
 export function selectZoneUnknown(
-  app: Pick<AppStore, 'stations' | 'searchPos' | 'radius' | 'brandSel'>,
+  app: Pick<AppStore, 'stations' | 'searchPos' | 'radius' | 'brandSel' | 'brandDiscounts'>,
 ): boolean {
   const { partial, area } = app.stations;
   if (!partial || !area) return false;
   return (
-    app.brandSel.length > 0 || haversineKm(area.center, app.searchPos) + app.radius > area.radiusKm
+    selectNeedsBrands(app) || haversineKm(area.center, app.searchPos) + app.radius > area.radiusKm
   );
 }
 

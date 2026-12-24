@@ -191,7 +191,7 @@ export default function FavoritesScreen() {
                         {f.name}
                       </div>
                       <div style={{ fontSize: TYPE.fact, color: C.mut, marginTop: 2 }}>
-                        <Facts row={row} />
+                        <Facts row={row} opens={opens(row)} />
                       </div>
                       {old && <OldPriceAge ago={updatedAt ? agoLabel(updatedAt) : null} />}
                     </div>
@@ -267,11 +267,12 @@ function SortChips({ sort, onSort }: { sort: FavSort; onSort: (sort: FavSort) =>
   );
 }
 
-/** What is known of a favorite besides its price, in short */
-function Facts({ row }: { row: FavoriteRow }) {
+/** What is known of a favorite besides its price, in short. A row that opens
+    no page loads its area instead, and says so. */
+function Facts({ row, opens }: { row: FavoriteRow; opens?: boolean }) {
   const app = useApp();
   const desktop = useIsDesktop();
-  const { live, price, old, updatedAt, outOfStock, distKm, estimated } = row;
+  const { live, price, old, updatedAt, outOfStock, notSold, distKm, estimated } = row;
   const status = live ? stationOpenStatus(live, new Date(app.hoursAt)) : null;
   const ago = updatedAt ? agoLabel(updatedAt) : null;
   // A price of the day needs no date
@@ -285,9 +286,13 @@ function Facts({ row }: { row: FavoriteRow }) {
         ? undefined
         : ago && dated && !old
           ? m.sheet_updated_ago({ ago })
-          : !ago && price == null
-            ? m.favorites_tap_to_load()
-            : undefined,
+          : notSold
+            ? m.detail_fuel_not_sold()
+            : price != null
+              ? undefined
+              : opens
+                ? m.favorites_no_price()
+                : m.favorites_tap_to_load(),
   ].filter(Boolean);
   return (
     <>

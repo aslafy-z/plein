@@ -145,7 +145,7 @@
   "share_map_area": "Les prix du {fuel} dans cette zone sur Plein.",
   "share_route_title": "Plein. — {from} → {to}",
   "share_route": "Le trajet {from} → {to}, avec où faire le plein au meilleur prix, sur Plein.",
-  "toast_address_not_found": "Adresse introuvable, précisez la destination",
+  "toast_address_not_found": "Adresse introuvable",
   "toast_station_not_found": "Station introuvable",
   "toast_station_failed": "Impossible de charger la station pour le moment",
   "toast_position_unknown": "Position inconnue : activez la localisation ou saisissez un point de départ",
@@ -233,7 +233,7 @@
   "sheet_route_offer": "Faire le plein en route vers {place} ?",
   "sheet_per_litre": "{fuel} / L",
   "sheet_locating": "Recherche de votre position…",
-  "sheet_loading": "Recherche des stations autour de vous…",
+  "sheet_loading": "Recherche des stations…",
   "sheet_fuel_not_sold": "Aucune station ne vend du {fuel} dans cette zone.",
   "sheet_sold_here": "Vendus ici :",
   "sheet_fuel_out_count": [
@@ -354,7 +354,7 @@
   "filters_brands_all": "Tous",
   "filters_brands_more": "+{count}",
   "filters_brands_hint": "Aucune sélection = tous les distributeurs.",
-  "filters_brands_out_of_zone": "Aucune station ici avec ces filtres, gardés pour un prochain trajet",
+  "filters_brands_out_of_zone": "Absentes d'ici",
   "filters_brands_unknown": "La source publique ne fournit pas les enseignes des stations.",
   "filters_services_section": "Services",
   "filters_adblue_hint": "AdBlue n'est publié qu'en Espagne et en Andorre. Les stations françaises, portugaises et luxembourgeoises restent affichées.",
@@ -399,6 +399,7 @@
   "favorites_empty_title": "Aucun favori pour l'instant",
   "favorites_empty_body": "Touchez l'étoile d'une station pour l'ajouter ici.",
   "favorites_explore_map": "Explorer la carte",
+  "favorites_no_price": "pas encore de prix",
   "favorites_tap_to_load": "pas encore de prix, toucher pour voir la zone",
   "favorites_remove_aria": "Retirer {station} des favoris",
   "route_setup_title": "Trajet",
@@ -541,7 +542,7 @@
   "ribbon_stage_plan_infeasible": "Autonomie insuffisante : aucun plan de ravitaillement possible.",
   "ribbon_departure": "Départ · {place}",
   "ribbon_departure_tank": "Réservoir {percent} % · autonomie ≈ {km} km",
-  "ribbon_no_stops": "Aucune station trouvée le long du trajet. Élargissez les filtres.",
+  "ribbon_no_stops": "Aucune station trouvée le long du trajet.",
   "ribbon_start_trip": [
     {
       "declarations": [
