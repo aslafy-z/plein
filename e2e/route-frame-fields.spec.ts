@@ -71,3 +71,29 @@ for (const [name, from, to] of [
     }).toPass({ timeout: 5000 })
   })
 }
+
+// South-east is where the buttons of the map are.
+test('the end of a trip to the south-east stays clear of the map buttons', async ({ page }) => {
+  const inWindow = (page.viewportSize()?.width ?? 0) >= 960
+  if (inWindow) await page.setViewportSize({ width: 1366, height: 768 })
+  // Two trips from Bordeaux that fill the map of their layout into that corner
+  const to = inWindow ? '43.6047,1.4442' : '44,0.4'
+  await page.goto(`/route/results?a=44.8378,-0.5792&al=A&d=${to}&dl=B`)
+  // The final framing, as above: an earlier one may be clear by chance
+  await expect(page.getByTestId('route-start-trip')).toBeVisible()
+  await expect(page.locator('.leaflet-map-pane')).not.toHaveClass(/leaflet-zoom-anim/)
+
+  await expect(async () => {
+    const pin = await arrivalPin(page).boundingBox()
+    expect(pin).not.toBeNull()
+    const names = ['Recentre on my position', ...(inWindow ? ['Zoom in', 'Zoom out'] : [])]
+    for (const name of names) {
+      const button = (await page.getByRole('button', { name }).boundingBox())!
+      const apart =
+        pin!.x + pin!.width <= button.x ||
+        pin!.y + pin!.height <= button.y ||
+        pin!.y >= button.y + button.height
+      expect(apart, `the arrival is under « ${name} »`).toBe(true)
+    }
+  }).toPass({ timeout: 5000 })
+})

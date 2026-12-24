@@ -20,6 +20,17 @@ import { installPinHover } from './pinHover';
 /** How long after a programmatic fit Leaflet's own move events stay ours */
 const PROGRAMMATIC_MS = 700;
 
+export interface FitOptions {
+  pad?: number;
+  padY?: number;
+  /** Room on the right, where a window has its map buttons */
+  padRight?: number;
+  maxZoom?: number;
+  /** A phone's button in the bottom right corner: the fit goes above it when
+      one of the points would land under it, and only then */
+  corner?: { points: { lat: number; lng: number }[]; width: number; height: number };
+}
+
 export interface LeafletShell {
   containerRef: RefObject<HTMLDivElement>;
   mapRef: MutableRefObject<L.Map | null>;
@@ -30,7 +41,7 @@ export interface LeafletShell {
   /** Inset-aware fit — pads past the floating panel, the bottom sheet and
       the top overlay so the bounds land in the VISIBLE part of the map. Asked
       for while the map is zooming, it runs as soon as that zoom lands. */
-  fitBounds(bounds: L.LatLngBounds, opts?: { pad?: number; padY?: number; maxZoom?: number }): void;
+  fitBounds(bounds: L.LatLngBounds, opts?: FitOptions): void;
   /** During a zoom, which would drop it, keeps `move` for its end and returns
       true. The last one kept wins. */
   waitForZoom(move: () => void): boolean;
@@ -69,6 +80,24 @@ export interface LeafletShellOptions {
   onKeyboardGesture?: () => void;
 }
 
+/** Where points would land in the container, once Leaflet has fitted `bounds` */
+function landingPoints(
+  map: L.Map,
+  bounds: L.LatLngBounds,
+  topLeft: L.Point,
+  bottomRight: L.Point,
+  points: { lat: number; lng: number }[],
+): L.Point[] {
+  const zoom = Math.min(map.getMaxZoom(), map.getBoundsZoom(bounds, false, topLeft.add(bottomRight)));
+  const center = map
+    .project(bounds.getSouthWest(), zoom)
+    .add(map.project(bounds.getNorthEast(), zoom))
+    .divideBy(2)
+    .add(bottomRight.subtract(topLeft).divideBy(2));
+  const origin = center.subtract(map.getSize().divideBy(2));
+  return points.map((p) => map.project([p.lat, p.lng], zoom).subtract(origin));
+}
+
 /**
  * One Leaflet init for the whole app. Returns stable refs — the map is
  * created once on mount and never re-created by a re-render; the options
@@ -96,7 +125,7 @@ export function useLeafletMap(options: LeafletShellOptions): LeafletShell {
   /** An animated zoom of ours is running, or starts on the next frame */
   const zoomingToFitRef = useRef(false);
   const waitingFitRef = useRef<(() => void) | null>(null);
-  const lastFitRef = useRef<Parameters<LeafletShell['fitBounds']>[1]>(undefined);
+  const lastFitRef = useRef<FitOptions | undefined>(undefined);
 
   const shellRef = useRef<LeafletShell | null>(null);
   if (!shellRef.current) {
@@ -127,9 +156,21 @@ export function useLeafletMap(options: LeafletShellOptions): LeafletShell {
           settled = true;
         };
         map.on('movestart moveend', onMove);
+        const topLeft = L.point(pad + leftInsetRef.current, padY + topInsetRef.current);
+        const bottomRight = L.point(opts?.padRight ?? pad, padY + bottomInsetRef.current);
+        const corner = opts?.corner;
+        if (corner) {
+          const size = map.getSize();
+          const right = size.x - corner.width;
+          const bottom = size.y - bottomInsetRef.current - corner.height;
+          const covered = landingPoints(map, bounds, topLeft, bottomRight, corner.points).some(
+            (p) => p.x > right && p.y > bottom,
+          );
+          if (covered) bottomRight.y = Math.max(bottomRight.y, bottomInsetRef.current + corner.height);
+        }
         map.fitBounds(bounds, {
-          paddingTopLeft: [pad + leftInsetRef.current, padY + topInsetRef.current],
-          paddingBottomRight: [pad, padY + bottomInsetRef.current],
+          paddingTopLeft: topLeft,
+          paddingBottomRight: bottomRight,
           ...(opts?.maxZoom != null ? { maxZoom: opts.maxZoom } : null),
         });
         map.off('movestart moveend', onMove);

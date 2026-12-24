@@ -14,7 +14,7 @@ import { m } from '../paraglide/messages.js';
 import { fmtPrice } from '../lib/format';
 import { cumulativeKm, radiusBounds, type GeoPoint } from '../lib/geo';
 import { useIsDesktop } from '../lib/layout';
-import { useLeafletMap } from '../lib/leafletMap';
+import { useLeafletMap, type FitOptions } from '../lib/leafletMap';
 import { pinLabel } from '../lib/labels';
 import { setMarkerLabel } from '../lib/markerLabel';
 import { isOldPrice } from '../lib/priceAge';
@@ -53,6 +53,11 @@ let savedRouteView: {
   userInteracted: boolean;
   routeKey: string | null;
 } | null = null;
+
+/** An end of the trip is a 16 px mark: its centre stays this far from a button */
+const END_ROOM = 16;
+/** The phone's button, its margins and the room of an end */
+const PHONE_BUTTON = { width: 14 + 44 + END_ROOM, height: 26 + 44 + END_ROOM };
 
 /** Around the departure, as much as a country takes */
 const COUNTRY_KM = 500;
@@ -151,6 +156,19 @@ export default function RouteMap({
     refitBounds: () => frameBoundsRef.current,
   });
   const { mapRef, containerRef, userInteractedRef } = shell;
+  const columnRef = useRef<HTMLDivElement>(null);
+
+  /** Frame the trip, its two ends clear of the buttons in the corner */
+  const fitTrip = (box: L.LatLngBounds, ends: GeoPoint[], opts: FitOptions & { pad: number }) => {
+    const stage = containerRef.current?.getBoundingClientRect();
+    const column = columnRef.current?.getBoundingClientRect();
+    if (stage && column) {
+      const padRight = Math.max(opts.pad, stage.right - column.left + END_ROOM);
+      shell.fitBounds(box, { ...opts, padRight });
+    } else {
+      shell.fitBounds(box, { ...opts, corner: { points: ends, ...PHONE_BUTTON } });
+    }
+  };
 
   // ── « You are here » — the same dot the zone map draws (lib/userDot) ───────
   // Its own marker straight on the map, NOT in `layer`: both draw effects
@@ -229,7 +247,7 @@ export default function RouteMap({
       fromIsCurrentPosition: app.fromIsCurrentPosition,
     };
     if (!userInteractedRef.current) {
-      shell.fitBounds(box, ends.length > 1 ? { pad: 60 } : { pad: 40, maxZoom: 15 });
+      fitTrip(box, ends, ends.length > 1 ? { pad: 60 } : { pad: 40, maxZoom: 15 });
     }
     // The insets are deps like they are on the zone map's auto-fit: the
     // desktop panel only reports its width AFTER the first render, so a fit
@@ -355,7 +373,7 @@ export default function RouteMap({
     if (fittedRouteRef.current !== route) {
       fittedRouteRef.current = route;
       userInteractedRef.current = false; // a new route deserves its own framing
-      shell.fitBounds(box, { pad: 26 });
+      fitTrip(box, [start, end], { pad: 26 });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [route, app.routeState.stations, app.fuel, app.routeMode, planKey, analysis.limitKm, app.screen, app.detailId, app.favorites]);
@@ -384,7 +402,8 @@ export default function RouteMap({
     if (prev.leftInset > 0 && leftInset > prev.leftInset && app.screen === 'detail') return;
     const box = frameBoundsRef.current;
     if (!route || fittedRouteRef.current !== route || !box || userInteractedRef.current) return;
-    shell.fitBounds(box, { pad: 26 });
+    const line = route.polyline;
+    fitTrip(box, [line[0], line[line.length - 1]], { pad: 26 });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [bottomInset, leftInset, topInset]);
 
@@ -524,7 +543,7 @@ export default function RouteMap({
 
       {/* The map tab's controls, less the share: the trip has its own */}
       {desktop ? (
-        <MapColumn>
+        <MapColumn columnRef={columnRef}>
           <MapColumnZoom mapRef={mapRef} />
           <MapColumnButton label={recenter['aria-label']} {...recenter} active={userView.onScreen}>
             {locateIcon}
