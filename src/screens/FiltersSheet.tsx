@@ -17,6 +17,7 @@ import {
   INDEPENDENT_BRAND_ID,
   KNOWN_BRAND_GROUPS,
 } from '../lib/brandIcons';
+import Chip from '../components/Chip';
 import CrossIcon from '../components/CrossIcon';
 import ActionPill, { ActionPills, actionPillInk } from '../components/ActionPill';
 
@@ -296,26 +297,11 @@ export default function FiltersSheet() {
                         const on = app.brandSel.includes(brand);
                         const icon = brandIconSrc(brand);
                         return (
-                          <button
+                          <Chip
                             key={brand}
-                            className="press"
+                            size="large"
                             onClick={() => app.toggleBrand(brand)}
-                            aria-pressed={on}
-                            style={{
-                              display: 'flex',
-                              alignItems: 'center',
-                              gap: 6,
-                              background: on ? C.accentSoft14 : 'transparent',
-                              color: on ? C.accent : C.body,
-                              fontSize: TYPE.text,
-                              fontWeight: 600,
-                              padding: '6px 11px',
-                              borderRadius: 15,
-                              border: `1px solid ${on ? C.accentBorderStrong : C.border12}`,
-                              whiteSpace: 'nowrap',
-                              transition:
-                                'background .25s var(--ease-snap), border-color .25s var(--ease-snap), color .25s var(--ease-snap), transform .16s var(--ease-snap)',
-                            }}
+                            on={on}
                           >
                             {icon && (
                               <img
@@ -332,7 +318,7 @@ export default function FiltersSheet() {
                               />
                             )}
                             {brandGroupLabel(brand)}
-                          </button>
+                          </Chip>
                         );
                       })}
                     </div>
@@ -356,26 +342,14 @@ export default function FiltersSheet() {
           {shownTags.map((t) => {
             const on = !!app.serviceTags[t];
             return (
-              <button
+              <Chip
                 key={t}
-                className="press"
+                size="large"
                 onClick={() => app.toggleServiceTag(t)}
-                aria-pressed={on}
-                style={{
-                  background: on ? C.accent : 'transparent',
-                  color: on ? C.onAccent : C.body,
-                  fontSize: TYPE.text,
-                  fontWeight: 600,
-                  padding: '9px 15px',
-                  borderRadius: 18,
-                  border: `1px solid ${on ? C.accent : C.border12}`,
-                  whiteSpace: 'nowrap',
-                  transition:
-                    'background .25s var(--ease-snap), border-color .25s var(--ease-snap), color .25s var(--ease-snap), transform .16s var(--ease-snap)',
-                }}
+                on={on}
               >
                 {t === 'open24h' ? m.service_open24h_filter() : serviceTagLabel(t)}
-              </button>
+              </Chip>
             );
           })}
         </div>

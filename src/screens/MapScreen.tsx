@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { C, TYPE } from '../theme';
+import { C, chipStyle } from '../theme';
 import { SERVICE_TAGS } from '../data/types';
 import { geoNoticeLabel } from '../lib/labels';
 import { forgetListPlace, listPlace } from '../lib/listPlace';
@@ -79,33 +79,17 @@ export default function MapScreen() {
 
   const onCollapsedHeight = useCallback((h: number) => setSheetInset(h), []);
 
-  // In a window the chips stand in the panel, and share its width
-  const chipBase = {
-    fontSize: TYPE.text,
-    borderRadius: 18,
-    whiteSpace: 'nowrap' as const,
-    pointerEvents: 'auto' as const,
-    ...(desktop
-      ? { height: 34, padding: '0 13px', display: 'flex', alignItems: 'center' }
-      : { padding: '8px 14px' }),
-  };
+  // A map takes the taps it is not told to leave
+  const chip = (on = false) => ({ ...chipStyle('large', on), pointerEvents: 'auto' as const });
 
   const controls = (
     <>
-      <FuelButton
-        style={{ ...chipBase, background: C.accent, color: C.onAccent, fontWeight: 700 }}
-      />
+      <FuelButton style={chip(true)} />
       <button
         className="press"
         onClick={() => app.setMapSheet('filters')}
         title={m.filters_title()}
-        style={{
-          ...chipBase,
-          background: C.surface2,
-          color: C.body,
-          fontWeight: 500,
-          border: `1px solid ${C.border09}`,
-        }}
+        style={chip()}
       >
         {m.map_radius_chip({ km: app.radius })}
       </button>
@@ -115,16 +99,9 @@ export default function MapScreen() {
         aria-label={nbFilters ? m.map_filters_aria({ count: nbFilters }) : undefined}
         title={m.filters_title()}
         style={{
-          ...chipBase,
-          display: 'flex',
-          alignItems: 'center',
-          gap: 6,
-          background: C.surface2,
-          color: C.body,
-          fontWeight: 500,
-          border: `1px solid ${nbFilters ? C.accent : C.border09}`,
+          ...chip(),
+          ...(nbFilters ? { border: `1px solid ${C.accent}` } : null),
           marginLeft: desktop ? 'auto' : undefined,
-          transition: 'border-color .25s var(--ease-snap)',
         }}
       >
         {nbFilters > 0 && (
@@ -205,12 +182,15 @@ export default function MapScreen() {
                     onClick={() => app.requestGeolocation()}
                     className="reach"
                     style={{
-                      ...chipBase,
-                      fontWeight: 600,
-                      background: C.surface2,
+                      ...chip(),
                       color: C.accent,
-                      border: `1px solid ${C.border09}`,
+                      // A sentence: it may take a second line
+                      flexShrink: 1,
+                      height: undefined,
+                      minHeight: 36,
+                      padding: '7px 13px',
                       whiteSpace: 'normal',
+                      wordSpacing: 'normal',
                       textAlign: 'left',
                     }}
                   >
