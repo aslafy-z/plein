@@ -25,6 +25,7 @@ test('a discount entered in Settings decides the best choice', async ({ page }) 
   await expect(rows.nth(1)).toContainText('−5 c/L')
   for (let i = 0; i < 5; i++) await page.getByRole('button', { name: 'Lower the Avia discount' }).click()
   await expect(rows).toHaveCount(1)
+  await expect(page.getByRole('combobox', { name: 'Add a brand' })).toBeFocused()
 
   // It survives a reload
   await page.reload()

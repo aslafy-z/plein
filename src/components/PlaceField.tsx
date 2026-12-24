@@ -942,6 +942,8 @@ export default function PlaceField(props: PlaceFieldProps) {
               inputRef.current?.blur();
             }
           }}
+          // For a pointer: the keyboard has Escape, and Tab out of the list
+          tabIndex={-1}
           aria-label={m.search_close_overlay_aria()}
           style={{
             position: 'fixed',
@@ -955,6 +957,12 @@ export default function PlaceField(props: PlaceFieldProps) {
       <div
         className="search-box"
         onKeyDown={onArrow}
+        onBlur={(e) => {
+          const to = e.relatedTarget;
+          if (!(to instanceof HTMLElement) || to.tabIndex < 0 || e.currentTarget.contains(to)) return;
+          if (props.onClose) props.onClose();
+          else endEditing();
+        }}
         style={{
           position: 'relative',
           // An open dropdown must paint over its sibling (the route stands two
