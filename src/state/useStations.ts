@@ -26,7 +26,7 @@ export function useStations({
   searchPos,
   radius,
   held,
-  brandSel,
+  needsBrands,
   favoriteIds,
 }: {
   sourceId: DataSourceId;
@@ -34,7 +34,8 @@ export function useStations({
   radius: number;
   /** Load nothing yet: the area is about to change */
   held: boolean;
-  brandSel: string[];
+  /** The prices or the filters read the brand of each station */
+  needsBrands: boolean;
   /** Stations whose prices the Favorites tab keeps */
   favoriteIds: MutableRefObject<Set<string>>;
 }): { stations: StationsState; loadStations: (opts?: { force?: boolean }) => Promise<void> } {
@@ -50,8 +51,8 @@ export function useStations({
   // nothing to fetch at all — slight map moves re-use the stations already
   // loaded, exactly like the prefetched basemap tiles.
   const stationsReq = useRef(0);
-  const brandSelRef = useRef(brandSel);
-  brandSelRef.current = brandSel;
+  const needsBrandsRef = useRef(needsBrands);
+  needsBrandsRef.current = needsBrands;
   // Area whose stations currently sit in memory. Live circle drags update
   // searchPos several times a second — when the zone still fits inside this
   // area with fresh data there is nothing to load at all (no localStorage
@@ -72,6 +73,8 @@ export function useStations({
     center: GeoPoint;
     radiusKm: number;
   } | null>(null);
+  const stationsRef = useRef(stations);
+  stationsRef.current = stations;
   const dispatchStations = useCallback(
     (ev: StationsEvent) => setStations((s) => nextStationsState(s, ev)),
     [],
@@ -226,8 +229,8 @@ export function useStations({
             early = { stations, fetchedAt: Math.min(Date.now(), sourcedAt) };
             // A painted cache already holds more. Otherwise the card names the
             // cheapest station of the circle: not before the whole circle is
-            // known, nor while a brand filter would hide the brandless rows.
-            if (cached || partialKm < radius || brandSelRef.current.length > 0) return;
+            // known, nor before the brands its price or a filter depends on.
+            if (cached || partialKm < radius || needsBrandsRef.current) return;
             loadedArea.current = null;
             dispatchStations({
               kind: 'partial',
@@ -318,7 +321,6 @@ export function useStations({
       if (turn.running || Date.now() < turn.nextAt) return true;
       turn.running = true;
       turn.nextAt = Date.now() + missingRetryMs(++turn.tries);
-      const reqId = stationsReq.current;
       void Promise.allSettled(
         missing.map(async (country): Promise<CountryAnswer> => {
           let coveredKm = area.radiusKm;
@@ -342,8 +344,10 @@ export function useStations({
       ).then((settled) => {
         turn.running = false;
         const answers = settled.flatMap((s) => (s.status === 'fulfilled' ? [s.value] : []));
-        // The map may have moved to another area meanwhile
-        if (!answers.length || reqId !== stationsReq.current || loadedArea.current !== area) return;
+        // The map may have moved to another area meanwhile, or be loading one
+        const now = stationsRef.current;
+        if (!answers.length || loadedArea.current !== area) return;
+        if (now.status === 'loading' || now.refreshing) return;
         const full = fillMissing(
           { stations: st.data, fetchedAt: st.fetchedAt ?? area.fetchedAt },
           area,
@@ -370,8 +374,6 @@ export function useStations({
   );
 
   // Prices stay fresh while the app is open and online
-  const stationsRef = useRef(stations);
-  stationsRef.current = stations;
   useEffect(() => {
     const tick = () => {
       if (document.hidden || isOffline()) return;
