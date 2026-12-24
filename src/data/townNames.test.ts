@@ -6,6 +6,7 @@ import { findTown } from './townNames'
 import type { GeocodeResult } from './types'
 
 const TOULOUSE = { lat: 43.6047, lng: 1.4442 }
+const HENDAYE = { lat: 43.3608, lng: -1.7596 }
 const MADRID = { lat: 40.4168, lng: -3.7038 }
 
 describe('findTown', () => {
@@ -24,6 +25,10 @@ describe('findTown', () => {
     ['Pas de la Case', 'Le Pas de la Case', 'ad'],
     ['Luxemburgo', 'Luxembourg', 'lu'],
     ['st sébastien', 'Saint-Sébastien', 'es'],
+    ['irun', 'Irun', 'es'],
+    ['iruña', 'Pampelune', 'es'],
+    ['iruñ', 'Pampelune', 'es'],
+    ['hospitalet', 'L\'Hospitalet de Llobregat', 'es'],
   ])('finds « %s »', (query, label, country) => {
     expect(named(query)).toEqual([label, country])
   })
@@ -73,16 +78,16 @@ describe('the search of « Automatic » and the towns under another name', () =>
   })
 
   /** The BAN answers what it answered when recorded, every other source nothing */
-  const stubFetch = (query: string) =>
+  const stubFetch = (query: string, ban: unknown = BAN_ANSWERS[query]) =>
     vi.stubGlobal('fetch', vi.fn(async (input: string) => {
-      const features = String(input).includes('index=address') ? BAN_ANSWERS[query] : []
+      const features = String(input).includes('index=address') ? ban : []
       const body = String(input).includes('cartociudad') ? [] : { features, suggestions: [] }
       return { ok: true, status: 200, json: async () => body } as Response
     }))
 
   const { geocode } = getProviders('auto')
-  const search = async (query: string, near = TOULOUSE) => {
-    stubFetch(query)
+  const search = async (query: string, near = TOULOUSE, ban?: unknown[]) => {
+    stubFetch(query, ban)
     const partials: GeocodeResult[][] = []
     const rows = await geocode.search(query, { near, onPartial: (r) => partials.push(r) })
     return { rows, partials }
@@ -115,6 +120,26 @@ describe('the search of « Automatic » and the towns under another name', () =>
     expect(toul.partials.filter(([first]) => first?.label === 'Toulouse')).toEqual([])
     // No town there says « La Roche », only streets
     expect((await search('la roche')).rows[0].label).toBe('La Rochelle')
+  })
+
+  it('leaves the lead to a town the text names whole, over a name only begun', async () => {
+    const town = {
+      properties: { label: 'Sarago', context: '64, Pyrénées-Atlantiques', type: 'municipality' },
+      geometry: { coordinates: [-1.5, 43.3] },
+    }
+    for (const near of [TOULOUSE, HENDAYE, MADRID]) {
+      const { rows, partials } = await search('sarago', near, [town])
+      expect(rows.map((r) => r.label)).toEqual(['Sarago', 'Saragosse'])
+      expect(partials.filter((list) => list[0]?.label === 'Saragosse' && list.length > 1)).toEqual([])
+    }
+  })
+
+  it('offers Irun and L\'Hospitalet where their names lead elsewhere', async () => {
+    for (const near of [TOULOUSE, HENDAYE]) {
+      expect((await search('irun', near, [])).rows.map((r) => r.label)).toEqual(['Irun'])
+    }
+    const { rows } = await search('hospitalet', MADRID, [])
+    expect(rows[0]).toMatchObject({ label: 'L\'Hospitalet de Llobregat', country: 'es' })
   })
 
   it('keeps the row of the source for a town of the home country', async () => {
