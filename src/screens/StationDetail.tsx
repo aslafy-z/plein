@@ -111,6 +111,7 @@ function StationMiniMap({ station, tier }: { station: Station; tier: PriceTier }
   return (
     <div
       ref={containerRef}
+      role="group"
       aria-label={m.detail_map_aria()}
       style={{ position: 'absolute', inset: 0, background: C.mapBg }}
     />

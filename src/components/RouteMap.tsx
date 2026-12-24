@@ -9,7 +9,7 @@
 // for the phone sheet — insets move the framing, never the rendering.
 import { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
-import { C, TYPE, glassBlur } from '../theme';
+import { C, TYPE, glassBlur, pillGlass } from '../theme';
 import { m } from '../paraglide/messages.js';
 import { fmtPrice } from '../lib/format';
 import { cumulativeKm, radiusBounds, type GeoPoint } from '../lib/geo';
@@ -449,6 +449,7 @@ export default function RouteMap({
 
   return (
     <div
+      role="group"
       aria-label={m.map_route_aria()}
       style={{
         position: 'absolute',
@@ -521,8 +522,7 @@ export default function RouteMap({
           width: 44,
           height: 44,
           borderRadius: '50%',
-          background: C.glassBgSoft,
-          ...glassBlur(12),
+          ...pillGlass,
           border: `1px solid ${userView.onScreen ? C.accentBorderStrong : C.glassBorder}`,
           boxShadow: `inset 0 1px 0 ${C.glassEdge}, 0 6px 18px ${C.shadow45}`,
           display: 'flex',
@@ -531,17 +531,12 @@ export default function RouteMap({
           zIndex: 1000,
         }}
       >
-        {locating ? (
-          <span className="spin" aria-hidden style={{ color: C.accent, fontSize: TYPE.lead, lineHeight: 1 }}>
-            ↻
-          </span>
-        ) : (
-          <LocateIcon
-            color={userView.onScreen ? C.accent : C.ink}
-            dot={userView.centered}
-            size={19}
-          />
-        )}
+        <LocateIcon
+          color={locating ? C.mut : userView.onScreen ? C.accent : C.ink}
+          dot={userView.centered}
+          size={19}
+          spinning={locating}
+        />
       </button>
     </div>
   );
