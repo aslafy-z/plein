@@ -12,6 +12,13 @@ const COMMA_PAIR = /^\(?([+-]?\d{1,3},\d+)(?:\s*;\s*|,?\s+)([+-]?\d{1,3},\d+)\)?
 const DEGREES = String.raw`(\d{1,3}(?:[.,]\d+)?)°\s*(?:(\d{1,2}(?:[.,]\d+)?)['′’]\s*)?(?:(\d{1,2}(?:[.,]\d+)?)(?:["″”]|''|’’)\s*)?([NSEWO])`;
 const DEGREES_PAIR = new RegExp(String.raw`^${DEGREES}(?:\s*[,;]\s*|\s*)${DEGREES}$`, 'i');
 
+/** Directions hold each stop as « !1d<longitude>!2d<latitude> », the destination last */
+const DIRECTIONS = /\/maps\/dir\//i;
+const STOP = new RegExp(String.raw`!1d(${NUMBER})!2d(${NUMBER})`, 'g');
+const DESTINATION = new RegExp(
+  String.raw`[?&](?:destination|daddr)=(${NUMBER}),[+\s]?(${NUMBER})(?=$|[&#(])`,
+);
+
 const LINK = /(?:https?:\/\/|geo:)\S+/i;
 /** Where links hold a point, the marked place before the centre of the view */
 const IN_LINK = [
@@ -64,6 +71,11 @@ export function pastedPoint(text: string): GeoPoint | null {
   const link = LINK.exec(typed);
   if (link) {
     const url = decoded(link[0]);
+    // The centre of their map is somewhere on the road
+    if (DIRECTIONS.test(url)) {
+      const last = [...url.matchAll(STOP)].pop();
+      return last ? at(figure(last[2]), figure(last[1])) : decimalPair(DESTINATION.exec(url));
+    }
     for (const form of IN_LINK) {
       const point = decimalPair(form.exec(url));
       if (point) return point;
