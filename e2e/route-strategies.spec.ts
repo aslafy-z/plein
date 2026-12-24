@@ -34,7 +34,9 @@ test.describe('with a 20 % departure tank', () => {
     await expect(page.getByTestId('stop-station')).toContainText(
       "Leclerc · Valence-d'Agen",
     )
-    await expect(page.getByText(/L to buy/).first()).toBeVisible()
+    // Said once, by the card of the stop: the head keeps what is left
+    await expect(page.getByText(/L to buy/)).toHaveCount(1)
+    await expect(page.getByText(/L left on arrival/)).toBeVisible()
     // Whether it will be open is read at the time the trip gets there
     await expect(page.getByTestId('plan-stop').getByTestId('stop-hours')).toHaveText(
       /when you arrive \(≈\s(tomorrow\s)?\d/,
@@ -90,6 +92,8 @@ test.describe('with a small 15 L tank', () => {
     await expect(page.getByText('Stop 1/2').first()).toBeVisible({ timeout: 30_000 })
     await openRouteSheet(page)
     await expect(page.getByText('Stop 2/2')).toBeVisible()
+    // Two stops to add up: the head gives the total
+    await expect(page.getByText(/€ · ≈ .* L left$/)).toBeVisible()
     const stops = page.getByTestId('stop-station')
     await expect(stops.nth(0)).toContainText('Total Access · Tournefeuille')
     await expect(stops.nth(1)).toContainText("Leclerc · Valence-d'Agen")

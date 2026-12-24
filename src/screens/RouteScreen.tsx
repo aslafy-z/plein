@@ -983,7 +983,7 @@ export default function RouteScreen() {
             expandAria={m.route_sheet_expand_aria()}
             collapseAria={m.route_sheet_collapse_aria()}
             header={(handle) => (
-              <div style={{ padding: '0 20px 12px' }}>
+              <div style={{ padding: sheetOpen && phase !== 'form' ? '0 20px' : '0 20px 12px' }}>
                 {handle}
                 {/* Expanded past the form, the body opens on the timeline's
                     own trip header — repeating the lead right above it reads
