@@ -437,6 +437,7 @@
   "ribbon_recommended_stop": "Recommended stop",
   "ribbon_plan_stop_index": "Stop {index}/{count}",
   "ribbon_plan_buy": "≈ {litres} L to buy · {cost} €",
+  "ribbon_plan_buy_none": "nothing to buy",
   "ribbon_litres_short": "≈ {litres} L",
   "ribbon_stop_open": "Open when you arrive (≈ {time})",
   "ribbon_stop_open_until": [

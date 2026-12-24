@@ -439,6 +439,7 @@
   "ribbon_recommended_stop": "Parada recomendada",
   "ribbon_plan_stop_index": "Parada {index}/{count}",
   "ribbon_plan_buy": "≈ {litres} L por repostar · {cost} €",
+  "ribbon_plan_buy_none": "nada que repostar",
   "ribbon_litres_short": "≈ {litres} L",
   "ribbon_stop_open": "Abierto cuando llegues (≈ {time})",
   "ribbon_stop_open_until": [
