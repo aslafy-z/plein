@@ -497,7 +497,8 @@
   "ribbon_fuel_at_destination": "≈ {litres} L restantes a la llegada",
   "ribbon_estimated_notice": "Desvíos estimados: el cálculo preciso de ruta no está disponible.",
   "ribbon_infeasible_title": "Autonomía insuficiente para esta ruta",
-  "ribbon_infeasible_no_station": "Ninguna gasolinera es accesible antes del límite de autonomía (≈ KM {km}). Sal con más carburante.",
+  "ribbon_infeasible_no_station": "Ninguna gasolinera es accesible. Sal con más carburante.",
+  "ribbon_infeasible_leave_with": "Ninguna gasolinera es accesible. Sal con al menos un {percent} % en el depósito.",
   "ribbon_infeasible_gap": "No se pueden encadenar las gasolineras encontradas más allá del KM {km} sin entrar en la reserva.",
   "ribbon_infeasible_arrival_title": "Imposible llegar con el {percent} % del depósito",
   "ribbon_infeasible_arrival": "Las gasolineras encontradas no permiten llegar con el {percent} % en el depósito. Reduce el depósito al llegar.",
@@ -598,7 +599,7 @@
       }
     }
   ],
-  "ribbon_arrival_autonomy_short": "sin parar: autonomía insuficiente (límite ≈ KM {km})",
+  "ribbon_arrival_autonomy_short": "sin parar: autonomía insuficiente",
   "ribbon_arrival_floor_unmet": "imposible llegar con el {percent} % en el depósito",
   "ribbon_arrival_direct": "llegada estimada {time} · autonomía OK",
   "ribbon_header": "Tu ruta",

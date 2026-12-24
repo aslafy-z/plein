@@ -4,6 +4,7 @@ import {
   MIN_PURCHASE_LITRES,
   planRoute,
   planRouteOpenFirst,
+  smallestStartTankPct,
   type OptimizerInput,
   type PlanQuality,
   type RouteStrategy,
@@ -403,6 +404,19 @@ describe('reachability', () => {
     )
     expect(plan.status).toBe('planned')
     expect(plan.stops[0].stationId).toBe('reachable-pricey')
+  })
+
+  it('finds the smallest departure tank the trip works with, by steps of 5 %', () => {
+    const input = (km: number) =>
+      buildInput({ routeKm: 1500, startFuel: 5, tank: 50, stations: [{ id: 'only', km, price: 1.5 }] })
+    const reachable = { ...input(100), destinationLegs: [{ distanceKm: 200, durationMin: 120 }] }
+    const pct = smallestStartTankPct(reachable, 12)!
+    const at = (p: number) => planRoute({ ...reachable, startFuelLitres: (50 * p) / 100 }).status
+    expect(pct % 5).toBe(0)
+    expect(at(pct)).toBe('planned')
+    expect(at(pct - 5)).toBe('infeasible')
+    // Out of reach of a full tank, whatever it leaves with
+    expect(smallestStartTankPct(input(1200), 12)).toBeNull()
   })
 
   it('5. no station before the dry point → infeasible with diagnostics', () => {

@@ -177,8 +177,26 @@ test.describe('a vehicle that cannot bridge the corridor gaps', () => {
     await openRouteSheet(page)
     await expect(page.getByText(/without eating into the reserve/)).toBeVisible()
     // The arrival row says why there is no ETA
-    await expect(page.getByText(/not enough range \(limit/)).toBeVisible()
+    await expect(page.getByText('without stopping: not enough range')).toBeVisible()
     // And no stop is crowned
     await expect(page.getByText('Recommended stop')).toHaveCount(0)
+  })
+})
+
+test.describe('a departure tank that reaches no station', () => {
+  test.use({
+    seed: {
+      sourceId: 'demo', onboarded: true, lastFix: TOULOUSE,
+      fuel: 'lpg', radius: 25, tank: 40, consumption: 8, startTankPct: 10,
+    },
+  })
+
+  test('says with how much to leave, and the limit once', async ({ page }) => {
+    await computeBordeauxRoute(page)
+    await openRouteSheet(page)
+    await expect(page.getByTestId('plan-infeasible')).toContainText(
+      /No station is within reach\. Leave with at least \d+\s% in the tank\./,
+    )
+    await expect(page.getByText(/limit.*KM\s\d+|KM\s\d+.*limit/)).toHaveCount(1)
   })
 })
