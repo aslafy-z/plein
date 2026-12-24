@@ -54,6 +54,7 @@ import {
   selectStopGap,
   priceGap,
   selectZoneHasList,
+  selectAllAtMaximum,
   selectZoneRows,
   selectZoneTag,
   loadedStationTier,
@@ -981,7 +982,9 @@ describe('selectZoneTag', () => {
     const lu = [at('far', 3, 0, max), at('near', 1, 0, max)]
     expect(tag(zone(lu), 'near')).toEqual({ kind: 'nearest' })
     expect(tag(zone(lu), 'far')).toBeNull()
+    expect(selectAllAtMaximum(zone(lu))).toBe(true)
     // Across the border it is worth saying
+    expect(selectAllAtMaximum(zone([...lu, at('fr', 2, 1.9)]))).toBe(false)
     expect(tag(zone([...lu, at('fr', 2, 1.9)]), 'far')).toEqual({ kind: 'cheapest' })
   })
 
