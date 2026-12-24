@@ -43,46 +43,51 @@ const dry = (id: string, ville: string, lat: number, lng: number, extra: Rec = {
   ...extra,
 })
 
-// The day the pages with a fixed date are read: the year is not printed, and
-// the shortage is recent enough to be one
-const IN_NOVEMBER = new Date('2026-11-20T12:00:00Z')
+test.describe('on a fixed day', () => {
+  // The suite's own zone follows the hour it runs at, and moves these dates
+  // to the next day at night
+  test.use({ timezoneId: 'Europe/Paris' })
 
-test('the fiche says a dry pump is out of stock, not « not sold here »', async ({ page }) => {
-  await page.clock.setFixedTime(IN_NOVEMBER)
-  await mockFlux(page, (lat, lng) => [
-    // A fixed start, for the date the fiche prints — this one still sells
-    // E85, so it never turns dormant however old the outage gets
-    dry('31000020', 'Dryville', lat + 0.008, lng, {
-      e85_prix: '0.899',
-      gazole_rupture_debut: '2026-11-03T17:44:31+00:00',
-    }),
-    { id: '31000021', ville: 'Wetville', geom: { lat: lat - 0.01, lon: lng }, gazole_prix: '1.985' },
-  ])
-  await page.goto('/station/fr-31000020')
+  // The year is not printed, and the shortage is recent enough to be one
+  const IN_NOVEMBER = new Date('2026-11-20T12:00:00Z')
 
-  await expect(page.getByText('Station · Dryville').first()).toBeVisible({ timeout: 15_000 })
-  await expect(page.getByText('out of stock since Nov 3')).toBeVisible()
-  // E10 is neither priced nor in outage: still « not sold here »
-  await expect(page.getByText('not sold here')).toBeVisible()
-  // No diesel price: the block says so where the price would be
-  await expect(page.getByTestId('lead-fuel')).toContainText('out of stock since Nov 3')
-  await expect(page.getByTestId('lead-gap')).toHaveCount(0)
-})
+  test('the fiche says a dry pump is out of stock, not « not sold here »', async ({ page }) => {
+    await page.clock.setFixedTime(IN_NOVEMBER)
+    await mockFlux(page, (lat, lng) => [
+      // A fixed start, for the date the fiche prints — this one still sells
+      // E85, so it never turns dormant however old the outage gets
+      dry('31000020', 'Dryville', lat + 0.008, lng, {
+        e85_prix: '0.899',
+        gazole_rupture_debut: '2026-11-03T17:44:31+00:00',
+      }),
+      { id: '31000021', ville: 'Wetville', geom: { lat: lat - 0.01, lon: lng }, gazole_prix: '1.985' },
+    ])
+    await page.goto('/station/fr-31000020')
 
-test('a station out of everything for weeks reads as such on its fiche', async ({ page }) => {
-  await page.clock.setFixedTime(IN_NOVEMBER)
-  await mockFlux(page, (lat, lng) => [
-    dry('31000030', 'Closedville', lat + 0.008, lng, {
-      gazole_rupture_debut: '2026-09-18T16:45:17+00:00',
-      e10_rupture_type: 'temporaire',
-      e10_rupture_debut: '2026-09-17T11:58:40+00:00',
-    }),
-    { id: '31000031', ville: 'Wetville', geom: { lat: lat - 0.01, lon: lng }, gazole_prix: '1.985' },
-  ])
-  await page.goto('/station/fr-31000030')
+    await expect(page.getByText('Station · Dryville').first()).toBeVisible({ timeout: 15_000 })
+    await expect(page.getByText('out of stock since Nov 3')).toBeVisible()
+    // E10 is neither priced nor in outage: still « not sold here »
+    await expect(page.getByText('not sold here')).toBeVisible()
+    // No diesel price: the block says so where the price would be
+    await expect(page.getByTestId('lead-fuel')).toContainText('out of stock since Nov 3')
+    await expect(page.getByTestId('lead-gap')).toHaveCount(0)
+  })
 
-  await expect(page.getByText('Station · Closedville').first()).toBeVisible({ timeout: 15_000 })
-  await expect(page.getByText('No fuel available since Sep 18.')).toBeVisible()
+  test('a station out of everything for weeks reads as such on its fiche', async ({ page }) => {
+    await page.clock.setFixedTime(IN_NOVEMBER)
+    await mockFlux(page, (lat, lng) => [
+      dry('31000030', 'Closedville', lat + 0.008, lng, {
+        gazole_rupture_debut: '2026-09-18T16:45:17+00:00',
+        e10_rupture_type: 'temporaire',
+        e10_rupture_debut: '2026-09-17T11:58:40+00:00',
+      }),
+      { id: '31000031', ville: 'Wetville', geom: { lat: lat - 0.01, lon: lng }, gazole_prix: '1.985' },
+    ])
+    await page.goto('/station/fr-31000030')
+
+    await expect(page.getByText('Station · Closedville').first()).toBeVisible({ timeout: 15_000 })
+    await expect(page.getByText('No fuel available since Sep 18.')).toBeVisible()
+  })
 })
 
 test('a zone whose diesel pumps are all dry names the shortage', async ({ page }) => {
