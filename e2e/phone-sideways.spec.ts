@@ -64,7 +64,7 @@ test('sideways, sharing opens the sheet of the phone', async ({ page }) => {
 test('sideways, the search takes the screen', async ({ page }) => {
   await page.setViewportSize(SIDEWAYS)
   await page.goto('/')
-  await page.getByTestId('zone-panel').getByLabel('Search for a place').click()
+  await page.getByTestId('zone-panel').getByLabel('Search a place').click()
   const box = (await page.getByTestId('search-panel').boundingBox())!
   expect(box.width).toBe(SIDEWAYS.width)
 })

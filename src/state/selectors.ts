@@ -482,6 +482,12 @@ export function stationName(app: Pick<AppStore, 'stations'>, s: Pick<Station, 'i
   return names.get(s.id) ?? s.name;
 }
 
+/** A station's name on the screens of a trip */
+export const tripName = (
+  trip: Pick<RouteAnalysis, 'names'>,
+  s: Pick<Station, 'id' | 'name'>,
+): string => trip.names.get(s.id) ?? s.name;
+
 /** What the fuel list says beside a fuel */
 export type FuelOffer =
   | { kind: 'price'; price: number; listed?: number; maximum?: true; old: boolean }
@@ -1418,6 +1424,8 @@ export interface RouteAnalysis {
   tripStops: RouteStation[] | null;
   /** User picks the optimizer could not place (no usable price / off corridor) */
   invalidPlannedStopIds: string[];
+  /** Names that tell its stations apart, by station id; see `tripName` */
+  names: Map<string, string>;
   /** The picked stop without which the trip would be possible */
   blockingStop: RouteStation | null;
   /**
@@ -1652,9 +1660,19 @@ export function selectRouteAnalysis(app: AppStore): RouteAnalysis {
     }
   }
 
+  // Told apart among those the trip lists first: along a whole road, the town
+  // says more than the street
+  const listed = [...planStops.map((p) => p.station), ...alternatives, ...picked];
+  const names = new Map([
+    ...distinctNames([...listed, ...otherCandidates]),
+    ...listed.map((s) => [s.id, s.name] as const),
+    ...distinctNames(listed),
+  ]);
+
   return {
     plan,
     planStops,
+    names,
     alternatives,
     otherCandidates,
     limitKm,

@@ -47,7 +47,7 @@ test('a loading indicator spins while the place search runs', async ({ page }) =
   })
 
   await gotoMap(page)
-  await page.getByLabel('Search for a place').click()
+  await page.getByLabel('Search a place').click()
 
   const spinner = page.getByRole('status', { name: 'Searching…' })
   await expect(spinner).toBeHidden()

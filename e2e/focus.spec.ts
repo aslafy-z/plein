@@ -6,7 +6,9 @@ test.describe('phone', () => {
 
   test('the search keeps Tab inside and gives focus back', async ({ page }) => {
     await gotoMap(page)
-    const opener = page.getByRole('button', { name: 'Search for a place' })
+    const opener = page.getByRole('button', { name: 'Search a place' })
+    // Said aloud to a phone, the words shown press the button
+    await expect(opener).toHaveAccessibleName('Search a place or a route…')
     await opener.focus()
     await page.keyboard.press('Enter')
     const panel = page.getByTestId('search-panel')

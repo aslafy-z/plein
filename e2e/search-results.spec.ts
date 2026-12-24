@@ -54,7 +54,7 @@ test.describe('window', () => {
 
   test('the suggestion list floats over the chips instead of pushing them', async ({ page }) => {
     await gotoMap(page)
-    await page.getByLabel('Search for a place').click()
+    await page.getByLabel('Search a place').click()
     const chip = page.getByRole('button', { name: /Filters/ })
     const before = await chip.boundingBox()
 
@@ -70,7 +70,7 @@ test.describe('window', () => {
 
   test('the dropdown is capped and scrolls instead of covering the map', async ({ page }) => {
     await gotoMap(page)
-    await page.getByLabel('Search for a place').click()
+    await page.getByLabel('Search a place').click()
     await page.getByPlaceholder('Town, address…').fill('Bayonne')
 
     const list = page.getByTestId('search-suggestions')
@@ -94,7 +94,7 @@ test.describe('phone', () => {
   // could use anyway. The phone gives the search the whole screen instead.
   test('the search takes the screen and the list fills it', async ({ page, viewport }) => {
     await gotoMap(page)
-    await page.getByLabel('Search for a place').click()
+    await page.getByLabel('Search a place').click()
     await page.getByPlaceholder('Town, address…').fill('Bayonne')
 
     const list = page.getByTestId('search-suggestions')
@@ -123,7 +123,7 @@ test.describe('phone', () => {
     }) => {
       await page.setViewportSize({ width: 411, height: 791 })
       await gotoMap(page)
-      if (field === 'map') await page.getByLabel('Search for a place').click()
+      if (field === 'map') await page.getByLabel('Search a place').click()
       else {
         await page.goto('/route')
         await page.getByRole('button', { name: /^Destination(: |$)/ }).click()
@@ -168,7 +168,7 @@ test.describe('phone', () => {
       route.fulfill({ json: { type: 'FeatureCollection', features: [] } }),
     )
     await gotoMap(page)
-    await page.getByLabel('Search for a place').click()
+    await page.getByLabel('Search a place').click()
 
     // Nothing typed, nothing remembered: what the field is for
     await expect(page.getByText('Search a town or an address')).toBeVisible()
@@ -183,7 +183,7 @@ test.describe('phone', () => {
 // destination was picked instead of dropping straight onto the map.
 test('back out of the route setup returns to the search', async ({ page }) => {
   await gotoMap(page)
-  await page.getByLabel('Search for a place').click()
+  await page.getByLabel('Search a place').click()
   await page.getByPlaceholder('Town, address…').fill('Bayonne')
   await page
     .getByRole('button', { name: 'Directions to Bayonne' })
@@ -196,7 +196,7 @@ test('back out of the route setup returns to the search', async ({ page }) => {
 
 test('the suggestion list ranks localities first', async ({ page }) => {
   await gotoMap(page)
-  await page.getByLabel('Search for a place').click()
+  await page.getByLabel('Search a place').click()
   await page.getByPlaceholder('Town, address…').fill('Bayonne')
 
   const list = page.getByTestId('search-suggestions')
@@ -241,7 +241,7 @@ test('a point of interest ranks between the town and its streets', async ({ page
     }),
   )
   await gotoMap(page)
-  await page.getByLabel('Search for a place').click()
+  await page.getByLabel('Search a place').click()
   await page.getByPlaceholder('Town, address…').fill('Bayonne')
 
   const list = page.getByTestId('search-suggestions')

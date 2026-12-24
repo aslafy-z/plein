@@ -70,7 +70,7 @@ const PHOTON_NICE = {
 
 async function search(page: import('@playwright/test').Page, text: string) {
   await gotoMap(page)
-  await page.getByLabel('Search for a place').click()
+  await page.getByLabel('Search a place').click()
   await page.getByPlaceholder('Town, address…').fill(text)
 }
 
