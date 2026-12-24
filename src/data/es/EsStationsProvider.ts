@@ -241,6 +241,20 @@ function cleanAddress(raw: string): string {
   return parts.filter((part, i) => part !== parts[i - 1]).join(', ');
 }
 
+const LAST_ARTICLE = /([^/]+) \((la|el|l'|les|els|las|los|a|o|as|os|sa|es|ses)\)$/i;
+
+/**
+ * The flux files a town under its name and puts the article last: « Coruña (A) »,
+ * « Hospitalet de Llobregat (L') ». In a name in two languages the article is
+ * the second one's: « Villajoyosa/Vila Joiosa (la) ».
+ */
+function townName(raw: string): string {
+  return raw.replace(LAST_ARTICLE, (_, name: string, article: string) => {
+    const first = article.charAt(0).toUpperCase() + article.slice(1).toLowerCase();
+    return first.endsWith("'") ? first + name : `${first} ${name}`;
+  });
+}
+
 // ── Record → Station ─────────────────────────────────────────────────────────
 /** @internal exported for unit tests */
 export function parseRecord(rec: Raw, updatedAt: string | undefined): Station | null {
@@ -257,7 +271,8 @@ export function parseRecord(rec: Raw, updatedAt: string | undefined): Station | 
   // "ESTACIÓN DE SERVICIO..." rótulos stay readable once title-cased
   const rotulo = toStr(rec['Rótulo']);
   const brand = rotulo && !NO_BRAND.test(rotulo) ? titleCase(rotulo) : undefined;
-  const city = toStr(rec['Municipio']) ?? toStr(rec['Localidad']) ?? '';
+  const filedTown = toStr(rec['Municipio']) ?? toStr(rec['Localidad']) ?? '';
+  const city = townName(filedTown);
   const address = cleanAddress(toStr(rec['Dirección']) ?? '');
   const hours = parseOpeningHours(rec['Horario']);
   const tags: ServiceTag[] = hours?.auto24 ? ['open24h'] : [];
@@ -281,7 +296,7 @@ export function parseRecord(rec: Raw, updatedAt: string | undefined): Station | 
   return {
     id: id ? `es-${id}` : `es-${lat.toFixed(5)},${lng.toFixed(5)}`,
     name: brand ? (city ? `${brand} · ${city}` : brand) : city ? `Station · ${city}` : 'Station',
-    init: brand ? initialsOf(brand) : (city.slice(0, 2) || 'ST').toUpperCase(),
+    init: brand ? initialsOf(brand) : (filedTown.slice(0, 2) || 'ST').toUpperCase(),
     brand,
     lat,
     lng,

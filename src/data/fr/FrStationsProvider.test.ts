@@ -539,6 +539,20 @@ describe('getStationsByIds', () => {
     expect(stations[0].prices.diesel?.value).toBe(1.8);
   });
 
+  it.each([
+    ["Saint-Cyr-l'École", "Saint-Cyr-l'École"],
+    ['Argenton-sur-Creuse', 'Argenton-sur-Creuse'],
+    ['BRIVE-LA-GAILLARDE', 'Brive-la-Gaillarde'],
+  ])('writes the town %s as %s', async (ville, town) => {
+    const record = { id: 1, ville, geom: { lat: 48.8, lon: 2.06 }, gazole_prix: '1.80' };
+    vi.stubGlobal('fetch', async () => ({
+      ok: true,
+      json: async () => ({ total_count: 1, results: [record] }),
+    }));
+    const [station] = await new FrStationsProvider().getStationsByIds(['fr-1']);
+    expect([station.city, station.name]).toEqual([town, `Station · ${town}`]);
+  });
+
   it('makes no request at all when no id is expressible', async () => {
     vi.stubGlobal('fetch', async () => {
       throw new Error('must not be called');
