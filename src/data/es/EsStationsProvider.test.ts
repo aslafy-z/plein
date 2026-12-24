@@ -173,6 +173,30 @@ describe('parseRecord — AdBlue', () => {
   })
 })
 
+describe('parseRecord: the town', () => {
+  const parse = (Municipio: string, brand?: string) =>
+    parseRecord({ IDEESS: '1', Latitud: '43,37', 'Longitud (WGS84)': '-8,40', Municipio, 'Rótulo': brand }, undefined)!
+
+  // As the flux writes them
+  it.each([
+    ['Coruña (A)', 'A Coruña'],
+    ['Rozas de Madrid (Las)', 'Las Rozas de Madrid'],
+    ["Hospitalet de Llobregat (L')", "L'Hospitalet de Llobregat"],
+    ['Mercadal (Es)', 'Es Mercadal'],
+    ['Villajoyosa/Vila Joiosa (la)', 'Villajoyosa/La Vila Joiosa'],
+    ["Alquería de la Condesa/Alqueria de la Comtessa (l')", "Alquería de la Condesa/L'Alqueria de la Comtessa"],
+    ['Noáin (Valle de Elorz)/Noain (Elortzibar)', 'Noáin (Valle de Elorz)/Noain (Elortzibar)'],
+    ['Zaragoza', 'Zaragoza'],
+  ])('%s', (filed, town) => {
+    const station = parse(filed, 'REPSOL')
+    expect([station.city, station.name]).toEqual([town, `Repsol · ${town}`])
+  })
+
+  it('gives its initials to a station without a brand, article aside', () => {
+    expect(parse('Coruña (A)')).toMatchObject({ name: 'Station · A Coruña', init: 'CO' })
+  })
+})
+
 // ── Province memo ────────────────────────────────────────────────────────────
 // A province payload weighs hundreds of KB to a few MB, so overlapping callers
 // must share the in-flight request instead of each downloading their own copy.
@@ -233,12 +257,12 @@ describe('parseRecord fuels and brand', () => {
   it.each([
     ['CALLE JOSE PAULETE, ', 'Calle Jose Paulete'],
     ['CALLE EBANISTAS,, 2', 'Calle Ebanistas, 2'],
-    ['POLIGONO LA GARENA, AV. EUROPA, S/N, S/N', 'Poligono La Garena, Av. Europa, S/n'],
-    ['CALLE VIRGEN DE LLUC ,14, 14', 'Calle Virgen De Lluc, 14'],
-    [' ALFONSO X EL SABIO, S/N, ', 'Alfonso X El Sabio, S/n'],
+    ['POLIGONO LA GARENA, AV. EUROPA, S/N, S/N', 'Poligono La Garena, Av. Europa, s/n'],
+    ['CALLE VIRGEN DE LLUC ,14, 14', 'Calle Virgen de Lluc, 14'],
+    [' ALFONSO X EL SABIO, S/N, ', 'Alfonso X El Sabio, s/n'],
     // A decimal comma is part of the figure
-    ['AUTOVÍA A-92 KM 7,8, ', 'Autovía A-92 Km 7,8'],
-    ['CR N-141D, 3,3', 'Cr N-141d, 3,3'],
+    ['AUTOVÍA A-92 KM 7,8, ', 'Autovía A-92 km 7,8'],
+    ['CR N-141D, 3,3', 'Cr N-141D, 3,3'],
   ])('reads the address « %s »', (raw, address) => {
     expect(parse({ 'Dirección': raw }).address).toBe(address)
   })

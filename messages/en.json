@@ -10,7 +10,6 @@
   "unit_size_under_kilobyte": "less than 1 kB",
   "unit_minutes": "{minutes} min",
   "unit_about": "≈ {value}",
-  "unit_hours": "{hours}h",
   "unit_hours_minutes": "{hours}h{minutes}",
   "time_just_now": "just now",
   "fuel_diesel": "Diesel",
@@ -149,6 +148,7 @@
   "source_lu_sub": "maximum price set by the state · OpenStreetMap stations",
   "source_demo_title": "Demo data",
   "source_demo_sub": "offline · fictional dataset",
+  "place_point": "Point on the map",
   "place_france": "France",
   "place_spain": "Spain",
   "place_andorra": "Andorra",
@@ -217,7 +217,7 @@
   "map_loading_stations": "Searching for stations…",
   "map_locating": "Finding your position…",
   "map_geo_last_known": "Last known position · turn location back on",
-  "map_geo_old": "Last known position · tap to refresh",
+  "map_geo_old": "Last known position · refresh",
   "map_geo_default_pos": "Default position: Toulouse · turn location on",
   "install_pitch": "Install Plein. to open it in one tap, offline included.",
   "install_action": "⤓ Install the app",
@@ -250,6 +250,8 @@
   "search_no_results": "No place matches this search.",
   "search_incomplete": "The list may be incomplete.",
   "search_incomplete_named": "No answer: {countries}.",
+  "search_incomplete_named_abroad": "No answer: {countries} and the towns of other countries.",
+  "search_incomplete_abroad": "No answer: towns of other countries.",
   "search_waiting_named": "Waiting for: {countries}.",
   "search_unavailable": "The place search is not answering right now. Try again in a moment.",
   "sheet_selected_station": "Selected station",
@@ -327,13 +329,13 @@
   "sheet_tag_closer": "+{delta} · {km} km closer",
   "sheet_tag_open": "+{delta} · open",
   "freshness_refreshing": "refreshing…",
-  "freshness_stale_title": "Prices are out of date. Tap to reload",
+  "freshness_stale_title": "Prices are out of date · reload",
   "freshness_offline": "Prices are out of date. Reloading is unavailable right now",
   "freshness_reload_aria": "Reload the prices",
   "freshness_age": "{age} · ↻",
   "freshness_not_refreshed": "not refreshed · {age} · ↻",
   "freshness_old": "Prices from {date} · ↻",
-  "freshness_old_title": "Prices read on {date}. Tap to reload",
+  "freshness_old_title": "Prices read on {date} · reload",
   "banner_offline": "Offline: the prices shown may be out of date.",
   "banner_forced_offline": "Offline mode forced: the prices shown may be out of date.",
   "banner_source_down": "Live source unavailable: the prices shown may be out of date.",
@@ -448,7 +450,7 @@
   "favorites_empty_body": "Tap the star of a station to add it here.",
   "favorites_explore_map": "Explore the map",
   "favorites_no_price": "no price yet",
-  "favorites_tap_to_load": "no price yet, tap to load the area",
+  "favorites_tap_to_load": "no price yet · see the area",
   "favorites_remove_aria": "Remove {station} from favorites",
   "route_setup_title": "Route",
   "route_from_current_position": "My position",
@@ -487,7 +489,7 @@
   "ribbon_km_marker": "KM {km}",
   "ribbon_prices_from": "No prices before KM {km}",
   "ribbon_prices_to": "No prices after KM {km}",
-  "ribbon_prices_to_next_fill": "No prices after KM {km} · next fill before ≈ KM {next}",
+  "ribbon_prices_to_next_fill": "No prices after KM {km} · next fill before ≈ KM {next}",
   "ribbon_autonomy_limit": "≈ KM {km} · range limit without stopping",
   "ribbon_recommended_stop": "Recommended stop",
   "ribbon_picked_stop": "Chosen stop",
@@ -598,6 +600,23 @@
       }
     }
   ],
+  "ribbon_stage_plan_stops_next_fill": [
+    {
+      "declarations": [
+        "input count",
+        "input km",
+        "input next",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Plan computed: {count} fuel stop. No prices after KM {km}, next fill before about KM {next}.",
+        "countPlural=other": "Plan computed: {count} fuel stops. No prices after KM {km}, next fill before about KM {next}."
+      }
+    }
+  ],
   "ribbon_stage_plan_infeasible": "Not enough range: no refuelling plan is possible.",
   "ribbon_departure": "From · {place}",
   "ribbon_departure_tank": "Tank {percent} % · range ≈ {km} km",
@@ -686,7 +705,7 @@
   "settings_geo_denied": "blocked: allow it in your browser settings",
   "settings_geo_unavailable": "unavailable on this device",
   "settings_geo_pending": "not requested",
-  "settings_geo_failed": "no position found, tap to retry",
+  "settings_geo_failed": "no position found · retry",
   "settings_geo_locating": "locating…",
   "settings_geo_enable": "Turn on",
   "settings_geo_value_on": "on",

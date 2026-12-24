@@ -25,7 +25,7 @@ import CrossIcon from './CrossIcon';
 import { m } from '../paraglide/messages.js';
 import type { GeocodeCountry, GeocodeResult } from '../data/types';
 import { countriesLabel, placeSublabel } from '../lib/labels';
-import { returnFocus, trapTab } from '../lib/focus';
+import { byKeyboard, returnFocus, trapTab } from '../lib/focus';
 import { useIsDesktop, useSideways, useVisualViewport } from '../lib/layout';
 import { SEARCH_KEY } from '../lib/desktopKeys';
 import { useApp, type SearchTarget } from '../state/store';
@@ -128,6 +128,8 @@ export default function PlaceField(props: PlaceFieldProps) {
   /** The countries whose source did not answer at all — named in the notice.
       Empty when a source only lost part of its own list. */
   const [downCountries, setDownCountries] = useState<readonly GeocodeCountry[]>([]);
+  /** The towns of the countries without prices are missing too */
+  const [abroadDown, setAbroadDown] = useState(false);
   /** The countries whose source is still being asked, while a merged search
       runs — the counterpart of `downCountries`, named in the same notice slot
       so a slow source reads as late rather than as a list that is complete. */
@@ -160,6 +162,7 @@ export default function PlaceField(props: PlaceFieldProps) {
     timer.current = setTimeout(() => {
       let incomplete = false;
       let down: readonly GeocodeCountry[] = [];
+      let noAbroad = false;
       app
         // « Automatic » queries several geocoders: show each country's hits
         // as they land, and keep spinning until the last one has answered.
@@ -174,6 +177,9 @@ export default function PlaceField(props: PlaceFieldProps) {
             incomplete = true;
             down = missing ?? [];
           },
+          onAbroadFailed: () => {
+            noAbroad = true;
+          },
           onPending: (waiting) => {
             if (id !== reqId.current) return;
             setWaitingCountries(waiting);
@@ -185,8 +191,9 @@ export default function PlaceField(props: PlaceFieldProps) {
           setAnsweredQuery(text);
           setSearching(false);
           setWaitingCountries([]);
-          setUnanswered(incomplete ? 'some' : 'none');
+          setUnanswered(incomplete || noAbroad ? 'some' : 'none');
           setDownCountries(down);
+          setAbroadDown(noAbroad);
         })
         .catch(() => {
           if (id !== reqId.current) return;
@@ -228,6 +235,24 @@ export default function PlaceField(props: PlaceFieldProps) {
     setEditing(false);
     cancelSearch();
   };
+  /** The focus comes back to the field without opening it */
+  const settling = useRef(false);
+  /** A place is picked in a field that stays on screen */
+  const settle = () => {
+    setEditing(false);
+    if (!byKeyboard()) {
+      inputRef.current?.blur();
+      return;
+    }
+    const input = inputRef.current;
+    settling.current = true;
+    input?.focus();
+    settling.current = false;
+    // The next letter starts another place, once the name picked is written
+    requestAnimationFrame(() => {
+      if (document.activeElement === input) input?.select();
+    });
+  };
 
   // Opening the phone panel focuses its field; closing clears it and drops
   // the answers still in flight — whichever of the ←, Back, a picked place
@@ -264,6 +289,20 @@ export default function PlaceField(props: PlaceFieldProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [covering]);
 
+  // The map's field goes away as it closes: the keyboard goes on from the
+  // button that takes its place
+  const leaves = desktop && props.onClose != null;
+  useEffect(() => {
+    if (!leaves) return;
+    return () => {
+      if (!byKeyboard()) return;
+      // Once that button is drawn
+      requestAnimationFrame(() =>
+        returnFocus(document.querySelector('.search-box-hit[aria-keyshortcuts]')),
+      );
+    };
+  }, [leaves]);
+
   // Escape closes — the whole field when it is nav-open state (the map), the
   // suggestions when the field always stays on screen (the route).
   const active = desktop ? editing || props.onClose != null : open;
@@ -288,7 +327,6 @@ export default function PlaceField(props: PlaceFieldProps) {
   const history =
     props.target === 'area' ? app.searchHistory.filter((p) => !p.abroad) : app.searchHistory;
   const rows = searchRows(history, suggestions, queryText);
-  const historyCount = rows.filter((row) => row.fromHistory).length;
 
   /** Is there anything under the field? The « My position » row counts: it is
       the whole content of an untouched route field, and the gates below (the
@@ -322,16 +360,12 @@ export default function PlaceField(props: PlaceFieldProps) {
     if (props.pickNavigates) {
       // The caller's onPick navigates via go(), which closes the search
       // without popping its entry — popping here would race that push
-      if (desktop) {
-        setEditing(false);
-        inputRef.current?.blur();
-      }
+      if (desktop) settle();
     } else if (props.onClose) {
       // The whole field is nav-open state (the map): picking closes it
       props.onClose();
     } else if (desktop) {
-      setEditing(false);
-      inputRef.current?.blur();
+      settle();
     } else if (open) {
       app.setSearchOpen(null);
     }
@@ -406,6 +440,7 @@ export default function PlaceField(props: PlaceFieldProps) {
     setEnterPending(false);
     if (phone) setPanelText(nextText);
     else {
+      setEditing(true);
       setText(nextText);
       props.onChangeText?.(nextText);
     }
@@ -423,36 +458,58 @@ export default function PlaceField(props: PlaceFieldProps) {
     padding: 0,
   };
 
+  const incompleteLabel = () => {
+    const countries = countriesLabel(downCountries);
+    if (abroadDown)
+      return countries
+        ? m.search_incomplete_named_abroad({ countries })
+        : m.search_incomplete_abroad();
+    return countries ? m.search_incomplete_named({ countries }) : m.search_incomplete();
+  };
+
   /** The one notice of the list: what is still out, or what did not
       answer. Under the rows, so that none moves under a finger when it comes
       or goes, and stuck to the end of the part on screen, so that it is read
       without scrolling. It covers what the keyboard hides, where rows would
-      show under it. */
-  const notice = (phone: boolean, testId: string, text: string) => (
-    <div
-      style={{
-        position: 'sticky',
-        bottom: 0,
-        background: phone ? C.bg : C.surface,
-        borderTop: `1px solid ${C.border}`,
-        paddingBottom: phone
-          ? `max(${viewport.below}px, env(safe-area-inset-bottom, 0px))`
-          : 0,
-      }}
-    >
+      show under it.
+      Mounted before its text, or a screen reader says nothing. */
+  const sourcesNotice = (phone: boolean) => {
+    const shown = showsWaiting || showsIncomplete;
+    return (
       <div
-        data-testid={testId}
-        style={{
-          padding: phone ? '10px 18px' : '8px 16px',
-          color: C.mut,
-          fontSize: TYPE.fact,
-          lineHeight: 1.4,
-        }}
+        role="status"
+        style={
+          shown
+            ? {
+                position: 'sticky',
+                bottom: 0,
+                background: phone ? C.bg : C.surface,
+                borderTop: `1px solid ${C.border}`,
+                paddingBottom: phone
+                  ? `max(${viewport.below}px, env(safe-area-inset-bottom, 0px))`
+                  : 0,
+              }
+            : undefined
+        }
       >
-        {text}
+        {shown && (
+          <div
+            data-testid={showsWaiting ? 'search-waiting' : 'search-incomplete'}
+            style={{
+              padding: phone ? '10px 18px' : '8px 16px',
+              color: C.mut,
+              fontSize: TYPE.fact,
+              lineHeight: 1.4,
+            }}
+          >
+            {showsWaiting
+              ? m.search_waiting_named({ countries: countriesLabel(waitingCountries) })
+              : incompleteLabel()}
+          </div>
+        )}
       </div>
-    </div>
-  );
+    );
+  };
 
   const answerStyle = (phone: boolean): React.CSSProperties => ({
     padding: phone ? '14px 18px' : '12px 16px',
@@ -493,7 +550,9 @@ export default function PlaceField(props: PlaceFieldProps) {
         autoCorrect="off"
         spellCheck={false}
         autoFocus={!phone && props.autoFocus}
-        onFocus={phone ? undefined : beginEditing}
+        onFocus={phone ? undefined : () => settling.current || beginEditing()}
+        // Still focused after a pick, a click opens it again
+        onClick={phone ? undefined : beginEditing}
         onBlur={(e) => {
           if (phone || props.onClose) return;
           // Focus moving WITHIN the box (its own ✕) is not leaving the field
@@ -596,7 +655,7 @@ export default function PlaceField(props: PlaceFieldProps) {
           )}
         </div>
       )}
-      {historyCount > 0 && (
+      {rows[0]?.fromHistory && (
         <div style={{ ...kicker(), padding: '10px 16px 2px' }}>
           {m.search_recents_title()}
         </div>
@@ -611,9 +670,9 @@ export default function PlaceField(props: PlaceFieldProps) {
             alignItems: 'center',
             gap: 8,
             padding: phone ? '2px 12px 2px 18px' : '4px 8px 4px 16px',
-            // Where the remembered places end and the geocoder's own
-            // answers start — the two blocks must not read as one list.
-            ...(i === historyCount && historyCount > 0
+            // Between the remembered places and the geocoder's own answers:
+            // the blocks must not read as one list.
+            ...(i > 0 && fromHistory !== rows[i - 1].fromHistory
               ? { borderTop: `1px solid ${C.border}`, marginTop: 4, paddingTop: 8 }
               : phone && i > 0
                 ? { borderTop: `1px solid ${C.border}` }
@@ -708,20 +767,7 @@ export default function PlaceField(props: PlaceFieldProps) {
           {m.search_unavailable()}
         </div>
       )}
-      {showsWaiting &&
-        notice(
-          phone,
-          'search-waiting',
-          m.search_waiting_named({ countries: countriesLabel(waitingCountries) }),
-        )}
-      {showsIncomplete &&
-        notice(
-          phone,
-          'search-incomplete',
-          downCountries.length > 0
-            ? m.search_incomplete_named({ countries: countriesLabel(downCountries) })
-            : m.search_incomplete(),
-        )}
+      {sourcesNotice(phone)}
     </>
   );
 

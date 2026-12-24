@@ -4,6 +4,7 @@
 // first-class outcome: the UI must not claim « Open » without evidence.
 
 import { stationCountry } from '../data/stationIds';
+import type { GeoPoint } from './geo';
 import { isPublicHoliday, type CalendarDate } from './holidays';
 
 export interface HoursRange {
@@ -259,6 +260,28 @@ export function stationClockZone(station: {
 }): string | undefined {
   const zone = stationTimeZone(station);
   return zone && wallClockFormat(zone) ? zone : undefined;
+}
+
+/**
+ * Whether a point is in Great Britain, Ireland or the islands around them. The
+ * south limit follows the Channel: Dungeness is south of Calais.
+ */
+function inBritishIsles({ lat, lng }: GeoPoint): boolean {
+  if (lat > 61 || lng < -11 || lng > 1.8) return false;
+  if (lat > 49.1 && lat < 49.8 && lng > -2.8 && lng < -1.95) return true; // Channel Islands
+  return lat > (lng < 0.5 ? 49.85 : lng < 1.05 ? 50.6 : 51);
+}
+
+/**
+ * The clock of the end of a trip: the one of the station nearest to it, except
+ * across the Channel, where no station has a price and the last one is in France.
+ */
+export function arrivalClockZone(
+  point: GeoPoint,
+  nearest: Parameters<typeof stationClockZone>[0] | undefined,
+): string | undefined {
+  const zone = nearest && stationClockZone(nearest);
+  return zone && inBritishIsles(point) && wallClockFormat('Europe/London') ? 'Europe/London' : zone;
 }
 
 /** `openStatus` of a station, on the wall clock its hours are written in, with

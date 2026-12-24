@@ -54,6 +54,7 @@ import {
   selectStopGap,
   priceGap,
   selectZoneHasList,
+  selectAllAtMaximum,
   selectZoneRows,
   selectZoneTag,
   loadedStationTier,
@@ -981,7 +982,9 @@ describe('selectZoneTag', () => {
     const lu = [at('far', 3, 0, max), at('near', 1, 0, max)]
     expect(tag(zone(lu), 'near')).toEqual({ kind: 'nearest' })
     expect(tag(zone(lu), 'far')).toBeNull()
+    expect(selectAllAtMaximum(zone(lu))).toBe(true)
     // Across the border it is worth saying
+    expect(selectAllAtMaximum(zone([...lu, at('fr', 2, 1.9)]))).toBe(false)
     expect(tag(zone([...lu, at('fr', 2, 1.9)]), 'far')).toEqual({ kind: 'cheapest' })
   })
 
@@ -1746,6 +1749,23 @@ describe('selectRouteAnalysis', () => {
     }
   })
 
+  it('makes one option of two stops that show the same price and the same minutes', () => {
+    const near = corridorStation('near', 1.804, 40)
+    const twin = corridorStation('twin', 1.796, 60, 0.1)
+    const stopOf = (stations: RouteStation[], routeMode: AppStore['routeMode']) =>
+      selectRouteAnalysis(routeApp({ startTankPct: 20, routeMode, routeState: readyState(stations) }))
+        .planStops.map((p) => p.station.id)
+        .join()
+    const optionsOf = (stations: RouteStation[]) =>
+      selectRouteOptions(routeApp({ startTankPct: 20, routeState: readyState(stations) }))
+
+    expect([stopOf([near, twin], 'price'), stopOf([near, twin], 'detour')]).toEqual(['twin', 'near'])
+    expect(optionsOf([near, twin])).toEqual([])
+
+    // One cent apart on screen
+    expect(optionsOf([near, corridorStation('cheaper', 1.794, 60, 0.1)])).toHaveLength(2)
+  })
+
   it('offers no option when every strategy stops at the same place, or none does', () => {
     const only = corridorStation('only', 1.7, 40)
     expect(
@@ -2152,6 +2172,14 @@ describe('selectRouteAnalysis opening hours at arrival', () => {
     const a = at([corridorStation('pt-1', 1.5, 230), corridorStation('es-1', 1.5, 60)])
     expect(a.arrivalTimeZone).toBe('Europe/Lisbon')
     expect(at([corridorStation('demo', 1.5, 60)]).arrivalTimeZone).toBeUndefined()
+  })
+
+  it('tells the arrival across the Channel on the clock of London', () => {
+    const base = routeApp({})
+    const route = { ...base.routeState.route!, polyline: [{ lat: 48.86, lng: 2.35 }, { lat: 51.5, lng: -0.12 }] }
+    const calais = { ...corridorStation('fr-1', 1.5, 200), lat: 50.95, lng: 1.86 }
+    const trip: AppStore = { ...base, routeState: { ...base.routeState, route, stations: [calais] } }
+    expect(selectRouteAnalysis(trip).arrivalTimeZone).toBe('Europe/London')
   })
 })
 

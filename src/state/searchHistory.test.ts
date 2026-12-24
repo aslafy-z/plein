@@ -124,10 +124,54 @@ describe('searchRows', () => {
     expect(rows.some((row) => row.fromHistory)).toBe(false)
   })
 
+  it.each([
+    ['Lyon', 'Gare de Lyon'],
+    ['Paris', '12 Rue de Paris 31000 Toulouse'],
+    ['Nice', 'Venice Beach'],
+  ])('puts the town of « %s » before « %s », looked up before', (town, before) => {
+    const history = [searched(before, 1)]
+    expect(labels(searchRows(history, [place(town)], town.toLowerCase()))).toEqual([town, before])
+    expect(enterChoice(history, [place(town)], town, town, false)).toEqual({ kind: 'pick', place: place(town) })
+  })
+
+  it('keeps the history first while the name is not whole', () => {
+    expect(labels(searchRows([searched('Gare de Lyon', 1)], [place('Lyon')], 'Lyo'))).toEqual(['Gare de Lyon', 'Lyon'])
+  })
+
+  it('keeps it first against a street or a shop of that name', () => {
+    expect(labels(searchRows([searched('Gare de Lyon', 1)], [place('Lyon', 'poi')], 'Lyon'))).toEqual(['Gare de Lyon', 'Lyon'])
+  })
+
   it('leaves the stored history untouched while ordering it', () => {
     const history = [searched('Albi', 1), searched('Pau', 3)]
     searchRows(history, [], '')
     expect(history.map((p) => p.label)).toEqual(['Albi', 'Pau'])
+  })
+})
+
+describe('a pasted position', () => {
+  const paste = (text: string) => searchRows([], [], text)[0].place
+
+  it('is the only row, over the history and the answers of an older text', () => {
+    const history = [{ ...paste('43.6045, 1.4440'), at: 2 }, searched('Toulouse', 1)]
+    const rows = searchRows(history, [place('Toulon')], '43.60450, 1.44400')
+    expect(rows).toEqual([{ place: paste('43.6045, 1.4440'), fromHistory: false }])
+  })
+
+  it('is what Enter takes, before any answer', () => {
+    expect(enterChoice([], [place('Toulon')], 'toulon', '43.6045, 1.4440', true)).toEqual({
+      kind: 'pick',
+      place: paste('43.6045, 1.4440'),
+    })
+  })
+
+  it('is remembered once, apart from the same figures on the other side of Greenwich', () => {
+    const east = pushSearchIn([], paste('43.6045, 1.4440'), 1)
+    expect(pushSearchIn(east, paste('43,6045; 1,4440'), 2)).toHaveLength(1)
+    expect(labels(pushSearchIn(east, paste('43.6045, -1.4440'), 2).map((p) => ({ place: p })))).toEqual([
+      '43.60450, -1.44400',
+      '43.60450, 1.44400',
+    ])
   })
 })
 
@@ -162,6 +206,18 @@ describe('enterChoice', () => {
   it('takes a remembered place matching the text without waiting for the geocoder', () => {
     const choice = enterChoice([searched('Toulon', 1)], [place('Toul')], 'Tou', 'Toulon', true)
     expect(choice).toEqual({ kind: 'pick', place: searched('Toulon', 1) })
+  })
+
+  it('waits for the town when a remembered place only contains the text', () => {
+    const history = [searched('Gare de Lyon', 1)]
+    expect(enterChoice(history, [], null, 'Lyon', true)).toEqual({ kind: 'wait' })
+    expect(enterChoice(history, [place('Lyonnaise', 'street')], 'Lyon', 'Lyon', true)).toEqual({ kind: 'wait' })
+    expect(enterChoice(history, [place('Lyon')], 'Lyon', 'Lyon', true)).toEqual({ kind: 'pick', place: place('Lyon') })
+  })
+
+  it('takes that place once the search has ended without the town', () => {
+    const history = [searched('Gare de Lyon', 1)]
+    expect(enterChoice(history, [], null, 'Lyon', false)).toEqual({ kind: 'pick', place: history[0] })
   })
 
   it('takes the most recent remembered place on an empty query', () => {

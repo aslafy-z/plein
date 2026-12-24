@@ -30,11 +30,12 @@ it lives only in `messages/fr.json`.
   is your call »). It is never a catch-all joiner standing in for the
   punctuation the sentence actually means: a colon when the second part
   explains the first (« Offline: the prices shown may be out of date. »), a
-  comma or a new sentence for a follow-up or an action (« Prices are out of
-  date. Tap to reload »), parentheses for a qualifier (« CNG (compressed
-  natural gas) »), and « · » between a status and the action that fixes it
-  (« Last known position · turn location back on »). A lone « — » standing
-  in for a missing value is a placeholder, not punctuation, and stays.
+  comma or a new sentence for a follow-up (« Reload the page to carry on.
+  Your favorites and settings are kept. »), parentheses for a qualifier
+  (« CNG (compressed natural gas) »), and « · » between a status and the
+  action that fixes it (« Last known position · refresh »), named without
+  « tap »: a mouse reads it too. A lone « — » standing in for a missing
+  value is a placeholder, not punctuation, and stays.
 - **Never hard-wrap commit messages or PR descriptions.** Write each
   paragraph as one long line and let the renderer wrap; only actual
   paragraph breaks get a newline.
@@ -520,8 +521,8 @@ npm run build       # tsc + vite build
   the hashed files the dev server does not have. Each spec serves `dist/`
   itself and can take the host down or deploy a next version under the page.
   Everything else belongs in `e2e/`.
-- **A dozen specs also run in WebKit**, Safari's engine, every Monday and by
-  hand (`playwright.webkit.config.ts`, `.github/workflows/webkit.yml`), and
+- **A dozen specs also run in WebKit** (Safari's engine, the phone layout) **and
+  in Firefox** (the window), every Monday and by hand (`playwright.webkit.config.ts`, `.github/workflows/webkit.yml`), and
   on no pull request but one that touches that check. A spec listed there
   uses nothing only Chromium has (CDP sessions, `clipboard-read`).
 - **Two projects, two layouts.** `mobile` (Pixel 7) and `desktop` (1440×900)

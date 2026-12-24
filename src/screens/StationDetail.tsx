@@ -41,7 +41,7 @@ import { fmtPrice, distLabel, agoLabel, durationLabel, pastDayLabel } from '../l
 import { fuelLabel, openStatusLabel, outageNote, priceMoveLabel, serviceList } from '../lib/labels';
 import { dormantSince, fuelOutage } from '../lib/outages';
 import { SHEET_WIDTH, useIsDesktop } from '../lib/layout';
-import { returnFocus } from '../lib/focus';
+import { byKeyboard, returnFocus } from '../lib/focus';
 import { forgetListPlace } from '../lib/listPlace';
 import { pinInitialsHtml } from '../lib/text';
 import PriceNote from '../components/PriceNote';
@@ -244,11 +244,12 @@ export default function StationDetail() {
   }, [desktop, nearbyId]);
 
   // The phone's page replaces the screen: reading starts at its name. In a
-  // window the list stays beside it, and keeps the focus of its reader.
+  // window the list stays beside it: only the keyboard, which would have to
+  // go through the rest of the list, is taken to the page.
   const titleRef = useRef<HTMLHeadingElement>(null);
   const shownStation = s?.id;
   useEffect(() => {
-    if (!desktop && shownStation) titleRef.current?.focus({ preventScroll: true });
+    if (shownStation && (!desktop || byKeyboard())) titleRef.current?.focus({ preventScroll: true });
   }, [desktop, shownStation]);
   // Closed, the focus goes to what opens this station on the screen under it
   const detailId = useRef(app.detailId);
@@ -580,8 +581,9 @@ export default function StationDetail() {
             borderRadius: 16,
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: 16 }}>
-            <div style={{ flex: 1, minWidth: 0 }}>
+          {/* Enlarged, the price goes under the name */}
+          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '4px 12px', padding: 16 }}>
+            <div style={{ flex: 1 }}>
               <div style={{ color: C.ink, fontSize: TYPE.lead, fontWeight: 700 }}>{fuelLabel(leadFuel)}</div>
               {leadGap != null && (
                 <div
@@ -603,7 +605,7 @@ export default function StationDetail() {
                 ))}
             </div>
             {leadPrice ? (
-              <div style={{ textAlign: 'right' }}>
+              <div style={{ marginLeft: 'auto', textAlign: 'right' }}>
                 <div
                   style={{
                     font: mono(700, TYPE.hero),
@@ -627,6 +629,7 @@ export default function StationDetail() {
                   color: leadOutage ? C.warn : C.mut,
                   fontSize: TYPE.text,
                   fontWeight: 600,
+                  marginLeft: 'auto',
                   textAlign: 'right',
                 }}
               >

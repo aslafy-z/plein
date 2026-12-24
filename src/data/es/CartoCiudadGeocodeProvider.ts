@@ -3,9 +3,9 @@
 // `candidates` autocompletes but never carries coordinates (lat/lng arrive as
 // 0), so each retained candidate is resolved through `find`, which does.
 import { IS_DEV } from '../../lib/env';
-import { titleCase } from '../../lib/text';
 import { placeKey, rankByKind } from '../geocodeRank';
 import type { GeocodeProvider, GeocodeResult, GeocodeSearchOptions, PlaceKind } from '../types';
+import { iberianLabel } from './address';
 
 const BASE =
   (IS_DEV ? '/proxy/cartociudad' : 'https://www.cartociudad.es') + '/geocoder/api/geocoder';
@@ -66,11 +66,6 @@ function isPoint(lat: unknown, lng: unknown): lat is number {
 
 const text = (v: unknown): string => (typeof v === 'string' ? v.trim() : '');
 
-/** "CALLE MAYOR" → "Calle Mayor", as the station addresses; mixed case is left alone */
-function tidy(s: string): string {
-  return s === s.toUpperCase() ? s.split('[').map(titleCase).join('[') : s;
-}
-
 /**
  * What a row says of a candidate. The source packs name, town and municipality
  * into `address`, repeating them: « La Junquera, La Junquera (Caravaca de la
@@ -94,7 +89,7 @@ function describe(c: Candidate): Pick<GeocodeResult, 'label' | 'sublabel' | 'cou
     if (muni && name.endsWith(` (${muni})`)) name = name.slice(0, -` (${muni})`.length);
     const tail = [poblacion, muni].find((v) => v && name.endsWith(`, ${v}`));
     if (tail) name = name.slice(0, -`, ${tail}`.length);
-    name = tidy(name);
+    name = iberianLabel(name);
     town = tail ?? muni;
   }
   const context = [muni, text(c.province)].filter(

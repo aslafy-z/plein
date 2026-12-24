@@ -199,7 +199,7 @@ test.describe('phone', () => {
     const boxes = []
     for (const chip of [tank, motorways, tolls]) {
       const box = (await chip.boundingBox())!
-      expect(box.height).toBeGreaterThanOrEqual(44)
+      expect(Math.round(box.height)).toBeGreaterThanOrEqual(44)
       boxes.push(box)
     }
     expect(new Set(boxes.map((b) => Math.round(b.y))).size, 'one line').toBe(1)

@@ -58,6 +58,26 @@ test('the recentre control is busy while the fix is being acquired', async ({ pa
   await expect(locating).toHaveCount(0)
 })
 
+test('a request never answered stops waiting, and a late answer still counts', async ({ page }) => {
+  await page.clock.install()
+  await page.goto('/')
+  const locating = page.getByRole('button', { name: 'Finding your position…' })
+  await page.clock.runFor(1_000)
+  await expect(locating).toBeVisible()
+
+  // A permission prompt closed without a choice never calls back
+  await page.clock.runFor(11_000)
+  const recentre = page.getByRole('button', { name: 'Recentre on my position' })
+  await expect(recentre).toBeVisible()
+  await expect(locating).toHaveCount(0)
+  const savedFix = () =>
+    page.evaluate(() => JSON.parse(localStorage.getItem('plein.settings.v1') ?? '{}').lastFix?.lat)
+  expect(await savedFix()).toBeUndefined()
+
+  await grantFix(page)
+  await expect.poll(savedFix).toBe(TOULOUSE.lat)
+})
+
 test('tapping recentre says it is locating again', async ({ page }) => {
   await page.goto('/')
   await grantFix(page)

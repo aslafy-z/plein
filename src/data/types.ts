@@ -258,9 +258,10 @@ export interface StationsProvider {
  * cheap fuel means the town far more often than the street of the same name
  * three départements away. `poi` is a named point of interest — an airport, a
  * railway station, a stadium, a monument. `hamlet` is any inhabited or named
- * place smaller than a town or a village.
+ * place smaller than a town or a village. `point` is a bare position the user
+ * pasted, which no source returns.
  */
-export type PlaceKind = 'locality' | 'hamlet' | 'poi' | 'street' | 'address' | 'other';
+export type PlaceKind = 'locality' | 'hamlet' | 'poi' | 'street' | 'address' | 'point' | 'other';
 
 export interface GeocodeResult {
   label: string; // "Bordeaux centre"
@@ -294,8 +295,8 @@ export interface GeocodeSearchOptions {
   near?: GeoPoint;
   /** Towns of the countries without prices too: a trip can end there */
   abroad?: boolean;
-  /** Those towns could not be asked for. The answer stands, no view says a
-      word, but it must not be remembered (`withGeocodeMemo`). */
+  /** The source of those towns did not answer. The rest of the list stands, but
+      it must not be remembered (`withGeocodeMemo`). */
   onAbroadFailed?(): void;
   /**
    * Suggestions known SO FAR, published each time a source lands. « Automatic »

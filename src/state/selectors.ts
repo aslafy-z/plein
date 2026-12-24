@@ -40,7 +40,7 @@ import { travelMatrixKey, type RouteState } from './routePipeline';
 import { fuelOutage, isLiveOutage } from '../lib/outages';
 import { distinctNames } from '../lib/stationNames';
 import { isOldPrice, isOutdatedPrice } from '../lib/priceAge';
-import { knownClosed, stationClockZone, stationOpenStatus, type OpenStatus } from '../lib/hours';
+import { arrivalClockZone, knownClosed, stationClockZone, stationOpenStatus, type OpenStatus } from '../lib/hours';
 import { stationCountry, type StationCountry } from '../data/stationIds';
 import type { Route } from '../data/types';
 import type { AppStore, RouteMode, SortMode } from './store';
@@ -446,6 +446,12 @@ export const selectVisibleForFuel = cached((app: AppStore, fuel: FuelId): Nearby
 /** Stations passing the current filters, for the currently selected fuel */
 export function selectVisible(app: AppStore): NearbyStation[] {
   return selectVisibleForFuel(app, app.fuel);
+}
+
+/** Is every price of the zone the legal maximum? It is then said once for all */
+export function selectAllAtMaximum(app: AppStore): boolean {
+  const prices = selectVisible(app).flatMap((s) => effectivePrice(s, app.fuel) ?? []);
+  return prices.length > 0 && prices.every((p) => p.maximum);
 }
 
 /** Does the circle hold any loaded station, whatever the filters say? */
@@ -1434,7 +1440,7 @@ export function selectStopGap(app: AppStore, view: PlanStopView): number | null 
 
 /** One way to refuel on the trip, and what it comes to */
 export interface RouteOption {
-  /** The strategies that lead to these stops, the first one names the option */
+  /** The strategies that come to these figures, the first one names the option */
   modes: RouteMode[];
   /** €/L, averaged over the litres bought when there are several stops */
   price: number;
@@ -1443,13 +1449,14 @@ export interface RouteOption {
 }
 
 /**
- * The strategies side by side, those with the same stops as one option. They
- * are compared without the user's picks, which belong to every plan. Empty
+ * The strategies side by side, those with the same stops or the same figures
+ * on screen as one option. They are compared without the user's picks, which belong to every plan. Empty
  * when there is nothing to choose between: no stop to make, or a single option.
  */
 export const selectRouteOptions = cachedOnPlan((app): RouteOption[] => {
   const detourMinById = selectDetourMinById(app);
   const stationById = new Map(app.routeState.stations.map((s) => [s.id, s] as const));
+  const options: RouteOption[] = [];
   const byStops = new Map<string, RouteOption>();
   for (const mode of ['balanced', 'price', 'detour'] as const) {
     const plan = selectRoutePlanFor(app, mode, 'free');
@@ -1461,19 +1468,22 @@ export const selectRouteOptions = cachedOnPlan((app): RouteOption[] => {
       continue;
     }
     const litres = plan.stops.reduce((sum, s) => sum + s.purchasedLitres, 0);
-    byStops.set(key, {
-      modes: [mode],
-      price:
-        plan.stops.length === 1 || litres <= 0
-          ? plan.stops[0].priceMilli / 1000
-          : plan.totalPurchaseCostCents / litres / 100,
-      detourMin: plan.stops.reduce(
-        (sum, s) => sum + (detourMinById[s.stationId] ?? stationById.get(s.stationId)?.detourMin ?? 0),
-        0,
-      ),
-    });
+    const price =
+      plan.stops.length === 1 || litres <= 0
+        ? plan.stops[0].priceMilli / 1000
+        : plan.totalPurchaseCostCents / litres / 100;
+    const detourMin = plan.stops.reduce(
+      (sum, s) => sum + (detourMinById[s.stationId] ?? stationById.get(s.stationId)?.detourMin ?? 0),
+      0,
+    );
+    let option = options.find(
+      (o) => priceCents(o.price) === priceCents(price) && o.detourMin === detourMin,
+    );
+    if (option) option.modes.push(mode);
+    else options.push((option = { modes: [mode], price, detourMin }));
+    byStops.set(key, option);
   }
-  return byStops.size > 1 ? [...byStops.values()] : [];
+  return options.length > 1 ? options : [];
 });
 
 /** Opening status of a station when the trip reaches it */
@@ -1514,8 +1524,8 @@ export interface RouteAnalysis {
   /** The departure tank runs dry before the arrival */
   showLimit: boolean;
   arrival: ArrivalEstimate | null;
-  /** The clock of the destination, read off the station nearest to it. The
-      device's when undefined. */
+  /** The clock of the destination (`arrivalClockZone`). The device's when
+      undefined. */
   arrivalTimeZone?: string;
   /** Stops the user picked by hand — constrained into the plan */
   plannedStops: RouteStation[];
@@ -1744,7 +1754,8 @@ export function selectRouteAnalysis(app: AppStore): RouteAnalysis {
       if (!nearestToEnd || fromEnd(s) < fromEnd(nearestToEnd)) nearestToEnd = s;
     }
   }
-  const arrivalTimeZone = nearestToEnd && stationClockZone(nearestToEnd);
+  const end = route?.polyline[route.polyline.length - 1];
+  const arrivalTimeZone = end && arrivalClockZone(end, nearestToEnd);
 
   let arrival: ArrivalEstimate | null = null;
   // Past the last price, the stops to come are not known, nor is the time

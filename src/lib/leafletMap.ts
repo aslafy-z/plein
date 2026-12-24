@@ -31,6 +31,9 @@ export interface LeafletShell {
       the top overlay so the bounds land in the VISIBLE part of the map. Asked
       for while the map is zooming, it runs as soon as that zoom lands. */
   fitBounds(bounds: L.LatLngBounds, opts?: { pad?: number; padY?: number; maxZoom?: number }): void;
+  /** During a zoom, which would drop it, keeps `move` for its end and returns
+      true. The last one kept wins. */
+  waitForZoom(move: () => void): boolean;
   /** Pan so that the point lands in the middle of the VISIBLE map. Waits for
       a zoom to land, like `fitBounds`. */
   panToVisible(point: { lat: number; lng: number }, opts?: { animate?: boolean }): void;
@@ -102,15 +105,17 @@ export function useLeafletMap(options: LeafletShellOptions): LeafletShell {
       mapRef,
       userInteractedRef,
       programmaticUntilRef,
+      waitForZoom(move) {
+        const map = mapRef.current as (L.Map & { _animatingZoom?: boolean }) | null;
+        if (!zoomingToFitRef.current && !map?._animatingZoom) return false;
+        waitingFitRef.current = move;
+        return true;
+      },
       fitBounds(bounds, opts) {
         const map = mapRef.current;
         if (!map) return;
         lastFitRef.current = opts;
-        const animating = (map as L.Map & { _animatingZoom?: boolean })._animatingZoom;
-        if (zoomingToFitRef.current || animating) {
-          waitingFitRef.current = () => shell.fitBounds(bounds, opts);
-          return;
-        }
+        if (shell.waitForZoom(() => shell.fitBounds(bounds, opts))) return;
         const pad = opts?.pad ?? 26;
         const padY = opts?.padY ?? pad;
         // The fit's own move/zoom events must not read as a user takeover
@@ -133,11 +138,7 @@ export function useLeafletMap(options: LeafletShellOptions): LeafletShell {
       panToVisible(point, opts) {
         const map = mapRef.current;
         if (!map) return;
-        const animating = (map as L.Map & { _animatingZoom?: boolean })._animatingZoom;
-        if (zoomingToFitRef.current || animating) {
-          waitingFitRef.current = () => shell.panToVisible(point, opts);
-          return;
-        }
+        if (shell.waitForZoom(() => shell.panToVisible(point, opts))) return;
         programmaticUntilRef.current = Date.now() + PROGRAMMATIC_MS;
         const z = map.getZoom();
         const offset = shell.visibleCenterPoint(map).subtract(map.getSize().divideBy(2));

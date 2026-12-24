@@ -10,7 +10,6 @@
   "unit_size_under_kilobyte": "menys d'1 kB",
   "unit_minutes": "{minutes} min",
   "unit_about": "≈ {value}",
-  "unit_hours": "{hours} h",
   "unit_hours_minutes": "{hours} h {minutes}",
   "time_just_now": "ara mateix",
   "fuel_diesel": "Gasoil",
@@ -153,6 +152,7 @@
   "source_lu_sub": "preu màxim fixat per l'Estat · benzineres d'OpenStreetMap",
   "source_demo_title": "Dades de demostració",
   "source_demo_sub": "sense connexió · conjunt de dades fictici",
+  "place_point": "Punt al mapa",
   "place_france": "França",
   "place_spain": "Espanya",
   "place_andorra": "Andorra",
@@ -221,7 +221,7 @@
   "map_loading_stations": "S'estan cercant benzineres…",
   "map_locating": "S'està cercant la teva posició…",
   "map_geo_last_known": "Última posició coneguda · reactiva la ubicació",
-  "map_geo_old": "Última posició coneguda · toca per actualitzar",
+  "map_geo_old": "Última posició coneguda · actualitza",
   "map_geo_default_pos": "Posició per defecte: Toulouse · activa la ubicació",
   "install_pitch": "Instal·la Plein. per obrir-lo amb un gest, fins i tot sense connexió.",
   "install_action": "⤓ Instal·la l'app",
@@ -254,6 +254,8 @@
   "search_no_results": "Cap lloc no coincideix amb aquesta cerca.",
   "search_incomplete": "La llista pot ser incompleta.",
   "search_incomplete_named": "Sense resposta: {countries}.",
+  "search_incomplete_named_abroad": "Sense resposta: {countries} i les ciutats dels altres països.",
+  "search_incomplete_abroad": "Sense resposta: ciutats dels altres països.",
   "search_waiting_named": "A l'espera de: {countries}.",
   "search_unavailable": "La cerca de llocs no respon en aquest moment. Torna-ho a provar d'aquí a un instant.",
   "sheet_selected_station": "Benzinera seleccionada",
@@ -331,13 +333,13 @@
   "sheet_tag_closer": "+{delta} · {km} km més a prop",
   "sheet_tag_open": "+{delta} · oberta",
   "freshness_refreshing": "s'està actualitzant…",
-  "freshness_stale_title": "Preus desactualitzats. Toca per recarregar",
+  "freshness_stale_title": "Preus desactualitzats · recarrega",
   "freshness_offline": "Preus desactualitzats. Ara mateix no es pot recarregar",
   "freshness_reload_aria": "Recarrega els preus",
   "freshness_age": "{age} · ↻",
   "freshness_not_refreshed": "no actualitzat · {age} · ↻",
   "freshness_old": "Preus del {date} · ↻",
-  "freshness_old_title": "Preus llegits el {date}. Toca per recarregar",
+  "freshness_old_title": "Preus llegits el {date} · recarrega",
   "banner_offline": "Sense connexió: els preus mostrats poden estar desactualitzats.",
   "banner_forced_offline": "Mode fora de línia forçat: els preus mostrats poden estar desactualitzats.",
   "banner_source_down": "Font en temps real no disponible: els preus mostrats poden estar desactualitzats.",
@@ -347,7 +349,7 @@
   "update_reload": "Recarrega",
   "update_part_failed": "Una part de l'aplicació no s'ha pogut carregar.",
   "crash_title": "S'ha produït un problema",
-  "crash_body": "Recarrega la pàgina per continuar. Els teus favorits i la configuració es conserven.",
+  "crash_body": "Recarrega la pàgina per continuar. Les teves preferides i la configuració es conserven.",
   "whatsnew_button_aria": "Mostra les novetats",
   "whatsnew_dismiss_aria": "Amaga les novetats",
   "whatsnew_title": "Novetats",
@@ -452,7 +454,7 @@
   "favorites_empty_body": "Toca l'estrella d'una benzinera per afegir-la aquí.",
   "favorites_explore_map": "Explora el mapa",
   "favorites_no_price": "encara sense preu",
-  "favorites_tap_to_load": "encara sense preu, toca per veure la zona",
+  "favorites_tap_to_load": "encara sense preu · mostra la zona",
   "favorites_remove_aria": "Treu {station} de preferides",
   "route_setup_title": "Ruta",
   "route_from_current_position": "La meva posició",
@@ -491,7 +493,7 @@
   "ribbon_km_marker": "KM {km}",
   "ribbon_prices_from": "Sense preus abans del KM {km}",
   "ribbon_prices_to": "Sense preus després del KM {km}",
-  "ribbon_prices_to_next_fill": "Sense preus després del KM {km} · proper repostatge abans del ≈ KM {next}",
+  "ribbon_prices_to_next_fill": "Sense preus després del KM {km} · proper repostatge abans del ≈ KM {next}",
   "ribbon_autonomy_limit": "≈ KM {km} · límit d'autonomia sense parar",
   "ribbon_recommended_stop": "Parada recomanada",
   "ribbon_picked_stop": "Parada triada",
@@ -604,6 +606,23 @@
       }
     }
   ],
+  "ribbon_stage_plan_stops_next_fill": [
+    {
+      "declarations": [
+        "input count",
+        "input km",
+        "input next",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Pla calculat: {count} parada de repostatge. Sense preus després del KM {km}, proper repostatge abans del KM {next} aproximadament.",
+        "countPlural=other": "Pla calculat: {count} parades de repostatge. Sense preus després del KM {km}, proper repostatge abans del KM {next} aproximadament."
+      }
+    }
+  ],
   "ribbon_stage_plan_infeasible": "Autonomia insuficient: cap pla de repostatge no és possible.",
   "ribbon_departure": "Sortida · {place}",
   "ribbon_departure_tank": "Dipòsit {percent} % · autonomia ≈ {km} km",
@@ -692,7 +711,7 @@
   "settings_geo_denied": "bloquejada: permet-la a la configuració del navegador",
   "settings_geo_unavailable": "no disponible en aquest dispositiu",
   "settings_geo_pending": "no sol·licitada",
-  "settings_geo_failed": "posició no trobada, toca per tornar-ho a provar",
+  "settings_geo_failed": "posició no trobada · torna-ho a provar",
   "settings_geo_locating": "s'està cercant…",
   "settings_geo_enable": "Activa",
   "settings_geo_value_on": "activada",

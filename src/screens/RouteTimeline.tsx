@@ -168,9 +168,21 @@ export function stageSentence(
           m.ribbon_stage_plan_direct()
         );
       }
-      if (plan.status === 'planned') return m.ribbon_stage_plan_stops({ count: plan.stops.length });
-      return s.corridorMissing
-        ? m.ribbon_plan_incomplete({ countries: countriesLabel(s.corridorMissing) })
+      if (plan.status === 'planned') {
+        const count = plan.stops.length;
+        return plan.nextFillKm == null || priceEdges.toKm == null
+          ? m.ribbon_stage_plan_stops({ count })
+          : m.ribbon_stage_plan_stops_next_fill({
+              count,
+              km: Math.round(priceEdges.toKm),
+              next: plan.nextFillKm,
+            });
+      }
+      if (s.corridorMissing) {
+        return m.ribbon_plan_incomplete({ countries: countriesLabel(s.corridorMissing) });
+      }
+      return plan.diagnostics?.noStationInRange && priceEdges.fromKm != null
+        ? m.ribbon_prices_from({ km: Math.round(priceEdges.fromKm) })
         : m.ribbon_stage_plan_infeasible();
     }
     return m.ribbon_stage_stations({ count: s.stations.length });
@@ -889,7 +901,7 @@ export default function RouteTimeline() {
                     <span style={{ font: mono(700, TYPE.text), whiteSpace: 'nowrap' }}>
                       {fmtPrice(price)} €
                     </span>
-                    <span style={{ whiteSpace: 'nowrap' }}>
+                    <span>
                       {narrow
                         ? m.ribbon_detour_short({ minutes: detourMin })
                         : detourLabel(detourMin)}

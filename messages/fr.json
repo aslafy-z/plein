@@ -10,7 +10,6 @@
   "unit_size_under_kilobyte": "moins de 1 ko",
   "unit_minutes": "{minutes} min",
   "unit_about": "≈ {value}",
-  "unit_hours": "{hours} h",
   "unit_hours_minutes": "{hours} h {minutes}",
   "time_just_now": "à l'instant",
   "fuel_diesel": "Gazole",
@@ -149,6 +148,7 @@
   "source_lu_sub": "prix maximum fixé par l'État · stations OpenStreetMap",
   "source_demo_title": "Données de démonstration",
   "source_demo_sub": "hors ligne · jeu de données fictif",
+  "place_point": "Point sur la carte",
   "place_france": "France",
   "place_spain": "Espagne",
   "place_andorra": "Andorre",
@@ -217,7 +217,7 @@
   "map_loading_stations": "Recherche des stations…",
   "map_locating": "Recherche de votre position…",
   "map_geo_last_known": "Dernière position connue · réactiver la localisation",
-  "map_geo_old": "Dernière position connue · touchez pour actualiser",
+  "map_geo_old": "Dernière position connue · actualiser",
   "map_geo_default_pos": "Position par défaut : Toulouse · activer la localisation",
   "install_pitch": "Installez Plein. pour l'ouvrir d'un geste, même hors ligne.",
   "install_action": "⤓ Installer l'app",
@@ -250,6 +250,8 @@
   "search_no_results": "Aucun lieu ne correspond à cette recherche.",
   "search_incomplete": "Liste peut-être incomplète.",
   "search_incomplete_named": "Sans réponse : {countries}.",
+  "search_incomplete_named_abroad": "Sans réponse : {countries} et les villes des autres pays.",
+  "search_incomplete_abroad": "Sans réponse : villes des autres pays.",
   "search_waiting_named": "En attente de : {countries}.",
   "search_unavailable": "La recherche de lieux ne répond pas pour le moment. Réessayez dans un instant.",
   "sheet_selected_station": "Station sélectionnée",
@@ -327,13 +329,13 @@
   "sheet_tag_closer": "+{delta} · {km} km plus près",
   "sheet_tag_open": "+{delta} · ouverte",
   "freshness_refreshing": "actualisation…",
-  "freshness_stale_title": "Prix non actualisés. Toucher pour recharger",
+  "freshness_stale_title": "Prix non actualisés · recharger",
   "freshness_offline": "Prix non actualisés. Impossible de recharger pour le moment",
   "freshness_reload_aria": "Recharger les prix",
   "freshness_age": "{age} · ↻",
   "freshness_not_refreshed": "non actualisé · {age} · ↻",
   "freshness_old": "Prix du {date} · ↻",
-  "freshness_old_title": "Prix relevés le {date}. Toucher pour recharger",
+  "freshness_old_title": "Prix relevés le {date} · recharger",
   "banner_offline": "Hors ligne : les prix affichés peuvent dater.",
   "banner_forced_offline": "Mode hors ligne forcé : les prix affichés peuvent dater.",
   "banner_source_down": "Source temps réel indisponible : les prix affichés peuvent dater.",
@@ -448,7 +450,7 @@
   "favorites_empty_body": "Touchez l'étoile d'une station pour l'ajouter ici.",
   "favorites_explore_map": "Explorer la carte",
   "favorites_no_price": "pas encore de prix",
-  "favorites_tap_to_load": "pas encore de prix, toucher pour voir la zone",
+  "favorites_tap_to_load": "pas encore de prix · voir la zone",
   "favorites_remove_aria": "Retirer {station} des favoris",
   "route_setup_title": "Trajet",
   "route_from_current_position": "Ma position",
@@ -487,7 +489,7 @@
   "ribbon_km_marker": "KM {km}",
   "ribbon_prices_from": "Pas de prix avant KM {km}",
   "ribbon_prices_to": "Pas de prix après KM {km}",
-  "ribbon_prices_to_next_fill": "Pas de prix après KM {km} · prochain plein avant ≈ KM {next}",
+  "ribbon_prices_to_next_fill": "Pas de prix après KM {km} · prochain plein avant ≈ KM {next}",
   "ribbon_autonomy_limit": "≈ KM {km} · limite d'autonomie sans arrêt",
   "ribbon_recommended_stop": "Arrêt conseillé",
   "ribbon_picked_stop": "Arrêt choisi",
@@ -598,6 +600,23 @@
       }
     }
   ],
+  "ribbon_stage_plan_stops_next_fill": [
+    {
+      "declarations": [
+        "input count",
+        "input km",
+        "input next",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Plan calculé : {count} arrêt carburant. Pas de prix après KM {km}, prochain plein avant KM {next} environ.",
+        "countPlural=other": "Plan calculé : {count} arrêts carburant. Pas de prix après KM {km}, prochain plein avant KM {next} environ."
+      }
+    }
+  ],
   "ribbon_stage_plan_infeasible": "Autonomie insuffisante : aucun plan de ravitaillement possible.",
   "ribbon_departure": "Départ · {place}",
   "ribbon_departure_tank": "Réservoir {percent} % · autonomie ≈ {km} km",
@@ -686,7 +705,7 @@
   "settings_geo_denied": "bloquée : autorisez-la dans les réglages du navigateur",
   "settings_geo_unavailable": "indisponible sur cet appareil",
   "settings_geo_pending": "non demandée",
-  "settings_geo_failed": "position introuvable, touchez pour réessayer",
+  "settings_geo_failed": "position introuvable · réessayer",
   "settings_geo_locating": "recherche en cours…",
   "settings_geo_enable": "Activer",
   "settings_geo_value_on": "activée",

@@ -565,6 +565,17 @@ describe('MergedGeocodeProvider — naming what did not answer', () => {
   })
 })
 
+describe('MergedGeocodeProvider — the centre of a town', () => {
+  it('asks the sources and the known towns for the town itself', async () => {
+    const asked: string[] = []
+    const provider: GeocodeProvider = { search: async (query) => (asked.push(query), []) }
+    const findTown = vi.fn(() => null)
+    await new MergedGeocodeProvider([{ country: 'fr', provider }], findTown).search('toulouse centre')
+    expect(asked).toEqual(['toulouse'])
+    expect(findTown).toHaveBeenCalledWith('toulouse')
+  })
+})
+
 describe('MergedGeocodeProvider — naming what is still out', () => {
   const place = (label: string): GeocodeResult => ({
     label,
@@ -853,7 +864,7 @@ describe('MergedGeocodeProvider — the towns of the other countries', () => {
     expect((await search).map((p) => p.label)).toEqual(['Munich', 'Munich-sur-Loire'])
   })
 
-  it('says nothing to the view of their silence, and has the answer asked again', async () => {
+  it('says apart from the countries that their source did not answer', async () => {
     const onIncomplete = vi.fn()
     const onAbroadFailed = vi.fn()
     const merged = new MergedGeocodeProvider(fr(async () => [place('Toulouse')]), undefined, { search: failing })

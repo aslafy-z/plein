@@ -5,6 +5,7 @@
 // they answered a moment earlier. An address is stable for minutes, not across
 // a reload — this is a memory tier, nothing here is ever persisted.
 import { TtlLru } from '../lib/lru';
+import { pointPlace } from './geocodeRank';
 import type { GeocodeProvider, GeocodeResult, GeocodeSearchOptions } from './types';
 
 const MAX_ENTRIES = 50;
@@ -17,7 +18,8 @@ const TTL_MS = 10 * 60_000;
  * failed out of): it is returned, but the next identical query asks again, so
  * the missing part comes back as soon as its source does. A hit still calls
  * `onPartial`, so a caller that paints from it (« Automatic » fills its list
- * as sources land) sees the same sequence as on a miss.
+ * as sources land) sees the same sequence as on a miss. A text that is a bare
+ * position is its own answer: no source is asked.
  */
 export function withGeocodeMemo(
   inner: GeocodeProvider,
@@ -27,6 +29,8 @@ export function withGeocodeMemo(
   const memo = new TtlLru<GeocodeResult[]>(MAX_ENTRIES, TTL_MS);
   return {
     async search(query: string, opts?: GeocodeSearchOptions): Promise<GeocodeResult[]> {
+      const pasted = pointPlace(query);
+      if (pasted) return [pasted];
       // The home country reorders a merged list, so where the map looks is part
       // of the question — to ~11 km, which is finer than any border matters.
       const near = opts?.near;
@@ -47,6 +51,7 @@ export function withGeocodeMemo(
         },
         onAbroadFailed: () => {
           complete = false;
+          opts?.onAbroadFailed?.();
         },
       });
       if (complete) memo.set(key, results);
