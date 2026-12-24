@@ -32,7 +32,7 @@ test('a searched place is still in the URL once the search closes', async ({ pag
   await expect.poll(() => params(page).get('ll')).not.toBeNull()
   const home = params(page).get('ll')
 
-  await page.getByLabel('Search for a place').click()
+  await page.getByLabel('Search a place').click()
   await page.getByPlaceholder('Town, address…').fill('Marseille')
   await page.getByTestId('place-row').first().click()
   await expect(page.getByPlaceholder('Town, address…')).toHaveCount(0)

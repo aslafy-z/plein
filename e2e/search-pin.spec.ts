@@ -58,7 +58,7 @@ test('a searched place keeps its pin through a pan, and the pin leads back to it
   await gotoMap(page)
   await expect(page.locator(PIN)).toHaveCount(0)
 
-  await page.getByLabel('Search for a place').click()
+  await page.getByLabel('Search a place').click()
   await page.getByPlaceholder('Town, address…').fill('capitole')
   await page.getByText('Capitole').first().click()
 
@@ -89,7 +89,7 @@ test('a searched place keeps its pin through a pan, and the pin leads back to it
 
 test('a tap on the pin right after a pan keeps the name', async ({ page }) => {
   await gotoMap(page)
-  await page.getByLabel('Search for a place').click()
+  await page.getByLabel('Search a place').click()
   await page.getByPlaceholder('Town, address…').fill('capitole')
   await page.getByText('Capitole').first().click()
   const pill = page.locator('.search-box')

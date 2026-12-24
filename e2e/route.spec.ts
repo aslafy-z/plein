@@ -83,7 +83,7 @@ test('route comparison: map-first shell, tour, station detail and history', asyn
   // ── One place history: the destination picked in the route search is
   // offered back by the MAP's search ──
   await page.getByText('Map', { exact: true }).click()
-  await page.getByLabel('Search for a place').click()
+  await page.getByLabel('Search a place').click()
   const suggestions = page.getByTestId('search-suggestions')
   await expect(suggestions.getByText('Recent')).toBeVisible()
   await expect(suggestions.getByText('Bordeaux centre')).toBeVisible()

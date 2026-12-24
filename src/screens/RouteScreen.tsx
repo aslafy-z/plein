@@ -37,6 +37,7 @@ import {
   effectivePrice,
   routeStationTier,
   selectStopGap,
+  tripName,
 } from '../state/store';
 import { lastTripAt } from '../state/persist';
 import { isOldPrice } from '../lib/priceAge';
@@ -599,7 +600,7 @@ function RouteLead({
                   whiteSpace: 'nowrap',
                 }}
               >
-                {first.station.name}
+                {tripName(analysis, first.station)}
               </div>
               <div
                 data-testid="route-lead-where"
