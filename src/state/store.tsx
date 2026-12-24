@@ -571,6 +571,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [prevScreen, setPrevScreen] = useState<Screen>('map');
   const [fuel, setFuel] = useState<FuelId>(initialMap.fuel ?? persisted.fuel ?? 'diesel');
   usePersisted('fuel', fuel);
+  // A fuel the user picks is theirs, even when a link already shows it: the
+  // value does not change then, and `usePersisted` has nothing to write
+  const chooseFuel = useCallback((f: FuelId) => {
+    setFuel(f);
+    savePersisted({ fuel: f });
+  }, []);
   const [sort, setSort] = useState<SortMode>('recommended');
   const [radius, setRadiusState] = useState<number>(
     initialMap.radius != null
@@ -1533,14 +1539,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setTankState(preset.tank);
     setConsumptionState(preset.consumption);
     // A motorcycle runs on SP95-E10, not diesel — the fuel follows the profile
-    setFuel(preset.fuel);
-    // `fuel` rides along through `usePersisted`
+    chooseFuel(preset.fuel);
     savePersisted({ vehicle: v, tank: preset.tank, consumption: preset.consumption });
     // The road depends on it, like the avoid options above
     if (v === vehicle) return;
     dropStart();
     setRouteReady(false);
-  }, [dropStart, vehicle]);
+  }, [chooseFuel, dropStart, vehicle]);
 
   const startRoute = useCallback(async (
     toPick?: RouteDestinationPick,
@@ -1954,7 +1959,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const finishOnboarding = useCallback(
     (chosen: FuelId, withGeoloc: boolean) => {
-      setFuel(chosen);
+      chooseFuel(chosen);
       // Everything already in the log is simply how the app is to a newcomer
       const latest = latestChangelogId(CHANGELOG);
       savePersisted({ onboarded: true, sheetHint: true, changelogSeen: latest });
@@ -1969,7 +1974,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setDetailId(target?.detailId ?? null);
       setScreen(target?.screen ?? 'map');
     },
-    [declineLocation, locate],
+    [chooseFuel, declineLocation, locate],
   );
 
   const store = useMemo<AppStore>(
@@ -1980,7 +1985,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       back,
       openStation,
       fuel,
-      setFuel,
+      setFuel: chooseFuel,
       sort,
       setSort,
       radius,
@@ -2092,7 +2097,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       whatsNewFresh,
     }),
     [
-      screen, prevScreen, go, back, openStation, fuel, setFuel, sort, radius, setRadius,
+      screen, prevScreen, go, back, openStation, fuel, chooseFuel, sort, radius, setRadius,
       brandSel, toggleBrand, brandDiscounts, setBrandDiscount, serviceTags, mapSheet, resetFilters, userPos, geoStatus,
       geoLocating, hoursAt, requestGeolocation, searchPos, searchLabel, searchPin, setSearchArea, resetSearchToUser,
       searchOpen, setSearchOpenNav,
