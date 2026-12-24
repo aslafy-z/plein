@@ -138,6 +138,56 @@ test('an update cut half-way leaves the previous version', async ({ page, host }
   expect(await running(page)).toBe(before)
 })
 
+test.describe('opened in the seconds of a deploy', () => {
+  // What the browser says of a page answered in place of a script
+  test.use({ expectedErrors: /module script/ })
+
+  const ENTRY = /^\/assets\/index-[^/]*\.js$/
+  /** How many times the page is opened, from now on */
+  const openings = (page: Page) => {
+    const seen = { count: 0 }
+    page.on('request', (r) => {
+      if (r.isNavigationRequest()) seen.count++
+    })
+    return seen
+  }
+
+  test('the page of the version before, whose script is gone', async ({ page, host }) => {
+    host.deployNext()
+    host.state.staleShells = 1
+    const seen = openings(page)
+    await page.goto(host.url)
+    await expect(card(page)).toBeVisible()
+    expect(seen.count).toBe(2)
+    expect(await page.evaluate(() => sessionStorage.getItem('plein.reloaded'))).toBeNull()
+  })
+
+  test('the new page, whose script comes a moment later', async ({ page, host }) => {
+    host.state.missing = { path: ENTRY, times: 1 }
+    const seen = openings(page)
+    await page.goto(host.url)
+    await expect(card(page)).toBeVisible()
+    expect(seen.count).toBe(2)
+  })
+
+  test('a script that never comes: one reload, not a loop', async ({ page, host }) => {
+    host.state.missing = { path: ENTRY, times: Infinity }
+    const seen = openings(page)
+    await page.goto(host.url)
+    await expect.poll(() => seen.count).toBe(2)
+    await page.waitForTimeout(3000)
+    expect(seen.count).toBe(2)
+  })
+
+  test('a host that does not answer: no reload', async ({ page, host }) => {
+    host.state.cut = ENTRY
+    const seen = openings(page)
+    await page.goto(host.url)
+    await page.waitForTimeout(3000)
+    expect(seen.count).toBe(1)
+  })
+})
+
 test.describe('phone', () => {
   phoneOnly('in a window Settings opens over the map, whose files are then loaded')
 

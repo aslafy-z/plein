@@ -42,3 +42,10 @@ createRoot(document.getElementById('root')!).render(
     </ErrorBoundary>
   </StrictMode>,
 );
+
+// The app has started: index.html may reload once more on a later visit
+try {
+  sessionStorage.removeItem('plein.reloaded');
+} catch {
+  /* no storage, no reload either */
+}

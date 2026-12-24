@@ -35,7 +35,12 @@ export async function serveBuild() {
     down: false,
     /** Paths cut off mid-way, everything else answering */
     cut: null as RegExp | null,
+    /** How many more times the page is the one of the version before */
+    staleShells: 0,
+    /** Files not there yet: the page answers for them, that many times */
+    missing: { path: /^$/, times: 0 },
   }
+  let previous = DIST
   const server = createServer((req, res) => {
     const path = new URL(req.url ?? '/', 'http://localhost').pathname
     if (state.down || state.cut?.test(path)) {
@@ -43,7 +48,13 @@ export async function serveBuild() {
       return
     }
     const asked = join(root, path)
-    const file = existsSync(asked) && statSync(asked).isFile() ? asked : join(root, 'index.html')
+    const held = state.missing.times > 0 && state.missing.path.test(path)
+    if (held) state.missing.times--
+    let file = existsSync(asked) && statSync(asked).isFile() && !held ? asked : join(root, 'index.html')
+    if (req.headers['sec-fetch-dest'] === 'document' && state.staleShells > 0) {
+      state.staleShells--
+      file = join(previous, 'index.html')
+    }
     res.writeHead(200, {
       'content-security-policy': policy,
       'content-type': TYPES[extname(file)] ?? 'application/octet-stream',
@@ -81,6 +92,7 @@ export async function serveBuild() {
         }
       }
       for (const name of names) renameSync(join(assets, name), join(assets, renamed(name)))
+      previous = root
       root = next
     },
     async close() {
