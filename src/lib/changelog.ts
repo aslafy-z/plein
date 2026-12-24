@@ -69,8 +69,8 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
     items: [
       m.changelog_2026_12_25_item_favorites,
       m.changelog_2026_12_25_item_abroad,
+      m.changelog_2026_12_25_item_holidays,
       m.changelog_2026_12_25_item_trip,
-      m.changelog_2026_12_25_item_data,
     ],
     details: releaseNotesUrl('2026-12-25'),
   },
