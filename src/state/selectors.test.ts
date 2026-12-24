@@ -99,6 +99,7 @@ function app(over: Partial<AppStore> = {}): AppStore {
     fuel: 'diesel' as FuelId,
     radius: 5,
     brandSel: [],
+    brandDiscounts: {},
     serviceTags: {},
     sort: 'price',
     userPos: BASE,
@@ -170,6 +171,7 @@ describe('selectVisible', () => {
       app({ radius: 5, searchPos: north(4), stations: partial() }),
       // Brands may still be missing from the list
       app({ radius: 5, brandSel: ['Avia'], stations: partial() }),
+      app({ radius: 5, brandDiscounts: { Avia: 5 }, stations: partial() }),
     ]
     for (const a of past) {
       expect(selectVisible(a)).toEqual([])

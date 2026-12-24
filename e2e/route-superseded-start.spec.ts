@@ -93,9 +93,9 @@ test('a destination picked while the departure is looked up is the trip computed
 test('a trip still being looked up does not bring back a user who left', async ({ page }) => {
   const trip = await mockTrip(page)
   await startFromTypedAlbi(page, trip)
-  // What the search still covers is closed first: the phone's full screen, the
-  // departure's list on a window
-  await page.getByRole('button', { name: /^(Close the search|Back to the map)$/ }).first().click()
+  // A phone's search covers the whole screen
+  if (page.viewportSize()!.width < 960)
+    await page.getByRole('button', { name: 'Close the search' }).click()
   await page.getByText('Favorites', { exact: true }).click()
   await expect(page).toHaveURL(/\/favorites$/)
   const url = page.url()

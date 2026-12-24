@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { watchForUpdate } from '../lib/appUpdate';
 import { m } from '../paraglide/messages.js';
 import { C, TYPE } from '../theme';
+import Chip from './Chip';
 
 /**
  * Offers a reload once a newer build is deployed. The reload is never automatic:
@@ -48,12 +49,9 @@ function ReloadBar({ message }: { message: string }) {
       }}
     >
       <span style={{ flex: 1 }}>{message}</span>
-      <button
-        onClick={() => location.reload()}
-        style={{ color: C.accent, fontWeight: 800, fontSize: TYPE.fact, cursor: 'pointer' }}
-      >
+      <Chip size="small" onClick={() => location.reload()}>
         {m.update_reload()}
-      </button>
+      </Chip>
     </div>
   );
 }

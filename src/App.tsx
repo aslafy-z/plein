@@ -75,6 +75,11 @@ export default function App() {
   // A fiche takes the whole phone screen, tab bar included — there is nothing
   // else to look at on 400px. A window keeps the side navigation up: the fiche
   // is one page of the app, not a mode the user has to back out of blind.
+  // A phone has no card: one open when the window narrows ends there
+  const { closeShareCard } = app;
+  useEffect(() => {
+    if (!desktop) closeShareCard();
+  }, [desktop, closeShareCard]);
   const showTabBar = !desktop && NAV_SCREENS.includes(screen);
   const showSideNav = desktop && (NAV_SCREENS.includes(screen) || screen === 'detail');
 

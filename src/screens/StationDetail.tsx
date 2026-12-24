@@ -111,6 +111,7 @@ function StationMiniMap({ station, tier }: { station: Station; tier: PriceTier }
   return (
     <div
       ref={containerRef}
+      role="group"
       aria-label={m.detail_map_aria()}
       style={{ position: 'absolute', inset: 0, background: C.mapBg }}
     />
@@ -420,6 +421,7 @@ export default function StationDetail() {
           </button>
           <button
             onClick={() => app.back()}
+            className="reach"
             aria-label={m.detail_back_aria()}
             title={m.detail_back_aria()}
             style={{
@@ -441,6 +443,7 @@ export default function StationDetail() {
           {/* Share the fiche — native sheet where it exists, clipboard elsewhere */}
           <button
             onClick={() => app.shareStation(s)}
+            className="reach"
             aria-label={m.detail_share_aria()}
             style={{
               position: 'absolute',
@@ -461,6 +464,7 @@ export default function StationDetail() {
           {/* Pin to Favorites */}
           <button
             onClick={onToggleFavorite}
+            className="reach"
             aria-label={favoriteAria}
             style={{
               position: 'absolute',
