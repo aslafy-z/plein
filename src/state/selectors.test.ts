@@ -25,6 +25,7 @@ import {
   selectAdBlueAnswerable,
   selectRangeLimitKm,
   selectByPrice,
+  selectFocusLeftOut,
   selectFocusStation,
   selectMapStations,
   selectPriceRange,
@@ -981,6 +982,48 @@ describe('loadedStationTier', () => {
       expect(tiers[s.id]).toBe(stationTier(a, s, selectPriceStats(a)))
     }
     expect(loadedStationTier(a, 'nowhere')).toBe('mid')
+  })
+})
+
+describe('selectFocusStation', () => {
+  const data = [
+    station({ id: 'esso', ...north(1), prices: diesel(1.6), brand: 'Esso' }),
+    station({ id: 'total', ...north(2), prices: diesel(1.8), brand: 'TotalEnergies' }),
+    station({ id: 'lpg', ...north(3), prices: { lpg: { value: 0.9 } }, brand: 'Esso' }),
+  ]
+  const zone = (over: Partial<AppStore>) =>
+    app({
+      stations: { status: 'ready', data, activeSource: 'demo', refreshing: false },
+      brandSel: ['Esso'],
+      ...over,
+    })
+  const drawn = (a: AppStore) => selectMapStations(a).map((s) => s.id)
+
+  it('keeps the station asked for, whatever the filters and the fuel', () => {
+    expect(drawn(zone({}))).toEqual(['esso'])
+    for (const id of ['total', 'lpg']) {
+      const a = zone({ focusStationId: id })
+      expect(selectFocusStation(a)?.id).toBe(id)
+      expect(selectFocusLeftOut(a)?.id).toBe(id)
+      expect(drawn(a)).toEqual(['esso', id])
+      // The zone itself still follows the filters
+      expect(selectVisible(a).map((s) => s.id)).toEqual(['esso'])
+      expect(selectRecommended(a)?.id).toBe('esso')
+    }
+  })
+
+  it('finds it among the areas painted earlier', () => {
+    const a = zone({
+      focusStationId: 'total',
+      stations: { status: 'ready', data: [data[0]], others: [data[1]], activeSource: 'demo', refreshing: false },
+    })
+    expect(drawn(a)).toEqual(['esso', 'total'])
+  })
+
+  it('leaves out nothing that passes, and nothing it does not know', () => {
+    expect(selectFocusLeftOut(zone({ focusStationId: 'esso' }))).toBeNull()
+    expect(drawn(zone({ focusStationId: 'esso' }))).toEqual(['esso'])
+    expect(selectFocusStation(zone({ focusStationId: 'gone' }))).toBeNull()
   })
 })
 

@@ -150,11 +150,12 @@ function pricedIds(app: AppStore, map: L.Map, bounds: L.LatLngBounds | null): Se
   const recoId = selectRecommended(app)?.id;
   const zoom = map.getZoom() ?? FIRST_PASS_ZOOM;
   const pins = selectMapStations(app).map((s) => {
-    const price = effectivePrice(s, app.fuel)!;
+    // Only the selected one may lack a price
+    const price = effectivePrice(s, app.fuel);
     return {
       s,
-      cents: priceCents(price.value),
-      label: fmtPrice(price.value),
+      cents: price ? priceCents(price.value) : Infinity,
+      label: fmtPrice(price?.value),
       old: isOldPrice(price, app.fuel, app.hoursAt),
       inView: bounds == null || bounds.contains([s.lat, s.lng]),
       // Selected first: nothing may cover it
@@ -743,7 +744,7 @@ export default function MapCanvas({
       const focused = app.focusStationId === s.id;
       if (area && !best && !focused && !area.contains([s.lat, s.lng])) continue;
       const dot = !priced.has(s.id);
-      const price = effectivePrice(s, app.fuel)!.value;
+      const price = effectivePrice(s, app.fuel)?.value;
       const tier = stationTier(app, s, stats);
       const deal = tier === 'deal';
       const old = isOldPrice(effectivePrice(s, app.fuel), app.fuel, app.hoursAt);
@@ -769,8 +770,8 @@ export default function MapCanvas({
       const z = focused ? 2000 : best ? 1000 : dot ? (deal ? -200 : -400) : deal ? 500 : 0;
       // A pin is a focusable button: name it with the station, not the bare
       // price its bubble shows (and a dot shows nothing at all)
-      const label = m.map_pin_label({ name, price: fmtPrice(price) });
-      const station = { id: s.id, name, price: `${fmtPrice(price)} €` };
+      const label = price == null ? name : m.map_pin_label({ name, price: fmtPrice(price) });
+      const station = { id: s.id, name, price: price == null ? undefined : `${fmtPrice(price)} €` };
 
       if (existing) {
         existing.marker.setIcon(icon);

@@ -578,11 +578,11 @@ export function selectNearestOutside(
 }
 
 /**
- * Every pin the map draws: the painted area's, then those of the areas
- * painted earlier this session (`StationsState.others`), under the same
- * filters. Panning out of one area into the next keeps the first one's pins.
+ * The painted area's pins, then those of the areas painted earlier this
+ * session (`StationsState.others`), under the same filters. Panning out of one
+ * area into the next keeps the first one's pins.
  */
-export const selectMapStations = cached((app: AppStore): NearbyStation[] => {
+const selectFilteredPins = cached((app: AppStore): NearbyStation[] => {
   const others = app.stations.others ?? [];
   if (!others.length) return selectAreaPins(app);
   const fromZone = !selectTripOriginKnown(app);
@@ -591,6 +591,26 @@ export const selectMapStations = cached((app: AppStore): NearbyStation[] => {
     others.map((s) => enrichDistance(app, s, fromZone)),
   ).filter((s) => effectivePrice(s, app.fuel) != null && passesBrand(app, s));
   return [...selectAreaPins(app), ...extra];
+});
+
+/**
+ * The selected station when the filters or the fuel leave it out. It may come
+ * from a trip or a link, which read no filter: it was asked for by name.
+ */
+export const selectFocusLeftOut = cached((app: AppStore): NearbyStation | null => {
+  const asked = (s: Station) => s.id === app.focusStationId;
+  if (!app.focusStationId || selectFilteredPins(app).some(asked)) return null;
+  const earlier = app.stations.others?.find(asked);
+  return (
+    selectEnriched(app).find(asked) ??
+    (earlier ? enrichDistance(app, earlier, !selectTripOriginKnown(app)) : null)
+  );
+});
+
+/** Every pin the map draws: those the filters keep, and the selected one */
+export const selectMapStations = cached((app: AppStore): NearbyStation[] => {
+  const leftOut = selectFocusLeftOut(app);
+  return leftOut ? [...selectFilteredPins(app), leftOut] : selectFilteredPins(app);
 });
 
 /**
@@ -757,7 +777,7 @@ export const selectRecommended = cached((app: AppStore): NearbyStation | null =>
 /**
  * Station currently selected on the map (pin tapped / list row tapped).
  * Resolved against the map pins so a station outside the radius circle can
- * still be selected; null when the selection no longer matches the filters.
+ * still be selected; null when no loaded area holds it.
  */
 export const selectFocusStation = cached((app: AppStore): NearbyStation | null => {
   if (!app.focusStationId) return null;
