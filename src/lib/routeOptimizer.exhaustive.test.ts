@@ -56,6 +56,11 @@ function cheapest(input: OptimizerInput, only?: readonly Stop[]): number | null 
   const speed = (input.direct.distanceKm / input.direct.durationMin) * 60
   const perLeg = speedConsumptionFactor(speed)
   const credit = Math.min(...input.stations.map((s) => s.priceMilli))
+  // What a full tank holds beyond the litres the trip has to buy
+  const tripLitres = litresForKm(input.direct.distanceKm, input.consumptionLitresPer100Km) * perLeg
+  const toBuy = units(tripLitres + (input.minDestinationFuelLitres ?? 0)) - start
+  const spare =
+    input.strategy === 'balanced' ? Math.max(0, Math.round(tank - Math.max(0, toBuy))) : 0
   const required = new Set(input.requiredStationIds)
   const { stations, strategy } = input
   let best: number | null = null
@@ -99,6 +104,7 @@ function cheapest(input: OptimizerInput, only?: readonly Stop[]): number | null 
             money -
               lost +
               stopCost(strategy) +
+              spare * (station.priceMilli - credit) +
               (required.size && !required.has(station.id) ? UNPICKED : 0) +
               bought * station.priceMilli,
             time,
