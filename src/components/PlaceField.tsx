@@ -19,6 +19,8 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { C, TYPE, kicker } from '../theme';
+import BackIcon from './BackIcon';
+import CrossIcon from './CrossIcon';
 import { m } from '../paraglide/messages.js';
 import type { GeocodeCountry, GeocodeResult } from '../data/types';
 import { countriesLabel, placeSublabel } from '../lib/labels';
@@ -692,13 +694,10 @@ export default function PlaceField(props: PlaceFieldProps) {
               alignSelf: 'stretch',
               display: 'flex',
               alignItems: 'center',
-              color: C.mut,
-              fontSize: TYPE.lead,
-              fontWeight: 700,
               padding: '0 12px 0 4px',
             }}
           >
-            ✕
+            <CrossIcon color={C.mut} />
           </button>
         ) : null}
       </div>
@@ -767,11 +766,9 @@ export default function PlaceField(props: PlaceFieldProps) {
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  color: C.ink,
-                  fontSize: TYPE.lead,
                 }}
               >
-                ←
+                <BackIcon color={C.ink} />
               </button>
               <div
                 className="search-box"
@@ -795,15 +792,10 @@ export default function PlaceField(props: PlaceFieldProps) {
                       inputRef.current?.focus();
                     }}
                     aria-label={m.search_clear_aria()}
-                    style={{
-                      flexShrink: 0,
-                      color: C.mut,
-                      fontSize: TYPE.name,
-                      fontWeight: 700,
-                      padding: '0 2px',
-                    }}
+                    className="reach"
+                    style={{ display: 'flex', flexShrink: 0, padding: 3 }}
                   >
-                    ✕
+                    <CrossIcon color={C.mut} />
                   </button>
                 )}
               </div>
@@ -929,9 +921,9 @@ export default function PlaceField(props: PlaceFieldProps) {
             <button
               onClick={props.onClose}
               aria-label={m.search_close_aria()}
-              style={{ color: C.mut, fontSize: TYPE.lead, fontWeight: 700, padding: '0 2px' }}
+              style={{ display: 'flex', padding: 3 }}
             >
-              ✕
+              <CrossIcon color={C.mut} />
             </button>
           ) : clearable ? (
             <button
@@ -947,9 +939,9 @@ export default function PlaceField(props: PlaceFieldProps) {
                 cancelSearch();
               }}
               aria-label={props.clearAria ?? m.search_clear_aria()}
-              style={{ color: C.mut, fontSize: TYPE.lead, fontWeight: 700, padding: '0 2px' }}
+              style={{ display: 'flex', padding: 3 }}
             >
-              ✕
+              <CrossIcon color={C.mut} />
             </button>
           ) : null}
         </div>

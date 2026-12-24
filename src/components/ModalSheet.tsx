@@ -29,7 +29,6 @@ import {
 const SCRIM_TRANSITION = 'opacity .38s var(--ease-out)';
 /** Unmount fallback if the dismissal slide's transitionend never fires */
 const CLOSE_FALLBACK_MS = 450;
-/** What Tab can land on inside the sheet */
 export default function ModalSheet({
   onClose,
   label,

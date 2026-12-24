@@ -42,6 +42,7 @@ import Star from '../components/Star';
 import OldPriceAge from '../components/OldPriceAge';
 import { shareButton } from '../components/ShareCard';
 import ShareIcon from '../components/ShareIcon';
+import BackIcon from '../components/BackIcon';
 import CrossIcon from '../components/CrossIcon';
 import { showToast } from '../lib/toast';
 import ActionPill, { ActionPills, actionPillInk } from '../components/ActionPill';
@@ -431,12 +432,10 @@ export default function StationDetail() {
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              color: C.ink,
-              fontSize: TYPE.lead,
               zIndex: 1000,
             }}
           >
-            ←
+            <BackIcon color={C.ink} />
           </button>
           {/* Share the fiche — native sheet where it exists, clipboard elsewhere */}
           <button
