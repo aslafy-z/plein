@@ -513,6 +513,10 @@ npm run build       # tsc + vite build
   the hashed files the dev server does not have. Each spec serves `dist/`
   itself and can take the host down or deploy a next version under the page.
   Everything else belongs in `e2e/`.
+- **A dozen specs also run in WebKit**, Safari's engine, every Monday and by
+  hand (`playwright.webkit.config.ts`, `.github/workflows/webkit.yml`), and
+  on no pull request but one that touches that check. A spec listed there
+  uses nothing only Chromium has (CDP sessions, `clipboard-read`).
 - **Two projects, two layouts.** `mobile` (Pixel 7) and `desktop` (1440×900)
   now see genuinely different arrangements, so a spec must say which one it is
   about: `phoneOnly()` / `desktopOnly()` from `e2e/fixtures.ts` gate on the

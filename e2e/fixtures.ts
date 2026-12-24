@@ -41,10 +41,11 @@ export const test = base.extend<Options>({
 
   expectedErrors: [null, { option: true }],
 
-  page: async ({ page, seed, expectedErrors }, use) => {
+  page: async ({ page, seed, expectedErrors, browserName }, use) => {
     // Network noise (including the dev server's HMR socket) is expected when
-    // a spec cuts the source or goes offline.
-    const ignored = /net::|Failed to load resource|ERR_|WebSocket/
+    // a spec cuts the source or goes offline. The last two are WebKit's words.
+    const ignored =
+      /net::|Failed to load resource|ERR_|WebSocket|access control checks|Could not connect/
     const isKnown = (text: string) => ignored.test(text) || expectedErrors?.test(text)
     const errors: string[] = []
     page.on('pageerror', (e) => {
@@ -53,6 +54,20 @@ export const test = base.extend<Options>({
     page.on('console', (m) => {
       if (m.type() === 'error' && !isKnown(m.text())) errors.push(m.text())
     })
+
+    // WebKit has no switch to run without WebGL (`launchOptions` in
+    // playwright.config.ts)
+    if (browserName === 'webkit')
+      await page.addInitScript(() => {
+        const real = HTMLCanvasElement.prototype.getContext
+        HTMLCanvasElement.prototype.getContext = function (
+          this: HTMLCanvasElement,
+          kind: string,
+          ...rest: unknown[]
+        ) {
+          return /webgl/.test(kind) ? null : Reflect.apply(real, this, [kind, ...rest])
+        } as typeof real
+      })
 
     await page.addInitScript((settings) => {
       if (sessionStorage.getItem('e2e-init')) return
