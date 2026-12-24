@@ -823,12 +823,12 @@ export default function RouteScreen() {
       </div>
       <div
         ref={stageRef}
+        className="map-stage"
         style={{
           position: 'relative',
           flex: 1,
           minWidth: 0,
           minHeight: 0,
-          overflow: 'hidden',
           background: C.mapBg,
         }}
       >
