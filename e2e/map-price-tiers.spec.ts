@@ -62,7 +62,7 @@ test('the sheet preselects one station, the expanded list holds the others', asy
 
   await openZoneList(page)
   const rows = page.getByTestId('zone-row')
-  await expect(page.getByText(`${PRICES.length} stations`)).toBeVisible()
+  await expect(page.getByTestId('zone-count')).toHaveText(`${PRICES.length} stations`)
   await expect(rows).toHaveCount(PRICES.length - 1)
   await expect(rows.nth(0).getByTestId('row-note')).toHaveText('+0.01')
   await expect(rows.nth(1).getByTestId('row-note')).toHaveText('+0.02')
