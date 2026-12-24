@@ -64,6 +64,17 @@ export function releaseNotesUrl(id: string): string {
     the log reads as a history from its first day rather than a lone item. */
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    id: '2026-12-24',
+    title: m.changelog_2026_12_24_title,
+    items: [
+      m.changelog_2026_12_24_item_route,
+      m.changelog_2026_12_24_item_discounts,
+      m.changelog_2026_12_24_item_closed,
+      m.changelog_2026_12_24_item_luxembourg,
+    ],
+    details: releaseNotesUrl('2026-12-24'),
+  },
+  {
     id: '2026-11-18',
     title: m.changelog_2026_11_18_title,
     items: [
