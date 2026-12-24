@@ -21,7 +21,7 @@ import { readAllCachedAreas } from '../data/stationsCache';
 import { shareButton } from './ShareCard';
 import ShareIcon from './ShareIcon';
 import LocateIcon from './LocateIcon';
-import MapColumn, { MapColumnButton, MapColumnLine } from './MapColumn';
+import MapColumn, { MapColumnButton, MapColumnLine, MapColumnZoom } from './MapColumn';
 import {
   useApp,
   stationName,
@@ -1160,14 +1160,7 @@ export default function MapCanvas({
           circles riding the sheet. */}
       {desktop ? (
         <MapColumn>
-          <MapColumnButton label={m.map_zoom_in()} onClick={() => mapRef.current?.zoomIn()}>
-            +
-          </MapColumnButton>
-          <MapColumnLine />
-          <MapColumnButton label={m.map_zoom_out()} onClick={() => mapRef.current?.zoomOut()}>
-            −
-          </MapColumnButton>
-          <MapColumnLine />
+          <MapColumnZoom mapRef={mapRef} />
           <MapColumnButton
             label={m.map_share_view()}
             onClick={() => app.shareMapView()}

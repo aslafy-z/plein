@@ -72,14 +72,15 @@ export default function App() {
   // The same for the favorites, in theirs
   const detailFromFavs = app.prevScreen === 'favs';
 
-  // A fiche takes the whole phone screen, tab bar included — there is nothing
-  // else to look at on 400px. A window keeps the side navigation up: the fiche
-  // is one page of the app, not a mode the user has to back out of blind.
   // A phone has no card: one open when the window narrows ends there
   const { closeShareCard } = app;
   useEffect(() => {
     if (!desktop) closeShareCard();
   }, [desktop, closeShareCard]);
+
+  // A fiche takes the whole phone screen, tab bar included — there is nothing
+  // else to look at on 400px. A window keeps the side navigation up: the fiche
+  // is one page of the app, not a mode the user has to back out of blind.
   const showTabBar = !desktop && NAV_SCREENS.includes(screen);
   const showSideNav = desktop && (NAV_SCREENS.includes(screen) || screen === 'detail');
 
