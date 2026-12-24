@@ -1364,6 +1364,18 @@ export function AppProvider({ children }: { children: ReactNode }) {
     void refreshFavoritePrices();
   }, [screen, refreshFavoritePrices]);
 
+  // How a price moved is read from what is held, the area just loaded included
+  useEffect(() => {
+    if (screen !== 'detail' && screen !== 'favs') return;
+    let stale = false;
+    void readFavoritePrices(favorites.map((f) => f.id)).then((entries) => {
+      if (!stale) setFavoritePrices(Object.fromEntries(entries));
+    });
+    return () => {
+      stale = true;
+    };
+  }, [screen, favorites, stations.data]);
+
   // ── Actions ────────────────────────────────────────────────────────────────
   const go = useCallback((s: Screen) => {
     // Leaving a screen leaves its search behind — plainly, without popping its

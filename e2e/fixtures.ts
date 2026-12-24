@@ -159,6 +159,36 @@ export async function seedStationsCache(
   }, areas)
 }
 
+/** Favorites whose diesel this device has read before: [price, time], oldest first */
+export async function seedFavoritePrices(
+  page: import('@playwright/test').Page,
+  favorites: { id: string; diesel: [number, number][] }[],
+) {
+  // Not a page of the app: leaving one writes its own prices over these
+  await page.goto('/robots.txt')
+  await page.evaluate(async (seeded) => {
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      const req = indexedDB.open('plein.cache', 2)
+      req.onupgradeneeded = () => {
+        for (const name of ['areas', 'payloads', 'favoritePrices']) req.result.createObjectStore(name)
+      }
+      req.onsuccess = () => resolve(req.result)
+      req.onerror = () => reject(req.error)
+    })
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction(['favoritePrices'], 'readwrite')
+      tx.oncomplete = () => resolve()
+      tx.onabort = () => reject(tx.error)
+      for (const { id, diesel } of seeded) {
+        const [value, fetchedAt] = diesel[diesel.length - 1]
+        const seen = { diesel: diesel.map(([v, at]) => ({ milli: Math.round(v * 1000), at })) }
+        tx.objectStore('favoritePrices').put({ id, prices: { diesel: { value } }, fetchedAt, seen }, id)
+      }
+    })
+    db.close()
+  }, favorites)
+}
+
 // The zone card appearing means stations are loaded and the map is live.
 /**
  * Launch options that give the page WebGL — software WebGL, on a GPU-less

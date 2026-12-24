@@ -1,4 +1,5 @@
 import {
+  effectiveFuel,
   effectivePrice,
   loadedStationTier,
   priceCents,
@@ -13,6 +14,7 @@ import { fuelOutage } from './outages';
 import { distinctNames } from './stationNames';
 import { netPrices } from './brandDiscounts';
 import { isOldPrice } from './priceAge';
+import { priceMove, type PriceMove } from './priceMoves';
 import type { PinTier } from './pricePin';
 
 export interface FavoriteRow {
@@ -30,6 +32,8 @@ export interface FavoriteRow {
   updatedAt?: string;
   /** Too old to be compared */
   old: boolean;
+  /** How its price moved since the one read before; none for an old price */
+  move: PriceMove | null;
   /** Known to be closed now: only the loaded area gives the hours */
   closed: boolean;
   tier: PinTier;
@@ -39,6 +43,19 @@ export interface FavoriteRow {
   notSold: boolean;
   distKm: number;
   estimated: boolean;
+}
+
+/** How the price of a favorite moved, from what this device has read of it */
+export function favoriteMove(
+  app: Pick<AppStore, 'favoritePrices' | 'fuel' | 'hoursAt'>,
+  s: Pick<Station, 'id' | 'prices'>,
+): PriceMove | null {
+  const fuel = effectiveFuel(s, app.fuel);
+  const price = effectivePrice(s, app.fuel);
+  if (!fuel || !price || isOldPrice(price, app.fuel, app.hoursAt)) return null;
+  // Read before the discounts, which are the user's own
+  const value = price.listed ?? price.value;
+  return priceMove(app.favoritePrices[s.id]?.seen?.[fuel], value, app.hoursAt);
 }
 
 /** The favorites, each with the price the app has for it: the loaded area's
@@ -75,6 +92,7 @@ export function favoriteRows(app: AppStore): FavoriteRow[] {
       maximum: info?.maximum,
       updatedAt,
       old: info != null && isOldPrice({ ...info, updatedAt }, app.fuel, app.hoursAt),
+      move: priced && !outOfStock ? favoriteMove(app, priced) : null,
       closed: live != null && knownClosed(live, new Date(app.hoursAt)),
       tier: loadedStationTier(app, f.id),
       outOfStock,
