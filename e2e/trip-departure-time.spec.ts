@@ -56,20 +56,34 @@ test('leaving later changes the stops, not the trip, and ✕ comes back to now',
   await expect(page).not.toHaveURL(/[?&]h=/)
 })
 
-test('a link opens on its time of departure, and on now once it has gone by', async ({ page }) => {
+test('a link opens on its time of departure, and on now once it has gone by', async ({ page }, info) => {
   const day = await today(page)
+  const lead = page.getByTestId('route-lead-departure')
   await page.goto(`${TRIP}&h=${day}T09:00`)
+  await expect(page.getByTestId('route-start-trip')).toBeVisible()
+  await expect(lead).toHaveText(info.project.name === 'mobile' ? ['9:00 AM'] : [])
   await openRouteSheet(page)
   await expect(words(page)).toHaveText('9:00 AM')
 
   await page.goto(`${TRIP}&h=${day}T01:00`)
   await openRouteSheet(page)
   await expect(words(page)).toHaveText('now')
+  await expect(lead).toHaveCount(0)
 })
 
 test('the form has it too', async ({ page }) => {
   await page.goto('/route')
-  await expect(words(page)).toHaveText('now')
+  await expect(words(page)).toHaveText('Leave now')
   await field(page).fill(`${await today(page)}T09:00`)
-  await expect(words(page)).toHaveText('9:00 AM')
+  await expect(words(page)).toHaveText('Leave 9:00 AM')
+})
+
+test('the cross is a finger high, and the field ends where it begins', async ({ page }) => {
+  await page.goto('/route')
+  await field(page).fill(`${await today(page)}T09:00`)
+  const cross = (await page.getByRole('button', { name: 'Leave now' }).boundingBox())!
+  const picker = (await field(page).boundingBox())!
+  expect(cross.height).toBeGreaterThanOrEqual(44)
+  expect(cross.width).toBeGreaterThanOrEqual(32)
+  expect(picker.x + picker.width).toBeLessThanOrEqual(cross.x + 0.5)
 })

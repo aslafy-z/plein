@@ -471,6 +471,7 @@
   "route_arrival_tank": "Depósito al llegar",
   "route_arrival_tank_hint": "el plan conserva al menos ≈ {litres} L en el depósito en el destino",
   "route_depart_now": "ahora",
+  "route_depart_chip": "Salida {when}",
   "route_depart_aria": "Salir a otra hora, {when}",
   "route_depart_clear_aria": "Salir ahora",
   "route_tank_chip": "Depósito {percent} %",

@@ -59,7 +59,7 @@ export default function DepartureTime({ chip }: { chip?: (set: boolean) => CSSPr
       }
     >
       <span style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 6 }}>
-        <span aria-hidden>{when}</span>
+        <span aria-hidden>{chip ? m.route_depart_chip({ when }) : when}</span>
         <svg width="10" height="7" viewBox="0 0 10 7" aria-hidden>
           <path
             d="M1 1.2 5 5.5l4-4.3"
@@ -94,12 +94,12 @@ export default function DepartureTime({ chip }: { chip?: (set: boolean) => CSSPr
           onBlur={() => setDraft(null)}
           style={{
             position: 'absolute',
-            // Up to a full touch target
-            inset: '-14px -8px',
-            width: 'calc(100% + 16px)',
+            // Up to a full touch target, and no further than the cross
+            inset: `-14px ${set ? 0 : -8}px -14px -8px`,
+            width: `calc(100% + ${set ? 8 : 16}px)`,
             opacity: 0,
-            // Under 16 px, iOS zooms the page on focus
-            fontSize: 16,
+            // iOS zooms the page on the focus of a smaller one
+            fontSize: TYPE.lead,
             cursor: 'pointer',
           }}
         />
@@ -110,7 +110,16 @@ export default function DepartureTime({ chip }: { chip?: (set: boolean) => CSSPr
           aria-label={m.route_depart_clear_aria()}
           title={m.route_depart_clear_aria()}
           onClick={() => app.setDepartAt(null)}
-          style={{ display: 'flex', alignItems: 'center', padding: 4, margin: -4, cursor: 'pointer' }}
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            width: 32,
+            height: 44,
+            // It runs over the gap before it, and past the end of the pill
+            padding: '0 16px 0 4px',
+            margin: '-16px -16px -16px -4px',
+            cursor: 'pointer',
+          }}
         >
           <CrossIcon color={ink} size={12} />
         </button>

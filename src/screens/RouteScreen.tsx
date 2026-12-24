@@ -23,7 +23,7 @@ import {
 } from '../theme';
 import type { GeocodeResult } from '../data/types';
 import { fmtPrice, durationLabel } from '../lib/format';
-import { countriesLabel, planStopLabel } from '../lib/labels';
+import { arrivalTimeLabel, countriesLabel, planStopLabel } from '../lib/labels';
 import { useIsDesktop, usePanelInset, useTopInset } from '../lib/layout';
 import { TripFreshness } from '../components/Freshness';
 import Chip from '../components/Chip';
@@ -39,6 +39,7 @@ import {
   routeStationTier,
   selectStopGap,
   tripName,
+  selectDepartAt,
 } from '../state/store';
 import { lastTripAt } from '../state/persist';
 import { corridorRetryable } from '../state/routePipeline';
@@ -544,6 +545,7 @@ function RouteLead({
 }) {
   const app = useApp();
   const analysis = selectRouteAnalysis(app);
+  const departAt = selectDepartAt(app);
 
   // The plan rests on the departure level, so it stays in view next to it. The
   // press area runs past the pill, over the handle's end, to a full touch target.
@@ -572,7 +574,20 @@ function RouteLead({
   const kickerLine = (text: string, recommended = false) => (
     <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
       {recommended && <LogoGlyph size={15} color={C.ink} />}
-      <div style={{ ...kicker(), flex: 1, minWidth: 0 }}>{text}</div>
+      <div style={{ ...kicker(), flex: 1, minWidth: 0 }}>
+        {text}
+        {departAt != null && (phase === 'ready' || phase === 'computing') && (
+          <>
+            {' · '}
+            <span
+              data-testid="route-lead-departure"
+              style={{ color: C.accent, textTransform: 'none', letterSpacing: 'normal' }}
+            >
+              {arrivalTimeLabel(departAt)}
+            </span>
+          </>
+        )}
+      </div>
       {phase === 'ready' && tankChip}
     </div>
   );

@@ -471,6 +471,7 @@
   "route_arrival_tank": "Dipòsit a l'arribada",
   "route_arrival_tank_hint": "el pla conserva almenys ≈ {litres} L al dipòsit a la destinació",
   "route_depart_now": "ara",
+  "route_depart_chip": "Sortida {when}",
   "route_depart_aria": "Sortir a una altra hora, {when}",
   "route_depart_clear_aria": "Sortir ara",
   "route_tank_chip": "Dipòsit {percent} %",
