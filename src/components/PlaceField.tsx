@@ -3,7 +3,8 @@
 // between them again. It owns the debounce and its request guard, the
 // `onPartial` streaming, the spinner, the ✕, the `.search-box` focus ring,
 // the autofill opt-outs, Escape and outside-click close, Enter taking the
-// top-ranked row, the shared history rows (« Recent », ↺, ranked above the
+// top-ranked row, the arrow keys between the field and its rows, the shared
+// history rows (« Recent », ↺, ranked above the
 // geocoder — src/state/searchHistory.ts) — and BOTH containers:
 //
 // - on a window, a dropdown attached under the field, floating over whatever
@@ -131,6 +132,8 @@ export default function PlaceField(props: PlaceFieldProps) {
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const reqId = useRef(0);
   const inputRef = useRef<HTMLInputElement>(null);
+  /** The arrow keys took the focus down to a row */
+  const inRows = useRef(false);
 
   useEffect(() => () => clearTimeout(timer.current), []);
 
@@ -194,6 +197,7 @@ export default function PlaceField(props: PlaceFieldProps) {
   const cancelSearch = () => {
     clearTimeout(timer.current);
     reqId.current++;
+    inRows.current = false;
     setSuggestions([]);
     setAnsweredQuery(null);
     setSearching(false);
@@ -346,6 +350,31 @@ export default function PlaceField(props: PlaceFieldProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [enterPending, suggestions, answeredQuery, queryText, searching]);
 
+  // Up and Down carry the focus itself: a row can hold a second button, which
+  // a listbox would hide from a screen reader.
+  const onArrow = (e: React.KeyboardEvent<HTMLElement>) => {
+    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+    if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || e.nativeEvent.isComposing) return;
+    const places = [...e.currentTarget.querySelectorAll<HTMLElement>('[data-place]')];
+    const from = document.activeElement?.closest('[data-place-line]')?.querySelector('[data-place]');
+    const at = places.findIndex((place) => place === from);
+    if (at < 0 && document.activeElement !== inputRef.current) return;
+    if (places.length === 0) return;
+    e.preventDefault();
+    const next = e.key === 'ArrowDown' ? Math.min(at + 1, places.length - 1) : at - 1;
+    inRows.current = next >= 0;
+    if (next >= 0) places[next].focus();
+    else inputRef.current?.focus();
+  };
+
+  // An answer landing late can redraw the row that holds the focus
+  useLayoutEffect(() => {
+    if (inRows.current && document.activeElement === document.body) {
+      inRows.current = false;
+      inputRef.current?.focus();
+    }
+  }, [suggestions]);
+
   const onInput = (nextText: string, phone: boolean) => {
     setEnterPending(false);
     if (phone) setPanelText(nextText);
@@ -483,6 +512,7 @@ export default function PlaceField(props: PlaceFieldProps) {
           search — it is the one place the app already knows. */}
       {showsPosition && (
         <div
+          data-place-line=""
           style={{
             display: 'flex',
             alignItems: 'center',
@@ -503,6 +533,7 @@ export default function PlaceField(props: PlaceFieldProps) {
             <LocateIcon color={C.accent} dot size={18} />
           </span>
           <button
+            data-place=""
             onClick={pickCurrentPosition}
             style={{
               flex: 1,
@@ -536,6 +567,7 @@ export default function PlaceField(props: PlaceFieldProps) {
       {rows.map(({ place: r, fromHistory }, i) => (
         <div
           key={`${r.label}-${i}`}
+          data-place-line=""
           style={{
             position: 'relative',
             display: 'flex',
@@ -574,6 +606,7 @@ export default function PlaceField(props: PlaceFieldProps) {
           )}
           <button
             data-testid="place-row"
+            data-place=""
             onClick={() => pick(r)}
             style={{
               flex: 1,
@@ -713,7 +746,10 @@ export default function PlaceField(props: PlaceFieldProps) {
           <div
             // It covers everything: a dialog, named after the field it fills
             ref={panelRef}
-            onKeyDown={(e) => trapTab(e, panelRef.current)}
+            onKeyDown={(e) => {
+              trapTab(e, panelRef.current);
+              onArrow(e);
+            }}
             role="dialog"
             aria-modal="true"
             aria-label={props.title ?? m.search_open_aria()}
@@ -901,6 +937,7 @@ export default function PlaceField(props: PlaceFieldProps) {
       )}
       <div
         className="search-box"
+        onKeyDown={onArrow}
         style={{
           position: 'relative',
           // An open dropdown must paint over its sibling (the route stands two
