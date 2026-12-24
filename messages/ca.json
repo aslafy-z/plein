@@ -99,10 +99,42 @@
     }
   ],
   "hours_closed": "Tancat",
+  "hours_holiday": "Festiu",
+  "hours_holiday_until": [
+    {
+      "declarations": [
+        "input time",
+        "input hour"
+      ],
+      "selectors": [
+        "hour"
+      ],
+      "match": {
+        "hour=1": "Festiu · normalment fins a la {time}",
+        "hour=*": "Festiu · normalment fins a les {time}"
+      }
+    }
+  ],
+  "hours_holiday_opens": [
+    {
+      "declarations": [
+        "input time",
+        "input hour"
+      ],
+      "selectors": [
+        "hour"
+      ],
+      "match": {
+        "hour=1": "Festiu · normalment obre a la {time}",
+        "hour=*": "Festiu · normalment obre a les {time}"
+      }
+    }
+  ],
   "hours_unknown": "horari desconegut",
   "hours_short_open_24h": "obert 24 h",
   "hours_short_open": "obert",
   "hours_short_closed": "tancat",
+  "hours_short_holiday": "festiu",
   "maps_site_google": "Google Maps",
   "maps_site_waze": "Waze",
   "maps_site_apple": "Apple Mapes",
@@ -220,8 +252,8 @@
   "search_clear_aria": "Esborra la cerca",
   "search_hint": "Cerca una ciutat o una adreça per veure les benzineres al voltant.",
   "search_no_results": "Cap lloc no coincideix amb aquesta cerca.",
-  "search_incomplete": "Algunes fonts no han respost: la llista pot ser incompleta.",
-  "search_incomplete_named": "Sense resposta per a: {countries}. La llista pot ser incompleta.",
+  "search_incomplete": "La llista pot ser incompleta.",
+  "search_incomplete_named": "Sense resposta: {countries}.",
   "search_waiting_named": "A l'espera de: {countries}.",
   "search_unavailable": "La cerca de llocs no respon en aquest moment. Torna-ho a provar d'aquí a un instant.",
   "sheet_selected_station": "Benzinera seleccionada",
@@ -291,6 +323,9 @@
   "sheet_source_empty": "No s'han pogut carregar les benzineres d'aquesta zona.",
   "sheet_source_missing": "{countries}: sense resposta. Cap benzinera coneguda en aquesta zona.",
   "sheet_row_delta": "+{delta}",
+  "price_moved_today": "{delta} € avui",
+  "price_moved_since_weekday": "{delta} € des de {day}",
+  "price_moved_since_date": "{delta} € des del dia {day}",
   "sheet_tag_cheapest": "la més barata",
   "sheet_tag_nearest": "la més propera",
   "sheet_tag_closer": "+{delta} · {km} km més a prop",
@@ -454,6 +489,9 @@
   "ribbon_detour": "desviament +{minutes} min",
   "ribbon_detour_short": "+{minutes} min",
   "ribbon_km_marker": "KM {km}",
+  "ribbon_prices_from": "Sense preus abans del KM {km}",
+  "ribbon_prices_to": "Sense preus després del KM {km}",
+  "ribbon_prices_to_next_fill": "Sense preus després del KM {km} · proper repostatge abans del ≈ KM {next}",
   "ribbon_autonomy_limit": "≈ KM {km} · límit d'autonomia sense parar",
   "ribbon_recommended_stop": "Parada recomanada",
   "ribbon_picked_stop": "Parada triada",
@@ -497,6 +535,7 @@
     }
   ],
   "ribbon_stop_closed": "Tancat quan hi arribis (≈ {time})",
+  "ribbon_stop_holiday": "Festiu quan hi arribis (≈ {time})",
   "ribbon_closed_short": "tancat en arribar",
   "ribbon_no_stop_needed": "No cal parar a fer benzina",
   "ribbon_fuel_at_destination": "≈ {litres} L restants a l'arribada",

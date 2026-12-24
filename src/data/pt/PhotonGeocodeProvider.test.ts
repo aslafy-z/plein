@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { PHOTON_LA_JUNQUERA } from './photonAnswers.testdata'
-import { PHOTON_ANDORRA, PHOTON_FRANCE, PHOTON_SPAIN, PhotonGeocodeProvider } from './PhotonGeocodeProvider'
+import { AbroadGeocodeProvider, PHOTON_ANDORRA, PHOTON_FRANCE, PHOTON_SPAIN, PhotonGeocodeProvider } from './PhotonGeocodeProvider'
 
 // Photon answers GeoJSON: one feature per hit, `type` saying what it denotes
 // and `countrycode` where it is.
@@ -209,6 +209,61 @@ describe('PhotonGeocodeProvider', () => {
     expect(String(mock.mock.calls[0][0])).toContain('bbox=1.40%2C42.42%2C1.79%2C42.66')
     expect(ad.map((r) => [r.label, r.sublabel, r.country])).toEqual([
       ['Avinguda Meritxell', 'Andorra la Vella', 'ad'],
+    ])
+  })
+})
+
+describe('AbroadGeocodeProvider', () => {
+  let lng = 0
+  const town = (name: string, countrycode: string, state?: string, osm_value = 'village') =>
+    feature({ name, countrycode, state, type: 'city', osm_key: 'place', osm_value }, [lng++, 50])
+  const abroad = (locale = 'fr') => new AbroadGeocodeProvider(['fr', 'es', 'ad', 'pt', 'lu'], () => locale)
+  const said = async (query: string, features: unknown[]) => {
+    stubFetch(features)
+    return (await abroad().search(query)).map((r) => [r.label, r.abroad, r.sublabel])
+  }
+
+  it('asks for the towns of Europe, in the language of the app when Photon has it', async () => {
+    const mock = stubFetch([])
+    for (const locale of ['en', 'ca']) await abroad(locale).search('munich')
+    const [en, ca] = mock.mock.calls.map(([url]) => new URL(url, 'http://localhost').searchParams)
+    expect([en.get('layer'), en.get('bbox'), en.get('lang')]).toEqual(['city', '-11,34,45,71', 'en'])
+    expect(ca.get('lang')).toBe('default')
+  })
+
+  it('leaves out the covered countries and the names that only sound alike', async () => {
+    expect(
+      await said('Cologne', [
+        town('Cologne', 'DE', 'Rhénanie-du-Nord-Westphalie', 'city'),
+        town('Cologne', 'IT', 'Lombardie'),
+        town('Cologne', 'FR', 'Occitanie'),
+        town('Codognè', 'IT', 'Vénétie'),
+      ]),
+    ).toEqual([
+      ['Cologne', 'DE', ''],
+      ['Cologne', 'IT', ''],
+    ])
+  })
+
+  it('takes the country in the text', async () => {
+    expect(await said('cologne allemagne', [town('Cologne', 'DE', 'Rhénanie', 'city')])).toEqual([
+      ['Cologne', 'DE', ''],
+    ])
+  })
+
+  it('keeps the city found by its name in another language, not a village that sounds alike', async () => {
+    expect(await said('München', [town('Munich', 'DE', 'Bavière', 'city'), town('Mnich', 'PL')])).toEqual([
+      ['Munich', 'DE', ''],
+    ])
+    expect(await said('Londra', [town('Londa', 'IT')])).toEqual([])
+  })
+
+  it('names the region of two towns of one name in one country', async () => {
+    expect(
+      await said('neustadt', [town('Neustadt', 'DE', 'Hesse'), town('Neustadt', 'DE', 'Thuringe')]),
+    ).toEqual([
+      ['Neustadt', 'DE', 'Hesse'],
+      ['Neustadt', 'DE', 'Thuringe'],
     ])
   })
 })

@@ -164,6 +164,7 @@ export default function PlaceField(props: PlaceFieldProps) {
         // « Automatic » queries several geocoders: show each country's hits
         // as they land, and keep spinning until the last one has answered.
         .searchPlaces(text, {
+          abroad: props.target !== 'area',
           onPartial: (res) => {
             if (id !== reqId.current) return;
             setSuggestions(res);
@@ -283,7 +284,10 @@ export default function PlaceField(props: PlaceFieldProps) {
   }, [active]);
 
   const queryText = desktop ? (editing ? text : props.value) : panelText;
-  const rows = searchRows(app.searchHistory, suggestions, queryText);
+  // No price to show around a town of another country: only a trip offers it
+  const history =
+    props.target === 'area' ? app.searchHistory.filter((p) => !p.abroad) : app.searchHistory;
+  const rows = searchRows(history, suggestions, queryText);
   const historyCount = rows.filter((row) => row.fromHistory).length;
 
   /** Is there anything under the field? The « My position » row counts: it is
@@ -365,7 +369,7 @@ export default function PlaceField(props: PlaceFieldProps) {
   // without one. Typing again, closing or clearing withdraws it.
   useEffect(() => {
     if (!enterPending) return;
-    const choice = enterChoice(app.searchHistory, suggestions, answeredQuery, queryText, searching);
+    const choice = enterChoice(history, suggestions, answeredQuery, queryText, searching);
     if (choice.kind === 'wait') return;
     setEnterPending(false);
     if (choice.kind === 'pick') pick(choice.place);
@@ -419,7 +423,7 @@ export default function PlaceField(props: PlaceFieldProps) {
     padding: 0,
   };
 
-  /** The one notice line of the list: what is still out, or what did not
+  /** The one notice of the list: what is still out, or what did not
       answer. Under the rows, so that none moves under a finger when it comes
       or goes, and stuck to the end of the part on screen, so that it is read
       without scrolling. It covers what the keyboard hides, where rows would
@@ -443,9 +447,6 @@ export default function PlaceField(props: PlaceFieldProps) {
           color: C.mut,
           fontSize: TYPE.fact,
           lineHeight: 1.4,
-          overflow: 'hidden',
-          textOverflow: 'ellipsis',
-          whiteSpace: 'nowrap',
         }}
       >
         {text}
@@ -511,7 +512,7 @@ export default function PlaceField(props: PlaceFieldProps) {
         onKeyDown={(e) => {
           if (e.key !== 'Enter') return;
           const choice = enterChoice(
-            app.searchHistory,
+            history,
             suggestions,
             answeredQuery,
             queryText,

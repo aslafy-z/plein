@@ -76,12 +76,12 @@ const swFactory = new Function(
 ) as (
   self: unknown,
   caches: FakeCacheStorage,
-  fetch: (req: SwRequest) => Promise<Response>,
+  fetch: (req: SwRequest, init?: RequestInit) => Promise<Response>,
   response: typeof Response,
   url: typeof URL,
 ) => SwLimits
 
-function loadSw(fetchImpl: (req: SwRequest) => Promise<Response>) {
+function loadSw(fetchImpl: (req: SwRequest, init?: RequestInit) => Promise<Response>) {
   const listeners = new Map<string, SwListener>()
   const caches = new FakeCacheStorage()
   const limits = swFactory(
@@ -92,7 +92,7 @@ function loadSw(fetchImpl: (req: SwRequest) => Promise<Response>) {
       location: { origin: ORIGIN },
     },
     caches,
-    async (req) => from(await fetchImpl(req), keyOf(req)),
+    async (req, init) => from(await fetchImpl(req, init), keyOf(req)),
     Response,
     URL,
   )
@@ -223,6 +223,20 @@ describe('service worker — install precache', () => {
 
     await expect(sw.install()).rejects.toThrow()
     expect(assetCache(sw)?.entries.has(`${ORIGIN}/assets/index-abc.js`)).toBe(false)
+  })
+
+  it('asks past the browser cache for a file the shell stands in for', async () => {
+    const fetchImpl = shellFetch()
+    const sw = loadSw(async (req, init) =>
+      keyOf(req).endsWith('/assets/index-abc.js') && init?.cache !== 'reload'
+        ? html(SHELL_HTML)
+        : fetchImpl(req),
+    )
+
+    await sw.install()
+    const { res } = await sw.fetchEvent(request('/assets/index-abc.js'))
+    expect(res?.status).toBe(200)
+    expect(await res?.text()).not.toBe(SHELL_HTML)
   })
 
   it('does not let the brand index block the install', async () => {
@@ -441,7 +455,9 @@ describe('service worker — assets', () => {
     }
 
     await sw.fetchEvent(request('/assets/app-old123.js'))
-    expect(calls).toBe(5) // never cached → asked again
+    // Never cached → asked again, and each time twice: the browser's own copy
+    // may be the shell of a deploy that is over
+    expect(calls).toBe(10)
     expect(assetCache(sw)?.entries.size ?? 0).toBe(0)
   })
 

@@ -17,6 +17,7 @@ import {
   answersAdBlue,
   CROW_ROAD_FACTOR,
   effectiveFuel,
+  expectedFuels,
   effectivePrice,
   priceCents,
   priceTier,
@@ -128,6 +129,17 @@ function app(over: Partial<AppStore> = {}): AppStore {
 }
 
 // ── Fuel substitution ────────────────────────────────────────────────────────
+describe('expectedFuels', () => {
+  it('names the fuels of the country the station is in', () => {
+    const at = (id: string) => expectedFuels(station({ id }))
+    expect(at('fr-1')).toEqual(['diesel', 'e10', 'e85'])
+    expect(at('lu-1')).toEqual(['diesel', 'e10'])
+    for (const id of ['es-1', 'ad-1', 'pt-1']) expect(at(id)).toEqual(['diesel'])
+    // The demo stations are French ones
+    expect(at('su')).toEqual(['diesel', 'e10', 'e85'])
+  })
+})
+
 describe('effectiveFuel', () => {
   it('lets Spanish and Andorran SP95 stand in for E10, never the reverse', () => {
     const es = station({ id: 'es-1', prices: { unleaded95: { value: 1.6 } } })
@@ -1394,6 +1406,128 @@ describe('selectRouteAnalysis at the geometry stage', () => {
     const stale = selectRouteAnalysis(app({ routeState: { ...readyState(), provisional: true } }))
     const fresh = selectRouteAnalysis(routeApp())
     expect({ ...stale, arrival: null }).toEqual({ ...fresh, arrival: null })
+  })
+})
+
+describe('a trip in a country without prices', () => {
+  const long = (km: number): Route => ({ ...ROUTE, distanceKm: km, durationMin: km / 1.5 })
+  /** Stations at these km of a road of `km`, with 50 L and 6 L/100 km */
+  const tripApp = (km: number, stations: RouteStation[], over: Partial<AppStore> = {}, missing?: ['it']) => {
+    const state = commitCorridor(
+      commitGeometry(beginGeometry(initialRouteState, 'k'), 'k', long(km), ENDS, TRIP),
+      'k',
+      stations,
+    )
+    return app({
+      routeState: missing ? { ...state, corridorMissing: missing as never } : state,
+      fromPoint: BASE,
+      toPoint: north(ROUTE_KM),
+      tank: 50,
+      consumption: 6,
+      startTankPct: 50,
+      arrivalTankPct: 10,
+      ...over,
+    })
+  }
+  const trip = (...args: Parameters<typeof tripApp>) => selectRouteAnalysis(tripApp(...args))
+  const near = [corridorStation('a', 1.7, 5, 0), corridorStation('b', 1.65, 25, 0)]
+
+  it('says where the prices end, and plans the trip as usual when it is possible', () => {
+    const munich = trip(360, near)
+    expect(munich.priceEdges).toEqual({ fromKm: null, toKm: 25 })
+    expect(munich.plan?.status).not.toBe('infeasible')
+    expect(munich.plan?.nextFillKm).toBeUndefined()
+    expect(munich.arrival).not.toBeNull()
+  })
+
+  it('plans a longer one up to the last station, left with a full tank or nearly', () => {
+    const naples = trip(860, near)
+    expect(naples.plan?.status).toBe('planned')
+    expect(naples.planStops).toHaveLength(1)
+    expect(naples.planStops[0].stop.departureFuelLitres).toBeGreaterThanOrEqual(45)
+    expect(naples.plan?.nextFillKm).toBeGreaterThan(400)
+    expect(naples.plan?.nextFillKm).toBeLessThan(860)
+    expect(naples.tripStops).toHaveLength(1)
+    // Nothing is known past the border: neither the time nor what is left
+    expect(naples.arrival).toBeNull()
+    expect(naples.destinationFuelLitres).toBeNull()
+  })
+
+  it('makes the last station pay its own detour', () => {
+    // The farther one is four times as far off the road, and no cheaper
+    const ends = [corridorStation('onTheWay', 1.7, 213, 2), corridorStation('aside', 1.7, 218, 8)]
+    for (const routeMode of ['price', 'balanced', 'detour'] as const) {
+      const a = trip(1050, ends, { routeMode, startTankPct: 60 })
+      expect(a.priceEdges.toKm).toBe(218)
+      expect(a.planStops.map((v) => v.station.id), routeMode).toEqual(['onTheWay'])
+      expect(a.plan?.nextFillKm).toBeGreaterThan(800)
+      expect(a.plan?.nextFillKm).toBeLessThan(1050)
+    }
+  })
+
+  it('compares the last stations exactly when the trip starts slower than it goes on', () => {
+    const ends = [corridorStation('dearer', 1.7, 213, 1), corridorStation('cheaper', 1.69, 218, 1)]
+    const base = tripApp(1050, ends, { routeMode: 'balanced', startTankPct: 60 })
+    expect(selectPlanCandidates(base).map((c) => c.station.id)).toEqual(['dearer', 'cheaper'])
+    // 700 min in all, 160 of them for the first 218 km: the 832 km left take
+    // 540, where the average speed says 555. Half a minute more of detour.
+    const minutes = [
+      [0, 160, 163.2, 700],
+      [160, 0, 9, 546],
+      [163.2, 9, 0, 543.2],
+      [700, 546, 543.2, 0],
+    ]
+    const kms = [0, 213, 218, 1050]
+    const cells = minutes.map((row, i) =>
+      row.map((durationMin, j) => ({ distanceKm: Math.abs(kms[j] - kms[i]), durationMin })),
+    )
+    const { source, from, to, ...options } = TRIP
+    const key = travelMatrixKey(source, from, to, ['dearer', 'cheaper'], options)
+    const a = selectRouteAnalysis({
+      ...base,
+      routeState: commitMatrix(beginMatrix(base.routeState, key), key, cells),
+    })
+    expect(a.quality).toBe('routed')
+    expect(a.planStops.map((v) => v.station.id)).toEqual(['cheaper'])
+  })
+
+  it('stays silent when the last station is near the arrival', () => {
+    expect(trip(80, near).priceEdges).toEqual({ fromKm: null, toKm: null })
+  })
+
+  it('blames no border when a country did not answer', () => {
+    const a = trip(860, near, {}, ['it'])
+    expect(a.priceEdges).toEqual({ fromKm: null, toKm: null })
+    expect(a.plan?.status).toBe('infeasible')
+  })
+
+  it('counts the stations of every fuel: a rare one is no border', () => {
+    const others = [100, 160, 220, 280, 340].map((km) => {
+      const s = corridorStation(`km${km}`, 1.7, km, 0)
+      return { ...s, prices: { e10: s.prices.diesel } }
+    })
+    const a = trip(400, [...near, ...others])
+    expect(a.priceEdges).toEqual({ fromKm: null, toKm: null })
+  })
+
+  it('says where the prices begin when the trip leaves from abroad', () => {
+    const a = trip(860, [corridorStation('home', 1.7, 840, 0)])
+    expect(a.priceEdges).toEqual({ fromKm: 840, toKm: null })
+    expect(a.plan?.status).toBe('infeasible')
+    expect(a.plan?.diagnostics?.noStationInRange).toBe(true)
+  })
+
+  it('keeps the plain failure when even the last station is out of reach', () => {
+    const a = trip(860, [corridorStation('far', 1.7, 300, 0)], { startTankPct: 5 })
+    expect(a.plan?.status).toBe('infeasible')
+  })
+
+  it('makes no stop when the tank leaves the last station full enough, and still says where the next fill is', () => {
+    const a = trip(1100, near, { startTankPct: 100 })
+    expect(a.plan?.status).toBe('direct')
+    expect(a.plan?.nextFillKm).toBeGreaterThan(400)
+    expect(a.tripStops).toEqual([])
+    expect(a.arrival).toBeNull()
   })
 })
 

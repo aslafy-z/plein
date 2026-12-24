@@ -36,10 +36,11 @@ import {
   PHOTON_FRANCE,
   PHOTON_LUXEMBOURG,
   PHOTON_SPAIN,
+  AbroadGeocodeProvider,
   PhotonGeocodeProvider,
 } from '../pt/PhotonGeocodeProvider';
 import { BackedUpGeocodeProvider } from '../geocodeBackup';
-import { mergeByKind, queryCoverage } from '../geocodeRank';
+import { mergeByKind, placeAbroad, queryCoverage } from '../geocodeRank';
 import type { TownMatch } from '../townNames';
 
 // ── French flux coverage ─────────────────────────────────────────────────────
@@ -319,14 +320,21 @@ export interface GeocodeSource {
  * the list, without waiting for a source when the text is certain to mean it.
  * Otherwise (a name begun, or one two towns share) it comes once the home
  * country has answered, after its towns that say the whole text: near Toulouse
- * « Grenade » is the one of Haute-Garonne before the one in Spain. A town of
+ * « Grenade » is the one of Haute-Garonne before the one in Spain. On a map in
+ * no covered country, every source counts as home for that. A town of
  * the home country asked for by its own name keeps the row and the rank its
  * source gives it.
+ *
+ * The towns of the countries without prices (`placeAbroad`) wait for the home
+ * country as well. Their source is no country's: when it does not answer, the
+ * list is the one of the others, and nothing names it.
  */
 export class MergedGeocodeProvider implements GeocodeProvider {
   constructor(
     private readonly sources: readonly GeocodeSource[],
     private readonly findTown?: (query: string) => TownMatch | null,
+    /** The towns of the other countries, asked for by a trip only */
+    private readonly abroad?: GeocodeProvider,
   ) {}
 
   search(query: string, opts?: GeocodeSearchOptions): Promise<GeocodeResult[]> {
@@ -353,16 +361,17 @@ export class MergedGeocodeProvider implements GeocodeProvider {
     const isHome = (country: GeocodeCountry) => home.some((source) => source.country === country);
     const known = town !== null && town.local && isHome(town.country);
     const leads = town !== null && (town.certain || (isHome(town.country) && !known));
-    const homeResults = new Set<GeocodeResult>();
+    const nearest = home.length > 0 ? home : ordered;
+    const nearResults = new Set<GeocodeResult>();
     const withTown = (results: GeocodeResult[]): GeocodeResult[] => {
       if (!town) return results;
       // Enter takes the top row: it must not be this one while a nearer town
       // may still answer
-      if (!leads && home.some((source) => waiting.has(source.country))) return results;
+      if (!leads && nearest.some((source) => waiting.has(source.country))) return results;
       if (known && results.some(town.covers)) return results;
       const rest = results.filter((r) => !town.covers(r));
       const isNearer = (r: GeocodeResult) =>
-        homeResults.has(r) && r.kind === 'locality' && queryCoverage(query, r) === 1;
+        nearResults.has(r) && r.kind === 'locality' && queryCoverage(query, r) === 1;
       const nearer = leads ? [] : rest.filter(isNearer);
       return [...nearer, town.row, ...rest.filter((r) => !nearer.includes(r))];
     };
@@ -379,7 +388,9 @@ export class MergedGeocodeProvider implements GeocodeProvider {
       };
       task.then(
         (results) => {
-          if (isHome(country)) results.forEach((r) => homeResults.add(r));
+          if (nearest.some((source) => source.country === country)) {
+            results.forEach((r) => nearResults.add(r));
+          }
           settle();
         },
         () => {
@@ -389,20 +400,42 @@ export class MergedGeocodeProvider implements GeocodeProvider {
       );
       return task;
     });
-    const onPartial = (results: GeocodeResult[]) => opts?.onPartial?.(withTown(results));
+    let abroad: GeocodeResult[] = [];
+    let latest: GeocodeResult[] = [];
+    const withAbroad = (results: GeocodeResult[]): GeocodeResult[] =>
+      home.some((source) => waiting.has(source.country))
+        ? withTown(results)
+        : placeAbroad(withTown(results), abroad, query);
+    const onPartial = (results: GeocodeResult[]) => {
+      latest = results;
+      opts?.onPartial?.(withAbroad(results));
+    };
+    const abroadLanded =
+      this.abroad && opts?.abroad
+        ? this.abroad.search(query).then(
+            (towns) => {
+              abroad = towns;
+              if (towns.length > 0) onPartial(latest);
+            },
+            () => opts.onAbroadFailed?.(),
+          )
+        : Promise.resolve();
     const merged = mergeAsTheyLand(tasks, onPartial, undefined, query, home.length).catch(
-      (reason: unknown) => {
-        if (town) return [];
+      async (reason: unknown) => {
+        await abroadLanded;
+        if (town || abroad.length > 0) return [];
         throw reason;
       },
     );
-    return merged.then((results) => {
+    return merged.then(async (results) => {
+      latest = results;
+      await abroadLanded;
       if (partial || down.size > 0) {
         opts?.onIncomplete?.(
           this.sources.map((source) => source.country).filter((country) => down.has(country)),
         );
       }
-      return withTown(results);
+      return withAbroad(results);
     });
   }
 }
@@ -456,11 +489,11 @@ export function adGeocodeProvider(): GeocodeProvider {
 }
 
 export class AutoGeocodeProvider extends MergedGeocodeProvider {
-  constructor(findTown?: (query: string) => TownMatch | null) {
+  constructor(findTown?: (query: string) => TownMatch | null, language: () => string = () => 'fr') {
     // Inside one kind the country the map is looking at comes first, and the
     // others interleave in the order given here — France, Andorra, Luxembourg,
     // Portugal, Spain — so none of them fills the visible rows on its own.
-    super([
+    const sources: GeocodeSource[] = [
       { country: 'fr', provider: new FrGeocodeProvider(), covers: (p) => frCoversNear(p, 0) },
       { country: 'ad', provider: adGeocodeProvider(), covers: (p) => adCoversNear(p, 0) },
       {
@@ -470,6 +503,11 @@ export class AutoGeocodeProvider extends MergedGeocodeProvider {
       },
       { country: 'pt', provider: new PhotonGeocodeProvider(), covers: (p) => ptCoversNear(p, 0) },
       { country: 'es', provider: esGeocodeProvider(), covers: (p) => esCoversNear(p, 0) },
-    ], findTown);
+    ];
+    super(
+      sources,
+      findTown,
+      new AbroadGeocodeProvider(sources.map((source) => source.country), language),
+    );
   }
 }

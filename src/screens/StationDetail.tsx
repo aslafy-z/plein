@@ -14,7 +14,6 @@ import {
 } from '../theme';
 import {
   ALL_FUELS,
-  MAIN_FUELS,
   type ExtraProductId,
   type FuelId,
   type Station,
@@ -22,9 +21,11 @@ import {
 import {
   useApp,
   stationName,
+  tripName,
   selectRouteAnalysis,
   selectVisibleForFuel,
   effectiveFuel,
+  expectedFuels,
   effectivePrice,
   priceGap,
   selectTripOriginKnown,
@@ -37,7 +38,7 @@ import {
 import { routeBusy } from '../state/routePipeline';
 import { priceReportUrl, stationCountry } from '../data/stationIds';
 import { fmtPrice, distLabel, agoLabel, durationLabel, pastDayLabel } from '../lib/format';
-import { fuelLabel, openStatusLabel, outageNote, serviceList } from '../lib/labels';
+import { fuelLabel, openStatusLabel, outageNote, priceMoveLabel, serviceList } from '../lib/labels';
 import { dormantSince, fuelOutage } from '../lib/outages';
 import { SHEET_WIDTH, useIsDesktop } from '../lib/layout';
 import { returnFocus } from '../lib/focus';
@@ -46,6 +47,7 @@ import { pinInitialsHtml } from '../lib/text';
 import PriceNote from '../components/PriceNote';
 import { m } from '../paraglide/messages.js';
 import { isOldPrice } from '../lib/priceAge';
+import { favoriteMove } from '../lib/favoriteRows';
 import { stationOpenStatus } from '../lib/hours';
 import { brandIconSrc } from '../lib/brandIcons';
 import { addBasemap } from '../lib/tiles';
@@ -177,6 +179,13 @@ export function selectDetailStation(
   return { station, nearby, routeSt, isRoute };
 }
 
+/** Its name, the one of the row it was opened from */
+export function detailName(app: AppStore): string | null {
+  const { station, isRoute } = selectDetailStation(app);
+  if (!station) return null;
+  return isRoute ? tripName(selectRouteAnalysis(app), station) : stationName(app, station);
+}
+
 export default function StationDetail() {
   const app = useApp();
   const desktop = useIsDesktop();
@@ -280,9 +289,9 @@ export default function StationDetail() {
       ? distLabel(distKm, estimated)
       : null;
 
-  // Fuels to display: any priced or out-of-stock fuel + always the main fuels
+  // Any priced or out-of-stock fuel, and those worth saying the station lacks
   const shownFuels = ALL_FUELS.filter(
-    (f) => s.prices[f] != null || fuelOutage(s, f) != null || MAIN_FUELS.includes(f),
+    (f) => s.prices[f] != null || fuelOutage(s, f) != null || expectedFuels(s).includes(f),
   );
   // Out of everything for a week: say it once above the rows
   const dormant = dormantSince(s);
@@ -294,6 +303,7 @@ export default function StationDetail() {
   const leadOutage = fuelOutage(s, app.fuel);
   const leadOld = isOldPrice(leadPrice, app.fuel, app.hoursAt);
   const leadTier = isRoute ? routeStationTier(app, routeSt!) : loadedStationTier(app, s.id);
+  const leadMove = app.isFavorite(s.id) && !leadOutage ? favoriteMove(app, s) : null;
   const leadAgo = leadPrice?.updatedAt ? agoLabel(leadPrice.updatedAt) : null;
 
   // Comparison set per fuel: stations along the route, or the stations
@@ -349,7 +359,7 @@ export default function StationDetail() {
   const onToggleFavorite = () =>
     app.toggleFavorite({
       id: s.id,
-      name: stationName(app, s),
+      name: s.name,
       init: s.init,
       city: s.city,
       address: s.address,
@@ -520,7 +530,7 @@ export default function StationDetail() {
             tabIndex={-1}
             style={{ ...display(TYPE.title, 700), margin: 0, outline: 'none' }}
           >
-            {stationName(app, s)}
+            {detailName(app)}
           </h1>
           {addressLine && (
             <div style={{ color: C.mut, fontSize: TYPE.text, marginTop: 4 }}>{addressLine}</div>
@@ -605,6 +615,11 @@ export default function StationDetail() {
                   <span style={{ fontSize: TYPE.title }}> €</span>
                 </div>
                 <PriceNote price={leadPrice} />
+                {leadMove && (
+                  <div data-testid="lead-move" style={{ color: C.mut, fontSize: TYPE.fact, marginTop: 2 }}>
+                    {priceMoveLabel(leadMove)}
+                  </div>
+                )}
               </div>
             ) : (
               <div

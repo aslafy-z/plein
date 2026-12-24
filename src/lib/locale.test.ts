@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 const KEY = 'plein.settings.v1'
 
 /** A browser asking for `language`, whose settings blob holds `settings` */
-async function boot(language: string, settings: Record<string, unknown> = {}) {
+async function boot(language: string | string[], settings: Record<string, unknown> = {}) {
   const blob = new Map([[KEY, JSON.stringify(settings)]])
   const getItem = vi.fn((key: string) => blob.get(key) ?? null)
   vi.stubGlobal('localStorage', {
@@ -12,7 +12,8 @@ async function boot(language: string, settings: Record<string, unknown> = {}) {
     removeItem: (key: string) => void blob.delete(key),
   })
   vi.stubGlobal('window', { location: { href: 'https://plein.example/' } })
-  vi.stubGlobal('navigator', { languages: [language], language })
+  const languages = [language].flat()
+  vi.stubGlobal('navigator', { languages, language: languages[0] })
   vi.resetModules()
   const locale = await import('./locale')
   const { m } = await import('../paraglide/messages.js')
@@ -56,6 +57,33 @@ describe('locale', () => {
     expect(app.currentLocale()).toBe('ca')
     expect(app.explicitLocale()).toBeNull()
     expect(app.saved()).toBeUndefined()
+  })
+
+  it('speaks English to a browser that asks only for languages it does not have', async () => {
+    const app = await boot('de-DE')
+    expect(app.currentLocale()).toBe('en')
+    expect(app.detectedLocale()).toBe('en')
+    expect(app.m.banner_retry()).toBe('Retry')
+    // Detected, not chosen
+    expect(app.explicitLocale()).toBeNull()
+    expect(app.saved()).toBeUndefined()
+
+    app.applyLocale('fr')
+    expect(app.currentLocale()).toBe('fr')
+    expect(app.followBrowserLocale()).toBe('en')
+    expect(app.currentLocale()).toBe('en')
+  })
+
+  it('takes the first language it has, further down the list too', async () => {
+    const app = await boot(['de-DE', 'pt-PT', 'en'])
+    expect(app.currentLocale()).toBe('pt')
+    expect(app.detectedLocale()).toBe('pt')
+  })
+
+  it('stays in French when the browser names no language', async () => {
+    const app = await boot([])
+    expect(app.currentLocale()).toBe('fr')
+    expect(app.detectedLocale()).toBe('fr')
   })
 
   it('ignores a saved locale the app does not ship', async () => {

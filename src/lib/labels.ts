@@ -2,6 +2,7 @@
 // is an English id; this is the single place those ids become words, and the
 // words themselves live in the message catalog.
 import { m } from '../paraglide/messages.js';
+import { getLocale } from '../paraglide/runtime.js';
 import type {
   DataSourceId,
   ExtraProductId,
@@ -18,16 +19,19 @@ import type { Accent, Theme } from './colorScheme';
 import {
   calendarDay,
   clockLabel,
+  dayMonthLabel,
   fmtPrice,
   listLabel,
   minutesLabel,
   pastDayLabel,
   weekdayClockLabel,
+  weekdayLabel,
 } from './format';
 import type { PlanStopRole } from '../state/selectors';
 import type { GeoNotice, ZoneTag } from '../state/store';
 import type { OpenStatus } from './hours';
 import { outageStart } from './outages';
+import type { PriceMove } from './priceMoves';
 
 export function fuelLabel(id: FuelId): string {
   switch (id) {
@@ -140,6 +144,10 @@ export function countriesLabel(countries: readonly GeocodeCountry[]): string {
  * other sentence.
  */
 export function placeSublabel(place: GeocodeResult): string {
+  if (place.abroad) {
+    const country = new Intl.DisplayNames([getLocale()], { type: 'region' }).of(place.abroad);
+    return [country, place.sublabel].filter(Boolean).join(' · ');
+  }
   switch (place.country) {
     case 'ad':
       return place.sublabel ? m.place_andorra_parish({ parish: place.sublabel }) : m.place_andorra();
@@ -260,6 +268,11 @@ function clockTime(status: OpenStatus): { label: string; hour: number } {
 /** Chip label of a station's opening status, e.g. « Open · closes at 8:30 PM » */
 export function openStatusLabel(status: OpenStatus): string {
   const boundary = clockTime(status);
+  if (status.holiday) {
+    const usual = { time: boundary.label, hour: boundary.hour };
+    if (status.kind === 'openUntil') return m.hours_holiday_until(usual);
+    return status.kind === 'opensAt' ? m.hours_holiday_opens(usual) : m.hours_holiday();
+  }
   switch (status.kind) {
     case 'open24h':
       return m.hours_open_24h();
@@ -288,6 +301,8 @@ export function arrivalTimeLabel(at: number, timeZone?: string, now = Date.now()
 
 /** Opening status of a trip stop when the trip gets there, at `time` (`arrivalTimeLabel`) */
 export function stopHoursLabel(status: OpenStatus, time: string): string {
+  // Shut at that hour on any day; when it opens on a holiday, nobody knows
+  if (status.holiday) return status.open ? m.ribbon_stop_holiday({ time }) : m.ribbon_stop_closed({ time });
   const { label: boundary, hour } = clockTime(status);
   switch (status.kind) {
     case 'open24h':
@@ -319,7 +334,8 @@ export function outageNote(outage: FuelOutage, now = Date.now()): string {
 /** One-word status for the inline « 2.3 km · open · Upd. … » summaries */
 export function openStatusShort(status: OpenStatus): string {
   if (status.kind === 'open24h') return m.hours_short_open_24h();
-  return status.open ? m.hours_short_open() : m.hours_short_closed();
+  if (!status.open) return m.hours_short_closed();
+  return status.holiday ? m.hours_short_holiday() : m.hours_short_open();
 }
 
 /**
@@ -392,4 +408,13 @@ export function zoneTagLabel(tag: ZoneTag): string {
     default:
       return m.sheet_row_delta({ delta });
   }
+}
+
+/** « −0,03 € depuis lundi » */
+export function priceMoveLabel({ delta, since, days }: PriceMove): string {
+  const signed = `${delta < 0 ? '−' : '+'}${fmtPrice(Math.abs(delta))}`;
+  if (days === 0) return m.price_moved_today({ delta: signed });
+  return days < 7
+    ? m.price_moved_since_weekday({ delta: signed, day: weekdayLabel(since) })
+    : m.price_moved_since_date({ delta: signed, day: dayMonthLabel(since) });
 }

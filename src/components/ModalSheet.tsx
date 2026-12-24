@@ -23,6 +23,7 @@ import {
   FLING_WINDOW_MS,
   FLING_HOLD_MS,
   GLIDE_CATCH_PX,
+  SHEET_FLOOR_PX,
   SHEET_TRANSITION,
   insideNoDrag,
 } from './SheetShell';
@@ -373,6 +374,7 @@ export default function ModalSheet({
           margin: '0 auto',
           background: C.navBg,
           borderRadius: '26px 26px 0 0',
+          boxShadow: `0 ${SHEET_FLOOR_PX}px 0 ${C.navBg}`,
           display: 'flex',
           flexDirection: 'column',
           maxHeight: '88%',

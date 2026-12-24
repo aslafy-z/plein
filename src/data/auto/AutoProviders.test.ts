@@ -17,6 +17,7 @@ import { CartoCiudadGeocodeProvider } from '../es/CartoCiudadGeocodeProvider'
 import { PtStationsProvider } from '../pt/PtStationsProvider'
 import { haversineKm } from '../../lib/geo'
 import type { GeocodeProvider, GeocodeResult, Station } from '../types'
+import { findTown } from '../townNames'
 
 const CENTER = { lat: 42.47, lng: 2.86 } // Le Perthus — France · Spain overlap
 
@@ -778,3 +779,94 @@ describe('FrGeocodeProvider — a backup when the Géoplateforme is down', () =>
   })
 })
 
+
+describe('MergedGeocodeProvider — a town with a name two countries share', () => {
+  const grenade: GeocodeResult = {
+    label: 'Grenade',
+    sublabel: 'Haute-Garonne',
+    point: { lat: 43.77, lng: 1.29 },
+    kind: 'locality',
+  }
+  const search = async (query: string, near?: { lat: number; lng: number }) => {
+    const partials: string[] = []
+    const merged = new MergedGeocodeProvider(
+      [
+        { country: 'fr', provider: { search: async () => [grenade] }, covers: (p) => p.lng < 8 },
+        { country: 'es', provider: { search: async () => [] }, covers: () => false },
+      ],
+      (q) => findTown(q, 'fr'),
+    )
+    const found = await merged.search(query, { near, onPartial: (r) => r[0] && partials.push(r[0].sublabel) })
+    return { first: found[0], partials }
+  }
+
+  it('goes to the nearer one, on a map of its country as on a map of none', async () => {
+    expect((await search('Grenade', { lat: 43.6, lng: 1.44 })).first).toEqual(grenade)
+    for (const near of [undefined, { lat: 45.46, lng: 9.19 }]) {
+      const { first, partials } = await search('Grenade', near)
+      expect(first).toEqual(grenade)
+      // Enter takes the first row, whenever it is pressed
+      expect(partials.filter((sublabel) => sublabel !== 'Haute-Garonne')).toEqual([])
+    }
+  })
+
+  it('still leads with a town only one place can be', async () => {
+    expect((await search('Saragosse')).first.label).toBe('Saragosse')
+  })
+})
+
+describe('MergedGeocodeProvider — the towns of the other countries', () => {
+  const place = (label: string, abroad?: string): GeocodeResult => ({
+    label,
+    sublabel: '',
+    point: { lat: 43.6, lng: 1.44 },
+    kind: 'locality',
+    ...(abroad ? { abroad } : {}),
+  })
+  const fr = (search: GeocodeProvider['search']) => [
+    { country: 'fr' as const, provider: { search }, covers: () => true },
+  ]
+  const munich: GeocodeProvider = { search: async () => [place('Munich', 'DE')] }
+  const near = { lat: 48.57, lng: 7.75 }
+  const failing = async () => {
+    throw new Error('504')
+  }
+
+  it('asks for them only when told to', async () => {
+    const merged = new MergedGeocodeProvider(fr(async () => []), undefined, munich)
+    expect(await merged.search('munich', { near })).toEqual([])
+    expect(await merged.search('munich', { near, abroad: true })).toEqual([place('Munich', 'DE')])
+  })
+
+  it('holds them until the home country has answered', async () => {
+    let answer!: (r: GeocodeResult[]) => void
+    const home = new Promise<GeocodeResult[]>((resolve) => (answer = resolve))
+    const partials: string[][] = []
+    const search = new MergedGeocodeProvider(fr(() => home), undefined, munich).search('munich', {
+      near,
+      abroad: true,
+      onPartial: (r) => partials.push(r.map((p) => p.label)),
+    })
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    expect(partials.flat()).toEqual([])
+    answer([place('Munich-sur-Loire')])
+    expect((await search).map((p) => p.label)).toEqual(['Munich', 'Munich-sur-Loire'])
+  })
+
+  it('says nothing to the view of their silence, and has the answer asked again', async () => {
+    const onIncomplete = vi.fn()
+    const onAbroadFailed = vi.fn()
+    const merged = new MergedGeocodeProvider(fr(async () => [place('Toulouse')]), undefined, { search: failing })
+    const res = await merged.search('toulouse', { near, abroad: true, onIncomplete, onAbroadFailed })
+    expect(res).toEqual([place('Toulouse')])
+    expect(onIncomplete).not.toHaveBeenCalled()
+    expect(onAbroadFailed).toHaveBeenCalledTimes(1)
+  })
+
+  it('still offers them when every country failed', async () => {
+    const onIncomplete = vi.fn()
+    const merged = new MergedGeocodeProvider(fr(failing), undefined, munich)
+    expect(await merged.search('munich', { near, abroad: true, onIncomplete })).toHaveLength(1)
+    expect(onIncomplete).toHaveBeenCalledWith(['fr'])
+  })
+})

@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
-  addressFavorites,
+  describeFavorites,
+  withPricesRead,
   toggleBrandIn,
   setFavoriteIn,
   type FavoriteStation,
@@ -29,19 +30,44 @@ describe('setFavoriteIn', () => {
   })
 })
 
-describe('addressFavorites', () => {
+describe('withPricesRead', () => {
+  it('keeps the price of a star taken off, without what it had seen', () => {
+    const entry = (id: string, value: number) => ({
+      id,
+      prices: { diesel: { value } },
+      fetchedAt: 1,
+      seen: { diesel: [{ milli: 1900, at: 0 }] },
+    })
+    const { seen: _, ...off } = entry('off', 1.8)
+    const read = new Map([['on', entry('on', 1.7)]])
+    expect(withPricesRead({ off: entry('off', 1.8), on: entry('on', 1.9) }, read)).toEqual({
+      off,
+      on: entry('on', 1.7),
+    })
+  })
+})
+
+describe('describeFavorites', () => {
   it('gives an address to the favorites that miss one, and touches no other', () => {
     const kept = { ...station('a'), address: '1 rue Haute' }
     const prev = [kept, station('b'), station('c')]
-    const next = addressFavorites(prev, { a: { address: '2 rue Basse' }, b: { address: '3 rue Neuve' }, c: {} })
+    const next = describeFavorites(prev, { a: { address: '2 rue Basse' }, b: { address: '3 rue Neuve' }, c: {} })
     expect(next.map((f) => f.address)).toEqual(['1 rue Haute', '3 rue Neuve', undefined])
     expect(next[0]).toBe(kept)
   })
 
+  it('takes the name that was read, and its initials', () => {
+    const prev = [station('a'), station('b')]
+    const next = describeFavorites(prev, { a: { name: 'Repsol · Grijó', init: 'RG' }, b: { name: prev[1].name, init: 'ZZ' } })
+    expect([next[0].name, next[0].init]).toEqual(['Repsol · Grijó', 'RG'])
+    expect(next[1]).toBe(prev[1])
+    expect(describeFavorites(next, { a: { name: 'Repsol · Grijó', init: 'RG' } })).toBe(next)
+  })
+
   it('changes nothing when no address came', () => {
     const prev = [station('a')]
-    expect(addressFavorites(prev, { a: {} })).toBe(prev)
-    expect(addressFavorites(prev, {})).toBe(prev)
+    expect(describeFavorites(prev, { a: {} })).toBe(prev)
+    expect(describeFavorites(prev, {})).toBe(prev)
   })
 })
 

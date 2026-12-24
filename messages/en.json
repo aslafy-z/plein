@@ -97,10 +97,40 @@
     }
   ],
   "hours_closed": "Closed",
+  "hours_holiday": "Public holiday",
+  "hours_holiday_until": [
+    {
+      "declarations": [
+        "input time",
+        "input hour"
+      ],
+      "selectors": [
+        "hour"
+      ],
+      "match": {
+        "hour=*": "Public holiday · usually until {time}"
+      }
+    }
+  ],
+  "hours_holiday_opens": [
+    {
+      "declarations": [
+        "input time",
+        "input hour"
+      ],
+      "selectors": [
+        "hour"
+      ],
+      "match": {
+        "hour=*": "Public holiday · usually opens at {time}"
+      }
+    }
+  ],
   "hours_unknown": "hours unknown",
   "hours_short_open_24h": "open 24/7",
   "hours_short_open": "open",
   "hours_short_closed": "closed",
+  "hours_short_holiday": "public holiday",
   "maps_site_google": "Google Maps",
   "maps_site_waze": "Waze",
   "maps_site_apple": "Apple Maps",
@@ -218,8 +248,8 @@
   "search_clear_aria": "Clear the search",
   "search_hint": "Search a town or an address to see the stations around it.",
   "search_no_results": "No place matches this search.",
-  "search_incomplete": "Some sources did not answer: the list may be incomplete.",
-  "search_incomplete_named": "No answer for: {countries}. The list may be incomplete.",
+  "search_incomplete": "The list may be incomplete.",
+  "search_incomplete_named": "No answer: {countries}.",
   "search_waiting_named": "Waiting for: {countries}.",
   "search_unavailable": "The place search is not answering right now. Try again in a moment.",
   "sheet_selected_station": "Selected station",
@@ -289,6 +319,9 @@
   "sheet_source_empty": "The stations for this area could not be loaded.",
   "sheet_source_missing": "{countries}: no answer. No station known in this area.",
   "sheet_row_delta": "+{delta}",
+  "price_moved_today": "{delta} € today",
+  "price_moved_since_weekday": "{delta} € since {day}",
+  "price_moved_since_date": "{delta} € since {day}",
   "sheet_tag_cheapest": "cheapest",
   "sheet_tag_nearest": "nearest",
   "sheet_tag_closer": "+{delta} · {km} km closer",
@@ -452,6 +485,9 @@
   "ribbon_detour": "detour +{minutes} min",
   "ribbon_detour_short": "+{minutes} min",
   "ribbon_km_marker": "KM {km}",
+  "ribbon_prices_from": "No prices before KM {km}",
+  "ribbon_prices_to": "No prices after KM {km}",
+  "ribbon_prices_to_next_fill": "No prices after KM {km} · next fill before ≈ KM {next}",
   "ribbon_autonomy_limit": "≈ KM {km} · range limit without stopping",
   "ribbon_recommended_stop": "Recommended stop",
   "ribbon_picked_stop": "Chosen stop",
@@ -493,6 +529,7 @@
     }
   ],
   "ribbon_stop_closed": "Closed when you arrive (≈ {time})",
+  "ribbon_stop_holiday": "Public holiday when you arrive (≈ {time})",
   "ribbon_closed_short": "closed on arrival",
   "ribbon_no_stop_needed": "No fuel stop needed",
   "ribbon_fuel_at_destination": "≈ {litres} L left on arrival",

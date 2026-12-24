@@ -103,6 +103,7 @@ Cada país aporta sus propios flujos oficiales de precios y geocodificación, el
 | Dato | Fuente | Licencia |
 | --- | --- | --- |
 | Cálculo de rutas | [OSRM](https://project-osrm.org/) (servidor de demostración) · [Valhalla](https://valhalla.github.io/valhalla/) (servidor público FOSSGIS) para «evitar autopistas / peajes» | © colaboradores de [OpenStreetMap](https://www.openstreetmap.org/copyright) |
+| Ciudades de los demás países de Europa, para una ruta que empieza o acaba allí | [Photon](https://photon.komoot.io) | ODbL |
 | Mapas base | Teselas vectoriales de [OpenFreeMap](https://openfreemap.org), sin clave de API, estilo Positron / Dark Matter según el tema (teselas ráster de OpenStreetMap como respaldo si OpenFreeMap no responde o el dispositivo no tiene WebGL) | © [OpenMapTiles](https://openmaptiles.org) · © colaboradores de [OpenStreetMap](https://www.openstreetmap.org/copyright) · colores del estilo oscuro © [CARTO](https://carto.com/attributions) (CC BY 4.0) |
 
 La app no tiene **ningún backend**: el navegador consulta directamente estos servicios públicos. Sin conexión o con un flujo caído, conserva las últimas estaciones cargadas con un banner que lo indica, y reintenta en cuanto vuelve la conexión. Cuando el geocodificador de un país no responde, Photon lo sustituye; si también falla, la búsqueda indica qué países faltan.

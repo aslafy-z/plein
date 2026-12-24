@@ -266,16 +266,30 @@ export function setFavoriteIn(
   return pinned ? [...prev, s] : prev.filter((f) => f.id !== s.id);
 }
 
-/** Give their address to the favorites that miss it, as their prices are read.
-    No change when there is none to give. */
-export function addressFavorites(
+/** The prices shown for the favorites, with those just read. A star taken off
+    drops its record: its price stays for the star put back, without what it
+    had seen. */
+export function withPricesRead(
+  shown: Record<string, FavoritePriceEntry>,
+  read: ReadonlyMap<string, FavoritePriceEntry>,
+): Record<string, FavoritePriceEntry> {
+  const kept = Object.entries(shown).map(([id, { seen: _, ...entry }]) => [id, entry] as const);
+  return { ...Object.fromEntries(kept), ...Object.fromEntries(read) };
+}
+
+/** Give the favorites what was read of them with their prices: the address
+    they miss, and their name where the source has a better one. No change when
+    there is nothing to give. */
+export function describeFavorites(
   prev: FavoriteStation[],
-  read: Record<string, { address?: string }>,
+  read: Record<string, Pick<FavoritePriceEntry, 'address' | 'name' | 'init'>>,
 ): FavoriteStation[] {
-  const missing = (f: FavoriteStation) => !f.address && read[f.id]?.address;
-  return prev.some(missing)
-    ? prev.map((f) => (missing(f) ? { ...f, address: read[f.id].address } : f))
-    : prev;
+  const next = prev.map((f) => {
+    const { address, name = f.name, init = f.init } = read[f.id] ?? {};
+    const addressed = !f.address && address ? { ...f, address } : f;
+    return name === f.name ? addressed : { ...addressed, name, init };
+  });
+  return next.some((f, i) => f !== prev[i]) ? next : prev;
 }
 
 /** Select `label` in the brand filter, or deselect it when already selected */
@@ -810,8 +824,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   );
   const [favoritePrices, setFavoritePrices] = useState<Record<string, FavoritePriceEntry>>({});
   useEffect(() => {
-    if (addressFavorites(favoritesRef.current, favoritePrices) !== favoritesRef.current)
-      editFavorites((stored) => addressFavorites(stored, favoritePrices));
+    if (describeFavorites(favoritesRef.current, favoritePrices) !== favoritesRef.current)
+      editFavorites((stored) => describeFavorites(stored, favoritePrices));
   }, [favoritePrices, editFavorites]);
   const favPricesReq = useRef(0);
   /** When each favorite was last refreshed by the Favorites tab this session —
@@ -1364,6 +1378,19 @@ export function AppProvider({ children }: { children: ReactNode }) {
     void refreshFavoritePrices();
   }, [screen, refreshFavoritePrices]);
 
+  // The page of a favorite says how its price moved: read from what is held,
+  // the area just loaded included
+  useEffect(() => {
+    if (screen !== 'detail') return;
+    let stale = false;
+    void readFavoritePrices(favorites.map((f) => f.id)).then((entries) => {
+      if (!stale) setFavoritePrices((shown) => withPricesRead(shown, entries));
+    });
+    return () => {
+      stale = true;
+    };
+  }, [screen, favorites, stations.data]);
+
   // ── Actions ────────────────────────────────────────────────────────────────
   const go = useCallback((s: Screen) => {
     // Leaving a screen leaves its search behind — plainly, without popping its
@@ -1685,7 +1712,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
       // of it.
       let unanswered = false;
       const lookUp = (text: string) =>
-        geocode.search(text).then(
+        // The order of the list under the field: its first row is what is meant
+        geocode.search(text, { abroad: true, near: searchPosRef.current }).then(
           (hits) => hits[0] ?? null,
           () => {
             unanswered = true;

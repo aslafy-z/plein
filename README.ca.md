@@ -103,6 +103,7 @@ Cada país aporta els seus propis fluxos oficials de preus i de geocodificació,
 | Dada | Font | Llicència |
 | --- | --- | --- |
 | Càlcul d'itineraris | [OSRM](https://project-osrm.org/) (servidor de demostració) · [Valhalla](https://valhalla.github.io/valhalla/) (servidor públic FOSSGIS) per a «evitar autopistes / peatges» | © col·laboradors d'[OpenStreetMap](https://www.openstreetmap.org/copyright) |
+| Ciutats dels altres països d'Europa, per a una ruta que hi comença o hi acaba | [Photon](https://photon.komoot.io) | ODbL |
 | Mapes base | Tessel·les vectorials d'[OpenFreeMap](https://openfreemap.org), sense clau d'API, estil Positron / Dark Matter segons el tema (tessel·les ràster d'OpenStreetMap com a recurs si OpenFreeMap no respon o el dispositiu no té WebGL) | © [OpenMapTiles](https://openmaptiles.org) · © col·laboradors d'[OpenStreetMap](https://www.openstreetmap.org/copyright) · colors de l'estil fosc © [CARTO](https://carto.com/attributions) (CC BY 4.0) |
 
 L'app no té **cap backend**: el navegador consulta directament aquests serveis públics. Sense connexió o amb un flux caigut, conserva les últimes estacions carregades amb un bàner que ho indica, i ho torna a provar quan torna la connexió. Quan el geocodificador d'un país no respon, Photon el substitueix; si també falla, la cerca indica quins països falten.

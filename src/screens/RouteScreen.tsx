@@ -8,7 +8,7 @@
 // route stands (`routeReady` drops the moment an endpoint changes, so picking
 // a new destination over a finished route swaps back to the form, with no
 // silent recompute), the timeline / computing / error states otherwise.
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties, ReactNode, RefObject } from 'react';
 import {
   C,
@@ -52,6 +52,7 @@ import StagePanel from '../components/StagePanel';
 import RouteTimeline, {
   RouteAwaited,
   infeasibleTitle,
+  pricesEndLabel,
   litresLabel,
   stageSentence,
   detourLabel,
@@ -321,7 +322,9 @@ function TripOptions() {
     road opens on the map again, and the trip would have to be typed again */
 function useLastTripName(): string | null {
   const app = useApp();
-  const [now] = useState(Date.now);
+  // Read again with each trip: one computed on this screen is offered on it
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const now = useMemo(Date.now, [app.lastTrip]);
   const trip = lastTripAt(app.lastTrip, now);
   const ends = trip && tripEnds(parseRouteUrl(trip.query));
   if (!ends?.named) return null;
@@ -658,7 +661,7 @@ function RouteLead({
               marginTop: 2,
             }}
           >
-            {infeasible ? infeasibleTitle(plan.diagnostics, app.arrivalTankPct, app.routeState.corridorMissing, analysis.blockingStop) : m.ribbon_no_stop_needed()}
+            {infeasible ? infeasibleTitle(plan.diagnostics, app.arrivalTankPct, app.routeState.corridorMissing, analysis.blockingStop, analysis.priceEdges.fromKm) : ((plan.nextFillKm != null && pricesEndLabel(analysis)) || m.ribbon_no_stop_needed())}
           </div>
           <TripFreshness style={{ marginTop: 8 }} />
         </div>
@@ -938,7 +941,7 @@ export default function RouteScreen() {
           ? startingLabel
           : phase === 'form'
             ? ''
-            : stageSentence(routeState, selectRouteAnalysis(app).plan)}
+            : stageSentence(routeState, selectRouteAnalysis(app))}
         {/* An incomplete plan already names the country in its own sentence */}
         {phase === 'ready' &&
           routeState.corridor === 'ready' &&

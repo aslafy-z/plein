@@ -116,6 +116,11 @@ test('one drag brings the circle back after pin-hopping away from the zone', asy
     return Math.hypot(p.x - cx, p.y - cy)
   }
 
+  // The opening zoom onto the circle is over once the address names its level.
+  // A tap during it selects the station without moving the map, and every
+  // later hop would pick that same pin again.
+  await page.waitForURL(/[?&]z=/)
+
   // Hop pins away from the zone: tap the visible pin farthest from the
   // circle until its center has left the viewport by a comfortable margin.
   // Candidates stay inside the map stage, clear of the search pill (top),

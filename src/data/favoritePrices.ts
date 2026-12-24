@@ -22,6 +22,7 @@
 // during a live circle drag.
 import type { GeoPoint } from '../lib/geo';
 import { haversineKm } from '../lib/geo';
+import { SEEN_MS, seenAt, withSeen, type SeenPrice } from '../lib/priceMoves';
 import { openCacheStore, type CacheStore } from './cacheStore';
 import { isExpired, STALE_MS } from './stationsCache';
 import { stationCountry, type StationCountry } from './stationIds';
@@ -35,8 +36,18 @@ export interface FavoritePriceEntry {
   outages?: Partial<Record<FuelId, FuelOutage>>;
   /** For a favorite saved before addresses were kept with it */
   address?: string;
+  /** In Portugal, where the source gives the brand with the name: it replaces
+   *  the name saved with the star. Elsewhere the brand can be missing from a
+   *  read, and the saved name is the better one. */
+  name?: string;
+  init?: string;
   fetchedAt: number;
+  /** Each price read on this device, per fuel, oldest first (lib/priceMoves).
+   *  They outlive the prices themselves, which expire sooner. */
+  seen?: SeenPrices;
 }
+
+type SeenPrices = Partial<Record<FuelId, SeenPrice[]>>;
 
 // ── Session state ────────────────────────────────────────────────────────────
 // The in-memory map IS the store; IndexedDB is a write-behind mirror flushed
@@ -60,8 +71,33 @@ function isUsableEntry(value: unknown): value is FavoritePriceEntry {
     typeof e.fetchedAt === 'number' &&
     typeof e.prices === 'object' &&
     e.prices !== null &&
-    !isExpired(e.fetchedAt)
+    (!isExpired(e.fetchedAt) || keepsSeen(e as FavoritePriceEntry))
   );
+}
+
+/** Its prices are too old to be shown, but still say what the next ones moved from */
+function keepsSeen(e: FavoritePriceEntry, now = Date.now()): boolean {
+  const age = now - e.fetchedAt;
+  return e.seen != null && age >= 0 && age <= SEEN_MS;
+}
+
+/** What `earlier` had seen, with the readings of `prices` added */
+function seenWith(
+  earlier: FavoritePriceEntry | undefined,
+  prices: FavoritePriceEntry['prices'],
+  at: number,
+): SeenPrices {
+  // An entry written before the readings were kept is a reading itself
+  const before = earlier && (earlier.seen ?? seenWith(undefined, earlier.prices, earlier.fetchedAt));
+  const seen: SeenPrices = {};
+  // A fuel no longer sold is not read again, its points still go
+  for (const [fuel, points] of Object.entries(before ?? {}) as [FuelId, SeenPrice[]][]) {
+    const kept = seenAt(points, at);
+    if (kept.length) seen[fuel] = kept;
+  }
+  for (const [fuel, price] of Object.entries(prices) as [FuelId, FuelPrice][])
+    seen[fuel] = withSeen(seen[fuel] ?? [], price.value, at);
+  return seen;
 }
 
 function drop(id: string): void {
@@ -152,7 +188,11 @@ async function hydrate(): Promise<void> {
       // A record can land before hydration (the flush opens the store, not
       // the first read) — never restore an older record over a newer one.
       const held = entries.get(record.id);
-      if (held && held.fetchedAt >= record.fetchedAt && !isExpired(held.fetchedAt)) continue;
+      if (held && held.fetchedAt >= record.fetchedAt && !isExpired(held.fetchedAt)) {
+        entries.set(record.id, { ...held, seen: seenWith(record, held.prices, held.fetchedAt) });
+        pendingPuts.add(record.id);
+        continue;
+      }
       entries.set(record.id, record);
     }
   } catch {
@@ -200,7 +240,9 @@ export function recordFavoritePrices(
       prices: s.prices,
       ...(s.outages ? { outages: s.outages } : {}),
       ...(s.address ? { address: s.address } : {}),
+      ...(stationCountry(s.id) === 'pt' ? { name: s.name, init: s.init } : {}),
       fetchedAt,
+      seen: seenWith(held, s.prices, fetchedAt),
     });
     pendingDeletes.delete(s.id);
     pendingPuts.add(s.id);
@@ -225,6 +267,7 @@ export async function readFavoritePrices(
     const entry = entries.get(id);
     if (!entry) continue;
     if (isExpired(entry.fetchedAt, now)) {
+      if (keepsSeen(entry, now)) continue;
       drop(id);
       dropped = true;
       continue;

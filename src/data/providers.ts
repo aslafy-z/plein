@@ -30,7 +30,7 @@ function createBundle(id: DataSourceId): ProviderBundle {
   if (id === 'auto') {
     return {
       stations: new AutoStationsProvider(),
-      geocode: new AutoGeocodeProvider((query) => findTown(query, getLocale())),
+      geocode: new AutoGeocodeProvider((query) => findTown(query, getLocale()), getLocale),
       route: new RealRouteProvider(),
     };
   }

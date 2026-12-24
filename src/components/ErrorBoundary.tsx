@@ -58,6 +58,7 @@ export function AppCrashed() {
           background: C.accent,
           color: C.onAccent,
           borderRadius: BUTTON_RADIUS,
+          border: 'var(--filled-line)',
           padding: '14px 28px',
           fontSize: TYPE.name,
           fontWeight: 800,

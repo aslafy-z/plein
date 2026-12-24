@@ -96,6 +96,13 @@ const isBasemapAsset = (url) =>
 // shell is nothing else.
 const isHtml = (res) => (res.headers.get('content-type') ?? '').includes('text/html');
 
+// That shell comes under the headers of the file it stands in for, to be kept
+// for a year: asked again past the browser's cache, the file may be there.
+async function fetchFile(req) {
+  const res = await fetch(req);
+  return res.ok && isHtml(res) ? fetch(req, { cache: 'reload' }) : res;
+}
+
 // cache.keys() preserves insertion order → dropping the head is FIFO eviction
 async function trimCache(cache, max) {
   const keys = await cache.keys();
@@ -211,7 +218,7 @@ async function storeShell(res) {
   await Promise.all(
     shellAssets(html).map(async (url) => {
       if (await assets.match(url)) return;
-      const asset = await fetch(url);
+      const asset = await fetchFile(url);
       if (!asset.ok) throw new Error('shell asset HTTP ' + asset.status + ' ' + url);
       if (isHtml(asset)) throw new Error('shell asset got HTML ' + url);
       await assets.put(url, asset);
@@ -347,7 +354,7 @@ self.addEventListener('fetch', (event) => {
       caches.open(ASSET_CACHE).then(async (cache) => {
         const hit = await cache.match(req);
         if (hit) return hit;
-        const res = await fetch(req);
+        const res = await fetchFile(req);
         // The shell standing in for a file a deploy removed: not the asset, so
         // neither cached under its URL nor handed over as if it were — the
         // page gets the 404 the host did not send.
