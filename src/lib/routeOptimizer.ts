@@ -18,7 +18,7 @@
 // never leaks into the displayed monetary amounts. Fuel present at departure
 // is a sunk input — it is never priced at any station.
 //
-// Two objective terms keep the optimum humane:
+// Three objective terms keep the optimum humane:
 // - RESIDUAL FUEL CREDIT: fuel still in the tank at the destination is an
 //   asset, not waste — the objective credits it at the cheapest candidate
 //   price of the route. Without it the solver values arriving empty and
@@ -30,8 +30,16 @@
 //   valued at the shared value-of-time (REFUEL_STOP_MIN ×
 //   VALUE_OF_TIME_CENTS_PER_MIN ≈ 1.40 €) inside the price objective — the
 //   balanced and detour strategies already price the stop through their own
-//   time weight. Both terms shape the RANKING only: displayed totals remain
-//   the litres actually bought at the pump.
+//   time weight.
+// - FULL TANK: a trip that needs 6 L makes 17 c/L worth one euro, and « Best
+//   trade-off » would pass a pump the driver fills up at. That strategy also
+//   counts, at each stop, the gap to the cheapest candidate price over the
+//   litres a full tank holds beyond those the trip has to buy. The amount is
+//   the same however much the stop buys, so it chooses the pumps and never the
+//   litres: counted on what the stop leaves empty, it would reward filling up
+//   at a dear pump ahead of a cheap one.
+// All three shape the RANKING only: displayed totals remain the litres actually
+// bought at the pump.
 //
 // SCALES: `positionKm` orders the graph on the ROUTE's distance axis, while
 // every leg comes from the travel matrix, whose own origin→destination cell is
@@ -189,7 +197,7 @@ const UNPICKED_STOP_COST = 20_000_000;
 
 /**
  * Cents per minute of travel time each strategy charges. This weight is the
- * ONLY difference between the three: ONE additive objective, money + time × a
+ * main difference between the three: ONE additive objective, money + time × a
  * per-strategy value, so every comparison stays an integer sum.
  *
  * That matters for more than tidiness. A lexicographic primary/secondary split
@@ -342,6 +350,13 @@ export function planRoute(input: OptimizerInput): RoutePlan {
   const consFactor = speedConsumptionFactor(directSpeedKmh);
   const legLitres = (leg: TravelLeg): number => litresForKm(leg.distanceKm, cons) * consFactor;
 
+  /** FULL TANK: units a full tank holds beyond those the trip has to buy */
+  const tripUnits = (legLitres(input.direct) + (input.minDestinationFuelLitres ?? 0)) / unit;
+  const spareUnits =
+    strategy === 'balanced'
+      ? Math.max(0, Math.round(tankUnits - Math.max(0, tripUnits - startUnits)))
+      : 0;
+
   function traverse(
     fromNode: number,
     departRow: ReadonlyArray<DepartState | undefined>,
@@ -402,6 +417,7 @@ export function planRoute(input: OptimizerInput): RoutePlan {
       ? 0
       : (closedIds.has(stationAt(k).id) ? CLOSED_STOP_COST : 0) +
         (requiredNodes.length ? UNPICKED_STOP_COST : 0);
+    const fullTankCost = spareUnits * (price - creditMilli);
     // Visiting a node IS stopping there: the graph carries a direct leg for
     // every forward pair, so nothing ever needs to pass through a station —
     // and a free pass-through would reset the rolling reserve without the
@@ -410,7 +426,8 @@ export function planRoute(input: OptimizerInput): RoutePlan {
     const stopAt = (a: ArriveState, f: number): DepartState => ({
       // The price strategy pays the stop in money (see PRICE_STOP_COST);
       // balanced and detour pay it through the time term below.
-      money: a.money + (strategy === 'price' ? PRICE_STOP_COST : 0) + heldBackCost,
+      money:
+        a.money + (strategy === 'price' ? PRICE_STOP_COST : 0) + fullTankCost + heldBackCost,
       timeTenths: a.timeTenths + REFUEL_STOP_MIN * 10,
       distHundredths: a.distHundredths,
       stops: a.stops + 1,

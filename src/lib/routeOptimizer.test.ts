@@ -95,7 +95,7 @@ const THREE_WAY: Spec = {
   routeKm: 300,
   startFuel: 10, // usable 123 km — a stop is mandatory
   stations: [
-    { id: 'a-cheap-detour', km: 100, price: 1.5, off: 3 },
+    { id: 'a-cheap-detour', km: 100, price: 1.5, off: 6 },
     { id: 'b-balanced', km: 110, price: 1.65, off: 0.8 },
     { id: 'c-on-route-pricey', km: 105, price: 1.9, off: 0 },
   ],
@@ -141,6 +141,57 @@ describe('strategies', () => {
     const plan = planRoute(buildInput({ ...THREE_WAY, strategy: 'balanced' }))
     expect(plan.status).toBe('planned')
     expect(plan.stops.map((s) => s.stationId)).toEqual(['b-balanced'])
+  })
+
+  describe('balanced: weighs a price on a full tank', () => {
+    // 550 km on 70 % of a tank: 6 L to buy, two pumps side by side
+    const trip = (cheap: number, over: Partial<Spec> = {}) =>
+      planRoute(
+        buildInput({
+          routeKm: 550,
+          startFuel: 35,
+          minDestinationFuel: 5,
+          strategy: 'balanced',
+          stations: [
+            { id: 'handy', km: 258, price: 1.97 },
+            { id: 'cheap', km: 259, price: cheap, off: 1.2 },
+          ],
+          ...over,
+        }),
+      )
+    const ids = (p: ReturnType<typeof planRoute>) => p.stops.map((s) => s.stationId)
+
+    it('drives a few minutes to a pump much cheaper, however little the trip needs', () => {
+      const plan = trip(1.8)
+      expect(ids(plan)).toEqual(['cheap'])
+      // The litres are those of the trip, and so is the amount
+      expect(plan.stops[0].purchasedLitres).toBeLessThan(10)
+      expect(plan.totalPurchaseCostCents).toBe(
+        Math.round((plan.stops[0].purchasedLitres * 1800) / 10),
+      )
+    })
+
+    it('does not for a few cents', () => {
+      expect(ids(trip(1.95))).toEqual(['handy'])
+    })
+
+    it('leaves the two other strategies alone', () => {
+      expect(ids(trip(1.8, { strategy: 'detour' }))).toEqual(['handy'])
+      expect(ids(trip(1.95, { strategy: 'price' }))).toEqual(['handy'])
+    })
+
+    it('still buys the least at a dear stop the trip cannot avoid', () => {
+      const plan = trip(0, {
+        routeKm: 400,
+        startFuel: 15,
+        stations: [
+          { id: 'dear', km: 170, price: 2.0 },
+          { id: 'cheap', km: 300, price: 1.2, off: 1 },
+        ],
+      })
+      expect(ids(plan)).toEqual(['dear', 'cheap'])
+      expect(plan.stops[0].purchasedLitres).toBeLessThan(plan.stops[1].purchasedLitres)
+    })
   })
 
   it('price: minimizes actual spend — the bulk lands at the cheap pump', () => {
