@@ -64,7 +64,11 @@ export default function Discounts() {
               className="press"
               style={STEP}
               aria-label={m.settings_discounts_less_aria({ brand })}
-              onClick={() => setBrandDiscount(brand, cents - 1)}
+              onClick={() => {
+                setBrandDiscount(brand, cents - 1);
+                // At one cent the line goes away, and the button with it
+                if (cents === 1) addRef.current?.focus({ preventScroll: true });
+              }}
             >
               −
             </button>

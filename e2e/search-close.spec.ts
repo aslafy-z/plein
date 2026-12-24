@@ -39,6 +39,22 @@ test('the system back button closes the search', async ({ page }) => {
 test.describe('window', () => {
   desktopOnly('a dropdown has an outside — the phone search covers the screen')
 
+  for (const field of ['of the map', 'of a trip']) {
+    test(`Tab past the last row closes the search ${field}`, async ({ page }) => {
+      if (field === 'of the map') await openSearch(page)
+      else {
+        await page.goto('/route')
+        await page.getByPlaceholder(/^(Destination|Where to\?)$/).fill('Bordeaux')
+        await expect(page.getByTestId('place-row').first()).toBeVisible()
+      }
+      const outside = page.getByRole('button', { name: 'Back to the map', exact: true })
+      await expect(outside).toBeAttached()
+      for (let i = 0; i < 8 && (await page.locator('.search-box :focus').count()); i++)
+        await page.keyboard.press('Tab')
+      await expect(outside).toHaveCount(0)
+    })
+  }
+
   test('a click outside closes the search', async ({ page }) => {
     await openSearch(page)
     // exact: the desktop rail's logo is « Plein. Back to the map »

@@ -3,6 +3,7 @@ import { askToInstall, dismissInstallBanner, useInstallBanner } from '../state/i
 import { useIsDesktop } from '../lib/layout';
 import { m } from '../paraglide/messages.js';
 import { C, TYPE } from '../theme';
+import Chip from './Chip';
 import CrossIcon from './CrossIcon';
 
 /**
@@ -44,12 +45,9 @@ export default function InstallPrompt() {
       }}
     >
       <span style={{ flex: 1 }}>{m.install_pitch()}</span>
-      <button
-        onClick={() => void askToInstall()}
-        style={{ color: C.accent, fontWeight: 800, fontSize: TYPE.fact, cursor: 'pointer', whiteSpace: 'nowrap' }}
-      >
+      <Chip size="small" onClick={() => void askToInstall()}>
         {m.install_action()}
-      </button>
+      </Chip>
       <button
         onClick={dismissInstallBanner}
         aria-label={m.install_dismiss_aria()}
