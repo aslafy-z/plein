@@ -448,7 +448,7 @@
   "ribbon_plan_buy": "≈ {litres} L to buy · {cost} €",
   "ribbon_plan_buy_none": "nothing to buy",
   "ribbon_litres_short": "≈ {litres} L",
-  "ribbon_stop_open": "Open when you arrive (≈ {time})",
+  "ribbon_stop_open": "Open when you arrive (≈ {time})",
   "ribbon_stop_open_until": [
     {
       "declarations": [
@@ -460,7 +460,7 @@
         "hour"
       ],
       "match": {
-        "hour=*": "Open when you arrive (≈ {time}), closes at {close}"
+        "hour=*": "Open when you arrive (≈ {time}), closes at {close}"
       }
     }
   ],
@@ -475,11 +475,11 @@
         "hour"
       ],
       "match": {
-        "hour=*": "Closed when you arrive (≈ {time}), opens at {open}"
+        "hour=*": "Closed when you arrive (≈ {time}), opens at {open}"
       }
     }
   ],
-  "ribbon_stop_closed": "Closed when you arrive (≈ {time})",
+  "ribbon_stop_closed": "Closed when you arrive (≈ {time})",
   "ribbon_closed_short": "closed on arrival",
   "ribbon_no_stop_needed": "No fuel stop needed",
   "ribbon_fuel_at_destination": "≈ {litres} L left on arrival",
@@ -567,6 +567,7 @@
     }
   ],
   "ribbon_start_trip_direct": "Start the trip",
+  "time_tomorrow": "tomorrow {time}",
   "ribbon_arrival": "Arrival · {place}",
   "ribbon_arrival_with_stops": [
     {

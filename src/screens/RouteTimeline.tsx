@@ -19,9 +19,9 @@ import {
   useState,
 } from 'react';
 import { BUTTON_RADIUS, C, CHIP_RADIUS, TYPE, display, kicker, mono, priceInk, priceTag } from '../theme';
-import { agoLabel, clockLabel, fmtDecimal, fmtPrice, durationLabel } from '../lib/format';
+import { agoLabel, fmtDecimal, fmtPrice, durationLabel } from '../lib/format';
 import type { StationCountry } from '../data/stationIds';
-import { countriesLabel, fuelLabel, planStopLabel, stopHoursLabel } from '../lib/labels';
+import { arrivalTimeLabel, countriesLabel, fuelLabel, planStopLabel, stopHoursLabel } from '../lib/labels';
 import { useIsDesktop } from '../lib/layout';
 import Chip from '../components/Chip';
 import PriceNote from '../components/PriceNote';
@@ -99,13 +99,13 @@ function infeasibleLabel(
   return m.ribbon_infeasible_gap({ km });
 }
 
-function arrivalLabel(arrival: ArrivalEstimate | null): string {
+function arrivalLabel(arrival: ArrivalEstimate | null, timeZone?: string): string {
   if (!arrival) return '';
   switch (arrival.kind) {
     case 'withStops':
       return m.ribbon_arrival_with_stops({
         count: arrival.stops,
-        time: clockLabel(new Date(arrival.at)),
+        time: arrivalTimeLabel(arrival.at, timeZone),
         extra: arrival.extraMin,
       });
     case 'autonomyShort':
@@ -113,7 +113,7 @@ function arrivalLabel(arrival: ArrivalEstimate | null): string {
     case 'arrivalFloorUnmet':
       return m.ribbon_arrival_floor_unmet({ percent: arrival.percent });
     case 'direct':
-      return m.ribbon_arrival_direct({ time: clockLabel(new Date(arrival.at)) });
+      return m.ribbon_arrival_direct({ time: arrivalTimeLabel(arrival.at, timeZone) });
   }
 }
 
@@ -432,7 +432,7 @@ export default function RouteTimeline() {
           marginTop: 2,
         }}
       >
-        {stopHoursLabel(hours.status, hours.arrivalMinutes)}
+        {stopHoursLabel(hours.status, arrivalTimeLabel(hours.at, hours.timeZone))}
       </div>
     );
   };
@@ -1012,7 +1012,7 @@ export default function RouteTimeline() {
         )}
 
         {/* Arrival */}
-        {arrivalNode(arrivalPlace, arrivalLabel(analysis.arrival), arrivalRef)}
+        {arrivalNode(arrivalPlace, arrivalLabel(analysis.arrival, analysis.arrivalTimeZone), arrivalRef)}
       </div>
     </div>
   );

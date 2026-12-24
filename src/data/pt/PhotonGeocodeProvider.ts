@@ -87,19 +87,24 @@ export const PHOTON_FRANCE: PhotonArea = {
   communeInContext: true,
 };
 
+/** OSM `place` values big enough to rank as a town */
+const TOWNS: ReadonlySet<unknown> = new Set(['city', 'town', 'village']);
+
 /**
- * Photon classifies each hit: `city` covers every populated place (city,
- * town, village, municipality), `district` a parish or neighbourhood. What is
+ * Photon classifies each hit: `city` covers every commune, `district` its
+ * parts, from a village down to a neighbourhood, and `locality` any named
+ * spot: the OSM `place` value tells the villages from the rest. What is
  * dropped is what the search box does not offer — `county` / `state` /
  * `country` boundaries (a district's centroid is not a place to drive to) and
  * `other`, the catch-all for unnamed extras.
  */
-function kindOf(type: unknown, named: boolean): PlaceKind | null {
-  switch (type) {
+function kindOf(p: PhotonProperties, named: boolean): PlaceKind | null {
+  switch (p.type) {
     case 'city':
+      return 'locality';
     case 'district':
     case 'locality':
-      return 'locality';
+      return p.osm_key === 'place' && TOWNS.has(p.osm_value) ? 'locality' : 'hamlet';
     case 'street':
       return 'street';
     case 'house':
@@ -217,14 +222,15 @@ export class PhotonGeocodeProvider implements GeocodeProvider {
       const props = (f as PhotonFeature).properties ?? {};
       if (str(props.countrycode)?.toUpperCase() !== this.area.countryCode) continue;
       const named = str(props.name) !== undefined;
-      const kind = kindOf(props.type, named);
+      const kind = kindOf(props, named);
       if (kind === 'poi' && isFragment(props)) continue;
       const p = point(f as PhotonFeature);
       const described = describe(props, this.area);
       if (!kind || !p || !described) continue;
-      out.push({ ...described, point: p, kind });
+      const postcode = str(props.postcode);
+      out.push({ ...described, point: p, kind, ...(postcode ? { postcode } : {}) });
     }
-    // Localities first, then points of interest, streets and house numbers —
+    // Towns first, then hamlets, points of interest, streets and house numbers —
     // and OSM splits a long street into segments, each of them its own hit,
     // which the shared label deduplication folds back into one suggestion.
     return rankByKind(out, q).slice(0, MAX_RESULTS);

@@ -3,7 +3,8 @@
 // `candidates` autocompletes but never carries coordinates (lat/lng arrive as
 // 0), so each retained candidate is resolved through `find`, which does.
 import { IS_DEV } from '../../lib/env';
-import { rankByKind } from '../geocodeRank';
+import { titleCase } from '../../lib/text';
+import { placeKey, rankByKind } from '../geocodeRank';
 import type { GeocodeProvider, GeocodeResult, GeocodeSearchOptions, PlaceKind } from '../types';
 
 const BASE =
@@ -26,11 +27,12 @@ const MAX_RESULTS = 8;
 function kindOf(type: unknown): PlaceKind {
   switch (typeof type === 'string' ? type.toLowerCase() : '') {
     case 'municipio':
-    case 'poblacion':
     case 'provincia':
     case 'comunidad autonoma':
     case 'ngbe':
       return 'locality';
+    case 'poblacion':
+      return 'hamlet';
     case 'toponimo':
       return 'poi';
     case 'callejero':
@@ -50,6 +52,7 @@ interface Candidate {
   muni?: unknown;
   province?: unknown;
   type?: unknown;
+  poblacion?: unknown;
   lat?: unknown;
   lng?: unknown;
 }
@@ -59,6 +62,50 @@ function isPoint(lat: unknown, lng: unknown): lat is number {
     typeof lat === 'number' && typeof lng === 'number' && (lat !== 0 || lng !== 0) &&
     Math.abs(lat) <= 90
   );
+}
+
+const text = (v: unknown): string => (typeof v === 'string' ? v.trim() : '');
+
+/** "CALLE MAYOR" → "Calle Mayor", as the station addresses; mixed case is left alone */
+function tidy(s: string): string {
+  return s === s.toUpperCase() ? s.split('[').map(titleCase).join('[') : s;
+}
+
+/**
+ * What a row says of a candidate. The source packs name, town and municipality
+ * into `address`, repeating them: « La Junquera, La Junquera (Caravaca de la
+ * Cruz) », « AVENIDA ZARAGOZA, Utebo (Zaragoza) », « Zaragoza, Zaragoza ».
+ * A place keeps its name alone, a street its town as in the BAN's labels, and
+ * the line under it only what the label has not said.
+ */
+function describe(c: Candidate): Pick<GeocodeResult, 'label' | 'sublabel' | 'country' | 'kind'> {
+  const address = text(c.address);
+  const muni = text(c.muni);
+  const poblacion = text(c.poblacion);
+  let kind = kindOf(c.type);
+  let name = address;
+  let town = '';
+  if (kind === 'locality' || kind === 'hamlet') {
+    const whole = kind === 'hamlet' ? poblacion : text(c.type).toLowerCase() === 'municipio' ? muni : '';
+    name = whole || address.split(', ')[0];
+    // The main town of a municipality carries its name
+    if (muni && placeKey(name) === placeKey(muni)) kind = 'locality';
+  } else {
+    if (muni && name.endsWith(` (${muni})`)) name = name.slice(0, -` (${muni})`.length);
+    const tail = [poblacion, muni].find((v) => v && name.endsWith(`, ${v}`));
+    if (tail) name = name.slice(0, -`, ${tail}`.length);
+    name = tidy(name);
+    town = tail ?? muni;
+  }
+  const context = [muni, text(c.province)].filter(
+    (v, i, all) => v && v !== name && v !== town && all.indexOf(v) === i,
+  );
+  return {
+    label: town ? `${name}, ${town}` : name,
+    sublabel: context.join(' · '),
+    country: 'es',
+    kind,
+  };
 }
 
 async function fetchJson(url: string): Promise<unknown> {
@@ -77,21 +124,14 @@ const FAILED = Symbol('find failed');
 async function resolve(c: Candidate): Promise<GeocodeResult | null | typeof FAILED> {
   const address = typeof c.address === 'string' ? c.address : '';
   if (!address) return null;
-  const province = typeof c.province === 'string' ? c.province : '';
-  const muni = typeof c.muni === 'string' ? c.muni : '';
-  const sublabel = [muni && muni !== address ? muni : '', province]
-    .filter(Boolean)
-    .join(' · ');
   try {
     const params = new URLSearchParams({ q: address });
     if (typeof c.type === 'string' && c.type) params.set('type', c.type);
     const found = (await fetchJson(`${BASE}/find?${params.toString()}`)) as Candidate | null;
     if (!found || !isPoint(found.lat, found.lng)) return null;
     return {
-      label: address,
-      sublabel,
+      ...describe(c),
       point: { lat: found.lat as number, lng: found.lng as number },
-      kind: kindOf(c.type),
     };
   } catch {
     return FAILED;

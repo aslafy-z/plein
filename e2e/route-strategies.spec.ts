@@ -37,7 +37,7 @@ test.describe('with a 20 % departure tank', () => {
     await expect(page.getByText(/L to buy/).first()).toBeVisible()
     // Whether it will be open is read at the time the trip gets there
     await expect(page.getByTestId('plan-stop').getByTestId('stop-hours')).toHaveText(
-      /when you arrive \(≈ \d/,
+      /when you arrive \(≈\s(tomorrow\s)?\d/,
     )
     await expect(page.getByTestId('plan-alternative').getByTestId('stop-hours').first()).toBeVisible()
 

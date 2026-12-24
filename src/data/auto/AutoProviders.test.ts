@@ -749,6 +749,7 @@ describe('FrGeocodeProvider — a backup when the Géoplateforme is down', () =>
         sublabel: '06000 Nice, Alpes-Maritimes',
         point: { lat: 43.7, lng: 7.26 },
         kind: 'address',
+        postcode: '06000',
       },
     ])
     // The backup covers named places too: nothing is missing from the list

@@ -26,7 +26,7 @@ import { m } from '../paraglide/messages.js';
 import type { GeocodeCountry, GeocodeResult } from '../data/types';
 import { countriesLabel, placeSublabel } from '../lib/labels';
 import { returnFocus, trapTab } from '../lib/focus';
-import { useIsDesktop, useVisualViewport } from '../lib/layout';
+import { useIsDesktop, useSideways, useVisualViewport } from '../lib/layout';
 import { SEARCH_KEY } from '../lib/desktopKeys';
 import { useApp, type SearchTarget } from '../state/store';
 import { enterChoice, searchRows } from '../state/searchHistory';
@@ -107,7 +107,10 @@ export interface PlaceFieldProps {
 
 export default function PlaceField(props: PlaceFieldProps) {
   const app = useApp();
-  const desktop = useIsDesktop();
+  // The keyboard of a phone held sideways leaves no room for a list under the
+  // field: the search takes the screen, as on a phone held upright
+  const sideways = useSideways();
+  const desktop = useIsDesktop() && !sideways;
   const viewport = useVisualViewport();
   const open = app.searchOpen === props.target;
 
@@ -820,6 +823,7 @@ export default function PlaceField(props: PlaceFieldProps) {
               right: 0,
               top: viewport.offsetTop,
               bottom: 0,
+              padding: '0 env(safe-area-inset-right, 0px) 0 env(safe-area-inset-left, 0px)',
               zIndex: 1200,
               background: C.bg,
               display: 'flex',
