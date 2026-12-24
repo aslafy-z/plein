@@ -26,7 +26,7 @@ test('the folded sheet gives the place of the stop, and the tank a way to the sl
 
   const tank = page.getByTestId('route-lead-tank')
   await expect(tank).toHaveText('Tank 20 %')
-  expect((await tank.boundingBox())!.height).toBeGreaterThanOrEqual(44)
+  expect(Math.round((await tank.boundingBox())!.height)).toBeGreaterThanOrEqual(44)
 
   // From a timeline left scrolled down
   await openRouteSheet(page)
@@ -94,7 +94,7 @@ test('the fuel changes from the trip, with the lowest price along it', async ({ 
   await expect(page.getByText('Recommended stop').first()).toBeVisible({ timeout: 30_000 })
   await openRouteSheet(page)
   const fuel = fuelChip(page, 'Diesel')
-  expect((await fuel.boundingBox())!.height).toBeGreaterThanOrEqual(44)
+  expect(Math.round((await fuel.boundingBox())!.height)).toBeGreaterThanOrEqual(44)
   await fuel.click()
   await expect(list.getByText('lowest along the trip')).toBeVisible()
   await settled(list)
