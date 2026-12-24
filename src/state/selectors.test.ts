@@ -2156,6 +2156,14 @@ describe('selectRouteAnalysis opening hours at arrival', () => {
     expect(a.arrivalTimeZone).toBe('Europe/Lisbon')
     expect(at([corridorStation('demo', 1.5, 60)]).arrivalTimeZone).toBeUndefined()
   })
+
+  it('tells the arrival across the Channel on the clock of London', () => {
+    const base = routeApp({})
+    const route = { ...base.routeState.route!, polyline: [{ lat: 48.86, lng: 2.35 }, { lat: 51.5, lng: -0.12 }] }
+    const calais = { ...corridorStation('fr-1', 1.5, 200), lat: 50.95, lng: 1.86 }
+    const trip: AppStore = { ...base, routeState: { ...base.routeState, route, stations: [calais] } }
+    expect(selectRouteAnalysis(trip).arrivalTimeZone).toBe('Europe/London')
+  })
 })
 
 describe('closed stations', () => {

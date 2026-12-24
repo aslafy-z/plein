@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { openStatus, stationOpenStatus, stationTimeZone, type StationHours } from './hours'
+import { arrivalClockZone, openStatus, stationOpenStatus, stationTimeZone, type StationHours } from './hours'
 
 // 2026-07-15 is a Wednesday (ISO day 3); every check pins `now` explicitly.
 const at = (h: number, min = 0) => new Date(2026, 6, 15, h, min)
@@ -250,5 +250,39 @@ describe('stationOpenStatus', () => {
       expect(status('fr-1', night, 2026, 11, 24, 22.5)?.holiday).toBeUndefined()
       expect(status('fr-1', night, 2026, 11, 24, 23.5)).toMatchObject({ open: true, holiday: true })
     })
+  })
+})
+
+describe('arrivalClockZone', () => {
+  const calais = { id: 'fr-1', lat: 50.95, lng: 1.86 }
+
+  it.each([
+    ['London', 51.5, -0.12],
+    ['Dover', 51.13, 1.31],
+    ['Dungeness', 50.91, 0.97],
+    ['Penzance', 50.12, -5.54],
+    ['Lowestoft', 52.48, 1.75],
+    ['Edinburgh', 55.95, -3.19],
+    ['Dublin', 53.35, -6.26],
+    ['Saint Helier', 49.19, -2.11],
+  ])('is an hour behind France in %s', (_, lat, lng) => {
+    expect(arrivalClockZone({ lat, lng }, calais)).toBe('Europe/London')
+  })
+
+  it.each([
+    ['Calais', 50.95, 1.86],
+    ['Cap Gris-Nez', 50.87, 1.58],
+    ['Dieppe', 49.92, 1.08],
+    ['Cherbourg', 49.64, -1.62],
+    ['Barneville-Carteret', 49.37, -1.79],
+    ['Dunkirk', 51.04, 2.38],
+    ['Amsterdam', 52.37, 4.9],
+  ])('is the clock of the last station in %s', (_, lat, lng) => {
+    expect(arrivalClockZone({ lat, lng }, calais)).toBe('Europe/Paris')
+  })
+
+  it('is left to the device on the demo data', () => {
+    expect(arrivalClockZone({ lat: 51.5, lng: -0.12 }, { ...calais, id: 'su' })).toBeUndefined()
+    expect(arrivalClockZone({ lat: 51.5, lng: -0.12 }, undefined)).toBeUndefined()
   })
 })
