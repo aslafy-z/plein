@@ -7,6 +7,7 @@ import { LogoGlyph, Wordmark } from './Logo';
 import LocateIcon from './LocateIcon';
 import { UnreadDot, WhatsNewGlyph } from './WhatsNewButton';
 import { geoNoticeLabel } from '../lib/labels';
+import { useSideways } from '../lib/layout';
 import { askToInstall, dismissInstallBanner, useInstallBanner } from '../state/installOffer';
 import { selectGeoNotice, useApp } from '../state/store';
 import { TABS, TabIcon, stationPageOnRoute, tabIsActive, tabLabel, tabTarget } from './NavBar';
@@ -99,6 +100,7 @@ export default function SideNav() {
 
   const geoNotice = selectGeoNotice(app);
   const installDue = useInstallBanner();
+  const sideways = useSideways();
   // A station page opens inside one of the tabs, which stays lit
   const shown =
     app.screen !== 'detail'
@@ -112,7 +114,9 @@ export default function SideNav() {
   return (
     <nav
       style={{
-        width: 84,
+        // Clear of a notch on the left
+        width: 'calc(84px + env(safe-area-inset-left, 0px))',
+        boxSizing: 'border-box',
         flexShrink: 0,
         background: C.navBg,
         borderRight: `1px solid ${C.border}`,
@@ -120,7 +124,7 @@ export default function SideNav() {
         flexDirection: 'column',
         alignItems: 'center',
         gap: 4,
-        padding: '14px 3px 12px',
+        padding: '14px 3px 12px calc(3px + env(safe-area-inset-left, 0px))',
         // A short window still reaches the foot
         overflowY: 'auto',
         scrollbarWidth: 'none',
@@ -157,7 +161,9 @@ export default function SideNav() {
             aria-current={active ? 'page' : undefined}
             style={{
               ...itemStyle,
-              flexShrink: 0,
+              // Lower before the menu has to scroll, never under a finger's size
+              flexShrink: sideways ? 1 : 0,
+              minHeight: 48,
               background: active ? C.accentSoft15 : 'transparent',
               color: active ? C.accent : C.mut,
               fontWeight: active ? 700 : 600,

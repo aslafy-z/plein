@@ -3,7 +3,7 @@ import { useApp } from '../state/store';
 import { BUTTON_RADIUS, C, TYPE, ctaStyle, display, secondButton } from '../theme';
 import { ALL_FUELS, type FuelId } from '../data/types';
 import { fuelLabel } from '../lib/labels';
-import { useIsDesktop } from '../lib/layout';
+import { useIsDesktop, useSideways } from '../lib/layout';
 import { m } from '../paraglide/messages.js';
 import { LogoLockup } from '../components/Logo';
 import { userDotHtml } from '../lib/userDot';
@@ -12,6 +12,7 @@ import { preloadBasemap } from '../lib/tiles';
 export default function Onboarding() {
   const app = useApp();
   const desktop = useIsDesktop();
+  const sideways = useSideways();
   // The map comes right after this screen: start its renderer and style now,
   // so it draws as soon as the pitch is dismissed (lib/tiles.ts)
   useEffect(() => preloadBasemap(), []);
@@ -30,11 +31,12 @@ export default function Onboarding() {
         // the whole pitch becomes one centered card instead.
         ...(desktop
           ? {
-              justifyContent: 'center',
+              // Centered, what does not fit the height is cut at the top
+              justifyContent: sideways ? undefined : 'center',
               maxWidth: 520,
               width: '100%',
               margin: '0 auto',
-              padding: '40px 26px',
+              padding: sideways ? '22px 26px' : '40px 26px',
             }
           : // The phone CTA block sits on the bottom edge, so the gesture bar
             // must be padded out like every other bottom-edge chrome

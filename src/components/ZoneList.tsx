@@ -26,7 +26,7 @@ import { stationOpenStatus } from '../lib/hours';
 import BrandAvatar from './BrandAvatar';
 import Chip from './Chip';
 import { LogoGlyph } from './Logo';
-import { useIsDesktop } from '../lib/layout';
+import { useIsDesktop, useSideways } from '../lib/layout';
 
 /**
  * Rows that slide in: enough to fill a tall window. Sorting moves the rows, and
@@ -68,6 +68,7 @@ export default function ZoneList({
 }) {
   const app = useApp();
   const desktop = useIsDesktop();
+  const sideways = useSideways();
   const rows = selectZoneRows(app);
   const reco = selectRecommended(app);
   const range = selectPriceRange(app);
@@ -95,7 +96,8 @@ export default function ZoneList({
   const focusId = app.focusStationId;
   const startAt = useRef(initialScrollTop);
   useEffect(() => {
-    const scroller = listRef.current;
+    // On a phone held sideways the whole panel scrolls (StagePanel)
+    const scroller = listRef.current?.closest<HTMLElement>('[data-panel-scroll]') ?? listRef.current;
     if (!scroller || (!focusId && startAt.current == null)) return;
     // Scroll THE LIST only — scrollIntoView also scrolls every scrollable
     // ancestor, and on the phone that dragged the absolutely-positioned map
@@ -192,8 +194,7 @@ export default function ZoneList({
         style={{
           flex: 1,
           minHeight: 0,
-          overflowY: 'auto',
-          overscrollBehavior: 'contain',
+          ...(sideways ? null : { overflowY: 'auto', overscrollBehavior: 'contain' }),
           touchAction: 'pan-y',
           padding: desktop ? '0 8px 12px' : '0 16px 16px',
           display: 'flex',

@@ -1,6 +1,6 @@
 import type { ReactNode, RefObject } from 'react';
 import { C, floatingPanelGlass, floatingPanelSlot } from '../theme';
-import { PANEL_GAP, PANEL_WIDTH, STATION_PAGE_WIDTH, useStationBeside } from '../lib/layout';
+import { PANEL_GAP, PANEL_WIDTH, STATION_PAGE_WIDTH, useSideways, useStationBeside } from '../lib/layout';
 import { useApp } from '../state/store';
 import StationDetail from '../screens/StationDetail';
 
@@ -8,7 +8,8 @@ import StationDetail from '../screens/StationDetail';
  * A window's floating glass panel: a header, a list, and the page of the
  * station picked in it. The page stands beside the list, or under it in a
  * narrower window, so the next station is one click away while its details
- * are read.
+ * are read. On a phone held sideways it takes the whole panel, and the header
+ * scrolls with the list.
  */
 export default function StagePanel({
   panelRef,
@@ -42,7 +43,20 @@ export default function StagePanel({
 }) {
   const app = useApp();
   const beside = useStationBeside() && page;
-  const stacked = page && !beside;
+  const sideways = useSideways();
+  const over = page && sideways;
+  const stacked = page && !beside && !over;
+  const foot = footer && !stacked && (
+    <div
+      style={{
+        flexShrink: 0,
+        padding: sideways ? '10px 16px 12px' : '14px 18px 18px',
+        borderTop: `1px solid ${C.border}`,
+      }}
+    >
+      {footer}
+    </div>
+  );
   return (
     <div
       ref={panelRef}
@@ -78,57 +92,79 @@ export default function StagePanel({
             minHeight: 0,
             display: 'flex',
             flexDirection: 'column',
+            // Under the page rather than gone: the list keeps its place
+            visibility: over ? 'hidden' : undefined,
           }}
         >
-          {/* Above the content: the search's suggestions drop over the list */}
-          <div style={{ position: 'relative', zIndex: 1, flexShrink: 0 }}>{header}</div>
           <div
-            style={{
-              position: 'relative',
-              // What the content raises stays under the suggestions
-              zIndex: 0,
-              flex: '1 1 auto',
-              minHeight: 0,
-              display: 'flex',
-              flexDirection: 'column',
-              overflow: 'hidden',
-              borderRadius: beside ? '0 0 0 17px' : '0 0 17px 17px',
-              borderTop: divider ? `1px solid ${C.border08}` : undefined,
-            }}
+            data-panel-scroll={sideways || undefined}
+            style={
+              sideways
+                ? { flex: '1 1 auto', minHeight: 0, overflowY: 'auto', overscrollBehavior: 'contain' }
+                : { display: 'contents' }
+            }
           >
+            {/* Above the content: the search's suggestions drop over the list */}
+            <div style={{ position: 'relative', zIndex: 1, flexShrink: 0 }}>{header}</div>
             <div
               style={{
-                flex: stacked ? stackedFlex : 1,
+                position: 'relative',
+                // What the content raises stays under the suggestions
+                zIndex: 0,
+                flex: '1 1 auto',
                 minHeight: 0,
                 display: 'flex',
                 flexDirection: 'column',
+                overflow: 'hidden',
+                borderRadius: beside ? '0 0 0 17px' : '0 0 17px 17px',
+                borderTop: divider ? `1px solid ${C.border08}` : undefined,
               }}
             >
-              {children}
-            </div>
-            {stacked && (
               <div
-                key={app.detailId ?? 'fiche'}
-                className="sheet-swap"
                 style={{
-                  flex: '1 1 62%',
+                  flex: stacked ? stackedFlex : 1,
                   minHeight: 0,
                   display: 'flex',
                   flexDirection: 'column',
-                  borderTop: `1px solid ${C.border12}`,
                 }}
               >
-                <StationDetail />
+                {children}
               </div>
-            )}
-            {footer && !stacked && (
-              <div
-                style={{ flexShrink: 0, padding: '14px 18px 18px', borderTop: `1px solid ${C.border}` }}
-              >
-                {footer}
-              </div>
-            )}
+              {stacked && (
+                <div
+                  key={app.detailId ?? 'fiche'}
+                  className="sheet-swap"
+                  style={{
+                    flex: '1 1 62%',
+                    minHeight: 0,
+                    display: 'flex',
+                    flexDirection: 'column',
+                    borderTop: `1px solid ${C.border12}`,
+                  }}
+                >
+                  <StationDetail />
+                </div>
+              )}
+              {!sideways && foot}
+            </div>
           </div>
+          {sideways && foot}
+        </div>
+      )}
+      {over && (
+        <div
+          key={app.detailId ?? 'fiche'}
+          className="sheet-swap"
+          style={{
+            position: 'absolute',
+            inset: 0,
+            display: 'flex',
+            flexDirection: 'column',
+            overflow: 'hidden',
+            borderRadius: 18,
+          }}
+        >
+          <StationDetail />
         </div>
       )}
       {beside && (
