@@ -13,7 +13,7 @@ test.use({
 
 test('the arrows go down the places and back up to the field', async ({ page }) => {
   await gotoMap(page)
-  if (isPhone(page)) await page.getByLabel('Search for a place').click()
+  if (isPhone(page)) await page.getByLabel('Search a place').click()
   else await page.keyboard.press('/')
   const input = page.locator('.search-box input')
   const rows = page.getByTestId('place-row')

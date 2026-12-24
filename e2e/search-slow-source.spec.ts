@@ -40,8 +40,8 @@ test('suggestions do not wait for the slowest source', async ({ page }) => {
   })
 
   await page.goto('/')
-  await expect(page.getByLabel('Search for a place')).toBeVisible({ timeout: 15_000 })
-  await page.getByLabel('Search for a place').click()
+  await expect(page.getByLabel('Search a place')).toBeVisible({ timeout: 15_000 })
+  await page.getByLabel('Search a place').click()
   await page.getByPlaceholder('Town, address…').fill('Albi')
 
   // The BAN answers at once: its results show without waiting for Spain, well

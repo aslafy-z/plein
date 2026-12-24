@@ -78,7 +78,7 @@ test.describe('with places already searched', () => {
 
   test('an empty query offers the remembered places, most recent first', async ({ page }) => {
     await gotoMap(page)
-    await page.getByLabel('Search for a place').click()
+    await page.getByLabel('Search a place').click()
 
     const list = page.getByTestId('search-suggestions')
     await expect(list).toBeVisible()
@@ -92,7 +92,7 @@ test.describe('with places already searched', () => {
 
   test('a matching remembered place outranks the geocoder answers', async ({ page }) => {
     await gotoMap(page)
-    await page.getByLabel('Search for a place').click()
+    await page.getByLabel('Search a place').click()
     await page.getByPlaceholder('Town, address…').fill('Bord')
 
     // The history first, then what the geocoder found — Annecy matches nothing.
@@ -105,10 +105,10 @@ test.describe('with places already searched', () => {
 
   test('picking a remembered place moves the search circle there', async ({ page }) => {
     await gotoMap(page)
-    await page.getByLabel('Search for a place').click()
+    await page.getByLabel('Search a place').click()
     await page.getByTestId('search-suggestions').getByText('Bordeaux centre').click()
 
-    await expect(page.getByRole('button', { name: 'Search for a place: Bordeaux centre', exact: true })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Search a place: Bordeaux centre', exact: true })).toBeVisible()
   })
 })
 
@@ -117,23 +117,23 @@ test.describe('with nothing searched yet', () => {
 
   test('an empty query shows no panel at all', async ({ page }) => {
     await gotoMap(page)
-    await page.getByLabel('Search for a place').click()
+    await page.getByLabel('Search a place').click()
     await expect(page.getByPlaceholder('Town, address…')).toBeFocused()
     await expect(page.getByTestId('search-suggestions')).toHaveCount(0)
   })
 
   test('a picked place survives a reload and comes back on the next search', async ({ page }) => {
     await gotoMap(page)
-    await page.getByLabel('Search for a place').click()
+    await page.getByLabel('Search a place').click()
     await page.getByPlaceholder('Town, address…').fill('Bord')
     expect(await rowLabels(page, 2)).toEqual(['Bordères', 'Rue de Bordeaux'])
 
     await page.getByTestId('search-suggestions').getByText('Bordères').click()
-    await expect(page.getByLabel('Search for a place')).toContainText('Bordères')
+    await expect(page.getByLabel('Search a place')).toContainText('Bordères')
 
     // Persisted with the other settings, so it is still there after a reload
     await gotoMap(page)
-    await page.getByLabel('Search for a place').click()
+    await page.getByLabel('Search a place').click()
     await expect(page.getByTestId('search-suggestions').getByText('Recent')).toBeVisible()
     expect(await rowLabels(page, 1)).toEqual(['Bordères'])
   })

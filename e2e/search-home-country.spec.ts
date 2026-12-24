@@ -42,7 +42,7 @@ test('the country the map looks at leads the suggestions', async ({ page }) => {
   )
 
   await page.goto('/')
-  await page.getByLabel('Search for a place').click()
+  await page.getByLabel('Search a place').click()
   await page.getByPlaceholder('Town, address…').fill('Valen')
 
   const rows = page.getByTestId('search-suggestions').getByRole('button', { name: /Directions to/ })

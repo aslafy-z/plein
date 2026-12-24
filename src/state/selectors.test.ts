@@ -36,6 +36,7 @@ import {
   selectRecommended,
   selectEffectiveSort,
   selectRouteAnalysis,
+  tripName,
   selectRouteOptions,
   selectVisible,
   routeDeparturePoint,
@@ -1393,6 +1394,23 @@ describe('selectRouteAnalysis at the geometry stage', () => {
     const stale = selectRouteAnalysis(app({ routeState: { ...readyState(), provisional: true } }))
     const fresh = selectRouteAnalysis(routeApp())
     expect({ ...stale, arrival: null }).toEqual({ ...fresh, arrival: null })
+  })
+})
+
+describe('tripName', () => {
+  it('tells apart the stations of a trip that share a name by their street', () => {
+    const twins = CORRIDOR.map((s, i) => ({
+      ...s,
+      name: i < 2 ? 'Eni · Strasbourg' : `Eni · ${s.id}`,
+      city: 'Strasbourg',
+      address: ['12 RUE DU RHIN', '4 AVENUE DE COLMAR'][i] ?? '',
+    }))
+    const a = selectRouteAnalysis(routeApp({ routeState: readyState(twins) }))
+    const rows = [...a.alternatives, ...a.otherCandidates]
+    expect(rows).toHaveLength(twins.length)
+    const said = rows.map((s) => tripName(a, s))
+    expect(new Set(said).size).toBe(twins.length)
+    expect(said).toContain('Eni · Av. de Colmar')
   })
 })
 

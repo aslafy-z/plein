@@ -143,7 +143,7 @@ test('the station page, the favorites and the search answer around their drawing
   await expect(page.getByTestId('favorite-row')).toBeVisible()
   await expect.poll(() => smallTargets(page)).toEqual([])
   await page.goto('/')
-  await page.getByLabel('Search for a place').click()
+  await page.getByLabel('Search a place').click()
   await page.getByPlaceholder('Town, address…').fill('Bordeaux')
   await expect(page.getByTestId('place-row').first()).toBeVisible()
   await expect.poll(() => smallTargets(page)).toEqual([])
