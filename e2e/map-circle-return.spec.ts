@@ -18,7 +18,7 @@ test.use({ seed: { sourceId: 'fr', onboarded: true, radius: 3 } })
  * area every 3 km — however far the pin-hopping has carried the view, the next
  * pin is in sight, and the refetches fired while the circle drags never move it.
  */
-async function mockStationChain(page: Page) {
+async function mockStationChain(page: Page, heading: string | RegExp = ZONE_HEADING) {
   const base = { lat: 43.6047, lng: 1.4442 }
   await page.route('**/proxy/fr/**', async (route) => {
     const results = Array.from({ length: 9 }, (_, i) => ({
@@ -34,7 +34,7 @@ async function mockStationChain(page: Page) {
     route.fulfill({ json: { v: 1, labels: [], pois: [] } }),
   )
   await page.goto('/')
-  await expect(page.getByText(ZONE_HEADING)).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByText(heading)).toBeVisible({ timeout: 15_000 })
 }
 
 /**
@@ -165,4 +165,24 @@ test('one drag brings the circle back after pin-hopping away from the zone', asy
   const after = Math.hypot(c!.x - cx, c!.y - cy)
   expect(after).toBeLessThan(350)
   expect(before - after).toBeGreaterThan(before * 0.6)
+})
+
+test('a pin tapped during the opening zoom brings the map to its station', async ({ page }) => {
+  await page.addInitScript(() => {
+    const tap = () => {
+      const pin = document.querySelector('[aria-label*="1.71"] :is(.pin-bubble, .pin-dot)')
+      if (!pin || !document.querySelector('.leaflet-zoom-anim')) return requestAnimationFrame(tap)
+      pin.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    }
+    requestAnimationFrame(tap)
+  })
+  await mockStationChain(page, 'Selected station')
+  const stage = (await page.locator('.leaflet-container').boundingBox())!
+  // 3 km north of the circle, above the middle until the map goes there
+  await expect
+    .poll(async () => {
+      const pin = await pinOf(page, '1.71').boundingBox()
+      return pin && Math.abs(pin.y + pin.height / 2 - stage.y - stage.height / 2)
+    })
+    .toBeLessThan(40)
 })

@@ -1105,16 +1105,21 @@ export default function MapCanvas({
     // was looking at when the detail opened — don't recenter on the station
     const wasRestore = restoredViewRef.current;
     restoredViewRef.current = false;
-    const map = mapRef.current;
-    if (!map || !app.focusStationId || wasRestore) return;
+    if (!app.focusStationId || wasRestore) return;
     const s = selectMapStations(app).find((x) => x.id === app.focusStationId);
     if (!s) return;
-    programmaticUntilRef.current = Date.now() + 1200; // no auto-search, no circle glide
-    // Land the station on the VISIBLE center — panTo would center it on the
-    // stage, half a panel to the left of where the user is looking
-    const z = map.getZoom();
-    const pt = map.project([s.lat, s.lng], z).subtract(L.point(leftInsetRef.current / 2, 0));
-    map.panTo(map.unproject(pt, z));
+    const pan = () => {
+      const map = mapRef.current;
+      if (!map) return;
+      programmaticUntilRef.current = Date.now() + 1200; // no auto-search, no circle glide
+      // Land the station on the VISIBLE center — panTo would center it on the
+      // stage, half a panel to the left of where the user is looking
+      const z = map.getZoom();
+      const pt = map.project([s.lat, s.lng], z).subtract(L.point(leftInsetRef.current / 2, 0));
+      map.panTo(map.unproject(pt, z));
+    };
+    // A tap can land during the opening zoom
+    if (!shell.waitForZoom(pan)) pan();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [app.focusStationId]);
 
