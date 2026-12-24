@@ -48,7 +48,6 @@ export default function FavoritesMap({
       };
     },
     refitBounds: () => (selectedId ? null : boundsRef.current),
-    refitPad: FIT.pad,
   });
   const { mapRef, containerRef, userInteractedRef } = shell;
 
