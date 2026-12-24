@@ -4,6 +4,7 @@
 // country weighs ~12 MB uncompressed), so queries resolve the provinces whose
 // covering circle intersects the searched zone, fetch each one (memoized for
 // the API's ~30 min refresh cycle) and filter client-side.
+import { priceRequest } from '../priceRequest';
 import { IS_DEV } from '../../lib/env';
 import type { GeoPoint } from '../../lib/geo';
 import { haversineKm, nearestOnPolyline } from '../../lib/geo';
@@ -29,7 +30,6 @@ const ENDPOINT =
   (IS_DEV ? '/proxy/es' : 'https://energia.serviciosmin.gob.es') +
   '/ServiciosRESTCarburantes/PreciosCarburantes/EstacionesTerrestres/FiltroProvincia/';
 
-const TIMEOUT_MS = 15000;
 /**
  * Memo lifetime — the store's own freshness window, never longer: a
  * revalidation (an area past STALE_MS) must reach the network, not be handed
@@ -365,10 +365,7 @@ function fetchProvince(id: string, opts?: StationsFetchOptions): Promise<Station
 }
 
 async function loadProvince(id: string, lowPriority: boolean): Promise<Station[]> {
-  const res = await fetch(ENDPOINT + id, {
-    signal: AbortSignal.timeout(TIMEOUT_MS),
-    priority: lowPriority ? 'low' : 'auto',
-  });
+  const res = await fetch(ENDPOINT + id, priceRequest(lowPriority));
   if (!res.ok) throw new Error(`es flux HTTP ${res.status}`);
   const json = (await res.json()) as EspResponse;
   const rows = Array.isArray(json.ListaEESSPrecio) ? json.ListaEESSPrecio : [];

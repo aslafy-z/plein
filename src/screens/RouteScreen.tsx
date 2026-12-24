@@ -25,6 +25,7 @@ import type { GeocodeResult } from '../data/types';
 import { fmtPrice, durationLabel } from '../lib/format';
 import { countriesLabel, planStopLabel } from '../lib/labels';
 import { useIsDesktop, usePanelInset } from '../lib/layout';
+import { TripFreshness } from '../components/Freshness';
 import PriceNote from '../components/PriceNote';
 import { m } from '../paraglide/messages.js';
 import {
@@ -636,6 +637,7 @@ function RouteLead({
               )}
             </div>
           </div>
+          <TripFreshness style={{ marginTop: 8 }} />
         </div>
       );
     }
@@ -657,6 +659,7 @@ function RouteLead({
           >
             {infeasible ? infeasibleTitle(plan.diagnostics, app.arrivalTankPct, app.routeState.corridorMissing, analysis.blockingStop) : m.ribbon_no_stop_needed()}
           </div>
+          <TripFreshness style={{ marginTop: 8 }} />
         </div>
       );
     }
@@ -1065,7 +1068,7 @@ export default function RouteScreen() {
             expandAria={m.route_sheet_expand_aria()}
             collapseAria={m.route_sheet_collapse_aria()}
             header={(handle) => (
-              <div style={{ padding: '0 20px 12px' }}>
+              <div style={{ padding: sheetOpen && phase !== 'form' ? '0 20px' : '0 20px 12px' }}>
                 {handle}
                 {/* Expanded past the form, the body opens on the timeline's
                     own trip header — repeating the lead right above it reads

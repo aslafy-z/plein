@@ -1,5 +1,5 @@
 import { useEffect, useRef, type DOMAttributes, type MutableRefObject, type Ref } from 'react';
-import { C, TYPE, kicker, mono, panelRowStyle, priceInk, priceTag } from '../theme';
+import { C, TYPE, kicker, mono, panelRowStyle, priceInk, priceTag, twoLines } from '../theme';
 import type { SheetGestures } from './SheetShell';
 import {
   useApp,
@@ -225,9 +225,7 @@ export default function ZoneList({
                     fontSize: TYPE.name,
                     fontWeight: 700,
                     color: shut ? C.mut : C.ink,
-                    overflow: 'hidden',
-                    textOverflow: 'ellipsis',
-                    whiteSpace: 'nowrap',
+                    ...twoLines,
                   }}
                 >
                   {recommended && (

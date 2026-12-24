@@ -114,6 +114,9 @@ function reclipRenderer(map: L.Map, layer: L.Path) {
   renderer._update?.();
 }
 
+/** The view a shared link opened on, while the user has not moved it */
+type LinkView = { center: L.LatLng; zoom: number };
+
 /**
  * View kept across unmounts. Opening a station detail (or another tab)
  * unmounts the whole map; without this, coming back rebuilt it on the
@@ -125,6 +128,7 @@ let savedView: {
   center: L.LatLng;
   zoom: number;
   userInteracted: boolean;
+  link: LinkView | null;
   searchPos: GeoPoint;
 } | null = null;
 
@@ -207,6 +211,8 @@ export default function MapCanvas({
   const layerRef = useRef<L.LayerGroup | null>(null);
   /** true right after the saved view was restored — skip the mount-run pan-to-station */
   const restoredViewRef = useRef(false);
+  /** Its zone follows the middle of the visible map as the insets get known */
+  const linkViewRef = useRef<LinkView | null>(null);
   /** Skip the next auto-fit: the search area moved because the USER moved the map */
   const keepViewRef = useRef(false);
   const moveTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -267,12 +273,14 @@ export default function MapCanvas({
       map.setView(saved.center, saved.zoom, { animate: false });
       sh.userInteractedRef.current = saved.userInteracted;
       restoredViewRef.current = true;
+      linkViewRef.current = saved.link;
     } else if (savedView == null && app.mapZoom != null) {
       // First mount of the session with a zoom already known = the app was
       // opened on a shared link. Its framing is the point of the link, so
       // auto-fit must not re-frame the zone over it.
       map.setView([app.searchPos.lat, app.searchPos.lng], app.mapZoom, { animate: false });
       sh.userInteractedRef.current = true;
+      linkViewRef.current = { center: map.getCenter(), zoom: map.getZoom() };
     } else {
       map.setView([app.searchPos.lat, app.searchPos.lng], 13);
     }
@@ -465,6 +473,7 @@ export default function MapCanvas({
         center: map.getCenter(),
         zoom: map.getZoom(),
         userInteracted: sh.userInteractedRef.current,
+        link: linkViewRef.current,
         searchPos: appRef.current.searchPos,
       };
       layerRef.current = null;
@@ -708,7 +717,7 @@ export default function MapCanvas({
     setMarkerLabel(marker, m.map_place_pin_label({ place: pin.label }));
     marker.addTo(map);
     placePinRef.current = marker;
-  }, [app.searchPin]);
+  }, [app.searchPin, app.locale]);
 
   // ── Station pins: keyed diff so panning/refreshes never blink the markers ──
   // The map shows every loaded station passing the filters (the whole fetched
@@ -750,7 +759,7 @@ export default function MapCanvas({
       const old = isOldPrice(effectivePrice(s, app.fuel), app.fuel, app.hoursAt);
       // The name is part of the signature: it feeds the pin's accessible name
       const name = stationName(app, s);
-      const sig = `${price}|${tier}|${best}|${focused}|${dot}|${old}|${name}`;
+      const sig = `${price}|${tier}|${best}|${focused}|${dot}|${old}|${name}|${app.locale}`;
       wanted.add(s.id);
       const existing = markers.get(s.id);
       if (existing && existing.sig === sig) continue;
@@ -810,7 +819,7 @@ export default function MapCanvas({
     // without them the emphasized pin kept the crow-flies pick while the sheet
     // card — a plain render — already showed the road-aware one.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [app.stations.data, app.fuel, app.radius, app.brandSel, app.serviceTags, app.userPos, app.searchPos, app.focusStationId, app.roadReach, app.consumption, app.tank, viewTick]);
+  }, [app.stations.data, app.fuel, app.radius, app.brandSel, app.serviceTags, app.userPos, app.searchPos, app.focusStationId, app.roadReach, app.consumption, app.tank, app.locale, viewTick]);
 
   // ── Debug mode: EVERY cached area drawn as it sits in the store ───────────
   // The whole point is honesty about the cache: each stored area shows its
@@ -1047,6 +1056,19 @@ export default function MapCanvas({
     const widened = fittedLeftRef.current > 0 && leftInset > fittedLeftRef.current;
     fittedLeftRef.current = leftInset;
     if (widened && appRef.current.screen === 'detail') return;
+    const link = linkViewRef.current;
+    if (link && userInteractedRef.current && !app.focusStationId) {
+      const map = mapRef.current;
+      const moved =
+        map.getZoom() !== link.zoom ||
+        map.project(map.getCenter()).distanceTo(map.project(link.center)) > 2;
+      if (moved) linkViewRef.current = null;
+      else {
+        shell.panToVisible(app.searchPos, { animate: false });
+        linkViewRef.current = { center: map.getCenter(), zoom: map.getZoom() };
+      }
+      return;
+    }
     if (userInteractedRef.current || app.focusStationId) return;
     const box = radiusBounds(app.searchPos, app.radius);
     // The sheet overlays the map bottom, the desktop panel its left edge —

@@ -15,7 +15,7 @@
 // picked in Settings (`accent` in the blob — absent means green, the brand
 // color), applied as `data-accent` next to `data-theme`. styles.css holds
 // each preset's tones per theme, so the two attributes compose freely.
-import { loadPersisted, savePersisted } from '../state/persist';
+import { loadPersisted, savePersisted, type PersistedSettings } from '../state/persist';
 import { prefersReducedMotion } from './motion';
 
 export type Theme = 'dark' | 'light';
@@ -46,9 +46,21 @@ const media: MediaQueryList | null =
 
 const listeners = new Set<() => void>();
 
+type Choice = Pick<PersistedSettings, 'theme' | 'accent'>;
+
+/** What the browser refused to store (private mode, full): holds for this visit */
+const unsaved: Partial<Choice> = {};
+
+const choices = (): Partial<Choice> => ({ ...loadPersisted(), ...unsaved });
+
+function saveChoice(key: keyof Choice, value: string | undefined): void {
+  if (savePersisted({ [key]: value })) delete unsaved[key];
+  else unsaved[key] = value;
+}
+
 /** The explicit choice made in Settings, or null while the browser decides */
 export function explicitTheme(): Theme | null {
-  const saved = loadPersisted().theme;
+  const saved = choices().theme;
   return isTheme(saved) ? saved : null;
 }
 
@@ -64,7 +76,7 @@ export function currentTheme(): Theme {
 
 /** Accent in force right now — the saved preset, or the brand green */
 export function currentAccent(): Accent {
-  const saved = loadPersisted().accent;
+  const saved = choices().accent;
   return isAccent(saved) ? saved : DEFAULT_ACCENT;
 }
 
@@ -116,13 +128,13 @@ function animatedNotify(): void {
 
 /** Persist an explicit choice and apply it */
 export function applyTheme(theme: Theme): void {
-  savePersisted({ theme });
+  saveChoice('theme', theme);
   animatedNotify();
 }
 
 /** Drop the explicit choice and follow the browser again */
 export function followBrowserTheme(): Theme {
-  savePersisted({ theme: undefined });
+  saveChoice('theme', undefined);
   animatedNotify();
   return detectedTheme();
 }
@@ -130,7 +142,7 @@ export function followBrowserTheme(): Theme {
 /** Persist an accent preset and apply it — the brand green is stored as
     absent, so the blob only carries a choice that differs from the default */
 export function applyAccent(accent: Accent): void {
-  savePersisted({ accent: accent === DEFAULT_ACCENT ? undefined : accent });
+  saveChoice('accent', accent === DEFAULT_ACCENT ? undefined : accent);
   animatedNotify();
 }
 

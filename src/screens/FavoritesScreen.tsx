@@ -10,6 +10,7 @@ import {
   panelRowStyle,
   priceInk,
   priceTag,
+  twoLines,
 } from '../theme';
 import {
   useApp,
@@ -184,9 +185,7 @@ export default function FavoritesScreen() {
                           fontSize: TYPE.name,
                           fontWeight: 700,
                           color: C.ink,
-                          overflow: 'hidden',
-                          textOverflow: 'ellipsis',
-                          whiteSpace: 'nowrap',
+                          ...twoLines,
                         }}
                       >
                         {f.name}
@@ -478,9 +477,7 @@ function PanelRow({
               fontSize: TYPE.name,
               fontWeight: 700,
               color: C.ink,
-              overflow: 'hidden',
-              textOverflow: 'ellipsis',
-              whiteSpace: 'nowrap',
+              ...twoLines,
             }}
           >
             {f.name}

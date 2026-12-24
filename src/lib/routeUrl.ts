@@ -10,6 +10,7 @@
 // position » (whose link carries no coordinates on purpose) still reopens on
 // the ribbon.
 import type { GeoPoint } from './geo';
+import { CONSUMPTION_RANGE, TANK_RANGE } from './vehicleRanges';
 import type { FuelId, VehicleId } from '../data/types';
 import { migrateFuelId, migrateVehicleId } from '../state/persist';
 
@@ -37,9 +38,7 @@ const MODES: RouteUrlMode[] = ['balanced', 'price', 'detour'];
 /** Long place labels make long URLs — cap them the way `MAX_BRANDS` caps the
  *  brand filter. Geocoder labels are far shorter; only a hand-edited link hits it. */
 const MAX_LABEL_LEN = 120;
-/** Sanity bounds — the union of what the Settings sliders can set */
-const TANK_RANGE = { min: 5, max: 80 };
-const CONSUMPTION_RANGE = { min: 3, max: 12 };
+/** Sanity bounds — what the sliders of the trip can set */
 const START_TANK_RANGE = { min: 10, max: 100 };
 const ARRIVAL_TANK_RANGE = { min: 0, max: 80 };
 

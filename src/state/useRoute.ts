@@ -8,7 +8,7 @@ import {
   useState,
   type MutableRefObject,
 } from 'react';
-import { isForcedOffline, isOffline } from '../lib/connectivity';
+import { isForcedOffline, isOffline, onConnectivityChange } from '../lib/connectivity';
 import type { GeoPoint } from '../lib/geo';
 import { m } from '../paraglide/messages.js';
 import {
@@ -28,22 +28,28 @@ import {
   beginCorridor,
   beginGeometry,
   beginMatrix,
+  beginRefresh,
   commitCorridor,
   corridorRetryable,
   commitGeometry,
   commitMatrix,
+  commitRefresh,
   declineMatrix,
   failCorridor,
   failGeometry,
   failMatrix,
+  failRefresh,
   initialRouteState,
   matrixBlocked,
+  refreshable,
+  refreshDue,
   routeKey,
   travelMatrixKey,
   type RouteEndpoints,
   type RouteState,
 } from './routePipeline';
 import { recordFavoritePrices } from '../data/favoritePrices';
+import { STALE_MS } from '../data/stationsCache';
 import { planCandidatesFor } from './selectors';
 import type { StationCountry } from '../data/stationIds';
 
@@ -70,6 +76,7 @@ export function useRoute({
   plannedStops,
   brandDiscounts,
   hoursAt,
+  onScreen,
   onCompute,
   favoriteIds,
 }: {
@@ -84,6 +91,8 @@ export function useRoute({
   plannedStops: Record<string, boolean>;
   brandDiscounts: BrandDiscounts;
   hoursAt: number;
+  /** The trip is what the reader looks at, or stands behind one of its stops */
+  onScreen: boolean;
   /** A computation starts. Stable, like every callback of the provider */
   onCompute: () => void;
   /** Stations whose prices the Favorites tab keeps */
@@ -121,7 +130,7 @@ export function useRoute({
   }, []);
 
   const runCorridor = useCallback(
-    async (key: string, route: Route, source: DataSourceId, reqId: number) => {
+    async (key: string, route: Route, source: DataSourceId, reqId: number, refresh = false) => {
       try {
         // Forced offline: the stage fails where it failed, like any fetch —
         // and its retry answers again once the switch is released.
@@ -139,15 +148,24 @@ export function useRoute({
         if (reqId !== routeReq.current) return;
         // The route corridor is the same shape of problem as the map area: a
         // favorite it crosses keeps its price for the Favorites tab
-        recordFavoritePrices(favoriteIds.current, raw, Math.min(Date.now(), sourcedAt));
+        const readAt = Math.min(Date.now(), sourcedAt);
+        recordFavoritePrices(favoriteIds.current, raw, readAt);
         // Project BEFORE the updater, never inside it: React treats updaters as
         // pure and runs them more than once (StrictMode does it deliberately),
         // which paid the corridor's whole projection twice for one commit.
         const placed = placeAlongRoute(raw, route);
+        if (refresh) {
+          setRouteState((s) => commitRefresh(s, key, placed, missing, readAt));
+          return;
+        }
         markRoute('route:stations');
-        setRouteState((s) => commitCorridor(s, key, placed, missing));
+        setRouteState((s) => commitCorridor(s, key, placed, missing, readAt));
       } catch {
         if (reqId !== routeReq.current) return;
+        if (refresh) {
+          setRouteState((s) => failRefresh(s, key));
+          return;
+        }
         // The geometry is real and stays on screen; only this stage failed, and
         // only this stage is retried. Inventing stops here would be a lie.
         setRouteState((s) => failCorridor(s, key, m.ribbon_corridor_failed()));
@@ -315,5 +333,38 @@ export function useRoute({
     void runCorridor(key, route, trip.source, reqId);
   }, [routeState, runCorridor]);
 
-  return { routeState, computeRoute, retryCorridor };
+  const refreshTripPrices = useCallback(() => {
+    const { route, key, trip } = routeState;
+    if (!route || !key || !trip || !refreshable(routeState)) return;
+    // Not even asked: the age then says why these are the ones shown
+    if (isOffline()) {
+      setRouteState((s) => failRefresh(s, key));
+      return;
+    }
+    const reqId = ++routeReq.current;
+    setRouteState((s) => beginRefresh(s, key));
+    void runCorridor(key, route, trip.source, reqId, true);
+  }, [routeState, runCorridor]);
+
+  // A trip left open: its prices are read again on the way back to it, past the
+  // limit the map uses. Never while it is read, which would move the plan.
+  const refreshIfDue = useRef(() => {});
+  refreshIfDue.current = () => {
+    if (!onScreen || document.hidden) return;
+    if (refreshDue(routeState, Date.now(), STALE_MS)) refreshTripPrices();
+  };
+  useEffect(() => {
+    if (onScreen) refreshIfDue.current();
+  }, [onScreen]);
+  useEffect(() => {
+    const check = () => refreshIfDue.current();
+    document.addEventListener('visibilitychange', check);
+    const offConnectivity = onConnectivityChange(check);
+    return () => {
+      document.removeEventListener('visibilitychange', check);
+      offConnectivity();
+    };
+  }, []);
+
+  return { routeState, computeRoute, retryCorridor, refreshTripPrices };
 }

@@ -600,7 +600,6 @@
   "ribbon_tank": "réservoir {tank} L",
   "ribbon_trip_cost": "≈ {litres} L · {cost} €",
   "ribbon_trip_cost_left": "≈ {litres} L · {cost} € · reste ≈ {left} L",
-  "ribbon_trip_purchase": "≈ {litres} L à acheter · {cost} € au total",
   "detail_map_aria": "Carte de la station",
   "detail_loading": "Chargement de la station…",
   "detail_place_chip_route": "KM {km} · {detour}",

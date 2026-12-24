@@ -6,6 +6,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useReducer,
   useRef,
   useState,
   type ReactNode,
@@ -121,12 +122,13 @@ import {
 } from './selectors';
 import {
   historyWrite,
+  isLeftoverOverlay,
   navFromPath,
   navSearchTarget,
   pathFor,
   type NavHistoryState,
 } from './navHistory';
-import { useSharedList } from './sharedList';
+import { useSharedSetting } from './sharedSetting';
 import { GEO_TIMEOUT_MS, ROUTE_FIX_GRACE_MS, useGeolocation } from './useGeolocation';
 import { useRoute } from './useRoute';
 import { useStations } from './useStations';
@@ -444,6 +446,8 @@ export interface AppStore {
   retryRoute(): void;
   /** Re-run only the corridor stage, against the already-committed geometry */
   retryCorridor(): void;
+  /** Read the prices of the trip on screen again, behind the ones it shows */
+  refreshTripPrices(): void;
   /** Stops the user picked for a multi-stop run, by station id */
   plannedStops: Record<string, boolean>;
   togglePlannedStop(id: string): void;
@@ -600,13 +604,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
     ...new Set((initialMap.brands ?? persisted.brandSel ?? []).map(brandGroup)),
   ]);
   usePersisted('brandSel', brandSel);
-  const [brandDiscounts, setBrandDiscounts] = useState<BrandDiscounts>(
+  const [brandDiscounts, editBrandDiscounts] = useSharedSetting(
+    'brandDiscounts',
     persisted.brandDiscounts ?? {},
   );
-  usePersisted('brandDiscounts', brandDiscounts);
-  const setBrandDiscount = useCallback((brand: string, cents: number) => {
-    setBrandDiscounts((d) => withDiscount(d, brand, cents));
-  }, []);
+  const setBrandDiscount = useCallback(
+    (brand: string, cents: number) => editBrandDiscounts((d) => withDiscount(d, brand, cents)),
+    [editBrandDiscounts],
+  );
   const [serviceTags, setServiceTags] = useState<Partial<Record<ServiceTag, boolean>>>(() =>
     Object.fromEntries((initialMap.services ?? persisted.serviceTags ?? []).map((t) => [t, true])),
   );
@@ -770,7 +775,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       (!persisted.onboarded || (persisted.geoGranted === true && 'geolocation' in navigator)),
   );
 
-  const [favorites, editFavorites] = useSharedList('favorites', persisted.favorites ?? []);
+  const [favorites, editFavorites] = useSharedSetting('favorites', persisted.favorites ?? []);
   // The id set the opportunistic price capture reads — a ref, so a fetch
   // landing mid-render records against the current list without retriggering
   // loadStations. The compact store follows the list: unstarring prunes.
@@ -805,7 +810,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   // The one place history of the app — the map's search and the two route
   // fields all feed and read it (persist.ts folds the retired trip
   // « Recent » into it on the way in).
-  const [searchHistory, editSearchHistory] = useSharedList(
+  const [searchHistory, editSearchHistory] = useSharedSetting(
     'searchHistory',
     persisted.searchHistory ?? [],
   );
@@ -837,7 +842,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     (): StationsState => ({ ...listedStations, data: netData, others: netOthers }),
     [listedStations, netData, netOthers],
   );
-  const { routeState, computeRoute, retryCorridor } = useRoute({
+  const { routeState, computeRoute, retryCorridor, refreshTripPrices } = useRoute({
     sourceId,
     fuel,
     vehicle,
@@ -849,6 +854,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     plannedStops,
     brandDiscounts,
     hoursAt,
+    onScreen: screen === 'route' || (screen === 'detail' && prevScreen === 'route'),
     onCompute: readHoursNow,
     favoriteIds,
   });
@@ -942,6 +948,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
   // Every nav change pushes a history entry; popstate restores it, so the
   // system back button walks screens instead of leaving the app.
   const popNavRef = useRef(false);
+  // Counted, so that a Back onto the view already on screen runs the write too:
+  // left unread, the ref would hold for the next move
+  const [pops, countPop] = useReducer((n: number) => n + 1, 0);
   const lastNavScreenRef = useRef<Screen | null>(null);
   // Set when the next nav must swap the current entry instead of stacking one
   // (see `back()`: leaving a URL that can't be popped).
@@ -960,6 +969,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       const st = e.state as NavHistoryState | null;
       popNavRef.current = true;
       popping.current = false;
+      countPop();
       if (st?.plein && st.screen) {
         setScreen(st.screen);
         setDetailId(st.detailId ?? null);
@@ -1058,6 +1068,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
   useEffect(() => () => clearTimeout(urlWrite.current.timer), []);
 
   useEffect(() => {
+    const entry = window.history.state as NavHistoryState | null;
+    const view = { screen, detailId, prevScreen, mapSheet, whatsNewOpen, searchOpen };
+    if (lastNavScreenRef.current === null) {
+      if (isLeftoverOverlay(entry, view)) popEntry();
+      // The entry on its way out takes no write; the pop runs this again
+      if (popping.current) return;
+    }
     const fromPop = popNavRef.current;
     popNavRef.current = false;
     const cameFrom = lastNavScreenRef.current;
@@ -1078,7 +1095,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
               : ''),
       debugMode,
     );
-    const view = { screen, detailId, prevScreen, mapSheet, whatsNewOpen, searchOpen };
     const next = historyWrite(cur, view, {
       fromPop,
       cameFrom,
@@ -1102,7 +1118,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         if ((now?.idx ?? 0) === next.state.idx) write();
       }, wait);
     }
-  }, [screen, detailId, prevScreen, mapSheet, whatsNewOpen, searchOpen, mapQuery, routeQuery, detailQuery, debugMode]);
+  }, [screen, detailId, prevScreen, mapSheet, whatsNewOpen, searchOpen, mapQuery, routeQuery, detailQuery, debugMode, pops, popEntry]);
 
   // Never wait on a slow GPS fix forever — release the hold after a beat and
   // load the last known area (the fix will re-center when it finally lands).
@@ -2116,6 +2132,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       routeState,
       retryRoute,
       retryCorridor,
+      refreshTripPrices,
       plannedStops,
       togglePlannedStop,
       vehicle,
@@ -2168,7 +2185,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       searchPlaces, searchHistory,
       rememberSearchedPlace, routeReady,
       startRoute, geocoding, awaitingFix, editRoute, lastTrip, resumeLastTrip, forgetLastTrip,
-      routeMode, routeState, retryRoute, retryCorridor,
+      routeMode, routeState, retryRoute, retryCorridor, refreshTripPrices,
       plannedStops, togglePlannedStop, vehicle, setVehicle, tank, setTank,
       consumption, setConsumption,
       avoidMotorway, avoidToll, setAvoidMotorway, setAvoidToll, startTankPct, setStartTankPct,

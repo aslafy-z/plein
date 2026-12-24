@@ -79,3 +79,30 @@ test('the counter includes the basemap tiles, and « Clear » sweeps them too', 
     }),
   ).toEqual([])
 })
+
+test('the map tiles are counted only while the section is open', async ({ page }) => {
+  // Only the count of the tiles lists the caches; the map asks for one by name
+  await page.addInitScript(() => {
+    const counted = window as unknown as { tileCounts: number }
+    counted.tileCounts = 0
+    const keys = CacheStorage.prototype.keys
+    CacheStorage.prototype.keys = function () {
+      counted.tileCounts++
+      return keys.call(this)
+    }
+  })
+  const counts = () => page.evaluate(() => (window as unknown as { tileCounts: number }).tileCounts)
+  await gotoMap(page)
+  await page.getByRole('button', { name: 'Settings' }).click()
+  await expect(page.getByTestId('fold-offline')).toHaveAttribute('aria-expanded', 'false')
+  await page.waitForTimeout(5000)
+  expect(await counts()).toBe(0)
+
+  await unfold(page, 'offline')
+  await expect.poll(counts).toBeGreaterThan(0)
+
+  await page.getByTestId('fold-offline').click()
+  const folded = await counts()
+  await page.waitForTimeout(3000)
+  expect(await counts()).toBe(folded)
+})

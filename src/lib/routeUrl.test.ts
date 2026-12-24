@@ -162,9 +162,9 @@ describe('parseRouteUrl', () => {
   });
 
   it('clamps the vehicle numbers to what the sliders can set', () => {
-    expect(parseRouteUrl('?t=500').tank).toBe(80);
+    expect(parseRouteUrl('?t=500').tank).toBe(100);
     expect(parseRouteUrl('?t=1').tank).toBe(5);
-    expect(parseRouteUrl('?c=99').consumption).toBe(12);
+    expect(parseRouteUrl('?c=99').consumption).toBe(20);
     expect(parseRouteUrl('?tp=200').startTankPct).toBe(100);
     expect(parseRouteUrl('?tp=0').startTankPct).toBe(10);
     expect(parseRouteUrl('?ap=200').arrivalTankPct).toBe(80);

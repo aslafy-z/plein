@@ -234,7 +234,16 @@ async function shootLocale(browser, locale) {
       ({ pos, locale, startTankPct }) => {
         localStorage.setItem(
           'plein.settings.v1',
-          JSON.stringify({ sourceId: 'auto', onboarded: true, geoGranted: true, lastPos: pos, locale, startTankPct }),
+          JSON.stringify({
+            sourceId: 'auto',
+            onboarded: true,
+            geoGranted: true,
+            // Later than any entry: no What's new button over the map
+            changelogSeen: '9999-12-31',
+            lastPos: pos,
+            locale,
+            startTankPct,
+          }),
         );
       },
       { pos: scene.center, locale, startTankPct: scene.startTankPct },

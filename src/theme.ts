@@ -134,6 +134,15 @@ export const display = (sizePx: TypeSize, weight = 800): CSSProperties => ({
 /** Color of a price by its tier, see `stationTier` */
 export const priceInk = { deal: C.accent, mid: C.ink, high: C.warn } as const;
 
+/** A name on two lines at most: what tells two stations apart comes last */
+export const twoLines: CSSProperties = {
+  display: '-webkit-box',
+  WebkitBoxOrient: 'vertical',
+  WebkitLineClamp: 2,
+  overflow: 'hidden',
+  lineHeight: 1.25,
+};
+
 /** Small tag beside a price: what it is worth against the others */
 export const priceTag: CSSProperties = {
   color: C.body,

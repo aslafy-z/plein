@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { C, TYPE, accentPill, kicker, mono, priceInk, priceTag } from '../theme';
+import { C, TYPE, accentPill, kicker, mono, priceInk, priceTag, twoLines } from '../theme';
 import {
   useApp,
   stationName,
@@ -184,9 +184,7 @@ export default function ZoneCard({ handle }: { handle?: ReactNode }) {
                     color: C.ink,
                     fontSize: TYPE.lead,
                     fontWeight: 600,
-                    overflow: 'hidden',
-                    textOverflow: 'ellipsis',
-                    whiteSpace: 'nowrap',
+                    ...twoLines,
                   }}
                 >
                   {stationName(app, shown)}

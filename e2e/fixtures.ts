@@ -344,7 +344,8 @@ export async function leaveWelcome(
   await page.getByRole('button', { name: button, exact: true }).click()
 }
 
-/** The dots seen in these rows with nothing on their right, on their own line */
+/** The dots seen in these rows with nothing on their right, on their own line.
+    Those of a name do not count: it is one text, cut where it is full. */
 export const loneDots = (page: Page, testId: string) =>
   page.getByTestId(testId).evaluateAll((rows) =>
     rows.flatMap((row) => {
@@ -352,6 +353,7 @@ export const loneDots = (page: Page, testId: string) =>
       const walker = document.createTreeWalker(row, NodeFilter.SHOW_TEXT)
       for (let node = walker.nextNode(); node; node = walker.nextNode()) {
         const parent = node.parentElement!
+        if (getComputedStyle(parent).webkitLineClamp !== 'none') continue
         const clip = parent.closest('[style*="clip-path"]')?.getBoundingClientRect()
         ;[...node.textContent!].forEach((text, i) => {
           if (!text.trim()) return
