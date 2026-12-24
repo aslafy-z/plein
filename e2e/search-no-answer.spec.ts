@@ -39,7 +39,7 @@ for (const { name, reply: answer, says } of CASES) {
   test(`the map search tells of ${name}`, async ({ page }) => {
     reply = answer
     await gotoMap(page)
-    await page.getByLabel('Search for a place').click()
+    await page.getByLabel('Search a place').click()
     await page.getByPlaceholder('Town, address…').fill('Zzzzzz')
     await expect(page.getByRole('status').getByText(says)).toBeVisible({ timeout: 10_000 })
   })
@@ -60,12 +60,12 @@ for (const { name, reply: answer, says } of CASES) {
 
 test('a remembered place that matches does not hide that the search failed', async ({ page }) => {
   await gotoMap(page)
-  await page.getByLabel('Search for a place').click()
+  await page.getByLabel('Search a place').click()
   const input = page.getByPlaceholder('Town, address…')
   await input.fill('Bayonne')
   await page.getByTestId('place-row').first().click()
   reply = DOWN
-  await page.getByLabel('Search for a place').click()
+  await page.getByLabel('Search a place').click()
   await input.fill('Bay')
   await expect(page.getByTestId('place-row')).toHaveCount(1)
   await expect(page.getByRole('status').getByText('The place search is not answering')).toBeVisible({

@@ -28,6 +28,7 @@ import {
   effectivePrice,
   routeDeparturePoint,
   routeStationTier,
+  tripName,
 } from '../state/store';
 
 /** Vertex at a given km along the polyline (vertex precision is plenty here) */
@@ -311,9 +312,9 @@ export default function RouteMap({
         zIndexOffset: focused ? 2000 : recommended ? 1000 : 0,
       });
       marker.on('click', () => app.openStation(st.id));
-      setMarkerLabel(marker, pinLabel(st.name, fmtPrice(price), app.isFavorite(st.id)), {
+      setMarkerLabel(marker, pinLabel(tripName(analysis, st), fmtPrice(price), app.isFavorite(st.id)), {
         id: st.id,
-        name: st.name,
+        name: tripName(analysis, st),
         price: `${fmtPrice(price)} €`,
       });
       marker.addTo(layer);
@@ -340,9 +341,9 @@ export default function RouteMap({
         zIndexOffset: focused ? 2000 : -400,
       });
       marker.on('click', () => app.openStation(st.id));
-      setMarkerLabel(marker, pinLabel(st.name, fmtPrice(price), app.isFavorite(st.id)), {
+      setMarkerLabel(marker, pinLabel(tripName(analysis, st), fmtPrice(price), app.isFavorite(st.id)), {
         id: st.id,
-        name: st.name,
+        name: tripName(analysis, st),
         price: `${fmtPrice(price)} €`,
       });
       marker.addTo(layer);

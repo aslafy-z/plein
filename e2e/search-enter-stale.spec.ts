@@ -57,7 +57,7 @@ test('Enter waits for the answer to the text on screen', async ({ page }) => {
   })
 
   await gotoMap(page)
-  await page.getByLabel('Search for a place').click()
+  await page.getByLabel('Search a place').click()
   const input = page.getByPlaceholder('Town, address…')
   await input.fill('Tou')
   const list = page.getByTestId('search-suggestions')

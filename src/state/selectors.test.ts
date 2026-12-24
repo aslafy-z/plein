@@ -36,6 +36,7 @@ import {
   selectRecommended,
   selectEffectiveSort,
   selectRouteAnalysis,
+  tripName,
   selectRouteOptions,
   selectVisible,
   routeDeparturePoint,
@@ -1470,6 +1471,31 @@ describe('a trip in a country without prices', () => {
   it('keeps the plain failure when even the last station is out of reach', () => {
     const a = trip(860, [corridorStation('far', 1.7, 300, 0)], { startTankPct: 5 })
     expect(a.plan?.status).toBe('infeasible')
+  })
+
+  it('makes no stop when the tank leaves the last station full enough, and still says where the next fill is', () => {
+    const a = trip(1100, near, { startTankPct: 100 })
+    expect(a.plan?.status).toBe('direct')
+    expect(a.plan?.nextFillKm).toBeGreaterThan(400)
+    expect(a.tripStops).toEqual([])
+    expect(a.arrival).toBeNull()
+  })
+})
+
+describe('tripName', () => {
+  it('tells apart the stations of a trip that share a name by their street', () => {
+    const twins = CORRIDOR.map((s, i) => ({
+      ...s,
+      name: i < 2 ? 'Eni · Strasbourg' : `Eni · ${s.id}`,
+      city: 'Strasbourg',
+      address: ['12 RUE DU RHIN', '4 AVENUE DE COLMAR'][i] ?? '',
+    }))
+    const a = selectRouteAnalysis(routeApp({ routeState: readyState(twins) }))
+    const rows = [...a.alternatives, ...a.otherCandidates]
+    expect(rows).toHaveLength(twins.length)
+    const said = rows.map((s) => tripName(a, s))
+    expect(new Set(said).size).toBe(twins.length)
+    expect(said).toContain('Eni · Av. de Colmar')
   })
 })
 

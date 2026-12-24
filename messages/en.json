@@ -203,7 +203,7 @@
   "map_route_loading_stations": "Searching for stations along the route…",
   "map_close_list": "Close the list",
   "search_field_with_place": "{field}: {place}",
-  "search_open_aria": "Search for a place",
+  "search_open_aria": "Search a place",
   "search_prompt": "Search a place or a route…",
   "search_reset_aria": "Back to my position",
   "search_placeholder": "Town, address…",

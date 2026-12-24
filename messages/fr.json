@@ -203,7 +203,7 @@
   "map_route_loading_stations": "Recherche des stations sur le trajet…",
   "map_close_list": "Fermer la liste",
   "search_field_with_place": "{field} : {place}",
-  "search_open_aria": "Rechercher un lieu",
+  "search_open_aria": "Chercher un lieu",
   "search_prompt": "Chercher un lieu ou un trajet…",
   "search_reset_aria": "Revenir à ma position",
   "search_placeholder": "Ville, adresse…",
