@@ -753,6 +753,17 @@ button,
   overflow: hidden;
 }
 
+/* What the folded sheet keeps below the stage must not be scrolled to: `clip`
+   leaves nothing to scroll, `hidden` is for browsers without it. */
+.map-stage {
+  overflow: hidden;
+}
+@supports (overflow: clip) {
+  .map-stage {
+    overflow: clip;
+  }
+}
+
 /* ── Pointer and keyboard affordances ─────────────────────────────────
    The screens style their buttons inline, which leaves no room for a
    `:hover` — so the whole shell gets one rule. A mouse must see that a
