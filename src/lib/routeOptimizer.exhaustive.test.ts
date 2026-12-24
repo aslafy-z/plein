@@ -7,6 +7,7 @@ import {
   MIN_PURCHASE_LITRES,
   planRoute,
   type OptimizerInput,
+  type RoutePlan,
   type RouteStrategy,
   type TravelLeg,
 } from './routeOptimizer'
@@ -49,7 +50,11 @@ interface Stop {
  * Lowest cost of the trip in 1/20 cent, or null when nothing gets there.
  * With `only`, the cost of these very stops.
  */
-function cheapest(input: OptimizerInput, only?: readonly Stop[]): number | null {
+function cheapest(
+  input: OptimizerInput,
+  only?: readonly Stop[],
+  centsPerMinute = TIME_VALUE[input.strategy],
+): number | null {
   const units = (litres: number) => litres / FUEL_UNIT_LITRES
   const tank = Math.round(units(input.tankLitres))
   const start = Math.min(tank, Math.floor(units(input.startFuelLitres) + 1e-9))
@@ -62,7 +67,7 @@ function cheapest(input: OptimizerInput, only?: readonly Stop[]): number | null 
   const tripLitres = litresForKm(input.direct.distanceKm, input.consumptionLitresPer100Km) * perLeg
   const toBuy = units(tripLitres + (input.minDestinationFuelLitres ?? 0)) - start
   const spare =
-    input.strategy === 'balanced' ? Math.max(0, Math.round(tank - Math.max(0, toBuy))) : 0
+    input.strategy !== 'detour' ? Math.max(0, Math.round(tank - Math.max(0, toBuy))) : 0
   const required = new Set(input.requiredStationIds)
   const { stations, strategy } = input
   let best: number | null = null
@@ -86,7 +91,7 @@ function cheapest(input: OptimizerInput, only?: readonly Stop[]): number | null 
       const end = after(fuel, leg)
       if (leg && end && end.left >= floor) {
         const time = minutes + Math.round(leg.durationMin * 10)
-        const cost = money - end.lost - credit * end.left + 2 * TIME_VALUE[strategy] * time
+        const cost = money - end.lost - credit * end.left + 2 * centsPerMinute * time
         if (best == null || cost < best) best = cost
       }
     }
@@ -154,6 +159,9 @@ function randomTrip(random: () => number, strategy: RouteStrategy): OptimizerInp
   }
 }
 
+const stopsOf = (plan: RoutePlan): Stop[] =>
+  plan.stops.map((s) => ({ id: s.stationId, litres: s.purchasedLitres }))
+
 it('finds the best plan there is', () => {
   const random = randomFrom(12_345)
   const seen = { direct: 0, planned: 0, infeasible: 0 }
@@ -165,9 +173,33 @@ it('finds the best plan there is', () => {
     seen[plan.status]++
     expect(plan.status === 'infeasible', `case ${i}`).toBe(best == null)
     if (best == null) continue
-    const stops = plan.stops.map((s) => ({ id: s.stationId, litres: s.purchasedLitres }))
-    expect(cheapest(input, stops), `case ${i}`).toBe(best)
+    expect(cheapest(input, stopsOf(plan)), `case ${i}`).toBe(best)
   }
   // Each outcome is met often enough to mean something
   expect(Math.min(...Object.values(seen)), JSON.stringify(seen)).toBeGreaterThan(CASES / 20)
+})
+
+it('« Lowest price » never pays more than « Best trade-off » in as many stops', () => {
+  const random = randomFrom(54_321)
+  let differ = 0
+  for (let i = 0; i < CASES; i++) {
+    const trip = randomTrip(random, 'price')
+    // Few litres to buy in a car's tank, at pumps a few cents apart
+    const price: OptimizerInput = {
+      ...trip,
+      stations: trip.stations.map((s) => ({ ...s, priceMilli: 1_800 + (s.priceMilli % 40) })),
+      tankLitres: 50,
+      startFuelLitres: 12,
+      minDestinationFuelLitres: 5,
+      requiredStationIds: [],
+    }
+    const balanced: OptimizerInput = { ...price, strategy: 'balanced' }
+    const [a, b] = [planRoute(price), planRoute(balanced)]
+    if (a.status !== 'planned' || a.stops.length !== b.stops.length) continue
+    // Priced the same way for both, the minutes left out
+    const paid = (plan: RoutePlan) => cheapest(price, stopsOf(plan), 0)!
+    expect(paid(a), `case ${i}`).toBeLessThanOrEqual(paid(b))
+    if (paid(a) < paid(b)) differ++
+  }
+  expect(differ).toBeGreaterThan(10)
 })

@@ -143,7 +143,7 @@ describe('strategies', () => {
     expect(plan.stops.map((s) => s.stationId)).toEqual(['b-balanced'])
   })
 
-  describe('balanced: weighs a price on a full tank', () => {
+  describe('balanced and price: weigh a price on a full tank', () => {
     // 550 km on 70 % of a tank: 6 L to buy, two pumps side by side
     const trip = (cheap: number, over: Partial<Spec> = {}) =>
       planRoute(
@@ -175,9 +175,42 @@ describe('strategies', () => {
       expect(ids(trip(1.95))).toEqual(['handy'])
     })
 
-    it('leaves the two other strategies alone', () => {
+    it('price does for those few cents, detour not even for many', () => {
+      expect(ids(trip(1.95, { strategy: 'price' }))).toEqual(['cheap'])
       expect(ids(trip(1.8, { strategy: 'detour' }))).toEqual(['handy'])
-      expect(ids(trip(1.95, { strategy: 'price' }))).toEqual(['handy'])
+    })
+
+    // Toulouse to Bordeaux as recorded on 24 December 2026, with the two pumps
+    // the strategies hesitate between: the second burns half a litre more
+    it('price never advises a dearer pump than balanced', () => {
+      const pumps = (strategy: RouteStrategy) =>
+        planRoute({
+          stations: [
+            { id: 'le-passage', positionKm: 109.8, priceMilli: 1809 },
+            { id: 'samazan', positionKm: 163.2, priceMilli: 1790 },
+          ],
+          direct: { distanceKm: 245.1354, durationMin: 161.265 },
+          originLegs: [
+            { distanceKm: 110.9876, durationMin: 76.03 },
+            { distanceKm: 164.9155, durationMin: 107.577 },
+          ],
+          destinationLegs: [
+            { distanceKm: 136.4308, durationMin: 89.755 },
+            { distanceKm: 84.1869, durationMin: 59.388 },
+          ],
+          stationLegs: [
+            [null, { distanceKm: 56.2109, durationMin: 36.067 }],
+            [null, null],
+          ],
+          tankLitres: 50,
+          consumptionLitresPer100Km: 6.5,
+          startFuelLitres: 15,
+          minDestinationFuelLitres: 7.5,
+          strategy,
+          quality: 'routed',
+        }).stops.map((s) => s.stationId)
+      expect(pumps('balanced')).toEqual(['samazan'])
+      expect(pumps('price')).toEqual(['samazan'])
     })
 
     it('still buys the least at a dear stop the trip cannot avoid', () => {
@@ -206,7 +239,7 @@ describe('strategies', () => {
   })
 
   it('no other strategy finds a trip cheaper than the price one, to the cent', () => {
-    // Spend net of the fuel left, on the litres really burnt: the solver counts
+    // Spend on a full tank, net of the fuel left, on the litres really burnt: the solver counts
     // in half litres, and what it rounds off must not decide between two pumps
     const spend = (input: OptimizerInput) => {
       const plan = planRoute(input)
@@ -215,7 +248,14 @@ describe('strategies', () => {
       const credit = Math.min(...input.stations.map((s) => s.priceMilli)) / 10
       const time = 2 * plan.totalDurationMin
       const halts = plan.stops.length * REFUEL_STOP_MIN * VALUE_OF_TIME_CENTS_PER_MIN
-      return plan.totalPurchaseCostCents - credit * left + time + halts
+      // Each pump's gap over what a full tank holds beyond the litres to buy
+      const toBuy =
+        litresForKm(input.direct.distanceKm, input.consumptionLitresPer100Km) *
+          speedConsumptionFactor((input.direct.distanceKm / input.direct.durationMin) * 60) -
+        input.startFuelLitres
+      const spare = Math.round((input.tankLitres - toBuy) * 2) / 2
+      const gap = plan.stops.reduce((a, s) => a + spare * (s.priceMilli / 10 - credit), 0)
+      return plan.totalPurchaseCostCents - credit * left + time + halts + gap
     }
     for (let i = 0; i < 40; i++) {
       const input = (strategy: RouteStrategy) =>
