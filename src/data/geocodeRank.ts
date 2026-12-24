@@ -209,7 +209,14 @@ export function mergeByKind(
   return out.sort((a, b) => coverage.get(b)! - coverage.get(a)!);
 }
 
-/** Single-source flavour of `mergeByKind`: reorder and deduplicate one list. */
+/**
+ * Single-source flavour of `mergeByKind`: reorder and deduplicate one list. At
+ * equal coverage and kind, a name with the last word typed in full comes before
+ * one that only begins with it: « touquet » is Le Touquet-Paris-Plage before
+ * Touquettes.
+ */
 export function rankByKind(results: GeocodeResult[], query?: string): GeocodeResult[] {
-  return mergeByKind([results], query);
+  const last = spellOut(words(query ?? '').pop() ?? '');
+  const inFull = (r: GeocodeResult) => words(r.label).map(spellOut).includes(last);
+  return mergeByKind([[...results.filter(inFull), ...results.filter((r) => !inFull(r))]], query);
 }
