@@ -1,3 +1,4 @@
+import Chip from './Chip';
 import { useApp } from '../state/store';
 import { useForcedOffline, useIsOnline } from '../lib/connectivity';
 import { countriesLabel } from '../lib/labels';
@@ -68,13 +69,9 @@ function FallbackNotice() {
               : m.banner_source_down()}
       </span>
       {!forced && (
-        <button
-          onClick={() => app.reloadStations()}
-          className="reach"
-          style={{ color: C.accent, fontWeight: 800, fontSize: TYPE.fact, cursor: 'pointer' }}
-        >
+        <Chip size="small" onClick={() => app.reloadStations()}>
           {m.banner_retry()}
-        </button>
+        </Chip>
       )}
     </div>
   );
