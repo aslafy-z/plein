@@ -193,7 +193,7 @@ test.describe('a fix from last week', () => {
     // The sheet changes content once the trip starts, up to 4 s from now
     await expect(page).toHaveURL(/\/route\/results/, { timeout: 10_000 })
     await openRouteSheet(page)
-    await expect(page.getByText(/644 km ·/).first()).toBeVisible({ timeout: 30_000 })
+    await expect(page.getByText(/644\skm ·/).first()).toBeVisible({ timeout: 30_000 })
   })
 
   test('…but not for ever', async ({ page, context }) => {
@@ -209,6 +209,6 @@ test.describe('a fix from last week', () => {
     // The sheet changes content once the trip starts, up to 4 s from now
     await expect(page).toHaveURL(/\/route\/results/, { timeout: 10_000 })
     await openRouteSheet(page)
-    await expect(page.getByText(/581 km ·/).first()).toBeVisible({ timeout: 30_000 })
+    await expect(page.getByText(/581\skm ·/).first()).toBeVisible({ timeout: 30_000 })
   })
 })

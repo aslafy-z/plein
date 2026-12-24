@@ -21,7 +21,7 @@ test('the folded sheet gives the place of the stop, and the tank a way to the sl
   test.skip(testInfo.project.name === 'desktop', 'the panel is always open')
   await planBordeaux(page)
   await expect(page.getByTestId('route-lead-where')).toHaveText(
-    /^KM \d+ · (no detour|detour \+\d+ min) · (≈ [\d.]+ L|closed on arrival)$/,
+    /^KM\s\d+ · (no detour|detour \+\d+\smin) · (≈ [\d.]+\sL|closed on arrival)$/,
   )
 
   const tank = page.getByTestId('route-lead-tank')
@@ -51,7 +51,7 @@ test('each option says its price and its detour, and shows its own stops', async
     await options.nth(i).click()
     await expect(options.nth(i)).toHaveAttribute('aria-pressed', 'true')
     await expect(page.getByTestId('route-option').and(page.locator('[aria-pressed=true]'))).toHaveCount(1)
-    await expect(options.nth(i)).toHaveText(/\d\.\d\d €(no detour|(detour )?\+\d+ min)$/)
+    await expect(options.nth(i)).toHaveText(/\d\.\d\d\s€(no detour|(detour )?\+\d+\smin)$/)
     stops.add((await page.getByTestId('plan-stop').allInnerTexts()).join())
   }
   expect(stops.size).toBe(count)
@@ -97,7 +97,7 @@ test('the fuel changes from the trip, with the lowest price along it', async ({ 
   expect((await fuel.boundingBox())!.height).toBeGreaterThanOrEqual(44)
   await fuel.click()
   await expect(list.getByText('lowest along the trip')).toBeVisible()
-  await list.getByRole('button', { name: /^E10 [\d.]+ €$/ }).click()
+  await list.getByRole('button', { name: /^E10 [\d.]+\s€$/ }).click()
 
   await expect(list).toHaveCount(0)
   await expect(fuelChip(page, 'E10')).toBeVisible()

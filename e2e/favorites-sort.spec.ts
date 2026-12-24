@@ -38,7 +38,7 @@ test('live prices, sort chips, and a persistent unpin', async ({ page }) => {
   // Default « Best choice »: the near station beats the sticker-cheapest;
   // « Price » flips back to the raw order
   await expect(rows(page).first()).toContainText('Station U · Croix-Blanche')
-  await expect(rows(page).first()).toContainText(/\d k?m\b/)
+  await expect(rows(page).first()).toContainText(/\d\sk?m\b/)
   await page.getByText('Price', { exact: true }).click()
   await expect(rows(page).first()).toContainText('E.Leclerc · Labège')
 
@@ -76,8 +76,8 @@ test.describe('with no known position', () => {
 
     // « Best choice » has only the price to go on: the sticker-cheapest leads
     await expect(rows(page).first()).toContainText('E.Leclerc · Labège')
-    await expect(rows(page).first()).not.toContainText(/\d k?m\b/)
-    await expect(rows(page).nth(1)).not.toContainText(/\d k?m\b/)
+    await expect(rows(page).first()).not.toContainText(/\d\sk?m\b/)
+    await expect(rows(page).nth(1)).not.toContainText(/\d\sk?m\b/)
 
     await expect(
       page.getByRole('button', { name: 'Distance sort unavailable: your position is unknown' }),

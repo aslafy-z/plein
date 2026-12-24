@@ -137,6 +137,6 @@ test.describe('with a full tank', () => {
     await page.getByRole('button', { name: /^Add .+ to the trip$/ }).first().click()
 
     await expect(page.getByTestId('plan-stop')).toContainText('nothing to buy')
-    await expect(page.getByText(/≈ 0\.0 L/)).toHaveCount(0)
+    await expect(page.getByText(/≈ 0\.0\sL/)).toHaveCount(0)
   })
 })

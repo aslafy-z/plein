@@ -95,7 +95,7 @@ test('a shared trip link reopens the same trip, without touching the reader prof
     await page.getByRole('button', { name: 'Edit', exact: true }).click()
     await openTripTank(page)
   }
-  await expect(page.getByText(/60 L tank/)).toBeVisible()
+  await expect(page.getByText(/60\sL tank/)).toBeVisible()
 
   // The link's vehicle assumptions are never written back to the profile
   const persistedTank = await page.evaluate(

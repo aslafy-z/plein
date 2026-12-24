@@ -127,8 +127,8 @@ test('the emphasized pin follows a matrix landing after the map settled', async 
   await expect(recommended).toHaveText('1.85')
   // Until the matrix answers, both figures say they are worked out
   const go = page.getByRole('button', { name: /^Go there/ })
-  await expect(go).toHaveText(/^Go there · ≈\s\d+ min$/)
-  await expect(page.getByText(/≈\s2\.9 km/).first()).toBeVisible()
+  await expect(go).toHaveText(/^Go there · ≈\s\d+\smin$/)
+  await expect(page.getByText(/≈\s2\.9\skm/).first()).toBeVisible()
   // Let the load auto-fit finish: a pan/zoom of its own would rebuild the pins
   // and mask a missing dependency
   await page.waitForTimeout(1000)
@@ -153,5 +153,5 @@ test('crow-flies fallback when the road matrix is unreachable', async ({ page })
   // drive — the same scale the matrix would have returned.
   await expect(page.getByText('The best choice near you')).toBeVisible({ timeout: 15_000 })
   await expect(page.getByText('Station · Rivegauche').first()).toBeVisible()
-  await expect(page.getByText(/≈\s2\.9 km/).first()).toBeVisible()
+  await expect(page.getByText(/≈\s2\.9\skm/).first()).toBeVisible()
 })

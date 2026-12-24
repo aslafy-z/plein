@@ -21,12 +21,12 @@ test('a row is named by its station, distance and price', async ({ page }) => {
   await gotoMap(page)
   await openZoneList(page)
   await expect(page.getByTestId('zone-row').filter({ hasText: 'Leclerc' })).toHaveAccessibleName(
-    /^E\.Leclerc · Labège .*km.* 1\.65 €/,
+    /^E\.Leclerc · Labège .*km.* 1\.65\s€/,
   )
 
   await page.goto('/favorites')
   await expect(page.getByTestId('favorite-row')).toHaveAccessibleName(
-    /^E\.Leclerc · Labège .*km.* 1\.65 €/,
+    /^E\.Leclerc · Labège .*km.* 1\.65\s€/,
   )
 })
 
@@ -39,6 +39,6 @@ test('each station of a trip is added under its own name', async ({ page }) => {
   const names = await add.evaluateAll((els) => els.map((el) => el.getAttribute('aria-label')))
   expect(new Set(names).size).toBe(names.length)
   await expect(page.getByTestId('plan-alternative').getByRole('button').first()).toHaveAccessibleName(
-    /\d\.\d\d €$/,
+    /\d\.\d\d\s€$/,
   )
 })

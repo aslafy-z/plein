@@ -179,7 +179,7 @@ test('the itinerary and its map show before a single station is known', async ({
 
   // Geometry stage: distance, duration and the corridor map are on screen
   // while the stop list is still only placeholders.
-  await expect(page.getByText(/243 km ·/).first()).toBeVisible({ timeout: 30_000 })
+  await expect(page.getByText(/243\skm ·/).first()).toBeVisible({ timeout: 30_000 })
   await expect(page.locator('[aria-label="Map of the route"]')).toBeVisible()
   // …and the map says what it is still waiting for
   await expect(page.getByTestId('route-map-loading')).toHaveText(
@@ -198,7 +198,7 @@ test('the itinerary and its map show before a single station is known', async ({
     timeout: 30_000,
   })
   await expect(page.locator('.skeleton')).toHaveCount(0)
-  await expect(page.getByText(/243 km ·/).first()).toBeVisible()
+  await expect(page.getByText(/243\skm ·/).first()).toBeVisible()
   await expect(page.getByTestId('route-map-loading')).toHaveCount(0)
 
   // Matrix stage: the plan's legs upgrade from the geometric estimate to the
@@ -241,13 +241,13 @@ test('a cold computation shows the trip it is waiting for, not a bare sentence',
   await expect(page.locator('.skeleton').first()).toBeVisible()
   await expect(page.getByText('From · My position')).toBeVisible()
   await expect(page.getByText('Arrival · Bordeaux')).toBeVisible()
-  await expect(page.getByText(/243 km ·/).first()).toBeHidden()
+  await expect(page.getByText(/243\skm ·/).first()).toBeHidden()
   // the sentence is still announced — through the live region, and only there
   await expect(page.getByText('Working out the route…')).toHaveCount(1)
   await expect(liveRegion(page)).toHaveText('Working out the route…')
 
   routing.release()
-  await expect(page.getByText(/243 km ·/).first()).toBeVisible({ timeout: 30_000 })
+  await expect(page.getByText(/243\skm ·/).first()).toBeVisible({ timeout: 30_000 })
 })
 
 test('recomputing keeps the previous trip on screen, labelled', async ({ page }) => {
@@ -274,7 +274,7 @@ test('recomputing keeps the previous trip on screen, labelled', async ({ page })
   await expect(page.getByText(/Previous trip/).first()).toBeVisible()
   // The stale distance keeps the destination it was computed for, never the
   // one being requested — « My position → Nantes · 243 km » would be neither trip
-  await expect(page.getByText(/243 km ·/).first()).toBeVisible()
+  await expect(page.getByText(/243\skm ·/).first()).toBeVisible()
   await expectTrip(page, 'My position', 'Bordeaux')
   await expect(page.getByText('Working out the route…')).toHaveCount(0)
   // The previous trip stays drawn; the map says a new one is on its way
@@ -282,7 +282,7 @@ test('recomputing keeps the previous trip on screen, labelled', async ({ page })
 
   // …until the new one replaces it, notice gone.
   routing2.release()
-  await expect(page.getByText(/465 km ·/).first()).toBeVisible({ timeout: 30_000 })
+  await expect(page.getByText(/465\skm ·/).first()).toBeVisible({ timeout: 30_000 })
   await expect(page.getByText(/Previous trip/)).toHaveCount(0)
   await expectTrip(page, 'My position', 'Nantes')
 })
@@ -303,7 +303,7 @@ test('a corridor failure keeps the real itinerary and retries that stage alone',
   await submitTrip(page, 'Bordeaux')
 
   // The geometry is real and stays; only the stations stage failed.
-  await expect(page.getByText(/243 km ·/).first()).toBeVisible({ timeout: 30_000 })
+  await expect(page.getByText(/243\skm ·/).first()).toBeVisible({ timeout: 30_000 })
   await expect(page.locator('[aria-label="Map of the route"]')).toBeVisible()
   await openRouteSheet(page)
   await expect(page.getByText(/Stations along the route are unavailable/).last()).toBeVisible()
@@ -317,7 +317,7 @@ test('a corridor failure keeps the real itinerary and retries that stage alone',
   await expect(page.getByText('No fuel stop needed').first()).toBeVisible({
     timeout: 30_000,
   })
-  await expect(page.getByText(/243 km ·/).first()).toBeVisible()
+  await expect(page.getByText(/243\skm ·/).first()).toBeVisible()
   expect(engineRequests).toBe(enginesBefore)
 })
 
@@ -332,14 +332,14 @@ test('a routing failure is reported, never replaced by a fabricated line', async
     page.getByText('Route unavailable right now.').first(),
   ).toBeVisible({ timeout: 30_000 })
   await expect(page.getByText('No fuel stop needed')).toHaveCount(0)
-  await expect(page.getByText(/243 km ·/).first()).toBeHidden()
+  await expect(page.getByText(/243\skm ·/).first()).toBeHidden()
 
   // The retry re-runs the whole pipeline once the engine answers again
   await stubRouting(page)
   // At hand on the folded sheet of a phone too
   await page.getByRole('button', { name: 'Try again' }).click()
   await openRouteSheet(page)
-  await expect(page.getByText(/243 km ·/).first()).toBeVisible({ timeout: 30_000 })
+  await expect(page.getByText(/243\skm ·/).first()).toBeVisible({ timeout: 30_000 })
   await expect(page.getByText('No fuel stop needed').first()).toBeVisible({
     timeout: 30_000,
   })

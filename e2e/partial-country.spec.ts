@@ -236,7 +236,7 @@ test.describe('on the way to Madrid', () => {
       await expect(missing.getByRole('button')).toHaveCount(0)
 
       release()
-      await expect(page.getByText(/250 km ·/).first()).toBeVisible()
+      await expect(page.getByText(/250\skm ·/).first()).toBeVisible()
       await expect(missing.getByRole('button', { name: 'Try again' })).toBeVisible()
     })
   })

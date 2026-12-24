@@ -46,7 +46,7 @@ test('a second trip from « My position » departs from the new fix', async ({ p
   await pickRoutePlace(page, 'to', 'Bordeaux', 'Bordeaux centre')
   await openRouteSheet(page)
   await expectTrip(page, 'My position', 'Bordeaux centre')
-  await expect(page.getByText(/265 km ·/).first()).toBeVisible()
+  await expect(page.getByText(/265\skm ·/).first()).toBeVisible()
 
   // The user moves: the route map's locate control asks for a fresh fix, and
   // the persisted last fix says when it has landed
@@ -69,6 +69,6 @@ test('a second trip from « My position » departs from the new fix', async ({ p
   await pickRoutePlace(page, 'to', 'Nantes', 'Nantes')
   await openRouteSheet(page)
   await expectTrip(page, 'My position', 'Nantes')
-  await expect(page.getByText(/644 km ·/).first()).toBeVisible()
-  await expect(page.getByText(/581 km ·/)).toHaveCount(0)
+  await expect(page.getByText(/644\skm ·/).first()).toBeVisible()
+  await expect(page.getByText(/581\skm ·/)).toHaveCount(0)
 })

@@ -57,7 +57,7 @@ async function circleCenter(page: Page) {
 const PIN = '[aria-label$="per litre"] :is(.pin-bubble, .pin-dot)'
 
 /** The pin of the station selling at `price` */
-const pinOf = (page: Page, price: string) => page.locator(`[aria-label*="${price} €"] :is(.pin-bubble, .pin-dot)`)
+const pinOf = (page: Page, price: string) => page.locator(`[aria-label*="${price}\u00a0€"] :is(.pin-bubble, .pin-dot)`)
 
 /** Screen point of the chain's first pin — 0.5 km from the circle center */
 async function zonePin(page: Page) {
@@ -132,7 +132,7 @@ test('one drag brings the circle back after pin-hopping away from the zone', asy
           if (x < stage.x + 16 || x > stage.x + stage.width - 70) continue
           if (y < stage.y + 130 || y > stage.y + stage.height - 300) continue
           const d = circle ? Math.hypot(x - circle.x, y - circle.y) : y
-          if (!best || d > best.d) best = { x, y, d, label: /[\d.]+(?= €)/.exec(el.closest('[aria-label]')!.getAttribute('aria-label')!)![0] }
+          if (!best || d > best.d) best = { x, y, d, label: /[\d.]+(?=\s€)/.exec(el.closest('[aria-label]')!.getAttribute('aria-label')!)![0] }
         }
         return best
       },
