@@ -291,7 +291,7 @@ export async function openRouteSheet(page: import('@playwright/test').Page) {
 export async function openTripTank(page: import('@playwright/test').Page) {
   await openRouteSheet(page)
   const slider = page.getByRole('slider', { name: 'Tank at departure' })
-  if ((await slider.count()) === 0) await page.getByRole('button', { name: /^Tank \d+ %$/ }).click()
+  if ((await slider.count()) === 0) await page.getByRole('button', { name: /^Tank \d+\s%$/ }).click()
   await expect(slider).toBeVisible()
 }
 

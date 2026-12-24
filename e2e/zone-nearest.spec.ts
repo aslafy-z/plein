@@ -38,7 +38,7 @@ test.describe('a small circle between stations', () => {
     await expect(page.getByText('No station matches your filters.')).toBeVisible()
     await expect(page.getByTestId('zone-nearest')).toContainText('Nearest Diesel')
     await expect(page.getByRole('button', { name: 'Adjust filters' })).toBeVisible()
-    await page.getByRole('button', { name: /^Widen to \d+ km$/ }).click()
+    await page.getByRole('button', { name: /^Widen to \d+\skm$/ }).click()
     await expect(page.getByText(/^The (cheapest|best choice)/)).toBeVisible()
   })
 })

@@ -40,14 +40,14 @@ autour de vous et le long de vos trajets, en France, en Espagne, en Andorre, au 
 - ⛽ **Tous les carburants, tous les filtres** : Gazole, SP95/98, E10, E85 et GPLc, filtrés par rayon, enseigne, services et AdBlue.
 - 🏷️ **Les vraies enseignes, les vrais horaires** : noms et logos issus des flux officiels et d'OpenStreetMap, horaires d'ouverture, pompes en rupture et fraîcheur des prix.
 - ⭐ **Favoris et liens** : vos stations au prix du jour, et chaque carte ou trajet se rouvre depuis son adresse.
-- 📱 **Partout** : téléphone ou ordinateur, installable et utilisable hors-ligne, thèmes clair et sombre, cinq langues.
+- 📱 **Partout** : téléphone ou ordinateur, installable et utilisable hors ligne, thèmes clair et sombre, cinq langues.
 
 ## 🚀 Utilisation
 
 1. Ouvrez **[plein.zadkiel.fr](https://plein.zadkiel.fr)**. Autorisez la géolocalisation, ou cherchez une ville.
 2. Choisissez votre carburant : le meilleur choix arrive en tête, et **Y aller** l'ouvre dans votre app de navigation.
 3. Pour un long trajet, ouvrez l'onglet **Trajet** et saisissez la destination. **Lancer le trajet** confie l'itinéraire, arrêts carburant compris, à Google Maps.
-4. Sur téléphone, installez l'app (la bannière d'installation, ou Réglages › Application) pour l'avoir en plein écran et hors-ligne.
+4. Sur téléphone, installez l'app (la bannière d'installation, ou Réglages › Application) pour l'avoir en plein écran et hors ligne.
 
 Aucun compte, aucun tracker : vos favoris et réglages restent dans votre navigateur.
 
