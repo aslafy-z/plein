@@ -16,9 +16,10 @@ import {
   selectSearchedPlace,
 } from '../state/store';
 import { fmtPrice, distLabel, agoLabel, durationLabel } from '../lib/format';
-import { fuelLabel, openStatusLabel, openStatusShort, zoneTagLabel } from '../lib/labels';
+import { fuelLabel, openStatusLabel, openStatusShort, outageNote, zoneTagLabel } from '../lib/labels';
 import PriceNote from './PriceNote';
 import { m } from '../paraglide/messages.js';
+import { fuelOutage } from '../lib/outages';
 import { isOldPrice } from '../lib/priceAge';
 import { stationOpenStatus } from '../lib/hours';
 import BrandAvatar from './BrandAvatar';
@@ -52,6 +53,7 @@ export default function ZoneCard({ handle }: { handle?: ReactNode }) {
   const zoneTag = selectZoneTag(app, shown);
   const shownPrice = shown ? effectivePrice(shown, app.fuel) : undefined;
   const oldPrice = isOldPrice(shownPrice, app.fuel, app.hoursAt);
+  const outage = shown && fuelOutage(shown, app.fuel);
   const shownFuel = shown ? effectiveFuel(shown, app.fuel) : undefined;
   const shownStatus = shown ? stationOpenStatus(shown, new Date(app.hoursAt)) : null;
   // No trip origin — the searched area is beyond any drive from the user, or
@@ -102,47 +104,52 @@ export default function ZoneCard({ handle }: { handle?: ReactNode }) {
         >
           {handle}
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 10 }}>
-            {/* The drop of the recommended pin: the card is its legend */}
-            {shown.id === reco?.id && <LogoGlyph size={15} color={C.ink} />}
-            <h2 style={{ ...kicker(), flex: 1, margin: 0 }}>
-              {focused ? m.sheet_selected_station() : cardHeading}
-            </h2>
-            <ActionPills>
-              {focused && (
+          {/* The freshness goes on a line of its own where it does not fit */}
+          <div
+            style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px 10px', marginBottom: 10 }}
+          >
+            <div style={{ flex: 1, display: 'flex', alignItems: 'center', gap: 10 }}>
+              {/* The drop of the recommended pin: the card is its legend */}
+              {shown.id === reco?.id && <LogoGlyph size={15} color={C.ink} />}
+              <h2 style={{ ...kicker(), flex: 1, margin: 0 }}>
+                {focused ? m.sheet_selected_station() : cardHeading}
+              </h2>
+              <ActionPills>
+                {focused && (
+                  <ActionPill
+                    tone="neutral"
+                    onClick={() => app.setFocusStation(null)}
+                    aria-label={m.sheet_deselect_aria()}
+                    icon={<CrossIcon color={actionPillInk('neutral')} />}
+                  />
+                )}
                 <ActionPill
                   tone="neutral"
-                  onClick={() => app.setFocusStation(null)}
-                  aria-label={m.sheet_deselect_aria()}
-                  icon={<CrossIcon color={actionPillInk('neutral')} />}
+                  onClick={() =>
+                    app.toggleFavorite({
+                      id: shown.id,
+                      name: stationName(app, shown),
+                      init: shown.init,
+                      city: shown.city,
+                      lat: shown.lat,
+                      lng: shown.lng,
+                    })
+                  }
+                  aria-label={
+                    app.isFavorite(shown.id)
+                      ? m.sheet_remove_favorite_aria({ station: stationName(app, shown) })
+                      : m.sheet_add_favorite_aria({ station: stationName(app, shown) })
+                  }
+                  icon={
+                    <Star
+                      filled={app.isFavorite(shown.id)}
+                      color={app.isFavorite(shown.id) ? C.accent : actionPillInk('neutral')}
+                      size={16}
+                    />
+                  }
                 />
-              )}
-              <ActionPill
-                tone="neutral"
-                onClick={() =>
-                  app.toggleFavorite({
-                    id: shown.id,
-                    name: stationName(app, shown),
-                    init: shown.init,
-                    city: shown.city,
-                    lat: shown.lat,
-                    lng: shown.lng,
-                  })
-                }
-                aria-label={
-                  app.isFavorite(shown.id)
-                    ? m.sheet_remove_favorite_aria({ station: stationName(app, shown) })
-                    : m.sheet_add_favorite_aria({ station: stationName(app, shown) })
-                }
-                icon={
-                  <Star
-                    filled={app.isFavorite(shown.id)}
-                    color={app.isFavorite(shown.id) ? C.accent : actionPillInk('neutral')}
-                    size={16}
-                  />
-                }
-              />
-            </ActionPills>
+              </ActionPills>
+            </div>
             <Freshness />
           </div>
 
@@ -173,14 +180,22 @@ export default function ZoneCard({ handle }: { handle?: ReactNode }) {
                 <span
                   data-testid="zone-price"
                   style={{
-                    font: mono(700, TYPE.title),
-                    color: oldPrice
-                      ? C.mut
-                      : priceInk[stationTier(app, shown, selectPriceStats(app))],
+                    ...(shownPrice
+                      ? {
+                          font: mono(700, TYPE.title),
+                          color: oldPrice
+                            ? C.mut
+                            : priceInk[stationTier(app, shown, selectPriceStats(app))],
+                        }
+                      : { color: outage ? C.warn : C.mut, fontSize: TYPE.text }),
                     whiteSpace: 'nowrap',
                   }}
                 >
-                  {fmtPrice(shownPrice?.value)} €
+                  {shownPrice
+                    ? `${fmtPrice(shownPrice.value)} €`
+                    : outage
+                      ? outageNote(outage)
+                      : m.detail_fuel_not_sold()}
                 </span>
               </div>
               <div
