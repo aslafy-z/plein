@@ -275,15 +275,15 @@ function RouteChip({
   );
 }
 
-/** The time of departure and the no-motorway / no-toll toggles: under the fields in a window, in the
-    head of the phone's sheet. Picking a destination starts the comparison, so they
-    are within reach before that pick. */
-function RoutePrefChips() {
-  const app = useApp();
+function DepartureChip() {
   const desktop = useIsDesktop();
+  return <DepartureTime chip={(set) => optionStyle(desktop, set)} />;
+}
+
+function AvoidChips() {
+  const app = useApp();
   return (
     <>
-      <DepartureTime chip={(set) => optionStyle(desktop, set)} />
       <RouteChip
         label={m.route_avoid_motorways()}
         on={app.avoidMotorway}
@@ -298,17 +298,16 @@ function RoutePrefChips() {
   );
 }
 
-/** What a window has under the two fields: the options of the trip on one
-    line, and what the plan knows of the tank one click behind its chip */
+/** What a window has under the two fields: the car and the hour on one line,
+    the roads to avoid on the next, and what the plan knows of the tank one
+    click behind its chip */
 function TripOptions() {
   const app = useApp();
   const [tankOpen, setTankOpen] = useState(false);
+  const line: CSSProperties = { display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 4 };
   return (
     <div style={{ padding: '4px 16px 16px' }}>
-      <div
-        data-testid="route-pref-chips"
-        style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', columnGap: 4, rowGap: 4 }}
-      >
+      <div data-testid="route-pref-chips" style={line}>
         <FuelButton style={optionStyle(true)} />
         <RouteChip
           label={m.route_tank_chip({ percent: app.startTankPct })}
@@ -317,7 +316,10 @@ function TripOptions() {
           expanded={tankOpen}
           onClick={() => setTankOpen(!tankOpen)}
         />
-        <RoutePrefChips />
+        <DepartureChip />
+      </div>
+      <div data-testid="route-avoid-chips" style={{ ...line, marginTop: 4 }}>
+        <AvoidChips />
       </div>
       {tankOpen && <TankForm />}
     </div>
@@ -770,7 +772,8 @@ function RouteLead({
               onClick={onTank}
             />
           )}
-          <RoutePrefChips />
+          <DepartureChip />
+          <AvoidChips />
         </div>
       )}
     </div>
