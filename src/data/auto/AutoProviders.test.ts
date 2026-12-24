@@ -864,7 +864,7 @@ describe('MergedGeocodeProvider — the towns of the other countries', () => {
     expect((await search).map((p) => p.label)).toEqual(['Munich', 'Munich-sur-Loire'])
   })
 
-  it('says nothing to the view of their silence, and has the answer asked again', async () => {
+  it('says apart from the countries that their source did not answer', async () => {
     const onIncomplete = vi.fn()
     const onAbroadFailed = vi.fn()
     const merged = new MergedGeocodeProvider(fr(async () => [place('Toulouse')]), undefined, { search: failing })

@@ -128,6 +128,8 @@ export default function PlaceField(props: PlaceFieldProps) {
   /** The countries whose source did not answer at all — named in the notice.
       Empty when a source only lost part of its own list. */
   const [downCountries, setDownCountries] = useState<readonly GeocodeCountry[]>([]);
+  /** The towns of the countries without prices are missing too */
+  const [abroadDown, setAbroadDown] = useState(false);
   /** The countries whose source is still being asked, while a merged search
       runs — the counterpart of `downCountries`, named in the same notice slot
       so a slow source reads as late rather than as a list that is complete. */
@@ -160,6 +162,7 @@ export default function PlaceField(props: PlaceFieldProps) {
     timer.current = setTimeout(() => {
       let incomplete = false;
       let down: readonly GeocodeCountry[] = [];
+      let noAbroad = false;
       app
         // « Automatic » queries several geocoders: show each country's hits
         // as they land, and keep spinning until the last one has answered.
@@ -174,6 +177,9 @@ export default function PlaceField(props: PlaceFieldProps) {
             incomplete = true;
             down = missing ?? [];
           },
+          onAbroadFailed: () => {
+            noAbroad = true;
+          },
           onPending: (waiting) => {
             if (id !== reqId.current) return;
             setWaitingCountries(waiting);
@@ -185,8 +191,9 @@ export default function PlaceField(props: PlaceFieldProps) {
           setAnsweredQuery(text);
           setSearching(false);
           setWaitingCountries([]);
-          setUnanswered(incomplete ? 'some' : 'none');
+          setUnanswered(incomplete || noAbroad ? 'some' : 'none');
           setDownCountries(down);
+          setAbroadDown(noAbroad);
         })
         .catch(() => {
           if (id !== reqId.current) return;
@@ -451,36 +458,58 @@ export default function PlaceField(props: PlaceFieldProps) {
     padding: 0,
   };
 
+  const incompleteLabel = () => {
+    const countries = countriesLabel(downCountries);
+    if (abroadDown)
+      return countries
+        ? m.search_incomplete_named_abroad({ countries })
+        : m.search_incomplete_abroad();
+    return countries ? m.search_incomplete_named({ countries }) : m.search_incomplete();
+  };
+
   /** The one notice of the list: what is still out, or what did not
       answer. Under the rows, so that none moves under a finger when it comes
       or goes, and stuck to the end of the part on screen, so that it is read
       without scrolling. It covers what the keyboard hides, where rows would
-      show under it. */
-  const notice = (phone: boolean, testId: string, text: string) => (
-    <div
-      style={{
-        position: 'sticky',
-        bottom: 0,
-        background: phone ? C.bg : C.surface,
-        borderTop: `1px solid ${C.border}`,
-        paddingBottom: phone
-          ? `max(${viewport.below}px, env(safe-area-inset-bottom, 0px))`
-          : 0,
-      }}
-    >
+      show under it.
+      Mounted before its text, or a screen reader says nothing. */
+  const sourcesNotice = (phone: boolean) => {
+    const shown = showsWaiting || showsIncomplete;
+    return (
       <div
-        data-testid={testId}
-        style={{
-          padding: phone ? '10px 18px' : '8px 16px',
-          color: C.mut,
-          fontSize: TYPE.fact,
-          lineHeight: 1.4,
-        }}
+        role="status"
+        style={
+          shown
+            ? {
+                position: 'sticky',
+                bottom: 0,
+                background: phone ? C.bg : C.surface,
+                borderTop: `1px solid ${C.border}`,
+                paddingBottom: phone
+                  ? `max(${viewport.below}px, env(safe-area-inset-bottom, 0px))`
+                  : 0,
+              }
+            : undefined
+        }
       >
-        {text}
+        {shown && (
+          <div
+            data-testid={showsWaiting ? 'search-waiting' : 'search-incomplete'}
+            style={{
+              padding: phone ? '10px 18px' : '8px 16px',
+              color: C.mut,
+              fontSize: TYPE.fact,
+              lineHeight: 1.4,
+            }}
+          >
+            {showsWaiting
+              ? m.search_waiting_named({ countries: countriesLabel(waitingCountries) })
+              : incompleteLabel()}
+          </div>
+        )}
       </div>
-    </div>
-  );
+    );
+  };
 
   const answerStyle = (phone: boolean): React.CSSProperties => ({
     padding: phone ? '14px 18px' : '12px 16px',
@@ -738,20 +767,7 @@ export default function PlaceField(props: PlaceFieldProps) {
           {m.search_unavailable()}
         </div>
       )}
-      {showsWaiting &&
-        notice(
-          phone,
-          'search-waiting',
-          m.search_waiting_named({ countries: countriesLabel(waitingCountries) }),
-        )}
-      {showsIncomplete &&
-        notice(
-          phone,
-          'search-incomplete',
-          downCountries.length > 0
-            ? m.search_incomplete_named({ countries: countriesLabel(downCountries) })
-            : m.search_incomplete(),
-        )}
+      {sourcesNotice(phone)}
     </>
   );
 
