@@ -229,7 +229,7 @@ describe('getRoute, OSRM backed up by Valhalla', () => {
   let trip = 0;
   const endpoints = (): [GeoPoint, GeoPoint] => {
     trip++;
-    return [{ lat: 43.6 + trip / 100, lng: 1.44 }, { lat: 44.84, lng: -0.58 }];
+    return [{ lat: 43.6 + trip / 1000, lng: 1.44 }, { lat: 44.84, lng: -0.58 }];
   };
 
   it('never asks Valhalla when OSRM answers', async () => {
@@ -268,6 +268,59 @@ describe('getRoute, OSRM backed up by Valhalla', () => {
 
     expect(route.distanceKm).toBe(250);
     expect(asked).toEqual(['osrm', 'valhalla']);
+  });
+
+  describe('an end moved to another road', () => {
+    const CADIZ: GeoPoint = { lat: 36.53, lng: -6.29 };
+    const LAS_PALMAS: GeoPoint = { lat: 28.12, lng: -15.41 };
+    const SAGRES: GeoPoint = { lat: 37.02, lng: -9 };
+    const osrmMoved = (metres: number): Answer => ({
+      ...osrmOk,
+      json: async () => ({ ...(await osrmOk.json()), waypoints: [{ distance: 3 }, { distance: metres }] }),
+    });
+    const valhallaTo = (end: GeoPoint): Answer => ({
+      ...valhallaOk,
+      json: async () => ({
+        trip: { summary: { length: 1389, time: 9_600 }, legs: [{ shape: encodePolyline6([CADIZ, end]) }] },
+      }),
+    });
+
+    it('by 22 km: Valhalla answers', async () => {
+      const asked = stubEngines(osrmMoved(22_697), valhallaOk);
+      expect((await new RealRouteProvider().getRoute(...endpoints())).distanceKm).toBe(250);
+      expect(asked).toEqual(['osrm', 'valhalla']);
+    });
+
+    it('by 90 m: OSRM is right', async () => {
+      const asked = stubEngines(osrmMoved(90), valhallaOk);
+      expect((await new RealRouteProvider().getRoute(...endpoints())).distanceKm).toBe(245);
+      expect(asked).toEqual(['osrm']);
+    });
+
+    it('by both engines: there is no route, never one that ends elsewhere', async () => {
+      stubEngines(osrmMoved(1_156_344), valhallaTo(SAGRES));
+      await expect(new RealRouteProvider().getRoute(CADIZ, LAS_PALMAS)).rejects.toThrow('far from any road');
+      stubEngines(osrmMoved(1_156_344), valhallaTo(LAS_PALMAS));
+      expect((await new RealRouteProvider().getRoute(CADIZ, LAS_PALMAS)).distanceKm).toBe(1389);
+    });
+
+    it('leaves the matrix to the estimate, and the station without a road distance', async () => {
+      const cells = [[0, 425_755, 9_000], [425_755, 0, 9_000], [9_000, 9_000, 0]];
+      const ends = [{ distance: 3 }, { distance: 1_156_344 }, { distance: 20 }];
+      vi.stubGlobal('fetch', async () => ({
+        ok: true,
+        status: 200,
+        json: async () => ({ code: 'Ok', distances: cells, durations: cells, sources: ends, destinations: ends }),
+      }));
+      const provider = new RealRouteProvider();
+      await expect(provider.getTravelMatrix([CADIZ, LAS_PALMAS, SAGRES])).rejects.toBeInstanceOf(
+        TravelMatrixUnsupportedError,
+      );
+      expect(await provider.getReachMatrix(CADIZ, [LAS_PALMAS, SAGRES])).toEqual([
+        null,
+        { distanceKm: 9, durationMin: 150 },
+      ]);
+    });
   });
 
   it('fails on the OSRM error when both engines are down', async () => {

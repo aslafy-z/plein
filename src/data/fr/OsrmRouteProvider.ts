@@ -34,9 +34,24 @@ const TRAVEL_MATRIX_MAX_POINTS = 50;
 export const VALHALLA_MATRIX_MAX_KM = 150;
 const VALHALLA_DISTANCE_LIMIT_CODE = 154;
 
+/**
+ * How far an engine may move a point to the road it starts from. OSRM moves an
+ * end it cannot link to the other one onto the nearest road it can, across the
+ * sea when the point is on an island: past this the answer is about another place.
+ */
+const MAX_MOVED_KM = 5;
+
 // ── OSRM ─────────────────────────────────────────────────────────────────────
+interface OsrmWaypoint {
+  /** Metres from the point asked to the road */
+  distance?: number;
+}
+
+const isMoved = (p: OsrmWaypoint | undefined) => (p?.distance ?? 0) > MAX_MOVED_KM * 1000;
+
 interface OsrmResponse {
   code?: string;
+  waypoints?: OsrmWaypoint[];
   routes?: Array<{
     distance?: number;
     duration?: number;
@@ -52,6 +67,7 @@ async function osrmRoute(from: GeoPoint, to: GeoPoint): Promise<Route> {
   const json = (await res.json()) as OsrmResponse;
   const route = json.routes?.[0];
   if (json.code !== 'Ok' || !route) throw new Error(`OSRM code ${json.code ?? 'unknown'}`);
+  if (json.waypoints?.some(isMoved)) throw new Error('OSRM: an end is far from any road');
 
   const rawCoords = route.geometry?.coordinates;
   const polyline: GeoPoint[] = [];
@@ -76,6 +92,8 @@ interface OsrmTableResponse {
   code?: string;
   durations?: Array<Array<number | null>>;
   distances?: Array<Array<number | null>>;
+  sources?: OsrmWaypoint[];
+  destinations?: OsrmWaypoint[];
 }
 
 async function osrmReachMatrix(
@@ -96,7 +114,9 @@ async function osrmReachMatrix(
   const distances = json.distances?.[0];
   if (json.code !== 'Ok' || !durations || !distances)
     throw new Error(`OSRM table code ${json.code ?? 'unknown'}`);
+  const originMoved = isMoved(json.sources?.[0]);
   return targets.map((_, i) => {
+    if (originMoved || isMoved(json.destinations?.[i + 1])) return null;
     const meters = distances[i + 1];
     const seconds = durations[i + 1];
     return meters != null && seconds != null
@@ -117,6 +137,10 @@ async function osrmTravelMatrix(points: GeoPoint[]): Promise<Array<Array<ReachIn
   const { durations, distances } = json;
   if (json.code !== 'Ok' || !durations || !distances)
     throw new Error(`OSRM table code ${json.code ?? 'unknown'}`);
+  // Any point: they all move together, to where one road links them
+  if (json.sources?.some(isMoved)) {
+    throw new TravelMatrixUnsupportedError('OSRM matrix: a point is far from any road');
+  }
   return points.map((_, i) =>
     points.map((_, j) => {
       const meters = distances[i]?.[j];
@@ -199,6 +223,12 @@ async function valhallaRoute(from: GeoPoint, to: GeoPoint, opts: RouteOptions): 
 
   const polyline = trip.legs.flatMap((leg) => (leg.shape ? decodePolyline6(leg.shape) : []));
   if (!polyline.length) throw new Error('Valhalla empty shape');
+  if (
+    haversineKm(polyline[0], from) > MAX_MOVED_KM ||
+    haversineKm(polyline[polyline.length - 1], to) > MAX_MOVED_KM
+  ) {
+    throw new Error('Valhalla: an end is far from any road');
+  }
 
   return {
     distanceKm: trip.summary.length ?? 0,
