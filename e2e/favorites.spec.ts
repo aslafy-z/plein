@@ -34,6 +34,8 @@ test.describe('a long list on a phone', () => {
   const at = { init: 'ST', lat: 43.6101, lng: 1.4519 }
   const DEMO = ['su', 'in', 'ca', 'mo', 'te', 'bp', 'es', 'le', 'au', 'av', 'ag', 'ir']
   test.use({
+    // Short enough for the list to scroll
+    viewport: { width: 390, height: 640 },
     seed: {
       sourceId: 'demo',
       onboarded: true,
