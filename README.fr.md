@@ -103,6 +103,7 @@ Chaque pays apporte ses propres flux officiels pour les prix et le géocodage, c
 | Donnée | Source | Licence |
 | --- | --- | --- |
 | Calcul d'itinéraires | [OSRM](https://project-osrm.org/) (serveur démo) · [Valhalla](https://valhalla.github.io/valhalla/) (serveur public FOSSGIS) pour « éviter autoroutes / péages » | © contributeurs [OpenStreetMap](https://www.openstreetmap.org/copyright) |
+| Villes des autres pays d'Europe, pour un trajet qui y commence ou s'y termine | [Photon](https://photon.komoot.io) | ODbL |
 | Fonds de carte | Tuiles vectorielles [OpenFreeMap](https://openfreemap.org), sans clé d'API, style Positron / Dark Matter selon le thème (tuiles raster OpenStreetMap en secours si OpenFreeMap est injoignable ou si l'appareil n'a pas WebGL) | © [OpenMapTiles](https://openmaptiles.org) · © contributeurs [OpenStreetMap](https://www.openstreetmap.org/copyright) · couleurs du style sombre © [CARTO](https://carto.com/attributions) (CC BY 4.0) |
 
 L'app n'a **aucun backend** : le navigateur interroge directement ces services publics. Hors connexion ou quand un flux est indisponible, elle garde les dernières stations chargées avec une bannière qui le signale, et réessaie dès que la connexion revient. Quand le géocodeur d'un pays ne répond pas, Photon prend le relais ; s'il échoue aussi, la recherche indique quels pays manquent.

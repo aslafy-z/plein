@@ -331,6 +331,7 @@ function validSearchedPlace(raw: unknown): SearchedPlace | null {
   const known = PLACE_COUNTRIES.find((c) => c === country);
   if (known) out.country = known;
   else delete out.country;
+  if (typeof raw.abroad !== 'string' || !/^[A-Z]{2}$/.test(raw.abroad)) delete out.abroad;
   return out;
 }
 

@@ -103,6 +103,7 @@ Each country brings its own official feeds for prices and geocoding, picked from
 | Data | Source | License |
 | --- | --- | --- |
 | Routing | [OSRM](https://project-osrm.org/) (demo server) · [Valhalla](https://valhalla.github.io/valhalla/) (public FOSSGIS server) for "avoid motorways / tolls" | © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors |
+| Towns of the other European countries, for a trip that starts or ends there | [Photon](https://photon.komoot.io) | ODbL |
 | Basemaps | [OpenFreeMap](https://openfreemap.org) vector tiles, no API key, Positron / Dark Matter style following the theme (OpenStreetMap raster tiles as fallback when OpenFreeMap is unreachable or the device has no WebGL) | © [OpenMapTiles](https://openmaptiles.org) · © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors · dark style colors © [CARTO](https://carto.com/attributions) (CC BY 4.0) |
 
 The app has **no backend**: the browser queries these public services directly. Offline or when a feed is down, it keeps the last loaded stations with a banner saying so, and retries once the connection returns. When a country's geocoder does not answer, Photon stands in; if that fails too, the search says which countries are missing.

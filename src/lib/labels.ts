@@ -2,6 +2,7 @@
 // is an English id; this is the single place those ids become words, and the
 // words themselves live in the message catalog.
 import { m } from '../paraglide/messages.js';
+import { getLocale } from '../paraglide/runtime.js';
 import type {
   DataSourceId,
   ExtraProductId,
@@ -140,6 +141,10 @@ export function countriesLabel(countries: readonly GeocodeCountry[]): string {
  * other sentence.
  */
 export function placeSublabel(place: GeocodeResult): string {
+  if (place.abroad) {
+    const country = new Intl.DisplayNames([getLocale()], { type: 'region' }).of(place.abroad);
+    return [country, place.sublabel].filter(Boolean).join(' · ');
+  }
   switch (place.country) {
     case 'ad':
       return place.sublabel ? m.place_andorra_parish({ parish: place.sublabel }) : m.place_andorra();
