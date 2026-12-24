@@ -26,6 +26,7 @@ import { fmtPrice, distLabel, agoLabel } from '../lib/format';
 import { fuelLabel, openStatusShort } from '../lib/labels';
 import { favoriteRows, lowestFavoriteCents, type FavoriteRow } from '../lib/favoriteRows';
 import { useIsDesktop, usePanelInset } from '../lib/layout';
+import { forgetListPlace, keepListPlace, listPlace } from '../lib/listPlace';
 import PriceNote from '../components/PriceNote';
 import { m } from '../paraglide/messages.js';
 import { DAY_MS } from '../lib/priceAge';
@@ -49,9 +50,6 @@ import Star from '../components/Star';
 const FAV_GRID = 'repeat(auto-fill, minmax(min(440px, 100%), 1fr))';
 /** Two roomy columns rather than four cramped ones */
 const FAV_MAX_WIDTH = 1000;
-
-/** Where the phone's list was when a row opened a page, for the way back only */
-let leftAt = 0;
 
 /**
  * Favorites — the user's pinned stations (★ on a station detail or on the map
@@ -93,9 +91,9 @@ export default function FavoritesScreen() {
     return country != null && !isOffline() && getProviders(country).stations.getStationsByIds != null;
   };
   const open = (row: FavoriteRow) => {
-    leftAt = scrollRef.current?.scrollTop ?? 0;
-    if (opens(row)) app.openStation(row.f.id);
-    else locate(row.f);
+    if (!opens(row)) return locate(row.f);
+    if (scrollRef.current) keepListPlace('favorites', scrollRef.current.scrollTop);
+    app.openStation(row.f.id);
   };
   const openLabel = (row: FavoriteRow) =>
     opens(row)
@@ -103,13 +101,11 @@ export default function FavoritesScreen() {
       : m.sheet_locate_aria({ station: row.f.name });
 
   const scrollRef = useRef<HTMLDivElement>(null);
-  const [startAt] = useState(() => leftAt);
+  const [startAt] = useState(() => listPlace('favorites')?.scrollTop ?? 0);
   useLayoutEffect(() => {
     if (scrollRef.current) scrollRef.current.scrollTop = startAt;
   }, [startAt]);
-  useEffect(() => {
-    leftAt = 0;
-  }, []);
+  useEffect(forgetListPlace, []);
 
   const sortChips = <SortChips sort={effectiveFavSort(sort, originKnown)} onSort={setSort} />;
 

@@ -60,6 +60,12 @@ test.describe('a long list on a phone', () => {
     await page.getByText('Favorites', { exact: true }).click()
     await expect(page.getByTestId('favorite-row').first()).toBeInViewport()
     await expect(last).not.toBeInViewport()
+
+    // Nor does a page left for the map keep the place
+    await last.click()
+    await page.getByText('Show on the map ›').click()
+    await page.getByText('Favorites', { exact: true }).click()
+    await expect(page.getByTestId('favorite-row').first()).toBeInViewport()
   })
 
   test('a favorite the app cannot read by id goes to its area on the map', async ({ page }) => {
