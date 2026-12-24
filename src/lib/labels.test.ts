@@ -27,6 +27,10 @@ describe('placeSublabel', () => {
     expect(placeSublabel(at({ label: 'Encamp', sublabel: '', country: 'ad' }))).toBe('Andorre')
   })
 
+  it('names France under a town the app names itself', () => {
+    expect(placeSublabel(at({ label: 'Perpinyà', sublabel: '', country: 'fr' }))).toBe('France')
+  })
+
   it('names Spain only when the province adds nothing', () => {
     expect(placeSublabel(at({ label: 'Utebo', sublabel: 'Zaragoza', country: 'es' }))).toBe('Zaragoza')
     expect(placeSublabel(at({ label: 'Zaragoza', sublabel: '', country: 'es' }))).toBe('Espagne')

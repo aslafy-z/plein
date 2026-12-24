@@ -39,7 +39,8 @@ import {
   PhotonGeocodeProvider,
 } from '../pt/PhotonGeocodeProvider';
 import { BackedUpGeocodeProvider } from '../geocodeBackup';
-import { mergeByKind } from '../geocodeRank';
+import { mergeByKind, queryCoverage } from '../geocodeRank';
+import type { TownMatch } from '../townNames';
 
 // ── French flux coverage ─────────────────────────────────────────────────────
 // The gouv flux serves métropole + DOM; the ODS API filters geographically
@@ -313,9 +314,18 @@ export interface GeocodeSource {
  * once and the list is `mergeAsTheyLand`'s — by how much of the query a result
  * answers, then by kind, and inside one kind the sources interleave in the
  * order given, so pass them in display order.
+ *
+ * `findTown` knows the towns by their names in other languages. Its row leads
+ * the list, without waiting for a source when the text is certain to mean it.
+ * Otherwise (a name begun, or one two towns share) it comes once the home
+ * country has answered, after its towns that say the whole text: near Toulouse
+ * « Grenade » is the one of Haute-Garonne before the one in Spain.
  */
 export class MergedGeocodeProvider implements GeocodeProvider {
-  constructor(private readonly sources: readonly GeocodeSource[]) {}
+  constructor(
+    private readonly sources: readonly GeocodeSource[],
+    private readonly findTown?: (query: string) => TownMatch | null,
+  ) {}
 
   search(query: string, opts?: GeocodeSearchOptions): Promise<GeocodeResult[]> {
     // Two ways a merge ends up incomplete, told apart because a view names
@@ -337,6 +347,22 @@ export class MergedGeocodeProvider implements GeocodeProvider {
         this.sources.map((source) => source.country).filter((country) => waiting.has(country)),
       );
     publishWaiting();
+    const town = this.findTown?.(query) ?? null;
+    const isHome = (country: GeocodeCountry) => home.some((source) => source.country === country);
+    const leads = town !== null && (town.certain || isHome(town.country));
+    const homeResults = new Set<GeocodeResult>();
+    const withTown = (results: GeocodeResult[]): GeocodeResult[] => {
+      if (!town) return results;
+      // Enter takes the top row: it must not be this one while a nearer town
+      // may still answer
+      if (!leads && home.some((source) => waiting.has(source.country))) return results;
+      const rest = results.filter((r) => !town.covers(r));
+      const isNearer = (r: GeocodeResult) =>
+        homeResults.has(r) && r.kind === 'locality' && queryCoverage(query, r) === 1;
+      const nearer = leads ? [] : rest.filter(isNearer);
+      return [...nearer, town.row, ...rest.filter((r) => !nearer.includes(r))];
+    };
+    if (town && leads) opts?.onPartial?.([town.row]);
     const tasks = ordered.map(({ country, provider }) => {
       const task = provider.search(query, {
         onIncomplete: () => {
@@ -347,19 +373,32 @@ export class MergedGeocodeProvider implements GeocodeProvider {
         waiting.delete(country);
         publishWaiting();
       };
-      task.then(settle, () => {
-        down.add(country);
-        settle();
-      });
+      task.then(
+        (results) => {
+          if (isHome(country)) results.forEach((r) => homeResults.add(r));
+          settle();
+        },
+        () => {
+          down.add(country);
+          settle();
+        },
+      );
       return task;
     });
-    return mergeAsTheyLand(tasks, opts?.onPartial, undefined, query, home.length).then((results) => {
+    const onPartial = (results: GeocodeResult[]) => opts?.onPartial?.(withTown(results));
+    const merged = mergeAsTheyLand(tasks, onPartial, undefined, query, home.length).catch(
+      (reason: unknown) => {
+        if (town) return [];
+        throw reason;
+      },
+    );
+    return merged.then((results) => {
       if (partial || down.size > 0) {
         opts?.onIncomplete?.(
           this.sources.map((source) => source.country).filter((country) => down.has(country)),
         );
       }
-      return results;
+      return withTown(results);
     });
   }
 }
@@ -413,7 +452,7 @@ export function adGeocodeProvider(): GeocodeProvider {
 }
 
 export class AutoGeocodeProvider extends MergedGeocodeProvider {
-  constructor() {
+  constructor(findTown?: (query: string) => TownMatch | null) {
     // Inside one kind the country the map is looking at comes first, and the
     // others interleave in the order given here — France, Andorra, Luxembourg,
     // Portugal, Spain — so none of them fills the visible rows on its own.
@@ -427,6 +466,6 @@ export class AutoGeocodeProvider extends MergedGeocodeProvider {
       },
       { country: 'pt', provider: new PhotonGeocodeProvider(), covers: (p) => ptCoversNear(p, 0) },
       { country: 'es', provider: esGeocodeProvider(), covers: (p) => esCoversNear(p, 0) },
-    ]);
+    ], findTown);
   }
 }
