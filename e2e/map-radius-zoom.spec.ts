@@ -24,7 +24,7 @@ async function setRadius(page: import('@playwright/test').Page, km: string) {
   await slider.fill(km)
   await expect(slider).toHaveValue(km)
   await page.getByText(/^Show \d+ stations?$/).click()
-  await expect(page.getByText(`< ${km} km`)).toBeVisible()
+  await expect(page.getByText(`${km} km radius`)).toBeVisible()
   return before
 }
 

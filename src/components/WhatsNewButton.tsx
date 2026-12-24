@@ -48,7 +48,7 @@ export function UnreadDot({ style }: { style: CSSProperties }) {
  * for. Reading the news is opt-in — a tap here (or Settings › What's new)
  * opens the sheet, which marks the log seen and makes this go away.
  */
-export default function WhatsNewButton({ size }: { size: number }) {
+export default function WhatsNewButton({ size, style }: { size: number; style?: CSSProperties }) {
   const app = useApp();
   if (app.whatsNew.length === 0) return null;
 
@@ -72,6 +72,7 @@ export default function WhatsNewButton({ size }: { size: number }) {
         alignItems: 'center',
         justifyContent: 'center',
         pointerEvents: 'auto',
+        ...style,
       }}
     >
       <WhatsNewGlyph size={size * 0.46} />

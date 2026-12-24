@@ -692,6 +692,7 @@ export default function Settings() {
               </div>
               <div style={{ fontSize: TYPE.fact, color: C.mut, marginTop: -10, marginBottom: 14 }}>
                 {m.settings_profile_hint({
+                  vehicle: vehicleLabel(otherVehicle),
                   fuel: fuelLabel(otherPreset.fuel),
                   tank: otherPreset.tank,
                   consumption: fmtDecimal(otherPreset.consumption, 1),
@@ -768,8 +769,12 @@ export default function Settings() {
               <div style={{ fontSize: TYPE.text, fontWeight: 700, color: C.ink, marginBottom: 10 }}>
                 {m.settings_theme_title()}
               </div>
-              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                {/* « Browser theme » is the absence of a choice, not a
+              <div
+                role="group"
+                aria-label={m.settings_theme_title()}
+                style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}
+              >
+                {/* « Automatic » is the absence of a choice, not a
                     theme: picking it drops the override so the browser's light or
                     dark preference applies again — live, dusk included. */}
                 {[null, ...THEMES].map((t) => {
@@ -836,8 +841,12 @@ export default function Settings() {
                 padding: 16,
               }}
             >
-              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                {/* « Browser language » is the absence of a choice, not a
+              <div
+                role="group"
+                aria-label={m.settings_language_section()}
+                style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}
+              >
+                {/* « Automatic » is the absence of a choice, not a
                     locale: picking it drops the override so detection applies
                     again — including after the user changes their browser. */}
                 {[null, ...LOCALES].map((l) => {
