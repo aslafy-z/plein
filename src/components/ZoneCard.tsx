@@ -217,7 +217,7 @@ export default function ZoneCard({ handle }: { handle?: ReactNode }) {
           <button
             className="press"
             onClick={() => app.openInMaps(shown)}
-            style={{ ...accentPill(TYPE.name, '13px 0'), width: '100%', marginTop: 14 }}
+            style={{ ...accentPill(), width: '100%', marginTop: 14 }}
           >
             {tripOrigin
               ? m.sheet_go_there({ duration: durationLabel(shown.driveMin, shown.estimated) })

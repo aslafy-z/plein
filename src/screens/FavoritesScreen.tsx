@@ -3,13 +3,13 @@ import {
   C,
   TYPE,
   accentPill,
+  chipStyle,
   display,
   kicker,
   mono,
   panelRowStyle,
   priceInk,
   priceTag,
-  sortChipStyle,
 } from '../theme';
 import {
   useApp,
@@ -32,6 +32,7 @@ import { DAY_MS } from '../lib/priceAge';
 import { stationOpenStatus } from '../lib/hours';
 import OldPriceAge from '../components/OldPriceAge';
 import BrandAvatar from '../components/BrandAvatar';
+import Chip from '../components/Chip';
 import FavoritesMap from '../components/FavoritesMap';
 import FuelButton from '../components/FuelButton';
 import StagePanel from '../components/StagePanel';
@@ -236,22 +237,16 @@ function SortChips({ sort, onSort }: { sort: FavSort; onSort: (sort: FavSort) =>
         const active = sort === k;
         const disabled = k === 'distance' && !hasKnownPos;
         return (
-          <button
+          <Chip
             key={k}
-            className="press"
-            onClick={disabled ? undefined : () => onSort(k)}
-            aria-pressed={active}
+            size="small"
+            on={active}
+            onClick={() => onSort(k)}
             disabled={disabled}
-            aria-label={disabled ? m.favorites_sort_distance_unavailable_aria() : undefined}
             title={disabled ? m.favorites_sort_distance_unavailable_aria() : undefined}
-            style={{
-              ...sortChipStyle(active),
-              flexShrink: 0,
-              ...(disabled ? { opacity: 0.4, cursor: 'default' } : null),
-            }}
           >
             {label}
-          </button>
+          </Chip>
         );
       })}
     </div>
@@ -335,7 +330,7 @@ function NoFavorites() {
         className="press enter-up"
         onClick={() => app.go('map')}
         style={{
-          ...accentPill(TYPE.name, '11px 22px'),
+          ...accentPill(),
           marginTop: 6,
           ['--stagger' as string]: '270ms',
         }}
@@ -389,18 +384,7 @@ function FavoritesOnMap({
             }}
           >
             <h1 style={{ ...display(TYPE.title), flex: 1, margin: 0 }}>{m.favorites_title()}</h1>
-            <FuelButton
-              style={{
-                fontSize: TYPE.text,
-                fontWeight: 700,
-                height: 34,
-                padding: '0 13px',
-                borderRadius: 18,
-                whiteSpace: 'nowrap',
-                background: C.accent,
-                color: C.onAccent,
-              }}
-            />
+            <FuelButton style={chipStyle('large', true)} />
           </div>
         }
       >

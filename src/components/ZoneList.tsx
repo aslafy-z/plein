@@ -1,5 +1,5 @@
 import { useEffect, useRef, type DOMAttributes, type MutableRefObject, type Ref } from 'react';
-import { C, TYPE, kicker, mono, panelRowStyle, priceInk, priceTag, sortChipStyle } from '../theme';
+import { C, TYPE, kicker, mono, panelRowStyle, priceInk, priceTag } from '../theme';
 import type { SheetGestures } from './SheetShell';
 import {
   useApp,
@@ -24,6 +24,7 @@ import { m } from '../paraglide/messages.js';
 import { isOldPrice } from '../lib/priceAge';
 import { stationOpenStatus } from '../lib/hours';
 import BrandAvatar from './BrandAvatar';
+import Chip from './Chip';
 import { LogoGlyph } from './Logo';
 import { useIsDesktop } from '../lib/layout';
 
@@ -155,7 +156,7 @@ export default function ZoneList({
           ...(staticBarGestures ? { touchAction: 'none', cursor: 'grab' } : null),
         }}
       >
-          <h2 data-testid="zone-count" style={{ ...kicker(), whiteSpace: 'nowrap', margin: 0 }}>
+        <h2 data-testid="zone-count" style={{ ...kicker(), whiteSpace: 'nowrap', margin: 0 }}>
           {m.sheet_zone_count_compact({ count: selectVisible(app).length })}
         </h2>
         <div style={{ display: 'flex', gap: 4 }}>
@@ -169,22 +170,16 @@ export default function ZoneList({
             const active = effectiveSort === k;
             const disabled = k === 'distance' && !tripOrigin;
             return (
-              <button
+              <Chip
                 key={k}
-                className="press"
-                onClick={disabled ? undefined : () => app.setSort(k)}
-                aria-pressed={active}
+                size="small"
+                on={active}
+                onClick={() => app.setSort(k)}
                 disabled={disabled}
-                aria-label={disabled ? m.sheet_sort_distance_unavailable_aria() : undefined}
                 title={disabled ? m.sheet_sort_distance_unavailable_aria() : undefined}
-                style={{
-                  ...sortChipStyle(active),
-                  flexShrink: 0,
-                  ...(disabled ? { opacity: 0.4, cursor: 'default' } : null),
-                }}
               >
                 {label}
-              </button>
+              </Chip>
             );
           })}
         </div>

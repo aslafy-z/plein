@@ -11,6 +11,7 @@
 // stays findable once the zone is dragged off it — and the route shortcut
 // per row.
 import { C, TYPE } from '../theme';
+import CrossIcon from './CrossIcon';
 import { m } from '../paraglide/messages.js';
 import type { GeocodeResult } from '../data/types';
 import { SEARCH_KEY } from '../lib/desktopKeys';
@@ -110,13 +111,10 @@ export default function PlaceSearch() {
               alignSelf: 'stretch',
               display: 'flex',
               alignItems: 'center',
-              color: C.mut,
-              fontSize: TYPE.lead,
-              fontWeight: 700,
               padding: '0 16px 0 6px',
             }}
           >
-            ✕
+            <CrossIcon color={C.mut} />
           </button>
         )}
       </div>
