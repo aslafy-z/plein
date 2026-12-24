@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { mergeByKind, placeAbroad, queryCoverage, rankByKind, samePlace, withoutCentre } from './geocodeRank';
+import { mergeByKind, placeAbroad, queryCoverage, rankByKind, samePlace, withoutCentre, withoutShorthand } from './geocodeRank';
 import type { GeocodeResult, PlaceKind } from './types';
 
 const at = (label: string, kind: PlaceKind): GeocodeResult => ({
@@ -37,6 +37,22 @@ describe('withoutCentre', () => {
     'épicentre',
   ])('leaves « %s » as it is', (typed) => {
     expect(withoutCentre(typed)).toBe(typed)
+  })
+})
+
+describe('withoutShorthand', () => {
+  it.each([
+    ['aéroport cdg', 'aéroport Charles de Gaulle'],
+    ['CDG', 'Charles de Gaulle'],
+    ['cdg2', 'cdg2'],
+    ['roissy', 'roissy'],
+  ])('« %s »', (typed, asked) => {
+    expect(withoutShorthand(typed)).toBe(asked)
+  })
+
+  it('counts as the name of the airport', () => {
+    expect(queryCoverage('aéroport cdg', at('Aéroport Charles de Gaulle', 'poi'))).toBe(1)
+    expect(queryCoverage('aéroport charles de gaulle', at('Aéroport CDG', 'poi'))).toBe(1)
   })
 })
 
@@ -233,6 +249,54 @@ describe('ranking against the query', () => {
     expect(out.map((r) => r.label)).toEqual(['Toulouse', 'Toulon']);
   });
 });
+
+describe('a street that bears the name of a town', () => {
+  // The answers of the BAN, in its order
+  const METZ = at('12 Rue de Toulouse 57070 Metz', 'address')
+  const TOULOUSE = at('Rue de Metz 31000 Toulouse', 'street')
+  const order = (results: GeocodeResult[], query: string) => rankByKind(results, query).map((r) => r.label)
+
+  it.each([
+    '12 rue de metz toulouse',
+    '12 bis rue de metz toulouse',
+    '12b rue de metz, toul',
+  ])('follows the order of the words: « %s »', (query) => {
+    expect(order([METZ, TOULOUSE], query)[0]).toBe(TOULOUSE.label)
+  })
+
+  it('keeps the house number asked for when its street is the one typed', () => {
+    const tours = [
+      at('4 Rue de Tours 33000 Bordeaux', 'address'),
+      at('Rue de Bordeaux 37000 Tours', 'street'),
+      at('4 Rue de Bordeaux 37000 Tours', 'address'),
+    ]
+    expect(order(tours, '4 rue de bordeaux tours')).toEqual([
+      '4 Rue de Bordeaux 37000 Tours',
+      'Rue de Bordeaux 37000 Tours',
+      '4 Rue de Tours 33000 Bordeaux',
+    ])
+    const versailles = [
+      at('15 Avenue de Paris 78000 Versailles', 'address'),
+      at('15 Avenue de Versailles 75016 Paris', 'address'),
+    ]
+    expect(order(versailles, '15 avenue de paris versailles')).toEqual(versailles.map((r) => r.label))
+  })
+
+  it('leaves the list when no street is in the order typed', () => {
+    const list = [at('Rue de Toulouse 57070 Metz', 'street'), TOULOUSE]
+    expect(order(list, 'toulouse rue de metz')).toEqual(list.map((r) => r.label))
+  })
+
+  it('leaves the towns and the places where they are', () => {
+    const list = [at('Metz Toulouse', 'locality'), at('Toulouse Metz', 'poi'), at('Rue de Toulouse Metz', 'street'), at('Rue de Metz Toulouse', 'street')]
+    expect(order(list, 'metz toulouse')).toEqual([
+      'Metz Toulouse',
+      'Toulouse Metz',
+      'Rue de Metz Toulouse',
+      'Rue de Toulouse Metz',
+    ])
+  })
+})
 
 describe('the home country first', () => {
   const fr = [at('Valence', 'locality'), at('Rue de Valence', 'street')];
