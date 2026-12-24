@@ -622,7 +622,6 @@
       }
     }
   ],
-  "ribbon_stage_plan_infeasible": "Autonomia insuficient: cap pla de repostatge no és possible.",
   "ribbon_departure": "Sortida · {place}",
   "ribbon_departure_tank": "Dipòsit {percent} % · autonomia ≈ {km} km",
   "ribbon_no_stops": "No s'ha trobat cap benzinera al llarg de la ruta.",

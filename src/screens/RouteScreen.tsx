@@ -967,7 +967,7 @@ export default function RouteScreen() {
           ? startingLabel
           : phase === 'form'
             ? ''
-            : stageSentence(routeState, selectRouteAnalysis(app))}
+            : stageSentence(routeState, selectRouteAnalysis(app), app.arrivalTankPct)}
         {/* An incomplete plan already names the country in its own sentence */}
         {phase === 'ready' &&
           routeState.corridor === 'ready' &&

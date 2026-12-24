@@ -36,11 +36,11 @@ export interface FavoritePriceEntry {
   outages?: Partial<Record<FuelId, FuelOutage>>;
   /** For a favorite saved before addresses were kept with it */
   address?: string;
-  /** In Portugal, where the source gives the brand with the name: it replaces
-   *  the name saved with the star. Elsewhere the brand can be missing from a
-   *  read, and the saved name is the better one. */
+  /** The station's name at that read, with its initials and town: a favorite
+   *  takes it under the rule of `describeFavorites` */
   name?: string;
   init?: string;
+  city?: string;
   fetchedAt: number;
   /** Each price read on this device, per fuel, oldest first (lib/priceMoves).
    *  They outlive the prices themselves, which expire sooner. */
@@ -240,7 +240,9 @@ export function recordFavoritePrices(
       prices: s.prices,
       ...(s.outages ? { outages: s.outages } : {}),
       ...(s.address ? { address: s.address } : {}),
-      ...(stationCountry(s.id) === 'pt' ? { name: s.name, init: s.init } : {}),
+      name: s.name,
+      init: s.init,
+      city: s.city,
       fetchedAt,
       seen: seenWith(held, s.prices, fetchedAt),
     });

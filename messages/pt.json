@@ -622,7 +622,6 @@
       }
     }
   ],
-  "ribbon_stage_plan_infeasible": "Autonomia insuficiente: nenhum plano de abastecimento é possível.",
   "ribbon_departure": "Partida · {place}",
   "ribbon_departure_tank": "Depósito {percent} % · autonomia ≈ {km} km",
   "ribbon_no_stops": "Nenhum posto encontrado ao longo da viagem.",

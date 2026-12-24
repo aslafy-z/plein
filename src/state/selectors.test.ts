@@ -12,6 +12,7 @@ import {
   type RouteTrip,
 } from './routePipeline'
 import { INDEPENDENT_BRAND_ID } from '../lib/brandIcons'
+import { stageSentence } from '../screens/RouteTimeline'
 import { m } from '../paraglide/messages.js'
 import {
   answersAdBlue,
@@ -1436,6 +1437,13 @@ describe('a trip in a country without prices', () => {
   }
   const trip = (...args: Parameters<typeof tripApp>) => selectRouteAnalysis(tripApp(...args))
   const near = [corridorStation('a', 1.7, 5, 0), corridorStation('b', 1.65, 25, 0)]
+
+  it('says aloud what the screen says when the tank to keep is the trouble', () => {
+    const a = tripApp(640, near, { startTankPct: 50, arrivalTankPct: 30 })
+    const analysis = selectRouteAnalysis(a)
+    expect(analysis.plan?.diagnostics?.arrivalFloorUnmet).toBe(true)
+    expect(stageSentence(a.routeState, analysis, 30)).toBe(m.ribbon_infeasible_arrival_title({ percent: 30 }))
+  })
 
   it('says where the prices end, and plans the trip as usual when it is possible', () => {
     const munich = trip(360, near)
