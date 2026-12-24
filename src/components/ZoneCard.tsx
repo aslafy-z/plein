@@ -1,9 +1,10 @@
-import type { ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { C, TYPE, accentPill, kicker, mono, priceInk, priceTag } from '../theme';
 import {
   useApp,
   stationName,
   selectRecommended,
+  selectVisible,
   selectFocusStation,
   selectPriceStats,
   selectZoneLead,
@@ -30,6 +31,18 @@ import CrossIcon from './CrossIcon';
 import ActionPill, { ActionPills, actionPillInk } from './ActionPill';
 import OldPriceAge from './OldPriceAge';
 import ZoneEmpty from './ZoneEmpty';
+
+/** The count a load ended on, null once something else changes it */
+function useLoadedCount(loading: boolean, count: number): number | null {
+  const [loaded, setLoaded] = useState<number | null>(null);
+  const waiting = useRef(false);
+  useEffect(() => {
+    if (loading || !waiting.current) setLoaded((was) => (!loading && was === count ? was : null));
+    else setLoaded(count);
+    waiting.current = loading;
+  }, [loading, count]);
+  return loaded;
+}
 
 /**
  * The station the zone leads with: the best deal around (or the one selected
@@ -92,6 +105,7 @@ export default function ZoneCard({ handle }: { handle?: ReactNode }) {
 
   const stateKey = shown ? 'card' : selectZoneLoading(app) ? 'loading' : 'empty';
   const { lastError } = app.stations;
+  const loadedCount = useLoadedCount(selectZoneLoading(app), selectVisible(app).length);
 
   return (
     <div data-stations-status={app.stations.status} data-stations-error={lastError}>
@@ -287,13 +301,16 @@ export default function ZoneCard({ handle }: { handle?: ReactNode }) {
           « no station matches » or the network failure, are text changes
           inside a region the screen reader already knows, which is the case
           it announces. The card stays outside it, or every price change
-          would be read out. */}
+          would be read out: the count alone tells the end of a load. */}
       <div role="status">
         {!shown && (
           // No station to lead with — the zone is the empty state, whole
           <div key={stateKey} className="sheet-swap">
             <ZoneEmpty />
           </div>
+        )}
+        {shown && loadedCount != null && (
+          <span className="sr-only">{m.sheet_zone_count_compact({ count: loadedCount })}</span>
         )}
       </div>
     </div>
