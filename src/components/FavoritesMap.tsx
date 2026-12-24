@@ -12,7 +12,7 @@ import { setMarkerLabel } from '../lib/markerLabel';
 import { pricePinDotHtml, pricePinHtml } from '../lib/pricePin';
 import { useApp } from '../state/store';
 import LocateIcon from './LocateIcon';
-import MapColumn, { MapColumnButton, MapColumnLine } from './MapColumn';
+import MapColumn, { MapColumnButton, MapColumnZoom } from './MapColumn';
 
 /** Room for a price above the northernmost pin; one favorite alone keeps its
     streets around it */
@@ -119,14 +119,7 @@ export default function FavoritesMap({
     <div style={{ position: 'absolute', inset: 0, background: C.mapBg }}>
       <div ref={containerRef} style={{ position: 'absolute', inset: 0 }} />
       <MapColumn>
-        <MapColumnButton label={m.map_zoom_in()} onClick={() => mapRef.current?.zoomIn()}>
-          +
-        </MapColumnButton>
-        <MapColumnLine />
-        <MapColumnButton label={m.map_zoom_out()} onClick={() => mapRef.current?.zoomOut()}>
-          −
-        </MapColumnButton>
-        <MapColumnLine />
+        <MapColumnZoom mapRef={mapRef} />
         <MapColumnButton
           label={locating ? m.map_locating() : m.map_recenter_aria()}
           title={locating ? m.map_locating() : m.map_my_position()}

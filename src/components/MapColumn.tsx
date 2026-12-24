@@ -1,4 +1,6 @@
-import type { ButtonHTMLAttributes, ReactNode } from 'react';
+import type { ButtonHTMLAttributes, ReactNode, RefObject } from 'react';
+import type { Map } from 'leaflet';
+import { m } from '../paraglide/messages.js';
 import { C, TYPE, pillGlass } from '../theme';
 
 /** A window's map controls: one glass column in the bottom right corner, for
@@ -52,3 +54,17 @@ export function MapColumnButton({
     />
   );
 }
+
+/** The two zoom buttons, at the head of every column */
+export const MapColumnZoom = ({ mapRef }: { mapRef: RefObject<Map | null> }) => (
+  <>
+    <MapColumnButton label={m.map_zoom_in()} onClick={() => mapRef.current?.zoomIn()}>
+      +
+    </MapColumnButton>
+    <MapColumnLine />
+    <MapColumnButton label={m.map_zoom_out()} onClick={() => mapRef.current?.zoomOut()}>
+      −
+    </MapColumnButton>
+    <MapColumnLine />
+  </>
+);
