@@ -73,8 +73,6 @@ export interface OptimizerStation {
   positionKm: number;
   /** Selected-fuel price, integer milli-euros per litre (1.896 €/L → 1896) */
   priceMilli: number;
-  /** Freshness of that price, as the source stamped it */
-  priceUpdatedAt?: string;
 }
 
 export interface OptimizerInput {
@@ -110,7 +108,6 @@ export interface PlannedFuelStop {
   stationId: string;
   positionKm: number;
   priceMilli: number;
-  priceUpdatedAt?: string;
   arrivalFuelLitres: number;
   purchasedLitres: number;
   departureFuelLitres: number;
@@ -129,8 +126,6 @@ export interface InfeasibleDiagnostics {
   furthestReachableKm: number;
   /** Not one candidate station is reachable from the departure fuel */
   noStationInRange: boolean;
-  /** Furthest station that can be reached but cannot connect onwards */
-  strandedStationId?: string;
   /** A user-required stop no feasible sequence can reach */
   unreachableRequiredStationId?: string;
   /**
@@ -155,8 +150,6 @@ export interface RoutePlan {
   extraDurationMin: number;
   fuelConsumedLitres: number;
   destinationFuelLitres: number;
-  /** Oldest price stamp among the purchase stops (stale-price transparency) */
-  oldestPriceUpdatedAt?: string;
   diagnostics?: InfeasibleDiagnostics;
 }
 
@@ -540,7 +533,6 @@ export function planRoute(input: OptimizerInput): RoutePlan {
       diagnostics: {
         furthestReachableKm: Math.round(furthest * 10) / 10,
         noStationInRange: strandedK < 0,
-        strandedStationId: strandedK >= 0 ? stationAt(strandedK).id : undefined,
         unreachableRequiredStationId:
           unreachableRequired != null ? stationAt(unreachableRequired).id : undefined,
         arrivalFloorUnmet: destRow.some(Boolean) || undefined,
@@ -575,7 +567,6 @@ export function planRoute(input: OptimizerInput): RoutePlan {
         stationId: st.id,
         positionKm: st.positionKm,
         priceMilli: st.priceMilli,
-        priceUpdatedAt: st.priceUpdatedAt,
         arrivalFuelLitres: state.fromArrivalUnits * unit,
         purchasedLitres,
         departureFuelLitres: (state.fromArrivalUnits + purchased) * unit,
@@ -592,12 +583,6 @@ export function planRoute(input: OptimizerInput): RoutePlan {
   const clampTiny = (v: number) => (v < 0 && v > ROUNDING_CLAMP_MIN ? 0 : v);
   const extraDistanceKm = clampTiny(totalDistanceKm - input.direct.distanceKm);
   const extraDurationMin = clampTiny(totalDurationMin - input.direct.durationMin);
-  let oldestPriceUpdatedAt: string | undefined;
-  for (const s of stops) {
-    if (s.priceUpdatedAt && (!oldestPriceUpdatedAt || s.priceUpdatedAt < oldestPriceUpdatedAt)) {
-      oldestPriceUpdatedAt = s.priceUpdatedAt;
-    }
-  }
 
   return {
     status: stops.length ? 'planned' : 'direct',
@@ -610,6 +595,5 @@ export function planRoute(input: OptimizerInput): RoutePlan {
     extraDurationMin,
     fuelConsumedLitres,
     destinationFuelLitres: bestFuel * unit,
-    oldestPriceUpdatedAt,
   };
 }
