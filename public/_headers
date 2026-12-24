@@ -10,8 +10,7 @@
 # - Strict-Transport-Security: this host only. No includeSubDomains and no
 #   preload, which would commit the owner's whole domain.
 # - Content-Security-Policy: csp.ts, put in place of the marker by the build.
-#   Report-Only: the browser names what it would block in its console, and
-#   blocks nothing. The built specs (e2e-built) run with it enforced.
+#   The built specs (e2e-built) run under it.
 /*
   X-Content-Type-Options: nosniff
   X-Frame-Options: DENY

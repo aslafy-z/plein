@@ -69,7 +69,7 @@ function securityPolicy(): Plugin {
       const headers = readFileSync(file, 'utf8')
       const written = headers.replace(
         '  # @csp\n',
-        () => `  Content-Security-Policy-Report-Only: ${contentSecurityPolicy(hashes)}\n`,
+        () => `  Content-Security-Policy: ${contentSecurityPolicy(hashes)}\n`,
       )
       if (written === headers) this.error('public/_headers has no « # @csp » line')
       writeFileSync(file, written)
