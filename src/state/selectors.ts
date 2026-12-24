@@ -1042,7 +1042,8 @@ export function selectZoneTag(app: AppStore, station: NearbyStation | null): Zon
   // Several stations may share the lowest price: one that is open sets it
   const lowest = compared.filter((s) => priceCents(effectivePrice(s, app.fuel)!.value) === min);
   const cheapest = lowest.find((s) => !knownClosed(s, at)) ?? lowest[0];
-  if (knownClosed(cheapest, at) && stationOpenStatus(station, at)?.open)
+  const status = stationOpenStatus(station, at);
+  if (knownClosed(cheapest, at) && status?.open && !status.holiday)
     return { kind: 'dearer', amount, gain: { kind: 'open' } };
   const closerKm = cheapest.distKm - station.distKm;
   if (selectTripOriginKnown(app) && closerKm >= 1)

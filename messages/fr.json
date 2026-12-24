@@ -97,10 +97,40 @@
     }
   ],
   "hours_closed": "Fermé",
+  "hours_holiday": "Jour férié",
+  "hours_holiday_until": [
+    {
+      "declarations": [
+        "input time",
+        "input hour"
+      ],
+      "selectors": [
+        "hour"
+      ],
+      "match": {
+        "hour=*": "Jour férié · d'habitude jusqu'à {time}"
+      }
+    }
+  ],
+  "hours_holiday_opens": [
+    {
+      "declarations": [
+        "input time",
+        "input hour"
+      ],
+      "selectors": [
+        "hour"
+      ],
+      "match": {
+        "hour=*": "Jour férié · ouvre d'habitude à {time}"
+      }
+    }
+  ],
   "hours_unknown": "horaires inconnus",
   "hours_short_open_24h": "ouvert 24/24",
   "hours_short_open": "ouvert",
   "hours_short_closed": "fermé",
+  "hours_short_holiday": "jour férié",
   "maps_site_google": "Google Maps",
   "maps_site_waze": "Waze",
   "maps_site_apple": "Apple Plans",
@@ -494,6 +524,7 @@
     }
   ],
   "ribbon_stop_closed": "Fermé à votre arrivée (≈ {time})",
+  "ribbon_stop_holiday": "Jour férié à votre arrivée (≈ {time})",
   "ribbon_closed_short": "fermé à l'arrivée",
   "ribbon_no_stop_needed": "Aucun arrêt carburant nécessaire",
   "ribbon_fuel_at_destination": "≈ {litres} L restants à l'arrivée",
