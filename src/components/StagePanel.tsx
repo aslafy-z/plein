@@ -117,7 +117,7 @@ export default function StagePanel({
                 flexDirection: 'column',
                 overflow: 'hidden',
                 borderRadius: beside ? '0 0 0 17px' : '0 0 17px 17px',
-                borderTop: divider ? `1px solid ${C.border08}` : undefined,
+                borderTop: divider ? `1px solid ${C.border}` : undefined,
               }}
             >
               <div

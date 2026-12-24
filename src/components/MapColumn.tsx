@@ -49,7 +49,7 @@ export function MapColumnButton({
         color: C.ink,
         fontSize: TYPE.title,
         fontWeight: 600,
-        background: active ? C.accentSoft15 : 'transparent',
+        background: active ? C.accentSoft : 'transparent',
       }}
       {...button}
     />

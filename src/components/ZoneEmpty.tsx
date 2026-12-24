@@ -244,10 +244,10 @@ function EmptyZoneMark() {
         cx="28"
         cy="28"
         r="25"
-        style={{ fill: C.accentSoft05, stroke: C.accentBorder30 }}
+        style={{ fill: C.accentSoft05, stroke: C.accentBorder }}
         strokeWidth="1.25"
       />
-      <circle cx="28" cy="28" r="6" style={{ fill: C.accentSoft14 }} />
+      <circle cx="28" cy="28" r="6" style={{ fill: C.accentSoft }} />
       <circle cx="28" cy="28" r="2.5" style={{ fill: C.accent }} />
     </svg>
   );
