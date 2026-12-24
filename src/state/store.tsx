@@ -59,6 +59,7 @@ import { getProviders } from '../data/providers';
 import { fuelLabel } from '../lib/labels';
 import { DESKTOP_QUERY } from '../lib/layout';
 import { brandGroup } from '../lib/brandIcons';
+import { namedAsFavorite } from '../lib/favoriteName';
 import { listedPrice, netStations, withDiscount, type BrandDiscounts } from '../lib/brandDiscounts';
 import {
   loadPersisted,
@@ -731,6 +732,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   // landing mid-render records against the current list without retriggering
   // loadStations. The compact store follows the list: unstarring prunes.
   const favoriteIds = useRef<Set<string>>(new Set(favorites.map((f) => f.id)));
+  const favoritesRef = useRef(favorites);
+  favoritesRef.current = favorites;
   useEffect(() => {
     favoriteIds.current = new Set(favorites.map((f) => f.id));
     pruneFavoritePrices(favoriteIds.current);
@@ -1171,14 +1174,19 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setDetailLookup({ id, status: 'pending' });
       const settle = (next: StationLookup) =>
         setDetailLookup((prev) => (prev?.id === id ? next : prev));
-      provider.getStationsByIds([id]).then(
+      // As it was when the page opened: its star may be taken off meanwhile
+      const favorite = favoritesRef.current.find((f) => f.id === id);
+      const show = (station: Station) =>
+        settle({ id, status: 'found', station: namedAsFavorite(station, favorite) });
+      const onUnbranded = (found: Station[]) => found.filter((s) => s.id === id).forEach(show);
+      provider.getStationsByIds([id], { onUnbranded }).then(
         (found) => {
           const station = found.find((s) => s.id === id);
           if (!station) {
             settle({ id, status: 'missing' });
             return;
           }
-          settle({ id, status: 'found', station });
+          show(station);
           // The link is about this station: the map behind it opens there,
           // as it does for a link that carries the position. Once the page is
           // closed, the map in front of the reader stays where it is.

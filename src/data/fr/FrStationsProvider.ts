@@ -16,6 +16,7 @@ import type {
   ServiceTag,
   SourceCapabilities,
   Station,
+  StationsByIdOptions,
   StationsFetchOptions,
   StationsProvider,
 } from '../types';
@@ -717,14 +718,12 @@ export class FrStationsProvider implements StationsProvider {
   /**
    * Exact and single-request (per PAGE ids): the flux answers `id in (…)`
    * server-side, so favorites spread over the whole country cost one small
-   * page — no geo circle at all. Brands are NOT enriched here: the OSM POI
-   * index is loaded by proximity and these ids share none; the callers (the
-   * favorite-price refresh) consume prices alone, and the Favorites row renders
-   * its own pinned snapshot.
+   * page — no geo circle at all. Brands come on request only: the refresh of
+   * the favorite prices has no use for the index they are read from.
    */
   async getStationsByIds(
     ids: readonly string[],
-    opts?: StationsFetchOptions,
+    opts?: StationsByIdOptions,
   ): Promise<Station[]> {
     const numeric = ids
       .map(frDatasetId)
@@ -744,7 +743,13 @@ export class FrStationsProvider implements StationsProvider {
         }
       }
     }
-    return stations;
+    if (!opts?.onUnbranded || !stations.length) return stations;
+    opts.onUnbranded(stations);
+    // Each around its own position: these ids share no area
+    const branded = await Promise.all(
+      stations.map(async (st) => enrichWithBrands([st], await fuelPoisNear(st, LINK_KM).catch(() => []))),
+    );
+    return branded.flat();
   }
 
   async getStationsAlong(polyline: GeoPoint[], corridorKm: number): Promise<Station[]> {

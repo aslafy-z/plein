@@ -219,6 +219,15 @@ export interface StationsFetchOptions {
   onPartial?: (stations: Station[], coveredRadiusKm: number) => void;
 }
 
+/** What a query by id can be asked and can report */
+export interface StationsByIdOptions extends Pick<StationsFetchOptions, 'lowPriority'> {
+  /**
+   * Asks for names and brands too, which cost a source more than the prices.
+   * Called with the stations before they have them.
+   */
+  onUnbranded?: (stations: Station[]) => void;
+}
+
 /** What a route query can report; the rest only makes sense for a disc */
 export type RouteFetchOptions = Pick<StationsFetchOptions, 'onMissing' | 'onFetchedAt'>;
 
@@ -242,7 +251,7 @@ export interface StationsProvider {
    * cannot express are ignored, and a station missing upstream is simply
    * absent from the result.
    */
-  getStationsByIds?(ids: readonly string[], opts?: StationsFetchOptions): Promise<Station[]>;
+  getStationsByIds?(ids: readonly string[], opts?: StationsByIdOptions): Promise<Station[]>;
 }
 
 /**
