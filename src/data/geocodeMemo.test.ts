@@ -99,6 +99,15 @@ describe('withGeocodeMemo', () => {
     expect(calls).toEqual(['to', 'to']);
   });
 
+  it('answers a pasted position without asking the source', async () => {
+    const inner = countingProvider(async () => [result('Toulouse')]);
+    const point = { lat: 43.6045, lng: 1.444 };
+    expect(await withGeocodeMemo(inner).search('43.6045, 1.4440')).toEqual([
+      { label: '43.60450, 1.44400', sublabel: '', point, kind: 'point' },
+    ]);
+    expect(inner.calls).toEqual([]);
+  });
+
   it('passes on that the towns abroad are missing, and asks again', async () => {
     let down = true;
     const inner: GeocodeProvider = {

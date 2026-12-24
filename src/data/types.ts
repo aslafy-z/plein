@@ -258,9 +258,10 @@ export interface StationsProvider {
  * cheap fuel means the town far more often than the street of the same name
  * three départements away. `poi` is a named point of interest — an airport, a
  * railway station, a stadium, a monument. `hamlet` is any inhabited or named
- * place smaller than a town or a village.
+ * place smaller than a town or a village. `point` is a bare position the user
+ * pasted, which no source returns.
  */
-export type PlaceKind = 'locality' | 'hamlet' | 'poi' | 'street' | 'address' | 'other';
+export type PlaceKind = 'locality' | 'hamlet' | 'poi' | 'street' | 'address' | 'point' | 'other';
 
 export interface GeocodeResult {
   label: string; // "Bordeaux centre"

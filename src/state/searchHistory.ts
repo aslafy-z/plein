@@ -10,7 +10,7 @@
 //
 // Pure functions returning data: the panel turns rows into markup, and nothing
 // here reaches the network or the clock.
-import { nameContains, placeKey, samePlace } from '../data/geocodeRank';
+import { nameContains, placeKey, pointPlace, samePlace } from '../data/geocodeRank';
 import type { GeocodeResult } from '../data/types';
 import type { SearchedPlace } from './persist';
 
@@ -49,12 +49,16 @@ export interface SearchRow {
  * The places named by the text itself, whole, come before all others, a
  * remembered one first: « Lyon » is the town, not the « Gare de Lyon » of last
  * week. Of the geocoder's, only a town counts: a street or a shop can bear any name.
+ *
+ * A text that is a bare position has one row, which waits for no source.
  */
 export function searchRows(
   history: SearchedPlace[],
   suggestions: GeocodeResult[],
   query: string,
 ): SearchRow[] {
+  const pasted = pointPlace(query);
+  if (pasted) return [{ place: pasted, fromHistory: false }];
   const recent = [...history]
     .sort((a, b) => b.at - a.at)
     .filter((p) => nameContains(p.label, query));

@@ -149,6 +149,32 @@ describe('searchRows', () => {
   })
 })
 
+describe('a pasted position', () => {
+  const paste = (text: string) => searchRows([], [], text)[0].place
+
+  it('is the only row, over the history and the answers of an older text', () => {
+    const history = [{ ...paste('43.6045, 1.4440'), at: 2 }, searched('Toulouse', 1)]
+    const rows = searchRows(history, [place('Toulon')], '43.60450, 1.44400')
+    expect(rows).toEqual([{ place: paste('43.6045, 1.4440'), fromHistory: false }])
+  })
+
+  it('is what Enter takes, before any answer', () => {
+    expect(enterChoice([], [place('Toulon')], 'toulon', '43.6045, 1.4440', true)).toEqual({
+      kind: 'pick',
+      place: paste('43.6045, 1.4440'),
+    })
+  })
+
+  it('is remembered once, apart from the same figures on the other side of Greenwich', () => {
+    const east = pushSearchIn([], paste('43.6045, 1.4440'), 1)
+    expect(pushSearchIn(east, paste('43,6045; 1,4440'), 2)).toHaveLength(1)
+    expect(labels(pushSearchIn(east, paste('43.6045, -1.4440'), 2).map((p) => ({ place: p })))).toEqual([
+      '43.60450, -1.44400',
+      '43.60450, 1.44400',
+    ])
+  })
+})
+
 describe('enterChoice', () => {
   it('takes the top row when the suggestions answer the text on screen', () => {
     const choice = enterChoice([], [place('Toulon'), place('Toulonjac')], 'Toulon', 'Toulon', false)

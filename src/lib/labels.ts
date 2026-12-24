@@ -144,6 +144,7 @@ export function countriesLabel(countries: readonly GeocodeCountry[]): string {
  * other sentence.
  */
 export function placeSublabel(place: GeocodeResult): string {
+  if (place.kind === 'point') return m.place_point();
   if (place.abroad) {
     const country = new Intl.DisplayNames([getLocale()], { type: 'region' }).of(place.abroad);
     return [country, place.sublabel].filter(Boolean).join(' · ');

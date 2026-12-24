@@ -10,6 +10,7 @@
 // address typed in « Automatic » came after another country's shops and
 // streets sharing one word with it.
 import { haversineKm } from '../lib/geo';
+import { pastedPoint } from '../lib/pastedPoint';
 import type { GeocodeResult, PlaceKind } from './types';
 
 /**
@@ -173,6 +174,14 @@ export function placeAbroad(
   return out;
 }
 
+/** The place of a text that is a bare position, null for any other text */
+export function pointPlace(text: string): GeocodeResult | null {
+  const point = pastedPoint(text);
+  if (!point) return null;
+  const label = `${point.lat.toFixed(5)}, ${point.lng.toFixed(5)}`;
+  return { label, sublabel: '', point, kind: 'point' };
+}
+
 /** « 12 », « 12bis », « 12 b » at the start of an address */
 const HOUSE_NUMBER = /^\d{1,4}\p{L}*(?: (?:bis|ter|quater|[a-d]))?(?: |$)/u;
 
@@ -225,6 +234,8 @@ const SAME_PLACE_KM = 1;
  * their own words. The history of searched places follows the same rule.
  */
 export function samePlace(a: GeocodeResult, b: GeocodeResult): boolean {
+  // `placeKey` drops the minus sign
+  if (a.kind === 'point' || b.kind === 'point') return a.label === b.label;
   if (placeKey(a.label) !== placeKey(b.label)) return false;
   if (a.sublabel === b.sublabel && a.country === b.country && a.abroad === b.abroad) return true;
   return haversineKm(a.point, b.point) <= SAME_PLACE_KM;
