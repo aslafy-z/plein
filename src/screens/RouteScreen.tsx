@@ -8,8 +8,8 @@
 // route stands (`routeReady` drops the moment an endpoint changes, so picking
 // a new destination over a finished route swaps back to the form, with no
 // silent recompute), the timeline / computing / error states otherwise.
-import { useCallback, useLayoutEffect, useRef, useState } from 'react';
-import type { CSSProperties } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import type { CSSProperties, ReactNode, RefObject } from 'react';
 import { C, TYPE, chipStyle, ctaStyle, kicker, mono, priceInk, priceTag } from '../theme';
 import type { GeocodeResult } from '../data/types';
 import { fmtPrice, durationLabel } from '../lib/format';
@@ -32,7 +32,8 @@ import { LogoGlyph } from '../components/Logo';
 import RouteMap from '../components/RouteMap';
 import PlaceField from '../components/PlaceField';
 import ReverseIcon from '../components/ReverseIcon';
-import SheetShell from '../components/SheetShell';
+import SheetShell, { type SheetGestures } from '../components/SheetShell';
+import { forgetListPlace, keepListPlace, listPlace } from '../lib/listPlace';
 import StagePanel from '../components/StagePanel';
 import RouteTimeline, {
   RouteAwaited,
@@ -644,6 +645,53 @@ function RouteLead({
   );
 }
 
+/** What the phone's sheet holds, which starts where a station page left it */
+function SheetBody({
+  scrollerRef,
+  gestures,
+  startAt = 0,
+  children,
+}: {
+  scrollerRef: RefObject<HTMLDivElement>;
+  gestures: SheetGestures;
+  startAt?: number;
+  children: ReactNode;
+}) {
+  useLayoutEffect(() => {
+    const scroller = scrollerRef.current;
+    if (!scroller || !startAt) return;
+    // It scrolls once the sheet has given it a height
+    const ro = new ResizeObserver(() => {
+      if (!scroller.clientHeight) return;
+      scroller.scrollTop = startAt;
+      ro.disconnect();
+    });
+    ro.observe(scroller);
+    return () => ro.disconnect();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  return (
+    <div
+      ref={scrollerRef}
+      {...gestures}
+      onClick={(e) => {
+        const row = e.target instanceof Element && e.target.closest('[data-opens-station]');
+        if (row) keepListPlace('trip', e.currentTarget.scrollTop);
+      }}
+      data-testid="route-sheet-body"
+      style={{
+        flex: 1,
+        minHeight: 0,
+        overflowY: 'auto',
+        overscrollBehavior: 'contain',
+        WebkitOverflowScrolling: 'touch',
+      }}
+    >
+      {children}
+    </div>
+  );
+}
+
 export default function RouteScreen() {
   const app = useApp();
   const desktop = useIsDesktop();
@@ -675,7 +723,10 @@ export default function RouteScreen() {
   const stageRef = useRef<HTMLDivElement>(null);
   const [stageH, setStageH] = useState(0);
   const [sheetInset, setSheetInset] = useState(0);
-  const [sheetOpen, setSheetOpen] = useState(false);
+  // Open on the way back from a station picked in the sheet
+  const [returnPlace] = useState(() => listPlace('trip'));
+  const [sheetOpen, setSheetOpen] = useState(returnPlace != null);
+  useEffect(forgetListPlace, []);
 
   useLayoutEffect(() => {
     const el = stageRef.current;
@@ -936,20 +987,9 @@ export default function RouteScreen() {
               </div>
             )}
             body={(scrollerRef, gestures) => (
-              <div
-                ref={scrollerRef}
-                {...gestures}
-                data-testid="route-sheet-body"
-                style={{
-                  flex: 1,
-                  minHeight: 0,
-                  overflowY: 'auto',
-                  overscrollBehavior: 'contain',
-                  WebkitOverflowScrolling: 'touch',
-                }}
-              >
+              <SheetBody scrollerRef={scrollerRef} gestures={gestures} startAt={returnPlace?.scrollTop}>
                 {content}
-              </div>
+              </SheetBody>
             )}
             footer={
               footerCta ? <div style={{ padding: '4px 16px 14px' }}>{footerCta}</div> : undefined
