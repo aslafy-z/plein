@@ -39,7 +39,7 @@ export default function DepartureTime({ chip }: { chip?: (set: boolean) => CSSPr
   };
 
   const ink = chip ? 'currentColor' : set ? C.accent : C.mut;
-  return (
+  const control = (
     <span
       className="depart-time"
       data-testid="depart-time"
@@ -116,5 +116,11 @@ export default function DepartureTime({ chip }: { chip?: (set: boolean) => CSSPr
         </button>
       )}
     </span>
+  );
+  // As tall as the other chips of the form, whose press area runs past the pill
+  return chip ? (
+    <span style={{ height: 44, margin: '-4px 0', display: 'flex', alignItems: 'center' }}>{control}</span>
+  ) : (
+    control
   );
 }
