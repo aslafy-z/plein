@@ -37,6 +37,8 @@ export async function serveBuild() {
     cut: null as RegExp | null,
     /** How many more times the page is the one of the version before */
     staleShells: 0,
+    /** Added to the page by the host, and refused by the policy */
+    foreignScript: '',
     /** Files not there yet: the page answers for them, that many times */
     missing: { path: /^$/, times: 0 },
   }
@@ -57,12 +59,17 @@ export async function serveBuild() {
     }
     res.writeHead(200, {
       'content-security-policy': policy,
+      'x-content-type-options': 'nosniff',
       'content-type': TYPES[extname(file)] ?? 'application/octet-stream',
       'cache-control': path.startsWith('/assets/')
         ? 'public, max-age=31536000, immutable'
         : 'public, max-age=0, must-revalidate',
     })
-    res.end(readFileSync(file))
+    res.end(
+      state.foreignScript && file.endsWith('index.html')
+        ? readFileSync(file, 'utf8').replace('</body>', `<script src="${state.foreignScript}"></script></body>`)
+        : readFileSync(file),
+    )
   })
   await new Promise<void>((resolve) => server.listen(0, 'localhost', resolve))
 

@@ -139,10 +139,12 @@ test('an update cut half-way leaves the previous version', async ({ page, host }
 })
 
 test.describe('opened in the seconds of a deploy', () => {
-  // What the browser says of a page answered in place of a script
-  test.use({ expectedErrors: /module script/ })
+  // What the browser says of a page answered in place of a file, and of the
+  // script Cloudflare adds to the live page
+  test.use({ expectedErrors: /module script|Refused to apply style|cloudflareinsights/ })
 
-  const ENTRY = /^\/assets\/index-[^/]*\.js$/
+  const SCRIPT = /^\/assets\/index-[^/]*\.js$/
+  const STYLE = /^\/assets\/index-[^/]*\.css$/
   /** How many times the page is opened, from now on */
   const openings = (page: Page) => {
     const seen = { count: 0 }
@@ -151,40 +153,65 @@ test.describe('opened in the seconds of a deploy', () => {
     })
     return seen
   }
+  const remembered = (page: Page) => page.evaluate(() => sessionStorage.getItem('plein.reloaded'))
+  const styled = (page: Page) =>
+    page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--c-bg') !== '')
 
-  test('the page of the version before, whose script is gone', async ({ page, host }) => {
+  test('the page of the version before, whose files are gone', async ({ page, host }) => {
     host.deployNext()
     host.state.staleShells = 1
+    host.state.foreignScript = 'https://static.cloudflareinsights.com/beacon.min.js'
     const seen = openings(page)
     await page.goto(host.url)
     await expect(card(page)).toBeVisible()
     expect(seen.count).toBe(2)
-    expect(await page.evaluate(() => sessionStorage.getItem('plein.reloaded'))).toBeNull()
+    // The refused script is no file of ours: the next deploy is free to reload
+    await expect.poll(() => remembered(page)).toBeNull()
   })
 
-  test('the new page, whose script comes a moment later', async ({ page, host }) => {
-    host.state.missing = { path: ENTRY, times: 1 }
-    const seen = openings(page)
-    await page.goto(host.url)
-    await expect(card(page)).toBeVisible()
-    expect(seen.count).toBe(2)
-  })
+  for (const [name, path] of [['script', SCRIPT], ['stylesheet', STYLE]] as const) {
+    test(`the new page, whose ${name} comes a moment later`, async ({ page, host }) => {
+      host.state.missing = { path, times: 1 }
+      const seen = openings(page)
+      await page.goto(host.url)
+      await expect.poll(() => seen.count).toBe(2)
+      await expect(card(page)).toBeVisible()
+      expect(await styled(page)).toBe(true)
+      await expect.poll(() => remembered(page)).toBeNull()
+    })
 
-  test('a script that never comes: one reload, not a loop', async ({ page, host }) => {
-    host.state.missing = { path: ENTRY, times: Infinity }
-    const seen = openings(page)
-    await page.goto(host.url)
-    await expect.poll(() => seen.count).toBe(2)
-    await page.waitForTimeout(3000)
-    expect(seen.count).toBe(2)
-  })
+    test(`a ${name} that never comes: one reload, not a loop`, async ({ page, host }) => {
+      host.state.missing = { path, times: Infinity }
+      const seen = openings(page)
+      await page.goto(host.url)
+      await expect.poll(() => seen.count).toBe(2)
+      await page.waitForTimeout(3000)
+      expect(seen.count).toBe(2)
+    })
+  }
 
   test('a host that does not answer: no reload', async ({ page, host }) => {
-    host.state.cut = ENTRY
+    host.state.cut = SCRIPT
     const seen = openings(page)
     await page.goto(host.url)
     await page.waitForTimeout(3000)
     expect(seen.count).toBe(1)
+  })
+
+  test('the service worker asks again for a file answered by the page', async ({ page, host }) => {
+    await install(page, host.url)
+    await expect.poll(() => page.evaluate(() => navigator.serviceWorker.controller !== null)).toBe(true)
+    const script = (await running(page))!
+    const ask = (query: string) =>
+      page.evaluate(async (url) => {
+        const res = await fetch(url)
+        return `${res.status} ${res.headers.get('content-type')}`
+      }, script + query)
+
+    host.state.missing = { path: SCRIPT, times: 1 }
+    expect(await ask('?late')).toBe('200 text/javascript')
+    host.state.missing = { path: SCRIPT, times: Infinity }
+    expect(await ask('?gone')).toMatch(/^404/)
   })
 })
 
