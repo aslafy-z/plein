@@ -685,6 +685,32 @@ describe('selectSorted', () => {
     })
     expect(selectSorted(a).map((s) => s.id)).toEqual(['ok', 'stranded-near', 'stranded-far'])
   })
+
+  it('puts an old price after the others, and a closed station after both', () => {
+    const at = Date.parse('2026-07-29T10:00:00Z')
+    const aged = (value: number, days: number) => ({
+      diesel: { value, updatedAt: new Date(at - days * 86_400_000).toISOString() },
+    })
+    const mixed = [
+      station({ id: 'fr-shut', ...north(1), prices: aged(1.5, 0), hours: { auto24: false, days: { 3: { closed: true, ranges: [] } } } }),
+      station({ id: 'fr-old', ...north(1), prices: aged(1.6, 20) }),
+      station({ id: 'fr-dear', ...north(1), prices: aged(1.9, 0) }),
+      station({ id: 'fr-fair', ...north(1), prices: aged(1.8, 0) }),
+    ]
+    const a = app({
+      hoursAt: at,
+      sort: 'recommended',
+      stations: { status: 'ready', data: mixed, activeSource: 'fr', refreshing: false },
+    })
+    expect(selectSorted(a).map((s) => s.id)).toEqual(['fr-fair', 'fr-dear', 'fr-old', 'fr-shut'])
+    // A closed station keeps its price, which « Price » is about
+    expect(selectSorted(app({ ...a, sort: 'price' })).map((s) => s.id)).toEqual([
+      'fr-shut',
+      'fr-fair',
+      'fr-dear',
+      'fr-old',
+    ])
+  })
 })
 
 // ── Road-distance scale ──────────────────────────────────────────────────────
@@ -1090,6 +1116,22 @@ describe('sortFavoriteRows', () => {
       'unloaded',
       'far-cheap',
     ])
+  })
+
+  it('puts an old price after the others, a closed station after both, no price last', () => {
+    const mixed = [
+      { id: 'unloaded', price: null, distKm: 1 },
+      { id: 'shut', price: 1.5, distKm: 1, closed: true },
+      { id: 'old', price: 1.6, distKm: 1, old: true },
+      { id: 'dear', price: 1.9, distKm: 1 },
+      { id: 'fair', price: 1.8, distKm: 1 },
+    ]
+    const order = (sort: 'recommended' | 'price' | 'distance') =>
+      sortFavoriteRows(mixed, sort, cfg).map((r) => r.id)
+    expect(order('recommended')).toEqual(['fair', 'dear', 'old', 'shut', 'unloaded'])
+    expect(order('price')).toEqual(['shut', 'fair', 'dear', 'old', 'unloaded'])
+    // The place of a station has nothing to do with its hours or its price
+    expect(order('distance')).toEqual(mixed.map((r) => r.id))
   })
 
   it('never sends the user past what the tank round trip can cover', () => {
