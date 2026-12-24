@@ -6,6 +6,7 @@
 // the searched zone, fetch each one (memoized for the flux's refresh cycle)
 // and filter client-side. Rows arrive as station × product — one declared
 // price each — and are grouped by station id (`Id`) here.
+import { priceRequest } from '../priceRequest';
 import { IS_DEV } from '../../lib/env';
 import type { GeoPoint } from '../../lib/geo';
 import { haversineKm, nearestOnPolyline } from '../../lib/geo';
@@ -30,7 +31,6 @@ const ENDPOINT =
   (IS_DEV ? '/proxy/pt' : 'https://precoscombustiveis.dgeg.gov.pt') +
   '/api/PrecoComb/PesquisarPostos';
 
-const TIMEOUT_MS = 15000;
 /**
  * Memo lifetime — the store's own freshness window, never longer: a
  * revalidation (an area past STALE_MS) must reach the network, not be handed
@@ -324,10 +324,7 @@ async function loadDistrict(id: number, lowPriority: boolean): Promise<Station[]
     qtdPorPagina: String(PAGE_SIZE),
     pagina: '1',
   });
-  const res = await fetch(`${ENDPOINT}?${params.toString()}`, {
-    signal: AbortSignal.timeout(TIMEOUT_MS),
-    priority: lowPriority ? 'low' : 'auto',
-  });
+  const res = await fetch(`${ENDPOINT}?${params.toString()}`, priceRequest(lowPriority));
   if (!res.ok) throw new Error(`pt flux HTTP ${res.status}`);
   const json = (await res.json()) as PrtResponse;
   // The API reports failures inside a 200 response

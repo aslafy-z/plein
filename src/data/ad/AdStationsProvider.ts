@@ -4,6 +4,7 @@
 // The whole country is ~60 stations, so one request fetches everything
 // (memoized) and queries filter client-side. Rows arrive as station × product;
 // they are grouped by station id (idIPE) here.
+import { priceRequest } from '../priceRequest';
 import { IS_DEV } from '../../lib/env';
 import type { GeoPoint } from '../../lib/geo';
 import { haversineKm, nearestOnPolyline } from '../../lib/geo';
@@ -25,7 +26,6 @@ const ENDPOINT =
   (IS_DEV ? '/proxy/ad' : 'https://sig.govern.ad') +
   '/server/rest/services/CARBURANTS/CARBURANTS/FeatureServer/1/query';
 
-const TIMEOUT_MS = 15000;
 /**
  * Memo lifetime — the store's own freshness window, never longer: a
  * revalidation (an area past STALE_MS) must reach the network, not be handed
@@ -283,10 +283,7 @@ async function loadCountry(lowPriority: boolean): Promise<Station[]> {
     outSR: '4326',
     f: 'json',
   });
-  const res = await fetch(`${ENDPOINT}?${params.toString()}`, {
-    signal: AbortSignal.timeout(TIMEOUT_MS),
-    priority: lowPriority ? 'low' : 'auto',
-  });
+  const res = await fetch(`${ENDPOINT}?${params.toString()}`, priceRequest(lowPriority));
   if (!res.ok) throw new Error(`and flux HTTP ${res.status}`);
   const json = (await res.json()) as AndResponse;
   // ArcGIS reports failures inside a 200 response
