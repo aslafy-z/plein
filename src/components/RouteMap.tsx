@@ -448,7 +448,16 @@ export default function RouteMap({
         : null;
 
   return (
-    <div aria-label={m.map_route_aria()} style={{ position: 'absolute', inset: 0, background: C.mapBg }}>
+    <div
+      aria-label={m.map_route_aria()}
+      style={{
+        position: 'absolute',
+        inset: 0,
+        background: C.mapBg,
+        // Leaflet's attribution control follows the sheet too (styles.css)
+        ['--map-bottom-inset' as string]: `${bottomInset}px`,
+      }}
+    >
       <div ref={containerRef} style={{ position: 'absolute', inset: 0 }} />
 
       {/* Centered in the VISIBLE map, on the bottom edge it shares with the
