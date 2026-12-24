@@ -106,9 +106,13 @@ export function useGeolocation({
     geoAskingRef.current = true;
     setGeoAsking(true);
     // The request's own timeout does not run while a permission prompt is up,
-    // and a prompt left unanswered never calls back
+    // and a prompt left unanswered never calls back. The app then goes on
+    // without a fix, and still takes one that comes late.
     clearTimeout(geoAskTimer.current);
-    geoAskTimer.current = setTimeout(stopAsking, GEO_TIMEOUT_MS + 1000);
+    geoAskTimer.current = setTimeout(() => {
+      onAnswerRef.current();
+      endGeoRequest(null);
+    }, GEO_TIMEOUT_MS + 1000);
     clearTimeout(geoSpinTimer.current);
     geoSpinTimer.current = setTimeout(() => setGeoLocating(true), GEO_SPINNER_DELAY_MS);
     navigator.geolocation.getCurrentPosition(
@@ -145,7 +149,7 @@ export function useGeolocation({
       },
       { timeout: GEO_TIMEOUT_MS, maximumAge: FIX_MAX_CACHED_MS },
     );
-  }, [endGeoRequest, stopAsking]);
+  }, [endGeoRequest]);
   const requestGeolocation = useCallback(() => locate(false, true), [locate]);
   /** The user goes on without giving their position, and is not asked */
   const declineLocation = useCallback(() => {
