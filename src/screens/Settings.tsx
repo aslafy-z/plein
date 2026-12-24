@@ -26,6 +26,7 @@ import {
   type DebugSnapshot,
 } from '../lib/debugSnapshot';
 import { clearFavoritePrices } from '../data/favoritePrices';
+import { VEHICLE_RANGES } from '../lib/vehicleRanges';
 import { clearTileCache, tileCacheStats, type TileCacheStats } from '../lib/tileCache';
 import { agoLabelFrom, fmtDecimal, sizeLabel } from '../lib/format';
 import {
@@ -61,7 +62,6 @@ const SECTION_LABEL: React.CSSProperties = { ...kicker(), margin: '0 0 10px' };
 /** The mark at the end of a line that opens something. The size is stated: inside
     a button the browser would set its own. */
 const CHEVRON: React.CSSProperties = { color: C.faint, fontSize: TYPE.lead };
-/** Credits links — as dim as the text around them, under the price sources */
 /** The first two brands, and how many more */
 function discountsValue(discounts: BrandDiscounts): string {
   const brands = Object.keys(discounts);
@@ -70,6 +70,7 @@ function discountsValue(discounts: BrandDiscounts): string {
   return brands.length > 2 ? `${shown} ${m.filters_brands_more({ count: brands.length - 2 })}` : shown;
 }
 
+/** Credits links — as dim as the text around them, under the price sources */
 const CREDIT_LINK: React.CSSProperties = { color: C.mut, textDecoration: 'underline' };
 
 const SOURCES: DataSourceId[] = ['auto', 'fr', 'es', 'ad', 'pt', 'lu', 'demo'];
@@ -145,12 +146,6 @@ function localeName(locale: Locale): string {
   }
 }
 
-/**
- * What the app is holding for offline use, and the way to drop it. The same
- * numbers the acceptance criteria talk about (areas, footprint, oldest fetch,
- * whether any of it survives a reload) — there is nothing else to look at,
- * since instrumentation here has to be data rather than console logs.
- */
 /** Friendly names for the sw.js cache buckets (debug chrome, English-only) */
 const SW_CACHE_NAMES: Record<string, string> = {
   [SW_ASSET_CACHE]: 'App assets',
@@ -424,17 +419,17 @@ function SwitchRow({
 
 interface CacheReadout {
   stats: StationsCacheStats | null;
-  tiles: TileCacheStats | null;
   /** Counts the clears: a new round reads everything again */
   round: number;
   refresh: () => void;
 }
 
+const READOUT_MS = 2000;
+
 /** Loaded on every open (the screen remounts) and refreshed while the reader
     stays: the readout must follow a clear or a background fetch. */
 function useCacheReadout(): CacheReadout {
   const [stats, setStats] = useState<StationsCacheStats | null>(null);
-  const [tiles, setTiles] = useState<TileCacheStats | null>(null);
   const [round, setRound] = useState(0);
   useEffect(() => {
     let live = true;
@@ -442,22 +437,39 @@ function useCacheReadout(): CacheReadout {
       void cacheStats().then((next) => {
         if (live) setStats(next);
       });
-      void tileCacheStats().then((next) => {
-        if (live) setTiles(next);
-      });
     };
     load();
-    const timer = setInterval(load, 2000);
+    const timer = setInterval(load, READOUT_MS);
     return () => {
       live = false;
       clearInterval(timer);
     };
   }, [round]);
-  return { stats, tiles, round, refresh: () => setRound((n) => n + 1) };
+  return { stats, round, refresh: () => setRound((n) => n + 1) };
 }
 
+/**
+ * What the app is holding for offline use, and the way to drop it: areas,
+ * footprint, oldest fetch, whether any of it survives a reload. Data rather
+ * than console logs, there is nothing else to look at.
+ */
 function CachedData({ cache, onCleared }: { cache: CacheReadout; onCleared: () => void }) {
-  const { stats, tiles, round, refresh } = cache;
+  const { stats, round, refresh } = cache;
+  // Hundreds of entries to count: only here, where the section is open
+  const [tiles, setTiles] = useState<TileCacheStats | null>(null);
+  useEffect(() => {
+    let live = true;
+    const load = () =>
+      void tileCacheStats().then((next) => {
+        if (live) setTiles(next);
+      });
+    load();
+    const timer = setInterval(load, READOUT_MS);
+    return () => {
+      live = false;
+      clearInterval(timer);
+    };
+  }, [round]);
   const [busy, setBusy] = useState(false);
   const [detailsOpen, setDetailsOpen] = useState(false);
 
@@ -548,7 +560,6 @@ function CachedData({ cache, onCleared }: { cache: CacheReadout; onCleared: () =
         <span style={{ flex: 1, fontSize: TYPE.name, fontWeight: 600, color: C.ink }}>
           {m.settings_cache_clear()}
         </span>
-        <span style={CHEVRON}>›</span>
       </button>
     </>
   );
@@ -567,9 +578,7 @@ export default function Settings() {
   const forcedOffline = useForcedOffline();
   const cache = useCacheReadout();
   const { fuel, vehicle, tank, consumption, sourceId, geoStatus, geoLocating, mapsSite } = app;
-  // Slider ranges follow the profile (a motorcycle tank is far smaller than a car's)
-  const tankRange =
-    vehicle === 'motorcycle' ? { min: 5, max: 30, step: 1 } : { min: 30, max: 80, step: 5 };
+  const ranges = VEHICLE_RANGES[vehicle];
   const otherVehicle: VehicleId = vehicle === 'car' ? 'motorcycle' : 'car';
   const otherPreset = VEHICLE_PRESETS[otherVehicle];
 
@@ -724,9 +733,7 @@ export default function Settings() {
               </div>
               <input
                 type="range"
-                min={tankRange.min}
-                max={tankRange.max}
-                step={tankRange.step}
+                {...ranges.tank}
                 value={tank}
                 onChange={(e) => app.setTank(+e.target.value)}
                 aria-label={m.settings_tank()}
@@ -743,9 +750,7 @@ export default function Settings() {
               </div>
               <input
                 type="range"
-                min={3}
-                max={12}
-                step={0.5}
+                {...ranges.consumption}
                 value={consumption}
                 onChange={(e) => app.setConsumption(+e.target.value)}
                 aria-label={m.settings_consumption()}

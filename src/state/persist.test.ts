@@ -237,7 +237,7 @@ describe('loadPersisted shape validation', () => {
     const low = { radius: 1, tank: 5, consumption: 3, startTankPct: 10, arrivalTankPct: 0 }
     stubBlob(low)
     expect(loadPersisted()).toEqual(low)
-    const high = { radius: 25, tank: 80, consumption: 12, startTankPct: 100, arrivalTankPct: 80 }
+    const high = { radius: 25, tank: 100, consumption: 20, startTankPct: 100, arrivalTankPct: 80 }
     stubBlob(high)
     expect(loadPersisted()).toEqual(high)
   })

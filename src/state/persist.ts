@@ -5,6 +5,7 @@
 // storage key of its own, and « what the app thinks the locale is » can never
 // drift from « what Paraglide thinks it is ».
 import type { GeoPoint } from '../lib/geo';
+import { CONSUMPTION_RANGE, TANK_RANGE } from '../lib/vehicleRanges';
 import type {
   DataSourceId,
   FuelId,
@@ -213,12 +214,12 @@ export function foldRecentsIntoSearchHistory(
 // function` on every boot. One validator per shape; a field that fails its own
 // is dropped and the store falls back to the default it has for a first visit.
 
-/** Sanity bounds — what the sliders can set (the tank's is the union of both
-    vehicle profiles), the same ones `routeUrl.ts` holds a shared link to */
+/** Sanity bounds — what the sliders can set, the same ones `routeUrl.ts` holds
+    a shared link to */
 const NUMBER_RANGES = {
   radius: { min: 1, max: 25 },
-  tank: { min: 5, max: 80 },
-  consumption: { min: 3, max: 12 },
+  tank: TANK_RANGE,
+  consumption: CONSUMPTION_RANGE,
   startTankPct: { min: 10, max: 100 },
   arrivalTankPct: { min: 0, max: 80 },
 } as const;
