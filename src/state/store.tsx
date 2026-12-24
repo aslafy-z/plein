@@ -115,6 +115,7 @@ import {
   selectReachCandidates,
   reachFrom,
   type MeasuredReach,
+  selectNeedsBrands,
 } from './selectors';
 import {
   historyWrite,
@@ -779,7 +780,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     searchPos,
     radius,
     held: geoHold,
-    brandSel,
+    needsBrands: selectNeedsBrands({ brandSel, brandDiscounts }),
     favoriteIds,
   });
   // Everything reads the discounted prices; what is stored keeps the listed ones
