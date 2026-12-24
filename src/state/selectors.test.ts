@@ -17,6 +17,7 @@ import {
   answersAdBlue,
   CROW_ROAD_FACTOR,
   effectiveFuel,
+  expectedFuels,
   effectivePrice,
   priceCents,
   priceTier,
@@ -128,6 +129,17 @@ function app(over: Partial<AppStore> = {}): AppStore {
 }
 
 // ── Fuel substitution ────────────────────────────────────────────────────────
+describe('expectedFuels', () => {
+  it('names the fuels of the country the station is in', () => {
+    const at = (id: string) => expectedFuels(station({ id }))
+    expect(at('fr-1')).toEqual(['diesel', 'e10', 'e85'])
+    expect(at('lu-1')).toEqual(['diesel', 'e10'])
+    for (const id of ['es-1', 'ad-1', 'pt-1']) expect(at(id)).toEqual(['diesel'])
+    // The demo stations are French ones
+    expect(at('su')).toEqual(['diesel', 'e10', 'e85'])
+  })
+})
+
 describe('effectiveFuel', () => {
   it('lets Spanish and Andorran SP95 stand in for E10, never the reverse', () => {
     const es = station({ id: 'es-1', prices: { unleaded95: { value: 1.6 } } })

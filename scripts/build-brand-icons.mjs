@@ -34,13 +34,15 @@ const ICONS = [
   ['lidl', 'lidl.fr'],
   ['spar', 'spar.fr'],
   ['colruyt', 'colruyt.fr'],
+  ['gulf', 'gulf.nl'],
   // Enseignes espagnoles (source es — geoportalgasolineras.es).
   // Pas de cepsa.es : il sert le favicon Moeve depuis le rebranding — les
   // stations encore siglées Cepsa gardent l'avatar à initiales.
   ['repsol', 'repsol.es'],
   ['moeve', 'moeve.es'],
   ['galp', 'galp.com'],
-  // Ballenoil / Plenergy serve no favicon — they keep the initials avatar
+  ['ballenoil', 'ballenoil.es'],
+  // Plenergy serves no favicon: it keeps the initials avatar
   // petroprix.es est hébergé chez OVH et sert le favicon OVH par défaut
   ['petroprix', 'petroprix.com'],
   ['q8', 'q8.it'],
@@ -55,9 +57,10 @@ const ICONS = [
   ['beroil', 'beroil.es'],
   ['petromiralles', 'petromiralles.com'],
   // Campsa / Valcarce / Disa / Petrocat / HAM : pas de favicon exploitable
-  // Portuguese banners (source precoscombustiveis.dgeg.gov.pt). Alves
-  // Bandeira / Freitas / OZ Energia serve no usable favicon — those keep the
-  // initials avatar.
+  // Portuguese banners (source precoscombustiveis.dgeg.gov.pt).
+  // Freitas / OZ Energia serve no usable favicon — those keep the initials
+  // avatar.
+  ['alvesbandeira', 'alvesbandeira.pt'],
   ['prio', 'prio.pt'],
   ['pingodoce', 'pingodoce.pt'],
 ];

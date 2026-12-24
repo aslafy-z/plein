@@ -277,16 +277,19 @@ export function withPricesRead(
   return { ...Object.fromEntries(kept), ...Object.fromEntries(read) };
 }
 
-/** Give their address to the favorites that miss it, as their prices are read.
-    No change when there is none to give. */
-export function addressFavorites(
+/** Give the favorites what was read of them with their prices: the address
+    they miss, and their name where the source has a better one. No change when
+    there is nothing to give. */
+export function describeFavorites(
   prev: FavoriteStation[],
-  read: Record<string, { address?: string }>,
+  read: Record<string, Pick<FavoritePriceEntry, 'address' | 'name' | 'init'>>,
 ): FavoriteStation[] {
-  const missing = (f: FavoriteStation) => !f.address && read[f.id]?.address;
-  return prev.some(missing)
-    ? prev.map((f) => (missing(f) ? { ...f, address: read[f.id].address } : f))
-    : prev;
+  const next = prev.map((f) => {
+    const { address, name = f.name, init = f.init } = read[f.id] ?? {};
+    const addressed = !f.address && address ? { ...f, address } : f;
+    return name === f.name ? addressed : { ...addressed, name, init };
+  });
+  return next.some((f, i) => f !== prev[i]) ? next : prev;
 }
 
 /** Select `label` in the brand filter, or deselect it when already selected */
@@ -821,8 +824,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   );
   const [favoritePrices, setFavoritePrices] = useState<Record<string, FavoritePriceEntry>>({});
   useEffect(() => {
-    if (addressFavorites(favoritesRef.current, favoritePrices) !== favoritesRef.current)
-      editFavorites((stored) => addressFavorites(stored, favoritePrices));
+    if (describeFavorites(favoritesRef.current, favoritePrices) !== favoritesRef.current)
+      editFavorites((stored) => describeFavorites(stored, favoritePrices));
   }, [favoritePrices, editFavorites]);
   const favPricesReq = useRef(0);
   /** When each favorite was last refreshed by the Favorites tab this session —

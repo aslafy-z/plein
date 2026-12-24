@@ -180,6 +180,22 @@ export function tidyBrand(marca: string | undefined): string | undefined {
     .join(' ');
 }
 
+/** The words of a label, accents and case aside */
+const plainWords = (s: string) =>
+  s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+
+/**
+ * « PORTO - SÃO DINIS » of Repsol → « Repsol · Porto - São Dinis ». The flux
+ * often names a station by its place or its company and gives the banner apart.
+ * One whose name already says it keeps that name.
+ */
+function stationName(nome: string, brand: string | undefined): string {
+  if (!brand || plainWords(nome).includes(plainWords(brand)[0])) return tidy(nome);
+  // « Estação de serviço », and Pingo Doce's own short for itself
+  const place = nome.replace(brand === 'Pingo Doce' ? /^PD /i : /^E\.S\. /i, '');
+  return `${brand} · ${tidy(place)}`;
+}
+
 // ── Rows → Stations ──────────────────────────────────────────────────────────
 /** @internal exported for unit tests */
 export function groupStations(rows: unknown[]): Station[] {
@@ -187,6 +203,7 @@ export function groupStations(rows: unknown[]): Station[] {
   // arrive describes it; only the products accumulate.
   interface Acc {
     name: string;
+    brand: string | undefined;
     row: PrtRow;
     point: GeoPoint;
     /** product name → declared price, kept raw until every row is in */
@@ -206,7 +223,8 @@ export function groupStations(rows: unknown[]): Station[] {
 
     let acc = byId.get(id);
     if (!acc) {
-      acc = { name: tidy(name), row, point: { lat, lng }, products: new Map() };
+      const brand = tidyBrand(toStr(row.Marca));
+      acc = { name: stationName(name, brand), brand, row, point: { lat, lng }, products: new Map() };
       byId.set(id, acc);
     }
     const product = toStr(row.Combustivel);
@@ -241,7 +259,7 @@ export function groupStations(rows: unknown[]): Station[] {
       id: `pt-${id}`,
       name: acc.name,
       init: initialsOf(acc.name),
-      brand: tidyBrand(toStr(acc.row.Marca)),
+      brand: acc.brand,
       lat: acc.point.lat,
       lng: acc.point.lng,
       address: tidy(toStr(acc.row.Morada) ?? ''),
