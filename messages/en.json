@@ -154,6 +154,8 @@
   "place_andorra": "Andorra",
   "place_andorra_parish": "Andorra · {parish}",
   "place_portugal": "Portugal",
+  "place_france_covered": "mainland France",
+  "place_portugal_covered": "mainland Portugal",
   "place_portugal_district": "Portugal · {district}",
   "place_luxembourg": "Luxembourg",
   "place_luxembourg_canton": "Luxembourg · {canton}",
@@ -642,6 +644,7 @@
   ],
   "ribbon_start_trip_direct": "Start the trip",
   "time_tomorrow": "tomorrow {time}",
+  "time_weekday": "{day} {time}",
   "ribbon_arrival": "Arrival · {place}",
   "ribbon_arrival_with_stops": [
     {

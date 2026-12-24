@@ -200,14 +200,14 @@ describe('arrivalTimeLabel', () => {
 
   it('names the day when it is not today', () => {
     expect(label('06T01:10', undefined, '05T20:00')).toBe('demain\u00a02:10')
-    expect(label('07T01:10', undefined, '05T20:00')).toBe('jeu. 02:10')
+    expect(label('07T01:10', undefined, '05T20:00')).toBe('jeu.\u00a02:10')
   })
 
   it('goes by the date there, against the date here', () => {
     // 23:30 in Lisbon, already the 6th on the phone
     expect(label('05T23:30', 'Europe/Lisbon', '05T21:00')).toBe('23:30')
     // Past midnight on the phone, still the day before in Lisbon
-    expect(label('05T23:50', 'Europe/Lisbon', '05T23:10')).toBe('mar. 23:50')
+    expect(label('05T23:50', 'Europe/Lisbon', '05T23:10')).toBe('mar.\u00a023:50')
     expect(label('06T00:10', 'Europe/Lisbon', '05T21:00')).toBe('demain\u00a00:10')
   })
 })

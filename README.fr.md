@@ -36,7 +36,7 @@ autour de vous et le long de vos trajets, en France, en Espagne, en Andorre, au 
 - 🇫🇷🇪🇸🇦🇩🇵🇹🇱🇺 **Cinq pays, une seule carte** : les flux officiels de la France, de l'Espagne, de l'Andorre, du Portugal et du Luxembourg, pour comparer d'un coup d'œil les pleins de part et d'autre de la frontière.
 - 📋 **Le vrai meilleur choix** : le carburant brûlé pour le détour est compté, si bien qu'une station plus proche peut battre la moins chère. Vos remises de fidélité comptent aussi.
 - 🛣️ **Un plan carburant pour votre trajet** : où s'arrêter, combien de litres et pour quel prix, selon trois stratégies, et ce qu'il reste dans le réservoir à l'arrivée.
-- 🔎 **Recherche de lieux** : villes, adresses et points d'intérêt dans les cinq pays.
+- 🔎 **Recherche de lieux** : villes, adresses et points d'intérêt dans les cinq pays, et une position copiée d'une appli de cartes. Un trajet peut aussi partir d'ailleurs en Europe, ou y arriver.
 - ⛽ **Tous les carburants, tous les filtres** : Gazole, SP95/98, E10, E85 et GPLc, filtrés par rayon, enseigne, services et AdBlue.
 - 🏷️ **Les vraies enseignes, les vrais horaires** : noms et logos issus des flux officiels et d'OpenStreetMap, horaires d'ouverture, pompes en rupture et fraîcheur des prix.
 - ⭐ **Favoris et liens** : vos stations au prix du jour, et chaque carte ou trajet se rouvre depuis son adresse.

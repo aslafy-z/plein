@@ -10,12 +10,18 @@ const WAYS: [RegExp, string][] = [
 ];
 const SMALL = /^(de|du|des|d|la|le|les|l|et|à|au|aux|del|dels|el|els|los|las|y|i|do|da|dos|das|e)$/i;
 
+/** Small letters that are right as they are typed */
+const LEFT_SMALL = /^(en|em|a|km\d*\.?|s\/n)$/;
+
+type Typed = 'capitals' | 'small' | 'mixed';
+
 /** One word of an address: sources write them in capitals, in lower case, or right */
-function wordCase(word: string, first: boolean, shouting: boolean): string {
+function wordCase(word: string, first: boolean, typed: Typed): string {
+  if (!first && (LEFT_SMALL.test(word) || (typed === 'mixed' && /^(I|\p{Ll}.*)$/u.test(word)))) return word;
   if (!first && SMALL.test(word)) return word.toLowerCase();
   // « RD 902 », « CC »: initials, not a word
   const initials = /^[^aeiouyàâéèêëîïôûù]{2,3}$/i.test(word);
-  const rest = shouting && !initials ? word.slice(1).toLowerCase() : word.slice(1);
+  const rest = typed === 'capitals' && !initials ? word.slice(1).toLowerCase() : word.slice(1);
   return word.charAt(0).toUpperCase() + rest;
 }
 
@@ -24,12 +30,12 @@ export function streetOf(address: string): { number: string; street: string } {
   const [, number = '', way] = /^(\d+(?: ?(?:bis|ter|quater|[a-d])\b)?)?[ ,]*(.*)$/i.exec(
     address.split(/ - |, (?=\D)/)[0].trim(),
   )!;
-  const shouting = way === way.toUpperCase();
+  const typed: Typed = way === way.toUpperCase() ? 'capitals' : way === way.toLowerCase() ? 'small' : 'mixed';
   let short = way;
   for (const [long, abbr] of WAYS) short = short.replace(long, abbr);
   const street = short
     .split(/([ '’-]+)/)
-    .map((part, i) => (i % 2 ? part : wordCase(part, i === 0, shouting)))
+    .map((part, i) => (i % 2 ? part : wordCase(part, i === 0, typed)))
     .join('');
   return { number, street };
 }

@@ -154,6 +154,8 @@
   "place_andorra": "Andorre",
   "place_andorra_parish": "Andorre · {parish}",
   "place_portugal": "Portugal",
+  "place_france_covered": "France métropolitaine",
+  "place_portugal_covered": "Portugal continental",
   "place_portugal_district": "Portugal · {district}",
   "place_luxembourg": "Luxembourg",
   "place_luxembourg_canton": "Luxembourg · {canton}",
@@ -642,6 +644,7 @@
   ],
   "ribbon_start_trip_direct": "Lancer le trajet",
   "time_tomorrow": "demain {time}",
+  "time_weekday": "{day} {time}",
   "ribbon_arrival": "Arrivée · {place}",
   "ribbon_arrival_with_stops": [
     {
