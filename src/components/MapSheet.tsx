@@ -56,7 +56,7 @@ export default function MapSheet({
           scrollerRef={scrollerRef}
           gestures={gestures}
           staticBarGestures={staticBarGestures}
-          onRowPick={keepListPlace}
+          onRowPick={(scrollTop) => keepListPlace('zone', scrollTop)}
           initialScrollTop={listScrollTop}
         />
       )}
