@@ -40,13 +40,13 @@ const SOURCES: [string, () => StationsProvider, { lat: number; lng: number }][] 
 ]
 
 describe.each(SOURCES)('the prices of %s', (_name, make, at) => {
-  it('have 15 s to land, ahead of the tiles', async () => {
+  it('have 15 s to land', async () => {
     const calls = await asked(make(), at)
     expect(calls.length).toBeGreaterThan(0)
-    for (const call of calls) expect(call).toEqual({ priority: 'high', ms: 15_000 })
+    for (const call of calls) expect(call).toEqual({ priority: 'auto', ms: 15_000 })
   })
 
-  it('go behind them when they refresh what is on screen', async () => {
+  it('go behind the rest when they refresh what is on screen', async () => {
     const calls = await asked(make(), at, true)
     expect(calls.length).toBeGreaterThan(0)
     for (const call of calls) expect(call).toEqual({ priority: 'low', ms: 15_000 })
