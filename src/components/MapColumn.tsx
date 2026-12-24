@@ -1,5 +1,5 @@
 import type { ButtonHTMLAttributes, ReactNode } from 'react';
-import { C, pillGlass } from '../theme';
+import { C, TYPE, pillGlass } from '../theme';
 
 /** A window's map controls: one glass column in the bottom right corner, for
     what a mouse has no gesture for */
@@ -44,7 +44,7 @@ export function MapColumnButton({
         alignItems: 'center',
         justifyContent: 'center',
         color: C.ink,
-        fontSize: 19,
+        fontSize: TYPE.title,
         fontWeight: 600,
         background: active ? C.accentSoft15 : 'transparent',
       }}

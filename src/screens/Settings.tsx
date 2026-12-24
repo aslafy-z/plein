@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ACCENT_SWATCH, C, FONT, display, kicker, mono } from '../theme';
+import { ACCENT_SWATCH, C, FONT, TYPE, display, kicker, mono } from '../theme';
 import { ALL_FUELS, type DataSourceId, type VehicleId } from '../data/types';
 import { useApp, MAPS_SITE_IDS, mapsSiteLabel, VEHICLE_PRESETS } from '../state/store';
 import {
@@ -59,7 +59,7 @@ const SECTION_LABEL: React.CSSProperties = { ...kicker(), margin: '0 0 10px' };
 
 /** The mark at the end of a line that opens something. The size is stated: inside
     a button the browser would set its own. */
-const CHEVRON: React.CSSProperties = { color: C.faint, fontSize: 16 };
+const CHEVRON: React.CSSProperties = { color: C.faint, fontSize: TYPE.lead };
 /** Credits links — as dim as the text around them, under the price sources */
 /** The first two brands, and how many more */
 function discountsValue(discounts: BrandDiscounts): string {
@@ -229,7 +229,7 @@ function CacheDetails() {
   };
 
   const caption: React.CSSProperties = {
-    fontSize: 11,
+    fontSize: TYPE.caps,
     fontWeight: 700,
     letterSpacing: '.08em',
     textTransform: 'uppercase',
@@ -248,7 +248,7 @@ function CacheDetails() {
   return (
     <div
       data-testid="cache-details"
-      style={{ padding: '2px 16px 12px', borderBottom: `1px solid ${C.divider}`, fontSize: 12.5 }}
+      style={{ padding: '2px 16px 12px', borderBottom: `1px solid ${C.divider}`, fontSize: TYPE.fact }}
     >
       <div style={caption}>Cached areas</div>
       {cache != null && cache.areas.length === 0 && (
@@ -260,21 +260,21 @@ function CacheDetails() {
             <div style={{ color: C.ink, fontWeight: 600 }}>
               {a.source} · {roundCoord(a.center.lat)}, {roundCoord(a.center.lng)}
             </div>
-            <div style={{ color: C.mut, fontSize: 11.5, marginTop: 1 }}>
+            <div style={{ color: C.mut, fontSize: TYPE.fact, marginTop: 1 }}>
               {a.stationCount} stations · {a.fetchRadiusKm} km radius
               {a.payloadInMemory ? ' · in memory' : ''}
             </div>
           </div>
           <div style={{ textAlign: 'right', flexShrink: 0 }}>
-            <div style={{ font: mono(600, 12), color: C.body }}>{sizeLabel(a.bytes)}</div>
-            <div style={{ fontSize: 11.5, marginTop: 1, color: tierColor(cacheTier(a.fetchedAt)) }}>
+            <div style={{ font: mono(600, TYPE.fact), color: C.body }}>{sizeLabel(a.bytes)}</div>
+            <div style={{ fontSize: TYPE.fact, marginTop: 1, color: tierColor(cacheTier(a.fetchedAt)) }}>
               {fmtAgeMs(Date.now() - a.fetchedAt)} ago · {cacheTier(a.fetchedAt)}
             </div>
           </div>
         </div>
       ))}
       {cache != null && (
-        <div style={{ color: C.mut, fontSize: 11.5, padding: '2px 0' }}>
+        <div style={{ color: C.mut, fontSize: TYPE.fact, padding: '2px 0' }}>
           {cache.durable ? 'Durable (IndexedDB)' : 'In-memory only'} ·{' '}
           {cache.hydrated ? 'hydrated' : 'hydrating'}
           {cache.pendingPuts + cache.pendingDeletes > 0
@@ -289,7 +289,7 @@ function CacheDetails() {
           {swCaches.map((c) => (
             <div key={c.name} style={row}>
               <span style={{ color: C.body }}>{SW_CACHE_NAMES[c.name] ?? c.name}</span>
-              <span style={{ font: mono(600, 12), color: C.body }}>
+              <span style={{ font: mono(600, TYPE.fact), color: C.body }}>
                 {c.entries}
                 {c.cap != null && <span style={{ color: C.mut }}> / {c.cap}</span>}
               </span>
@@ -303,18 +303,18 @@ function CacheDetails() {
           <div style={caption}>Origin storage (browser estimate)</div>
           <div style={row}>
             <span style={{ color: C.body }}>Used</span>
-            <span style={{ font: mono(600, 12), color: C.body }}>{sizeLabel(estimate.usage)}</span>
+            <span style={{ font: mono(600, TYPE.fact), color: C.body }}>{sizeLabel(estimate.usage)}</span>
           </div>
           {estimate.quota != null && (
             <div style={row}>
               <span style={{ color: C.body }}>Quota</span>
-              <span style={{ font: mono(600, 12), color: C.body }}>
+              <span style={{ font: mono(600, TYPE.fact), color: C.body }}>
                 {sizeLabel(estimate.quota)}
               </span>
             </div>
           )}
           {(estimate.caches != null || estimate.indexedDB != null) && (
-            <div style={{ color: C.mut, fontSize: 11.5, padding: '2px 0' }}>
+            <div style={{ color: C.mut, fontSize: TYPE.fact, padding: '2px 0' }}>
               {estimate.caches != null ? `Cache Storage ${sizeLabel(estimate.caches)}` : ''}
               {estimate.caches != null && estimate.indexedDB != null ? ' · ' : ''}
               {estimate.indexedDB != null ? `IndexedDB ${sizeLabel(estimate.indexedDB)}` : ''}
@@ -326,7 +326,7 @@ function CacheDetails() {
               figure balloons by gigabytes while the disk barely notices.
               Tiles are CORS responses now, so this only describes a tile
               cache generation an older service worker left behind. */}
-          <div style={{ color: C.mut, fontSize: 11.5, lineHeight: 1.5, padding: '2px 0' }}>
+          <div style={{ color: C.mut, fontSize: TYPE.fact, lineHeight: 1.5, padding: '2px 0' }}>
             May include ~7 MB of browser padding per map tile cached by an older version (opaque
             responses) — actual disk use is far smaller.
           </div>
@@ -337,7 +337,7 @@ function CacheDetails() {
         onClick={() => void copy()}
         style={{
           marginTop: 10,
-          font: mono(600, 11),
+          font: mono(600, TYPE.caps),
           color: C.body,
           background: C.surface2,
           border: `1px solid ${C.border12}`,
@@ -384,8 +384,8 @@ function SwitchRow({
       }}
     >
       <div style={{ flex: 1, minWidth: 0 }}>
-        <div style={{ fontSize: 14.5, fontWeight: 600, color: C.ink }}>{title}</div>
-        <div style={{ fontSize: 12, color: C.mut, marginTop: 2 }}>{sub}</div>
+        <div style={{ fontSize: TYPE.name, fontWeight: 600, color: C.ink }}>{title}</div>
+        <div style={{ fontSize: TYPE.fact, color: C.mut, marginTop: 2 }}>{sub}</div>
       </div>
       <span
         aria-hidden="true"
@@ -487,7 +487,7 @@ function CachedData({ cache, onCleared }: { cache: CacheReadout; onCleared: () =
           gap: 12,
           padding: '12px 16px',
           borderBottom: `1px solid ${C.divider}`,
-          fontSize: 12,
+          fontSize: TYPE.fact,
           lineHeight: 1.55,
           color: C.mut,
           cursor: 'pointer',
@@ -544,7 +544,7 @@ function CachedData({ cache, onCleared }: { cache: CacheReadout; onCleared: () =
           opacity: hasAnything ? 1 : 0.5,
         }}
       >
-        <span style={{ flex: 1, fontSize: 14.5, fontWeight: 600, color: C.ink }}>
+        <span style={{ flex: 1, fontSize: TYPE.name, fontWeight: 600, color: C.ink }}>
           {m.settings_cache_clear()}
         </span>
         <span style={CHEVRON}>›</span>
@@ -627,7 +627,7 @@ export default function Settings() {
             borderBottom: `1px solid ${C.border08}`,
           }}
         >
-          <h1 style={{ ...display(21), margin: 0 }}>{m.settings_title()}</h1>
+          <h1 style={{ ...display(TYPE.title), margin: 0 }}>{m.settings_title()}</h1>
           <ActionPill
             tone="neutral"
             onClick={() => app.back()}
@@ -655,7 +655,7 @@ export default function Settings() {
               <div style={{ marginBottom: 22 }}>
                 <LogoLockup tile={52} glyph={34} fontSize={26} tagline={m.settings_brand_tagline()} glow />
               </div>
-              <h1 style={{ ...display(24), margin: 0 }}>{m.settings_title()}</h1>
+              <h1 style={{ ...display(TYPE.title), margin: 0 }}>{m.settings_title()}</h1>
             </>
           )}
 
@@ -670,7 +670,7 @@ export default function Settings() {
                 padding: 16,
               }}
             >
-              <div style={{ fontSize: 13, fontWeight: 700, color: C.ink, marginBottom: 10 }}>
+              <div style={{ fontSize: TYPE.text, fontWeight: 700, color: C.ink, marginBottom: 10 }}>
                 {m.settings_profile()}
               </div>
               <div style={{ display: 'flex', gap: 8, marginBottom: 16 }}>
@@ -686,7 +686,7 @@ export default function Settings() {
                         flex: 1,
                         background: active ? C.accent : 'transparent',
                         color: active ? C.onAccent : C.body,
-                        fontSize: 13.5,
+                        fontSize: TYPE.text,
                         fontWeight: 700,
                         padding: '10px 0',
                         borderRadius: 16,
@@ -702,14 +702,14 @@ export default function Settings() {
                   );
                 })}
               </div>
-              <div style={{ fontSize: 11.5, color: C.mut, marginTop: -10, marginBottom: 14 }}>
+              <div style={{ fontSize: TYPE.fact, color: C.mut, marginTop: -10, marginBottom: 14 }}>
                 {m.settings_profile_hint({
                   fuel: fuelLabel(otherPreset.fuel),
                   tank: otherPreset.tank,
                   consumption: fmtDecimal(otherPreset.consumption, 1),
                 })}
               </div>
-              <div style={{ fontSize: 13, fontWeight: 700, color: C.ink, marginBottom: 10 }}>
+              <div style={{ fontSize: TYPE.text, fontWeight: 700, color: C.ink, marginBottom: 10 }}>
                 {m.settings_default_fuel()}
               </div>
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
@@ -724,7 +724,7 @@ export default function Settings() {
                       style={{
                         background: active ? C.accent : 'transparent',
                         color: active ? C.onAccent : C.body,
-                        fontSize: 13,
+                        fontSize: TYPE.text,
                         fontWeight: 700,
                         padding: '8px 14px',
                         borderRadius: 16,
@@ -741,10 +741,10 @@ export default function Settings() {
                 })}
               </div>
               <div style={{ display: 'flex', alignItems: 'baseline', gap: 12, marginTop: 18, marginBottom: 6 }}>
-                <span style={{ fontSize: 13, fontWeight: 700, color: C.ink, flex: 1 }}>
+                <span style={{ fontSize: TYPE.text, fontWeight: 700, color: C.ink, flex: 1 }}>
                   {m.settings_tank()}
                 </span>
-                <span style={{ font: mono(700, 15), color: C.accent }}>{m.unit_litres({ litres: tank })}</span>
+                <span style={{ font: mono(700, TYPE.name), color: C.accent }}>{m.unit_litres({ litres: tank })}</span>
               </div>
               <input
                 type="range"
@@ -758,10 +758,10 @@ export default function Settings() {
                 style={{ width: '100%', cursor: 'pointer' }}
               />
               <div style={{ display: 'flex', alignItems: 'baseline', gap: 12, marginTop: 18, marginBottom: 6 }}>
-                <span style={{ fontSize: 13, fontWeight: 700, color: C.ink, flex: 1 }}>
+                <span style={{ fontSize: TYPE.text, fontWeight: 700, color: C.ink, flex: 1 }}>
                   {m.settings_consumption()}
                 </span>
-                <span style={{ font: mono(700, 15), color: C.accent }}>
+                <span style={{ font: mono(700, TYPE.name), color: C.accent }}>
                   {m.unit_litres_per_100_km({ litres: fmtDecimal(consumption, 1) })}
                 </span>
               </div>
@@ -790,7 +790,7 @@ export default function Settings() {
                 padding: 16,
               }}
             >
-              <div style={{ fontSize: 13, fontWeight: 700, color: C.ink, marginBottom: 10 }}>
+              <div style={{ fontSize: TYPE.text, fontWeight: 700, color: C.ink, marginBottom: 10 }}>
                 {m.settings_theme_title()}
               </div>
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
@@ -808,7 +808,7 @@ export default function Settings() {
                       style={{
                         background: active ? C.accent : 'transparent',
                         color: active ? C.onAccent : C.body,
-                        fontSize: 13,
+                        fontSize: TYPE.text,
                         fontWeight: 700,
                         padding: '8px 14px',
                         borderRadius: 16,
@@ -824,7 +824,7 @@ export default function Settings() {
                   );
                 })}
               </div>
-              <div style={{ fontSize: 13, fontWeight: 700, color: C.ink, marginTop: 18, marginBottom: 10 }}>
+              <div style={{ fontSize: TYPE.text, fontWeight: 700, color: C.ink, marginTop: 18, marginBottom: 10 }}>
                 {m.settings_accent_title()}
               </div>
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
@@ -846,7 +846,7 @@ export default function Settings() {
                         gap: 8,
                         background: active ? C.accentSoft : 'transparent',
                         color: active ? C.ink : C.body,
-                        fontSize: 13,
+                        fontSize: TYPE.text,
                         fontWeight: 700,
                         padding: '8px 14px 8px 10px',
                         borderRadius: 16,
@@ -872,7 +872,7 @@ export default function Settings() {
                   );
                 })}
               </div>
-              <div style={{ fontSize: 11.5, color: C.mut, marginTop: 10 }}>
+              <div style={{ fontSize: TYPE.fact, color: C.mut, marginTop: 10 }}>
                 {m.settings_accent_hint()}
               </div>
             </div>
@@ -904,7 +904,7 @@ export default function Settings() {
                       style={{
                         background: active ? C.accent : 'transparent',
                         color: active ? C.onAccent : C.body,
-                        fontSize: 13,
+                        fontSize: TYPE.text,
                         fontWeight: 700,
                         padding: '8px 14px',
                         borderRadius: 16,
@@ -935,7 +935,7 @@ export default function Settings() {
                 padding: 16,
               }}
             >
-              <div style={{ fontSize: 13, fontWeight: 700, color: C.ink, marginBottom: 10 }}>
+              <div style={{ fontSize: TYPE.text, fontWeight: 700, color: C.ink, marginBottom: 10 }}>
                 {m.settings_maps_site()}
               </div>
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
@@ -950,7 +950,7 @@ export default function Settings() {
                       style={{
                         background: active ? C.accent : 'transparent',
                         color: active ? C.onAccent : C.body,
-                        fontSize: 13,
+                        fontSize: TYPE.text,
                         fontWeight: 700,
                         padding: '8px 14px',
                         borderRadius: 16,
@@ -1001,7 +1001,7 @@ export default function Settings() {
                 }}
               >
                 <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontSize: 14.5, fontWeight: 600, color: C.ink }}>
+                  <div style={{ fontSize: TYPE.name, fontWeight: 600, color: C.ink }}>
                     {m.settings_device_position()}
                   </div>
                   {/* A fix under way outranks the status it is about to
@@ -1009,7 +1009,7 @@ export default function Settings() {
                       reads as a refusal that already happened. */}
                   <div
                     style={{
-                      fontSize: 12,
+                      fontSize: TYPE.fact,
                       color: geoLocating
                         ? C.mut
                         : geoStatus === 'granted'
@@ -1036,13 +1036,13 @@ export default function Settings() {
                   geoStatus !== 'granted' &&
                   geoStatus !== 'failed' &&
                   geoStatus !== 'denied' && (
-                    <span style={{ color: C.accent, fontWeight: 700, fontSize: 13, flexShrink: 0 }}>
+                    <span style={{ color: C.accent, fontWeight: 700, fontSize: TYPE.text, flexShrink: 0 }}>
                       {m.settings_geo_enable()}
                     </span>
                   )
                 )}
               </button>
-              <div style={{ fontSize: 11.5, color: C.mut, padding: '10px 16px', lineHeight: 1.5 }}>
+              <div style={{ fontSize: TYPE.fact, color: C.mut, padding: '10px 16px', lineHeight: 1.5 }}>
                 {m.settings_location_hint()}
                 <br />
                 {m.settings_location_privacy()}
@@ -1106,10 +1106,10 @@ export default function Settings() {
                       )}
                     </div>
                     <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ fontSize: 14.5, fontWeight: 600, color: C.ink }}>
+                      <div style={{ fontSize: TYPE.name, fontWeight: 600, color: C.ink }}>
                         {sourceTitle(src)}
                       </div>
-                      <div style={{ fontSize: 12, color: C.mut, marginTop: 2 }}>
+                      <div style={{ fontSize: TYPE.fact, color: C.mut, marginTop: 2 }}>
                         {sourceSublabel(src)}
                       </div>
                     </div>
@@ -1120,7 +1120,7 @@ export default function Settings() {
               {app.stations.lastError != null && (
                 <div
                   style={{
-                    fontSize: 11.5,
+                    fontSize: TYPE.fact,
                     fontWeight: 600,
                     color: C.warn,
                     padding: '10px 16px',
@@ -1137,7 +1137,7 @@ export default function Settings() {
               <div
                 style={{
                   padding: '12px 16px',
-                  fontSize: 12,
+                  fontSize: TYPE.fact,
                   lineHeight: 1.55,
                   color: C.mut,
                 }}
@@ -1147,7 +1147,7 @@ export default function Settings() {
               {/* The credits of the prices, the addresses, the routes and the map:
                   licence attributions, one line per country */}
               <div
-                style={{ padding: '0 16px 14px', fontSize: 11, lineHeight: 1.7, color: C.mut }}
+                style={{ padding: '0 16px 14px', fontSize: TYPE.caps, lineHeight: 1.7, color: C.mut }}
               >
               {/* Credits, one line per country so each flux is named where it applies */}
               <div>
@@ -1247,10 +1247,10 @@ export default function Settings() {
                   }}
                 >
                   <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ fontSize: 14.5, fontWeight: 600, color: C.ink }}>{row.title}</div>
+                    <div style={{ fontSize: TYPE.name, fontWeight: 600, color: C.ink }}>{row.title}</div>
                     <div
                       style={{
-                        fontSize: 12,
+                        fontSize: TYPE.fact,
                         color: C.mut,
                         marginTop: 2,
                         fontFamily: row.mono
@@ -1286,7 +1286,7 @@ export default function Settings() {
           <div
             style={{
               textAlign: 'center',
-              fontSize: 11,
+              fontSize: TYPE.caps,
               color: C.mut,
               marginTop: 20,
               lineHeight: 1.7,

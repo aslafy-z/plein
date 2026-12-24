@@ -10,7 +10,7 @@
 // silent recompute), the timeline / computing / error states otherwise.
 import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
-import { C, ctaStyle, kicker, mono, priceInk, priceTag } from '../theme';
+import { C, TYPE, ctaStyle, kicker, mono, priceInk, priceTag } from '../theme';
 import type { GeocodeResult } from '../data/types';
 import { fmtPrice, durationLabel } from '../lib/format';
 import { countriesLabel } from '../lib/labels';
@@ -214,7 +214,7 @@ const chipSkin = (desktop: boolean, on = false): CSSProperties => ({
   gap: 4,
   background: on ? C.accent : 'transparent',
   color: on ? C.onAccent : C.body,
-  fontSize: desktop ? 12 : 12.5,
+  fontSize: TYPE.fact,
   fontWeight: 700,
   padding: desktop ? '9px 6px' : '9px 10px',
   borderRadius: 18,
@@ -347,10 +347,10 @@ function TankForm() {
         }}
       >
         <div style={{ display: 'flex', alignItems: 'baseline', marginBottom: 6 }}>
-          <span style={{ fontSize: 13, fontWeight: 700, color: C.ink, flex: 1 }}>
+          <span style={{ fontSize: TYPE.text, fontWeight: 700, color: C.ink, flex: 1 }}>
             {m.route_start_tank()}
           </span>
-          <span style={{ font: mono(700, 14), color: C.accent }}>{m.unit_percent({ percent: app.startTankPct })}</span>
+          <span style={{ font: mono(700, TYPE.name), color: C.accent }}>{m.unit_percent({ percent: app.startTankPct })}</span>
         </div>
         <input
           type="range"
@@ -363,7 +363,7 @@ function TankForm() {
           aria-valuetext={m.unit_percent({ percent: app.startTankPct })}
           style={{ width: '100%', cursor: 'pointer' }}
         />
-        <div style={{ fontSize: 11.5, color: C.mut, marginTop: 4 }}>
+        <div style={{ fontSize: TYPE.fact, color: C.mut, marginTop: 4 }}>
           {m.route_start_tank_hint()}
         </div>
       </div>
@@ -381,10 +381,10 @@ function TankForm() {
         }}
       >
         <div style={{ display: 'flex', alignItems: 'baseline', marginBottom: 6 }}>
-          <span style={{ fontSize: 13, fontWeight: 700, color: C.ink, flex: 1 }}>
+          <span style={{ fontSize: TYPE.text, fontWeight: 700, color: C.ink, flex: 1 }}>
             {m.route_arrival_tank()}
           </span>
-          <span style={{ font: mono(700, 14), color: C.accent }}>
+          <span style={{ font: mono(700, TYPE.name), color: C.accent }}>
             {m.unit_percent({ percent: app.arrivalTankPct })}
           </span>
         </div>
@@ -399,7 +399,7 @@ function TankForm() {
           aria-valuetext={m.unit_percent({ percent: app.arrivalTankPct })}
           style={{ width: '100%', cursor: 'pointer' }}
         />
-        <div style={{ fontSize: 11.5, color: C.mut, marginTop: 4 }}>
+        <div style={{ fontSize: TYPE.fact, color: C.mut, marginTop: 4 }}>
           {m.route_arrival_tank_hint({
             litres: litresLabel((app.tank * app.arrivalTankPct) / 100),
           })}
@@ -419,7 +419,7 @@ function TankForm() {
           gap: 12,
         }}
       >
-        <div style={{ flex: 1, fontSize: 12.5, color: C.mut, lineHeight: 1.45 }}>
+        <div style={{ flex: 1, fontSize: TYPE.text, color: C.mut, lineHeight: 1.45 }}>
           {m.route_settings_recap({ tank })}
         </div>
         <ActionPill onClick={() => app.go('settings')} label={m.route_settings_link()} />
@@ -434,7 +434,7 @@ function RouteError() {
   const app = useApp();
   return (
     <div style={{ padding: '40px 22px', textAlign: 'center' }}>
-      <div style={{ fontSize: 13.5, color: C.mut, lineHeight: 1.5 }}>
+      <div style={{ fontSize: TYPE.text, color: C.mut, lineHeight: 1.5 }}>
         {app.routeState.geometryError ?? m.ribbon_error_fallback()}
       </div>
       <div style={{ display: 'flex', justifyContent: 'center', marginTop: 14 }}>
@@ -488,7 +488,7 @@ function RouteLead({
           background: C.surface2,
           border: `1px solid ${C.border12}`,
           color: C.body,
-          fontSize: 12,
+          fontSize: TYPE.fact,
           fontWeight: 600,
           whiteSpace: 'nowrap',
         }}
@@ -531,7 +531,7 @@ function RouteLead({
             <div style={{ flex: '1 1 10em', minWidth: 0 }}>
               <div
                 style={{
-                  fontSize: 17,
+                  fontSize: TYPE.lead,
                   fontWeight: 700,
                   color: C.ink,
                   overflow: 'hidden',
@@ -543,7 +543,7 @@ function RouteLead({
               </div>
               <div
                 data-testid="route-lead-where"
-                style={{ fontSize: 13, color: C.body, marginTop: 2 }}
+                style={{ fontSize: TYPE.text, color: C.body, marginTop: 2 }}
               >
                 {m.ribbon_km_marker({ km: Math.round(first.station.kmAlong) })} ·{' '}
                 {detourLabel(detourMin)} ·{' '}
@@ -558,7 +558,7 @@ function RouteLead({
               <div
                 data-testid="route-lead-price"
                 style={{
-                  font: mono(700, 22),
+                  font: mono(700, TYPE.title),
                   color: isOldPrice(price, app.fuel, app.hoursAt)
                     ? C.mut
                     : priceInk[routeStationTier(app, first.station)],
@@ -583,12 +583,12 @@ function RouteLead({
       return (
         <div>
           {kickerLine(m.ribbon_header())}
-          <div style={{ fontSize: 17, fontWeight: 700, color: C.ink }}>
+          <div style={{ fontSize: TYPE.lead, fontWeight: 700, color: C.ink }}>
             {app.routeState.endpoints.from} → {app.routeState.endpoints.to}
           </div>
           <div
             style={{
-              fontSize: 12,
+              fontSize: TYPE.fact,
               color: infeasible ? C.warn : C.accent,
               fontWeight: 700,
               marginTop: 2,
@@ -605,12 +605,12 @@ function RouteLead({
     return (
       <div>
         {kickerLine(m.ribbon_header())}
-        <div style={{ fontSize: 17, fontWeight: 700, color: C.ink }}>
+        <div style={{ fontSize: TYPE.lead, fontWeight: 700, color: C.ink }}>
           {route ? app.routeState.endpoints.from : routeFromLabel(app)} →{' '}
           {route ? app.routeState.endpoints.to : routeToLabel(app)}
         </div>
         {route && (
-          <div style={{ fontSize: 12, color: C.mut, marginTop: 2 }}>
+          <div style={{ fontSize: TYPE.fact, color: C.mut, marginTop: 2 }}>
             {m.ribbon_distance_duration({
               km: Math.round(route.distanceKm),
               duration: durationLabel(route.durationMin),
@@ -628,10 +628,10 @@ function RouteLead({
     return (
       <div>
         {kickerLine(m.route_setup_title())}
-        <div style={{ fontSize: 17, fontWeight: 700, color: C.ink }}>
+        <div style={{ fontSize: TYPE.lead, fontWeight: 700, color: C.ink }}>
           {routeFromLabel(app)} → {routeToLabel(app)}
         </div>
-        <div style={{ fontSize: 12, color: C.mut, marginTop: 2 }}>
+        <div style={{ fontSize: TYPE.fact, color: C.mut, marginTop: 2 }}>
           {m.ribbon_departure_tank({ percent: app.startTankPct, km: analysis.limitKm })}
         </div>
       </div>
@@ -645,7 +645,7 @@ function RouteLead({
         <FuelButton style={tripFuelStyle} />
       </div>
       {phase === 'error' ? (
-        <div style={{ fontSize: 13.5, color: C.warn }}>
+        <div style={{ fontSize: TYPE.text, color: C.warn }}>
           {app.routeState.geometryError ?? m.ribbon_error_fallback()}
         </div>
       ) : (

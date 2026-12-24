@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
-import { C, pillGlass } from '../theme';
+import { C, TYPE, pillGlass } from '../theme';
 import { m } from '../paraglide/messages.js';
 import { fmtPrice } from '../lib/format';
 import { haversineKm, radiusBounds, type GeoPoint } from '../lib/geo';
@@ -1137,7 +1137,7 @@ export default function MapCanvas({
             style={{
               ...pillGlass,
               color: C.body,
-              fontSize: 12.5,
+              fontSize: TYPE.text,
               fontWeight: 600,
               padding: '8px 16px',
               borderRadius: 18,

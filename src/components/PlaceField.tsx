@@ -18,7 +18,7 @@
 // (« Directions › ») and the wording of the empty state.
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { C, kicker } from '../theme';
+import { C, TYPE, kicker } from '../theme';
 import { m } from '../paraglide/messages.js';
 import type { GeocodeCountry, GeocodeResult } from '../data/types';
 import { countriesLabel, placeSublabel } from '../lib/labels';
@@ -358,7 +358,7 @@ export default function PlaceField(props: PlaceFieldProps) {
     background: 'transparent',
     border: 'none',
     color: C.ink,
-    fontSize: 15,
+    fontSize: TYPE.lead,
     fontFamily: 'Archivo, sans-serif',
     padding: 0,
   };
@@ -369,14 +369,14 @@ export default function PlaceField(props: PlaceFieldProps) {
     padding: phone ? '10px 18px' : '8px 16px',
     borderBottom: `1px solid ${C.border08}`,
     color: C.mut,
-    fontSize: 12,
+    fontSize: TYPE.fact,
     lineHeight: 1.4,
   });
 
   const answerStyle = (phone: boolean): React.CSSProperties => ({
     padding: phone ? '14px 18px' : '12px 16px',
     color: C.mut,
-    fontSize: 14,
+    fontSize: TYPE.text,
     lineHeight: 1.4,
   });
 
@@ -385,7 +385,7 @@ export default function PlaceField(props: PlaceFieldProps) {
       className="spin"
       role="status"
       aria-label={label}
-      style={{ flexShrink: 0, color: C.accent, fontSize: 14, lineHeight: 1 }}
+      style={{ flexShrink: 0, color: C.accent, fontSize: TYPE.name, lineHeight: 1 }}
     >
       ↻
     </span>
@@ -510,10 +510,10 @@ export default function PlaceField(props: PlaceFieldProps) {
               cursor: 'pointer',
             }}
           >
-            <div style={{ fontSize: phone ? 15 : 14.5, fontWeight: 600, color: C.ink }}>
+            <div style={{ fontSize: TYPE.name, fontWeight: 600, color: C.ink }}>
               {m.route_from_current_position()}
             </div>
-            <div style={{ fontSize: 12, color: C.mut, marginTop: 1 }}>
+            <div style={{ fontSize: TYPE.fact, color: C.mut, marginTop: 1 }}>
               {m.search_my_position_hint()}
             </div>
           </button>
@@ -563,7 +563,7 @@ export default function PlaceField(props: PlaceFieldProps) {
                 top: '50%',
                 transform: 'translateY(-50%)',
                 color: C.mut,
-                fontSize: 11,
+                fontSize: TYPE.caps,
                 lineHeight: 1,
               }}
             >
@@ -586,7 +586,7 @@ export default function PlaceField(props: PlaceFieldProps) {
                 heights are what makes it unscannable. */}
             <div
               style={{
-                fontSize: phone ? 15 : 14.5,
+                fontSize: TYPE.name,
                 fontWeight: 600,
                 color: C.ink,
                 overflow: 'hidden',
@@ -598,7 +598,7 @@ export default function PlaceField(props: PlaceFieldProps) {
             </div>
             <div
               style={{
-                fontSize: 12,
+                fontSize: TYPE.fact,
                 color: C.mut,
                 marginTop: 1,
                 overflow: 'hidden',
@@ -615,7 +615,7 @@ export default function PlaceField(props: PlaceFieldProps) {
               aria-label={props.rowAction.aria(r.label)}
               style={{
                 flexShrink: 0,
-                fontSize: 12,
+                fontSize: TYPE.fact,
                 fontWeight: 700,
                 color: C.accent,
                 border: `1px solid ${C.accentBorder}`,
@@ -670,7 +670,7 @@ export default function PlaceField(props: PlaceFieldProps) {
           <span
             style={{
               color: props.value ? C.ink : C.mut,
-              fontSize: 15,
+              fontSize: TYPE.name,
               fontWeight: props.value ? 600 : 400,
               flex: 1,
               textAlign: 'left',
@@ -693,7 +693,7 @@ export default function PlaceField(props: PlaceFieldProps) {
               display: 'flex',
               alignItems: 'center',
               color: C.mut,
-              fontSize: 16,
+              fontSize: TYPE.lead,
               fontWeight: 700,
               padding: '0 12px 0 4px',
             }}
@@ -768,7 +768,7 @@ export default function PlaceField(props: PlaceFieldProps) {
                   alignItems: 'center',
                   justifyContent: 'center',
                   color: C.ink,
-                  fontSize: 18,
+                  fontSize: TYPE.lead,
                 }}
               >
                 ←
@@ -798,7 +798,7 @@ export default function PlaceField(props: PlaceFieldProps) {
                     style={{
                       flexShrink: 0,
                       color: C.mut,
-                      fontSize: 15,
+                      fontSize: TYPE.name,
                       fontWeight: 700,
                       padding: '0 2px',
                     }}
@@ -836,7 +836,7 @@ export default function PlaceField(props: PlaceFieldProps) {
                   padding: '28px 28px 0',
                   textAlign: 'center',
                   color: C.mut,
-                  fontSize: 14,
+                  fontSize: TYPE.text,
                   lineHeight: 1.5,
                 }}
               >
@@ -929,7 +929,7 @@ export default function PlaceField(props: PlaceFieldProps) {
             <button
               onClick={props.onClose}
               aria-label={m.search_close_aria()}
-              style={{ color: C.mut, fontSize: 16, fontWeight: 700, padding: '0 2px' }}
+              style={{ color: C.mut, fontSize: TYPE.lead, fontWeight: 700, padding: '0 2px' }}
             >
               ✕
             </button>
@@ -947,7 +947,7 @@ export default function PlaceField(props: PlaceFieldProps) {
                 cancelSearch();
               }}
               aria-label={props.clearAria ?? m.search_clear_aria()}
-              style={{ color: C.mut, fontSize: 16, fontWeight: 700, padding: '0 2px' }}
+              style={{ color: C.mut, fontSize: TYPE.lead, fontWeight: 700, padding: '0 2px' }}
             >
               ✕
             </button>

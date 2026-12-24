@@ -1,7 +1,7 @@
 import { DISCOUNT_BRANDS, MAX_DISCOUNT_CENTS } from '../lib/brandDiscounts';
 import { m } from '../paraglide/messages.js';
 import { useApp } from '../state/store';
-import { C, mono } from '../theme';
+import { C, TYPE, mono } from '../theme';
 import BrandAvatar from './BrandAvatar';
 
 /** What a brand starts at: near the usual offers, a few taps either way */
@@ -16,7 +16,7 @@ const STEP: React.CSSProperties = {
   borderRadius: '50%',
   border: `1px solid ${C.border12}`,
   color: C.ink,
-  fontSize: 18,
+  fontSize: TYPE.lead,
   lineHeight: 1,
   cursor: 'pointer',
 };
@@ -33,8 +33,8 @@ export default function Discounts() {
           data-testid="discount"
           style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 8 }}
         >
-          <BrandAvatar label={brand} init={brand.slice(0, 2).toUpperCase()} size={32} fontSize={11} />
-          <span style={{ flex: 1, minWidth: 0, fontSize: 14, fontWeight: 600, color: C.ink }}>
+          <BrandAvatar label={brand} init={brand.slice(0, 2).toUpperCase()} size={32} fontSize={TYPE.caps} />
+          <span style={{ flex: 1, minWidth: 0, fontSize: TYPE.name, fontWeight: 600, color: C.ink }}>
             {brand}
           </span>
           <button
@@ -47,7 +47,7 @@ export default function Discounts() {
           </button>
           <span
             role="status"
-            style={{ font: mono(700, 14), color: C.ink, minWidth: 62, textAlign: 'center' }}
+            style={{ font: mono(700, TYPE.name), color: C.ink, minWidth: 62, textAlign: 'center' }}
           >
             {m.settings_discounts_cents({ cents })}
           </span>
@@ -74,7 +74,7 @@ export default function Discounts() {
           border: `1px solid ${C.border12}`,
           background: C.surface2,
           color: C.body,
-          fontSize: 14,
+          fontSize: TYPE.lead,
           fontWeight: 600,
         }}
       >
@@ -87,7 +87,7 @@ export default function Discounts() {
             </option>
           ))}
       </select>
-      <div style={{ fontSize: 12, color: C.mut, marginTop: 10, lineHeight: 1.45 }}>
+      <div style={{ fontSize: TYPE.fact, color: C.mut, marginTop: 10, lineHeight: 1.45 }}>
         {m.settings_discounts_hint()}
       </div>
     </div>

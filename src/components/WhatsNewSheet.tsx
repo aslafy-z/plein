@@ -22,7 +22,7 @@ import { useIsDesktop } from '../lib/layout';
 import { CHANGELOG, changelogDate, splitChangelog, type ChangelogEntry } from '../lib/changelog';
 import { calendarDateLabel } from '../lib/format';
 import { m } from '../paraglide/messages.js';
-import { C, ctaStyle, display, glass } from '../theme';
+import { C, TYPE, ctaStyle, display, glass } from '../theme';
 import ActionPill, { actionPillInk } from './ActionPill';
 import CrossIcon from './CrossIcon';
 import ExternalIcon from './ExternalIcon';
@@ -79,7 +79,7 @@ export default function WhatsNewSheet() {
       }}
     >
       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-        <time dateTime={e.id.slice(0, 10)} style={{ fontSize: 12, color: C.mut }}>
+        <time dateTime={e.id.slice(0, 10)} style={{ fontSize: TYPE.fact, color: C.mut }}>
           {calendarDateLabel(changelogDate(e.id))}
         </time>
         {e.details && (
@@ -98,7 +98,7 @@ export default function WhatsNewSheet() {
       </div>
       <h3
         id={`whatsnew-${e.id}`}
-        style={{ fontSize: 15.5, fontWeight: 700, color: C.ink, margin: 0, lineHeight: 1.35 }}
+        style={{ fontSize: TYPE.name, fontWeight: 700, color: C.ink, margin: 0, lineHeight: 1.35 }}
       >
         {e.title()}
       </h3>
@@ -109,7 +109,7 @@ export default function WhatsNewSheet() {
           display: 'flex',
           flexDirection: 'column',
           gap: 6,
-          fontSize: 13.5,
+          fontSize: TYPE.text,
           lineHeight: 1.45,
           color: C.body,
         }}
@@ -122,7 +122,7 @@ export default function WhatsNewSheet() {
   );
 
   const title = (
-    <h2 style={{ ...display(22), margin: 0 }}>{m.whatsnew_title()}</h2>
+    <h2 style={{ ...display(TYPE.title), margin: 0 }}>{m.whatsnew_title()}</h2>
   );
   const entries = (
     <>
@@ -140,7 +140,7 @@ export default function WhatsNewSheet() {
               display: 'flex',
               alignItems: 'center',
               gap: 6,
-              fontSize: 13.5,
+              fontSize: TYPE.text,
               fontWeight: 700,
               color: C.accent,
               padding: '10px 14px',

@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactNode } from 'react';
-import { C } from '../theme';
+import { C, TYPE } from '../theme';
 import { APP_VERSION } from '../lib/appUpdate';
 import { m } from '../paraglide/messages.js';
 import { LogoGlyph, Wordmark } from './Logo';
@@ -21,7 +21,7 @@ const itemStyle: CSSProperties = {
   width: 76,
   height: 58,
   borderRadius: 14,
-  fontSize: 11.5,
+  fontSize: TYPE.caps,
   lineHeight: 1.1,
   cursor: 'pointer',
   transition: 'background .25s var(--ease-snap), color .25s var(--ease-snap)',
@@ -73,7 +73,7 @@ function Notice({
             width: 24,
             height: 24,
             color: C.mut,
-            fontSize: 11,
+            fontSize: TYPE.caps,
             fontWeight: 700,
             cursor: 'pointer',
           }}
@@ -229,7 +229,7 @@ export default function SideNav() {
         <div
           style={{
             width: 76,
-            fontSize: 9.5,
+            fontSize: TYPE.note,
             color: C.mut,
             textAlign: 'center',
             overflowWrap: 'anywhere',

@@ -2,7 +2,7 @@
 // – spinning arrow while cached data refreshes in the background
 // – amber clock pictogram when the shown prices are outdated
 import { useEffect, useReducer } from 'react';
-import { C } from '../theme';
+import { C, TYPE } from '../theme';
 import { freshnessLevel } from '../data/stationsCache';
 import { agoLabelFrom, dayMonthLabel } from '../lib/format';
 import { m } from '../paraglide/messages.js';
@@ -29,13 +29,13 @@ export default function Freshness() {
           display: 'inline-flex',
           alignItems: 'center',
           gap: 5,
-          fontSize: 11.5,
+          fontSize: TYPE.fact,
           fontWeight: 600,
           color: C.mut,
           whiteSpace: 'nowrap',
         }}
       >
-        <span className="spin" style={{ color: C.accent, fontSize: 13 }} aria-hidden>
+        <span className="spin" style={{ color: C.accent, fontSize: TYPE.text }} aria-hidden>
           ↻
         </span>
         {m.freshness_refreshing()}
@@ -69,7 +69,7 @@ export default function Freshness() {
         display: 'inline-flex',
         alignItems: 'center',
         gap: 5,
-        fontSize: 11.5,
+        fontSize: TYPE.fact,
         fontWeight: 600,
         color: C.warn,
         whiteSpace: 'nowrap',

@@ -1,5 +1,5 @@
 import { useEffect, useRef, type DOMAttributes, type MutableRefObject, type Ref } from 'react';
-import { C, kicker, mono, panelRowStyle, priceInk, priceTag, sortChipStyle } from '../theme';
+import { C, TYPE, kicker, mono, panelRowStyle, priceInk, priceTag, sortChipStyle } from '../theme';
 import type { SheetGestures } from './SheetShell';
 import {
   useApp,
@@ -221,12 +221,12 @@ export default function ZoneList({
           const identity = (
             <>
               <div style={{ display: 'flex', flexShrink: 0, opacity: shut ? 0.5 : undefined }}>
-                <BrandAvatar label={s.brand ?? s.name} init={s.init} size={38} fontSize={12.5} />
+                <BrandAvatar label={s.brand ?? s.name} init={s.init} size={38} fontSize={TYPE.text} />
               </div>
               <div style={{ flex: 1, minWidth: 0, textAlign: 'left' }}>
                 <div
                   style={{
-                    fontSize: desktop ? 15 : 14.5,
+                    fontSize: TYPE.name,
                     fontWeight: 700,
                     color: shut ? C.mut : C.ink,
                     overflow: 'hidden',
@@ -241,7 +241,7 @@ export default function ZoneList({
                   )}
                   {stationName(app, s)}
                 </div>
-                <div style={{ fontSize: 12, color: C.mut, marginTop: 1 }}>
+                <div style={{ fontSize: TYPE.fact, color: C.mut, marginTop: 1 }}>
                   {[
                     tripOrigin ? distLabel(s.distKm, s.estimated) : undefined,
                     rowStatus ? openStatusShort(rowStatus) : undefined,
@@ -257,7 +257,7 @@ export default function ZoneList({
             <div style={{ textAlign: 'right', flexShrink: 0 }}>
               <div
                 style={{
-                  font: mono(700, 17),
+                  font: mono(700, TYPE.lead),
                   color: old || shut ? C.mut : priceInk[stationTier(app, s, stats)],
                   whiteSpace: 'nowrap',
                 }}
@@ -279,7 +279,8 @@ export default function ZoneList({
           const rowStyle = {
             display: 'flex',
             alignItems: 'center',
-            gap: 12,
+            // Two points less on a phone: the longest names hold at 360 px
+            gap: desktop ? 12 : 10,
             width: '100%',
             flexShrink: 0,
             ...(desktop
@@ -319,7 +320,7 @@ export default function ZoneList({
         {outageCount > 0 && (
           <div
             data-testid="zone-outage-count"
-            style={{ textAlign: 'center', color: C.mut, fontSize: 12.5, padding: '6px 0 2px' }}
+            style={{ textAlign: 'center', color: C.mut, fontSize: TYPE.text, padding: '6px 0 2px' }}
           >
             {m.sheet_fuel_out_count({ count: outageCount, fuel: fuelLabel(app.fuel) })}
           </div>

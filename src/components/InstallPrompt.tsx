@@ -2,7 +2,7 @@ import { useApp } from '../state/store';
 import { askToInstall, dismissInstallBanner, useInstallBanner } from '../state/installOffer';
 import { useIsDesktop } from '../lib/layout';
 import { m } from '../paraglide/messages.js';
-import { C } from '../theme';
+import { C, TYPE } from '../theme';
 
 /**
  * Offer to add the app to the home screen — the PHONE arrangement.
@@ -32,7 +32,7 @@ export default function InstallPrompt() {
         background: C.accentSoft09,
         borderBottom: `1px solid ${C.accentBorder}`,
         color: C.body,
-        fontSize: 12,
+        fontSize: TYPE.fact,
         fontWeight: 600,
         padding: 'calc(8px + var(--safe-top)) 14px 8px',
         display: 'flex',
@@ -45,7 +45,7 @@ export default function InstallPrompt() {
       <span style={{ flex: 1 }}>{m.install_pitch()}</span>
       <button
         onClick={() => void askToInstall()}
-        style={{ color: C.accent, fontWeight: 800, fontSize: 12, cursor: 'pointer', whiteSpace: 'nowrap' }}
+        style={{ color: C.accent, fontWeight: 800, fontSize: TYPE.fact, cursor: 'pointer', whiteSpace: 'nowrap' }}
       >
         {m.install_action()}
       </button>
@@ -53,7 +53,7 @@ export default function InstallPrompt() {
         onClick={dismissInstallBanner}
         aria-label={m.install_dismiss_aria()}
         title={m.install_dismiss_aria()}
-        style={{ color: C.mut, fontWeight: 700, fontSize: 13, padding: '0 2px', flexShrink: 0 }}
+        style={{ color: C.mut, fontWeight: 700, fontSize: TYPE.text, padding: '0 2px', flexShrink: 0 }}
       >
         ✕
       </button>
