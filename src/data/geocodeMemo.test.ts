@@ -108,6 +108,25 @@ describe('withGeocodeMemo', () => {
     expect(inner.calls).toEqual([]);
   });
 
+  it('passes on that the towns abroad are missing, and asks again', async () => {
+    let down = true;
+    const inner: GeocodeProvider = {
+      search: async (_, opts) => {
+        if (down) opts?.onAbroadFailed?.();
+        return [result('Toulouse')];
+      },
+    };
+    const memo = withGeocodeMemo(inner);
+    let flagged = 0;
+    const search = () => memo.search('berlin', { abroad: true, onAbroadFailed: () => flagged++ });
+    await search();
+    await search();
+    expect(flagged).toBe(2);
+    down = false;
+    await search();
+    expect(flagged).toBe(2);
+  });
+
   it('asks again when the map looks somewhere else: the home country reorders the list', async () => {
     const inner = countingProvider(async (q) => [result(q)]);
     const memo = withGeocodeMemo(inner);

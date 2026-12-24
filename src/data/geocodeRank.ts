@@ -44,6 +44,11 @@ export function withoutCentre(query: string): string {
   return town && !NAMES_ITS_CENTRE.test(town) ? town.trim() : query;
 }
 
+/** The text with « CDG » written out, as the sources write the airport */
+export function withoutShorthand(text: string): string {
+  return text.replace(/[\p{L}\p{N}]+/gu, (word) => (/^cdg$/i.test(word) ? 'Charles de Gaulle' : word));
+}
+
 /** Lowercase, accents folded, split on anything that is not a letter or digit */
 function words(text: string): string[] {
   return text
@@ -118,9 +123,11 @@ export function nameBegins(name: string, typed: string): boolean {
  * query from the one that shares a word with it.
  */
 export function queryCoverage(query: string, result: GeocodeResult): number {
-  const asked = words(query);
+  const asked = words(withoutShorthand(query));
   if (asked.length === 0) return 0;
-  const said = words(`${result.label} ${result.sublabel} ${result.postcode ?? ''}`).map(spellOut);
+  const said = words(
+    withoutShorthand(`${result.label} ${result.sublabel} ${result.postcode ?? ''}`),
+  ).map(spellOut);
   const whole = new Set(said);
   let matched = 0;
   asked.forEach((word, i) => {
@@ -175,6 +182,46 @@ export function pointPlace(text: string): GeocodeResult | null {
   return { label, sublabel: '', point, kind: 'point' };
 }
 
+/** « 12 », « 12bis », « 12 b » at the start of an address */
+const HOUSE_NUMBER = /^\d{1,4}\p{L}*(?: (?:bis|ter|quater|[a-d]))?(?: |$)/u;
+
+/**
+ * Whether a label says the words typed in their order, the house number aside:
+ * null when it does not say them all. The last one is still being typed.
+ */
+function saysInOrder(label: string, query: string): boolean | null {
+  const asked = words(words(query).join(' ').replace(HOUSE_NUMBER, ''));
+  const said = words(label).map(spellOut);
+  const last = asked.length - 1;
+  const says = (word: string, i: number, from = 0) =>
+    said.findIndex(
+      (w, at) => at >= from && (w === spellOut(word) || (i === last && w.startsWith(word))),
+    );
+  if (asked.length === 0 || asked.some((word, i) => says(word, i) < 0)) return null;
+  let from = 0;
+  return asked.every((word, i) => (from = says(word, i, from) + 1) > 0);
+}
+
+/**
+ * Put the streets that say the words in the order typed before the ones that
+ * say them in another: « 12 rue de metz toulouse » is Rue de Metz in Toulouse,
+ * even without a number 12 there, before 12 Rue de Toulouse in Metz. Every
+ * other result keeps its rank.
+ */
+function streetsAsTyped(results: GeocodeResult[], query: string): GeocodeResult[] {
+  const asTyped: GeocodeResult[] = [];
+  const turned: GeocodeResult[] = [];
+  for (const r of results) {
+    if (r.kind !== 'street' && r.kind !== 'address') continue;
+    const inOrder = saysInOrder(r.label, query);
+    if (inOrder !== null) (inOrder ? asTyped : turned).push(r);
+  }
+  if (!asTyped.length || !turned.length) return results;
+  const moved = new Set([...asTyped, ...turned]);
+  const next = moved.values();
+  return results.map((r) => (moved.has(r) ? next.next().value! : r));
+}
+
 /** Two same-label results closer than this are one place told by two sources */
 const SAME_PLACE_KM = 1;
 
@@ -206,7 +253,8 @@ export function samePlace(a: GeocodeResult, b: GeocodeResult): boolean {
  *
  * With the `query` the lists answer, that order only settles the results
  * saying the same share of it: the ones saying more of its words come first
- * (`queryCoverage`).
+ * (`queryCoverage`), then the streets are put in the order of the words
+ * (`streetsAsTyped`).
  *
  * The first `lead` lists are the home ones — the country the map is looking
  * at. Inside one kind their results come whole, before the others interleave:
@@ -241,7 +289,8 @@ export function mergeByKind(
   if (!query) return out;
   // Array.prototype.sort is stable: equal coverage keeps the order built above
   const coverage = new Map(out.map((r) => [r, queryCoverage(query, r)]));
-  return out.sort((a, b) => coverage.get(b)! - coverage.get(a)!);
+  out.sort((a, b) => coverage.get(b)! - coverage.get(a)!);
+  return streetsAsTyped(out, query);
 }
 
 /**

@@ -51,6 +51,7 @@ export function withGeocodeMemo(
         },
         onAbroadFailed: () => {
           complete = false;
+          opts?.onAbroadFailed?.();
         },
       });
       if (complete) memo.set(key, results);

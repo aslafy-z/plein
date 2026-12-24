@@ -254,6 +254,8 @@
   "search_no_results": "Ningún lugar coincide con esta búsqueda.",
   "search_incomplete": "La lista puede estar incompleta.",
   "search_incomplete_named": "Sin respuesta: {countries}.",
+  "search_incomplete_named_abroad": "Sin respuesta: {countries} y las ciudades de los demás países.",
+  "search_incomplete_abroad": "Sin respuesta: ciudades de los demás países.",
   "search_waiting_named": "A la espera de: {countries}.",
   "search_unavailable": "La búsqueda de lugares no responde en este momento. Inténtalo de nuevo en un instante.",
   "sheet_selected_station": "Gasolinera seleccionada",
