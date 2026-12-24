@@ -117,6 +117,29 @@ export default function FiltersSheet() {
           ? ` ${m.filters_brands_more({ count: app.brandSel.length - 2 })}`
           : '');
 
+  const brandChip = (brand: string) => {
+    const icon = brandIconSrc(brand);
+    return (
+      <Chip
+        key={brand}
+        size="large"
+        onClick={() => app.toggleBrand(brand)}
+        on={app.brandSel.includes(brand)}
+      >
+        {icon && (
+          <img
+            src={icon}
+            alt=""
+            width={14}
+            height={14}
+            style={{ objectFit: 'contain', background: '#fff', borderRadius: 4, padding: 1 }}
+          />
+        )}
+        {brandGroupLabel(brand)}
+      </Chip>
+    );
+  };
+
   // The filters themselves — identical in the phone's bottom sheet and in the
   // desktop dialog; only the frame around them changes.
   const body = (
@@ -293,34 +316,7 @@ export default function FiltersSheet() {
                       {m.filters_brands_out_of_zone()}
                     </div>
                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 7 }}>
-                      {outOfZone.map((brand) => {
-                        const on = app.brandSel.includes(brand);
-                        const icon = brandIconSrc(brand);
-                        return (
-                          <Chip
-                            key={brand}
-                            size="large"
-                            onClick={() => app.toggleBrand(brand)}
-                            on={on}
-                          >
-                            {icon && (
-                              <img
-                                src={icon}
-                                alt=""
-                                width={14}
-                                height={14}
-                                style={{
-                                  objectFit: 'contain',
-                                  background: '#fff',
-                                  borderRadius: 4,
-                                  padding: 1,
-                                }}
-                              />
-                            )}
-                            {brandGroupLabel(brand)}
-                          </Chip>
-                        );
-                      })}
+                      {outOfZone.map(brandChip)}
                     </div>
                   </>
                 )}
@@ -329,8 +325,25 @@ export default function FiltersSheet() {
           </>
         ) : (
           <>
-            <h3 style={{ ...sectionLabel, margin: '0 0 6px' }}>{m.filters_brands_section()}</h3>
-            <div style={{ fontSize: TYPE.fact, color: C.mut }}>{m.filters_brands_unknown()}</div>
+            <div style={{ display: 'flex', alignItems: 'baseline', gap: 10 }}>
+              <h3 style={{ ...sectionLabel, margin: 0 }}>{m.filters_brands_section()}</h3>
+              {app.brandSel.length === 0 && app.stations.data.length === 0 && (
+                <span style={{ flex: 1, textAlign: 'right', fontSize: TYPE.text, fontWeight: 600, color: C.mut }}>
+                  {brandSummary}
+                </span>
+              )}
+            </div>
+            {app.stations.data.length > 0 && (
+              <div style={{ fontSize: TYPE.fact, color: C.mut, marginTop: 6 }}>
+                {m.filters_brands_unknown()}
+              </div>
+            )}
+            {/* A chosen brand stays there to be taken off */}
+            {app.brandSel.length > 0 && (
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 7, marginTop: 8 }}>
+                {app.brandSel.map(brandChip)}
+              </div>
+            )}
           </>
         )}
       </div>

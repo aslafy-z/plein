@@ -83,7 +83,7 @@ test('brand rows count with the other filters applied, never promising an empty 
 
   await page.getByRole('button', { name: /^Brands/ }).click()
   // BP's only zone station has no E85 pump: the row leaves the counted list
-  // for the « kept for a next trip » chips instead of advertising « 1 »
+  // for the « Not around here » chips instead of advertising « 1 »
   await expect(page.getByRole('button', { name: 'BP 1' })).toHaveCount(0)
   await expect(page.getByRole('button', { name: 'BP', exact: true })).toBeVisible()
 

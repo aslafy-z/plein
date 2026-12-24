@@ -147,7 +147,7 @@
   "share_map_area": "Os preços de {fuel} nesta área no Plein.",
   "share_route_title": "Plein. — {from} → {to}",
   "share_route": "A viagem {from} → {to}, com onde abastecer ao melhor preço, no Plein.",
-  "toast_address_not_found": "Morada não encontrada, indique melhor o destino",
+  "toast_address_not_found": "Morada não encontrada",
   "toast_station_not_found": "Posto não encontrado",
   "toast_station_failed": "Não é possível carregar o posto neste momento",
   "toast_position_unknown": "Posição desconhecida: ative a localização ou indique um ponto de partida",
@@ -235,7 +235,7 @@
   "sheet_route_offer": "Abastecer a caminho de {place}?",
   "sheet_per_litre": "{fuel} / L",
   "sheet_locating": "A procurar a sua posição…",
-  "sheet_loading": "À procura de postos à sua volta…",
+  "sheet_loading": "À procura de postos…",
   "sheet_fuel_not_sold": "Nenhum posto vende {fuel} nesta área.",
   "sheet_sold_here": "Vendidos aqui:",
   "sheet_fuel_out_count": [
@@ -356,7 +356,7 @@
   "filters_brands_all": "Todas",
   "filters_brands_more": "+{count}",
   "filters_brands_hint": "Sem seleção = todas as marcas.",
-  "filters_brands_out_of_zone": "Nenhum posto aqui com estes filtros, guardados para uma próxima viagem",
+  "filters_brands_out_of_zone": "Não existem por aqui",
   "filters_brands_unknown": "A fonte pública não indica as marcas dos postos.",
   "filters_services_section": "Serviços",
   "filters_adblue_hint": "O AdBlue só é publicado em Espanha e Andorra. Os postos franceses, portugueses e luxemburgueses continuam listados.",
@@ -401,6 +401,7 @@
   "favorites_empty_title": "Ainda não há favoritos",
   "favorites_empty_body": "Toque na estrela de um posto para o adicionar aqui.",
   "favorites_explore_map": "Explorar o mapa",
+  "favorites_no_price": "ainda sem preço",
   "favorites_tap_to_load": "ainda sem preço, tocar para ver a área",
   "favorites_remove_aria": "Remover {station} dos favoritos",
   "route_setup_title": "Viagem",
@@ -545,7 +546,7 @@
   "ribbon_stage_plan_infeasible": "Autonomia insuficiente: nenhum plano de abastecimento é possível.",
   "ribbon_departure": "Partida · {place}",
   "ribbon_departure_tank": "Depósito {percent} % · autonomia ≈ {km} km",
-  "ribbon_no_stops": "Nenhum posto encontrado ao longo da viagem. Alargue os filtros.",
+  "ribbon_no_stops": "Nenhum posto encontrado ao longo da viagem.",
   "ribbon_start_trip": [
     {
       "declarations": [
