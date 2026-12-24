@@ -46,6 +46,10 @@ export function fuelLabel(id: FuelId): string {
   }
 }
 
+/** What a price pin is called, its star said in words */
+export const pinLabel = (name: string, price: string, favorite: boolean): string =>
+  favorite ? m.map_pin_favorite_label({ name, price }) : m.map_pin_label({ name, price });
+
 /** Title of a stop of the plan, `index` counted from 0 */
 export function planStopLabel(role: PlanStopRole, index: number, count: number): string {
   const place = { index: index + 1, count };

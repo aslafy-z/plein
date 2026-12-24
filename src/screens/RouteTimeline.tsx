@@ -18,7 +18,7 @@ import {
   useRef,
   useState,
 } from 'react';
-import { BUTTON_RADIUS, C, CHIP_RADIUS, TYPE, display, kicker, mono, priceInk, priceTag } from '../theme';
+import { BUTTON_RADIUS, C, CHIP_RADIUS, TYPE, display, kicker, mono, priceInk, priceTag, twoLines } from '../theme';
 import { agoLabel, fmtDecimal, fmtPrice, durationLabel } from '../lib/format';
 import type { StationCountry } from '../data/stationIds';
 import { arrivalTimeLabel, countriesLabel, fuelLabel, planStopLabel, stopHoursLabel } from '../lib/labels';
@@ -34,6 +34,7 @@ import DottedLine from '../components/DottedLine';
 import OldPriceAge from '../components/OldPriceAge';
 import { TripFreshness } from '../components/Freshness';
 import { LogoGlyph } from '../components/Logo';
+import MarkedName from '../components/MarkedName';
 import { shareButton } from '../components/ShareCard';
 import ShareIcon from '../components/ShareIcon';
 import EditIcon from '../components/EditIcon';
@@ -504,7 +505,9 @@ export default function RouteTimeline() {
             }}
           >
             <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ fontSize: TYPE.lead, fontWeight: 700, color: C.ink }}>{st.name}</div>
+              <div style={{ fontSize: TYPE.lead, fontWeight: 700, color: C.ink }}>
+                <MarkedName id={st.id} name={st.name} />
+              </div>
               <div style={{ fontSize: TYPE.fact, color: C.mut, marginTop: 2 }}>
                 {view.stop.purchasedLitres > 0
                   ? m.ribbon_plan_buy({
@@ -618,12 +621,10 @@ export default function RouteTimeline() {
                   fontWeight: 700,
                   color: C.body,
                   marginTop: 1,
-                  overflow: 'hidden',
-                  textOverflow: 'ellipsis',
-                  whiteSpace: 'nowrap',
+                  ...twoLines,
                 }}
               >
-                {st.name}
+                <MarkedName id={st.id} name={st.name} />
               </div>
               {isOld(st) && <OldPriceAge ago={agoLabel(effectivePrice(st, fuel)?.updatedAt)} />}
               {hoursLine(st)}

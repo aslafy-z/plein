@@ -181,6 +181,8 @@
     }
   ],
   "map_pin_label": "{name}, {price} € le litre",
+  "map_pin_favorite_label": "{name}, favori, {price} € le litre",
+  "station_favorite_mark": "favori",
   "map_place_pin_label": "Revenir à {place}",
   "map_loading_stations": "Recherche des stations…",
   "map_locating": "Recherche de votre position…",
