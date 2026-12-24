@@ -23,6 +23,7 @@ import { agoLabel, clockLabel, fmtDecimal, fmtPrice, durationLabel } from '../li
 import type { StationCountry } from '../data/stationIds';
 import { countriesLabel, fuelLabel, stopHoursLabel } from '../lib/labels';
 import { useIsDesktop } from '../lib/layout';
+import Chip from '../components/Chip';
 import PriceNote from '../components/PriceNote';
 import { m } from '../paraglide/messages.js';
 import { type RouteStation } from '../data/types';
@@ -175,14 +176,6 @@ function PinIcon({ color, filled }: { color: string; filled: boolean }) {
     </svg>
   );
 }
-
-export const retryStyle = {
-  color: C.accent,
-  fontSize: TYPE.text,
-  fontWeight: 800,
-  whiteSpace: 'nowrap',
-  cursor: 'pointer',
-} as const;
 
 const skeletonBar = (width: number | string, height: number) => (
   <div className="skeleton" style={{ width, height, borderRadius: 5 }} />
@@ -513,10 +506,12 @@ export default function RouteTimeline() {
             <div style={{ flex: 1, minWidth: 0 }}>
               <div style={{ fontSize: TYPE.lead, fontWeight: 700, color: C.ink }}>{st.name}</div>
               <div style={{ fontSize: TYPE.fact, color: C.mut, marginTop: 2 }}>
-                {m.ribbon_plan_buy({
-                  litres: litresLabel(view.stop.purchasedLitres),
-                  cost: fmtPrice(view.stop.purchaseCostCents / 100),
-                })}
+                {view.stop.purchasedLitres > 0
+                  ? m.ribbon_plan_buy({
+                      litres: litresLabel(view.stop.purchasedLitres),
+                      cost: fmtPrice(view.stop.purchaseCostCents / 100),
+                    })
+                  : m.ribbon_plan_buy_none()}
               </div>
               {isOld(st) && <OldPriceAge ago={agoLabel(effectivePrice(st, fuel)?.updatedAt)} />}
               {hoursLine(st)}
@@ -720,7 +715,7 @@ export default function RouteTimeline() {
   );
   const purchase =
     plan?.status === 'planned' &&
-    analysis.purchaseLitres != null &&
+    analysis.purchaseLitres &&
     analysis.purchaseCostCents != null
       ? {
           litres: litresLabel(analysis.purchaseLitres),
@@ -870,9 +865,9 @@ export default function RouteTimeline() {
       {routeState.geometry === 'error' ? (
         <div style={{ margin: '12px 22px 0', ...noticeStyle }}>
           <span style={{ flex: 1 }}>{m.ribbon_geometry_failed_notice()}</span>
-          <button onClick={() => app.retryRoute()} className="reach" style={retryStyle}>
+          <Chip size="small" onClick={() => app.retryRoute()}>
             {m.ribbon_retry()}
-          </button>
+          </Chip>
         </div>
       ) : routeState.provisional ? (
         <div style={{ margin: '12px 22px 0', ...noticeStyle }}>
@@ -909,9 +904,9 @@ export default function RouteTimeline() {
               <span style={{ flex: 1 }}>
                 {routeState.corridorError ?? m.ribbon_corridor_failed()}
               </span>
-              <button onClick={() => app.retryCorridor()} className="reach" style={retryStyle}>
+              <Chip size="small" onClick={() => app.retryCorridor()}>
                 {m.ribbon_retry()}
-              </button>
+              </Chip>
             </div>
           </div>
         ) : (
@@ -928,9 +923,9 @@ export default function RouteTimeline() {
                           countries: countriesLabel(routeState.corridorMissing),
                         })}
                   </span>
-                  <button onClick={() => app.retryCorridor()} className="reach" style={retryStyle}>
+                  <Chip size="small" onClick={() => app.retryCorridor()}>
                     {m.ribbon_retry()}
-                  </button>
+                  </Chip>
                 </div>
               </div>
             )}

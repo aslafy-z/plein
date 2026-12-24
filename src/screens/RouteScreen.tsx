@@ -523,8 +523,10 @@ function RouteLead({
                 {detourLabel(detourMin)} ·{' '}
                 {closed ? (
                   <span style={{ color: C.warn, fontWeight: 700 }}>{m.ribbon_closed_short()}</span>
-                ) : (
+                ) : first.stop.purchasedLitres > 0 ? (
                   m.ribbon_litres_short({ litres: litresLabel(first.stop.purchasedLitres) })
+                ) : (
+                  m.ribbon_plan_buy_none()
                 )}
               </div>
             </div>
@@ -823,12 +825,12 @@ export default function RouteScreen() {
       </div>
       <div
         ref={stageRef}
+        className="map-stage"
         style={{
           position: 'relative',
           flex: 1,
           minWidth: 0,
           minHeight: 0,
-          overflow: 'hidden',
           background: C.mapBg,
         }}
       >

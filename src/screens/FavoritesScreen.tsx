@@ -366,7 +366,7 @@ function FavoritesOnMap({
   const open = (row: FavoriteRow) => (opens(row) ? app.openStation(row.f.id) : locate(row.f));
 
   return (
-    <div style={{ position: 'relative', flex: 1, minHeight: 0, overflow: 'hidden' }}>
+    <div className="map-stage" style={{ position: 'relative', flex: 1, minHeight: 0 }}>
       <FavoritesMap rows={favs} leftInset={panelInset} onOpen={open} />
       <StagePanel
         panelRef={panelRef}

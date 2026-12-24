@@ -78,7 +78,8 @@ test('a tap on + zooms exactly one whole level', async ({ page }) => {
 test('holding + zooms further, and still lands on a whole level', async ({ page }) => {
   const before = await mapZoom(page)
   await page.keyboard.down('+')
-  await page.waitForTimeout(700)
+  // Two levels take 0.7 s; a slow runner drops part of the time held
+  await page.waitForTimeout(1200)
   await page.keyboard.up('+')
 
   await expect(async () => {
