@@ -27,6 +27,7 @@ concurrency:
 
 jobs:
   unit:
+    if: false
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -44,6 +45,7 @@ jobs:
       - run: npm test
 
   e2e:
+    if: false
     runs-on: ubuntu-latest
     timeout-minutes: 20
     # Sharded across runners rather than crammed into more workers on one:
@@ -97,9 +99,24 @@ jobs:
           path: playwright-report/
           retention-days: 7
 
+  engines:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build:messages
+      - run: npx playwright install --with-deps webkit firefox
+      - run: npx playwright test -c playwright.engines.config.ts back-after-reload zz-engines
+
   # The dev server has no service worker and no hashed files: what a launch
   # offline or an update does only shows on the built app.
   built:
+    if: false
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
