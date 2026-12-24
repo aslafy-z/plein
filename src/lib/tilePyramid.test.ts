@@ -133,15 +133,20 @@ describe('vectorTileZoom', () => {
 })
 
 describe('vectorPyramidZooms', () => {
-  it('lists every other level a gesture reaches, nearest first, without the current one', () => {
-    // Leaflet z12 draws z11; the range 5–19 maps to tile zooms 4–14
-    expect(vectorPyramidZooms(12, 5, 19, 14)).toEqual([10, 12, 9, 13, 8, 14, 7, 6, 5, 4])
+  it('warms two levels out and one in, nearest first', () => {
+    // Leaflet z12 draws z11
+    expect(vectorPyramidZooms(12, 14)).toEqual([10, 12, 9])
+    expect(vectorPyramidZooms(12.6, 14)).toEqual([10, 12, 9])
   })
 
-  it('collapses street level onto the deepest tile', () => {
+  it('goes no deeper than the source', () => {
     // At Leaflet z17 the map already draws z14: zooming in costs nothing
-    expect(vectorPyramidZooms(17, 5, 19, 14)).toEqual([13, 12, 11, 10, 9, 8, 7, 6, 5, 4])
-    // A shallower source stops at its own deepest level
-    expect(vectorPyramidZooms(17, 5, 19, 10)).toEqual([9, 8, 7, 6, 5, 4])
+    expect(vectorPyramidZooms(17, 14)).toEqual([13, 12])
+    expect(vectorPyramidZooms(17, 10)).toEqual([9, 8])
+  })
+
+  it('stops at the whole world', () => {
+    expect(vectorPyramidZooms(2, 14)).toEqual([0, 2])
+    expect(vectorPyramidZooms(0.5, 14)).toEqual([])
   })
 })

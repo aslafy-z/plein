@@ -85,6 +85,7 @@ import {
 import { beginRouteTiming, markRoute } from '../lib/perf';
 import { CROW_ROAD_FACTOR, effectiveLiterPrice } from '../lib/fuelEconomics';
 import {
+  routeBusy,
   travelMatrixKey,
   type RouteState,
 } from './routePipeline';
@@ -135,6 +136,7 @@ import { useStations } from './useStations';
 import type { StationsState } from './stationsState';
 import { stationCountry } from '../data/stationIds';
 import { showToast } from '../lib/toast';
+import { setPricesPending } from '../lib/warmGate';
 
 export * from './selectors';
 
@@ -858,6 +860,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
     onCompute: readHoursNow,
     favoriteIds,
   });
+  // The map loads tiles ahead of the reader only once the prices are there
+  const pricesPending =
+    listedStations.status === 'idle' ||
+    listedStations.status === 'loading' ||
+    !!listedStations.refreshing ||
+    routeBusy(routeState);
+  useEffect(() => setPricesPending(pricesPending), [pricesPending]);
   const computeRouteRef = useRef(computeRoute);
   computeRouteRef.current = computeRoute;
   const [geocoding, setGeocoding] = useState(false);
