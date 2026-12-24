@@ -1,9 +1,9 @@
-# A few of the e2e specs in WebKit, Safari's engine, every Monday and by hand
-# (playwright.webkit.config.ts lists them). A pull request runs it only when
-# it touches this check.
+# A few of the e2e specs in WebKit, Safari's engine, and in Firefox, every
+# Monday and by hand (playwright.webkit.config.ts lists them). A pull request
+# runs it only when it touches this check.
 #
 # Actions are pinned by commit SHA (tag in comment).
-name: WebKit
+name: WebKit and Firefox
 
 on:
   schedule:
@@ -35,7 +35,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build:messages
-      - run: npx playwright install --with-deps webkit
+      - run: npx playwright install --with-deps webkit firefox
       - run: npx playwright test -c playwright.webkit.config.ts
       - name: List the flaky tests
         if: always()
