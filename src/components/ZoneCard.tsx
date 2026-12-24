@@ -253,7 +253,7 @@ export default function ZoneCard({ handle }: { handle?: ReactNode }) {
                 gap: 10,
                 marginTop: 12,
                 paddingTop: 10,
-                borderTop: `1px solid ${C.border09}`,
+                borderTop: `1px solid ${C.border12}`,
               }}
             >
               <span

@@ -1,6 +1,7 @@
 import type { ButtonHTMLAttributes, ReactNode, RefObject } from 'react';
 import type { Map } from 'leaflet';
 import { m } from '../paraglide/messages.js';
+import { useSideways } from '../lib/layout';
 import { BUTTON_RADIUS, C, TYPE, pillGlass } from '../theme';
 
 /** A window's map controls: one glass column in the bottom right corner, for
@@ -10,7 +11,7 @@ export default function MapColumn({ children }: { children: ReactNode }) {
     <div
       style={{
         position: 'absolute',
-        right: 14,
+        right: 'calc(14px + env(safe-area-inset-right, 0px))',
         bottom: 26,
         width: 44,
         borderRadius: BUTTON_RADIUS,
@@ -48,23 +49,27 @@ export function MapColumnButton({
         color: C.ink,
         fontSize: TYPE.title,
         fontWeight: 600,
-        background: active ? C.accentSoft15 : 'transparent',
+        background: active ? C.accentSoft : 'transparent',
       }}
       {...button}
     />
   );
 }
 
-/** The two zoom buttons, at the head of every column */
-export const MapColumnZoom = ({ mapRef }: { mapRef: RefObject<Map | null> }) => (
-  <>
-    <MapColumnButton label={m.map_zoom_in()} onClick={() => mapRef.current?.zoomIn()}>
-      +
-    </MapColumnButton>
-    <MapColumnLine />
-    <MapColumnButton label={m.map_zoom_out()} onClick={() => mapRef.current?.zoomOut()}>
-      −
-    </MapColumnButton>
-    <MapColumnLine />
-  </>
-);
+/** The two zoom buttons, at the head of every column. A phone held sideways
+    has fingers for it, and no height to spare. */
+export function MapColumnZoom({ mapRef }: { mapRef: RefObject<Map | null> }) {
+  if (useSideways()) return null;
+  return (
+    <>
+      <MapColumnButton label={m.map_zoom_in()} onClick={() => mapRef.current?.zoomIn()}>
+        +
+      </MapColumnButton>
+      <MapColumnLine />
+      <MapColumnButton label={m.map_zoom_out()} onClick={() => mapRef.current?.zoomOut()}>
+        −
+      </MapColumnButton>
+      <MapColumnLine />
+    </>
+  );
+}

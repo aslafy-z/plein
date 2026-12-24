@@ -8,7 +8,7 @@ import {
   selectZoneBrandCounts,
 } from '../state/store';
 import { brandGroupLabel, serviceTagLabel } from '../lib/labels';
-import { useIsDesktop } from '../lib/layout';
+import { useIsDesktop, useSideways } from '../lib/layout';
 import MapPopup from '../components/MapPopup';
 import { usePopoverPlace } from '../lib/popoverPlace';
 import { m } from '../paraglide/messages.js';
@@ -32,6 +32,7 @@ const sectionLabel = kicker();
 
 export default function FiltersSheet() {
   const app = useApp();
+  const sideways = useSideways();
   const desktop = useIsDesktop();
   const place = usePopoverPlace(POPOVER_WIDTH);
   const nbVisible = selectVisible(app).length;
@@ -387,7 +388,8 @@ export default function FiltersSheet() {
       <button
         onClick={close}
         className="press"
-        style={ctaStyle()}
+        // In sight without scrolling, however low the popover
+        style={{ ...ctaStyle(), ...(sideways ? { position: 'sticky', bottom: 0, zIndex: 1 } : null) }}
       >
         {m.filters_apply({ count: nbVisible })}
       </button>

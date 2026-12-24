@@ -110,6 +110,13 @@ rather than on a media query of their own — a duplicated breakpoint in CSS is
 how a layout and the components inside it end up disagreeing. The gate is
 width, never pointer type: a window gets resized and the layout has to follow.
 
+A phone held sideways (640 to 959 px wide and under 500 px high,
+`SIDEWAYS_QUERY`) takes the desktop arrangement: `useIsDesktop()` is true
+there. `useSideways()` is for what differs in so little height: no zoom
+buttons, the station fiche covers the panel, the panel scrolls as one piece
+(its header with its list), the place search takes the screen, and sharing
+stays the phone's own (the store asks `DESKTOP_QUERY`, the width alone).
+
 | | phone | desktop |
 | --- | --- | --- |
 | navigation | `NavBar` (bottom tabs) | `SideNav` (a narrow menu, 84 px) |

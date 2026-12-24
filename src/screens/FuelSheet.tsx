@@ -59,7 +59,7 @@ export default function FuelSheet() {
                 minHeight: desktop ? 46 : 52,
                 textAlign: 'left',
                 cursor: 'pointer',
-                borderTop: i > 0 ? `1px solid ${C.border08}` : undefined,
+                borderTop: i > 0 ? `1px solid ${C.border}` : undefined,
               }}
             >
               <span style={{ fontSize: TYPE.name, fontWeight: on ? 700 : 600, color: C.ink }}>

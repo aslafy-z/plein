@@ -89,24 +89,13 @@
   --c-faint: #5c666c;
   --c-warn: #e07a5f;
   --c-border: rgba(255, 255, 255, 0.07);
-  --c-border-08: rgba(255, 255, 255, 0.08);
-  --c-border-09: rgba(255, 255, 255, 0.09);
   --c-border-12: rgba(255, 255, 255, 0.12);
-  --c-border-15: rgba(255, 255, 255, 0.15);
-  --c-border-18: rgba(255, 255, 255, 0.18);
-  --c-border-20: rgba(255, 255, 255, 0.2);
   --c-control-ring: rgba(255, 255, 255, 0.35);
   --c-divider: rgba(255, 255, 255, 0.06);
   --c-accent-border: rgba(var(--c-accent-rgb), 0.25);
   --c-accent-border-strong: rgba(var(--c-accent-rgb), 0.35);
-  --c-accent-border-30: rgba(var(--c-accent-rgb), 0.3);
-  --c-accent-border-40: rgba(var(--c-accent-rgb), 0.4);
   --c-accent-soft: rgba(var(--c-accent-rgb), 0.12);
   --c-accent-soft-05: rgba(var(--c-accent-rgb), 0.05);
-  --c-accent-soft-09: rgba(var(--c-accent-rgb), 0.09);
-  --c-accent-soft-10: rgba(var(--c-accent-rgb), 0.1);
-  --c-accent-soft-14: rgba(var(--c-accent-rgb), 0.14);
-  --c-accent-soft-15: rgba(var(--c-accent-rgb), 0.15);
   --c-accent-soft-30: rgba(var(--c-accent-rgb), 0.3);
   --c-accent-pale: #eafff3;
   --c-accent-deep: #0c2116;
@@ -185,6 +174,12 @@
     --panel-w: 400px;
   }
 }
+/* A phone held sideways (SIDEWAYS_QUERY) */
+@media (min-width: 640px) and (max-width: 959.98px) and (max-height: 499.98px) {
+  :root {
+    --panel-w: 316px;
+  }
+}
 
 :root {
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
@@ -228,10 +223,9 @@
    2. Black-alpha on paper reads far weaker than white-alpha on near-black at
       the same alpha, so a mirrored border ramp leaves every outline invisible
       (an unselected filter chip was a 1.4:1 line). The light ramp is
-      therefore STEEPER and re-anchored by role: `--c-divider`/`--c-border`/
-      `--c-border-08` stay hairlines between rows, and everything from
-      `--c-border-09` up — the tokens that outline a control or carry its
-      state — is pinned at or above the 3:1 that WCAG 1.4.11 asks of a
+      therefore STEEPER and re-anchored by role: `--c-divider` and
+      `--c-border` stay hairlines, and `--c-border-12`, the outline of a
+      control, is pinned at or above the 3:1 that WCAG 1.4.11 asks of a
       component boundary.
 
    Every text pair clears WCAG AA 4.5:1 on the surface it lands on, including
@@ -267,25 +261,14 @@
   --c-warn: #a8421c;
   /* hairlines between rows — decorative, no WCAG floor */
   --c-border: rgba(12, 30, 22, 0.14);
-  --c-border-08: rgba(12, 30, 22, 0.16);
   --c-divider: rgba(12, 30, 22, 0.12);
   /* control outlines and states — held at ≥ 3:1 on paper AND on white */
-  --c-border-09: rgba(12, 30, 22, 0.48);
   --c-border-12: rgba(12, 30, 22, 0.52);
-  --c-border-15: rgba(12, 30, 22, 0.58);
-  --c-border-18: rgba(12, 30, 22, 0.62);
-  --c-border-20: rgba(12, 30, 22, 0.66);
   --c-control-ring: rgba(12, 30, 22, 0.74);
   --c-accent-border: rgba(var(--c-accent-rgb), 0.7);
   --c-accent-border-strong: rgba(var(--c-accent-rgb), 0.9);
-  --c-accent-border-30: rgba(var(--c-accent-rgb), 0.75);
-  --c-accent-border-40: rgba(var(--c-accent-rgb), 0.85);
   --c-accent-soft: rgba(var(--c-accent-rgb), 0.1);
   --c-accent-soft-05: rgba(var(--c-accent-rgb), 0.06);
-  --c-accent-soft-09: rgba(var(--c-accent-rgb), 0.08);
-  --c-accent-soft-10: rgba(var(--c-accent-rgb), 0.09);
-  --c-accent-soft-14: rgba(var(--c-accent-rgb), 0.12);
-  --c-accent-soft-15: rgba(var(--c-accent-rgb), 0.13);
   --c-accent-soft-30: rgba(var(--c-accent-rgb), 0.26);
   --c-accent-pale: #05301a;
   --c-accent-deep: #ffffff;
@@ -381,13 +364,8 @@
   --c-mut: #4c5557;
   --c-faint: #596264;
   --c-border: rgba(8, 29, 35, 0.14);
-  --c-border-08: rgba(8, 29, 35, 0.16);
   --c-divider: rgba(8, 29, 35, 0.12);
-  --c-border-09: rgba(8, 29, 35, 0.48);
   --c-border-12: rgba(8, 29, 35, 0.52);
-  --c-border-15: rgba(8, 29, 35, 0.58);
-  --c-border-18: rgba(8, 29, 35, 0.62);
-  --c-border-20: rgba(8, 29, 35, 0.66);
   --c-control-ring: rgba(8, 29, 35, 0.74);
   --c-toggle-off: #7f8a8e;
   --c-overlay: rgba(232, 239, 241, 0.9);
@@ -436,13 +414,8 @@
   --c-mut: #4f535a;
   --c-faint: #5c6067;
   --c-border: rgba(18, 26, 39, 0.14);
-  --c-border-08: rgba(18, 26, 39, 0.16);
   --c-divider: rgba(18, 26, 39, 0.12);
-  --c-border-09: rgba(18, 26, 39, 0.48);
   --c-border-12: rgba(18, 26, 39, 0.52);
-  --c-border-15: rgba(18, 26, 39, 0.58);
-  --c-border-18: rgba(18, 26, 39, 0.62);
-  --c-border-20: rgba(18, 26, 39, 0.66);
   --c-control-ring: rgba(18, 26, 39, 0.74);
   --c-toggle-off: #838991;
   --c-overlay: rgba(234, 237, 243, 0.9);
@@ -491,13 +464,8 @@
   --c-mut: #535259;
   --c-faint: #605f66;
   --c-border: rgba(26, 23, 38, 0.14);
-  --c-border-08: rgba(26, 23, 38, 0.16);
   --c-divider: rgba(26, 23, 38, 0.12);
-  --c-border-09: rgba(26, 23, 38, 0.48);
   --c-border-12: rgba(26, 23, 38, 0.52);
-  --c-border-15: rgba(26, 23, 38, 0.58);
-  --c-border-18: rgba(26, 23, 38, 0.62);
-  --c-border-20: rgba(26, 23, 38, 0.66);
   --c-control-ring: rgba(26, 23, 38, 0.74);
   --c-toggle-off: #888791;
   --c-overlay: rgba(237, 236, 243, 0.9);
@@ -677,7 +645,7 @@ button,
   border-radius: 4px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: var(--c-border-20);
+  background: var(--c-faint);
 }
 ::-webkit-scrollbar-track {
   background: transparent;
@@ -751,6 +719,11 @@ button,
   display: flex;
   flex-direction: column;
   overflow: hidden;
+}
+
+/* Clear of a notch on the right of a phone held sideways */
+.leaflet-right {
+  margin-right: env(safe-area-inset-right, 0px);
 }
 
 /* What the folded sheet keeps below the stage must not be scrolled to: `clip`

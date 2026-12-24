@@ -3,7 +3,7 @@ import { C, chipStyle } from '../theme';
 import { SERVICE_TAGS } from '../data/types';
 import { geoNoticeLabel } from '../lib/labels';
 import { forgetListPlace, listPlace } from '../lib/listPlace';
-import { useIsDesktop, usePanelInset, useStationBeside } from '../lib/layout';
+import { useIsDesktop, usePanelInset, useSideways, useStationBeside } from '../lib/layout';
 import FuelButton from '../components/FuelButton';
 import { m } from '../paraglide/messages.js';
 import { useApp, selectGeoNotice, selectZoneHasList } from '../state/store';
@@ -29,6 +29,7 @@ export default function MapScreen() {
   const fiche = desktop && app.screen === 'detail';
   // With the room for it, the page stands beside the list
   const beside = useStationBeside() && fiche;
+  const sideways = useSideways();
   // Settings take the same slot, alone
   const settings = desktop && app.screen === 'settings';
 
@@ -220,8 +221,9 @@ export default function MapScreen() {
             // panel back rather than leaving a gap over it
             stackedFlex={hasList ? undefined : '0 0 auto'}
           >
-            {/* Beside a page the card is kept when it is all there is */}
-            <ZonePanel listOnly={fiche && (hasList || !beside)} />
+            {/* Beside a page the card is kept when it is all there is, and
+                under one (a phone held sideways) the list must not move */}
+            <ZonePanel listOnly={fiche && !sideways && (hasList || !beside)} />
           </StagePanel>
         )}
 

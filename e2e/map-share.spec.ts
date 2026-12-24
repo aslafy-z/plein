@@ -1,4 +1,4 @@
-import { test, expect, gotoMap, fuelChip, pickFuel } from './fixtures'
+import { test, expect, gotoMap, fuelChip, pickFuel, filtersChip } from './fixtures'
 
 // The map mirrors its view and its filters into the query string, so the URL
 // in the address bar is always a link to what is on screen — and opening such
@@ -81,5 +81,18 @@ test.describe('around the user', () => {
   test('the link gives the neighbourhood, not the door', async ({ page }) => {
     await gotoMap(page)
     await expect.poll(() => params(page).get('ll')).toBe('43.605,1.444')
+  })
+})
+
+test.describe('to a reader who keeps filters', () => {
+  test.use({ seed: { sourceId: 'demo', onboarded: true, brandSel: ['Esso'], serviceTags: ['carWash'] } })
+
+  test('a map shared without filters opens without any, and keeps theirs saved', async ({ page }) => {
+    await page.goto('/?ll=43.6047,1.4442&z=13&f=diesel&r=5')
+    await expect(page.locator('.pin-bubble').first()).toBeVisible({ timeout: 15_000 })
+    await expect(filtersChip(page, 0)).toBeVisible()
+    const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('plein.settings.v1')!))
+    expect(saved.brandSel).toEqual(['Esso'])
+    expect(saved.serviceTags).toEqual(['carWash'])
   })
 })

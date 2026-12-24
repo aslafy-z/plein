@@ -37,7 +37,7 @@ import { travelMatrixKey, type RouteState } from './routePipeline';
 import { fuelOutage, isLiveOutage } from '../lib/outages';
 import { distinctNames } from '../lib/stationNames';
 import { isOldPrice, isOutdatedPrice } from '../lib/priceAge';
-import { knownClosed, stationClockMinutes, stationOpenStatus, type OpenStatus } from '../lib/hours';
+import { knownClosed, stationClockZone, stationOpenStatus, type OpenStatus } from '../lib/hours';
 import { stationCountry, type StationCountry } from '../data/stationIds';
 import type { AppStore, RouteMode, SortMode } from './store';
 
@@ -1321,19 +1321,18 @@ export const selectRouteOptions = cachedOnPlan((app): RouteOption[] => {
 
 /** Opening status of a station when the trip reaches it */
 export interface StopHours {
-  /**
-   * Estimated arrival there, leaving now, in minutes from midnight on the
-   * station's wall clock: the one its hours are written in.
-   */
-  arrivalMinutes: number;
+  /** Estimated arrival there, leaving now (epoch ms) */
+  at: number;
+  /** The station's clock, the one its hours are written in. The device's when undefined. */
+  timeZone?: string;
   status: OpenStatus;
 }
 
-/** One plan stop resolved to its display station */
 /** Why a stop is in the plan: the strategy advises it, the user picked it, or
     the trip cannot do without another stop beside the picked ones */
 export type PlanStopRole = 'advised' | 'picked' | 'needed';
 
+/** One plan stop resolved to its display station */
 export interface PlanStopView {
   station: RouteStation;
   stop: PlannedFuelStop;
@@ -1357,6 +1356,9 @@ export interface RouteAnalysis {
   /** The departure tank runs dry before the arrival */
   showLimit: boolean;
   arrival: ArrivalEstimate | null;
+  /** The clock of the destination, read off the station nearest to it. The
+      device's when undefined. */
+  arrivalTimeZone?: string;
   /** Stops the user picked by hand — constrained into the plan */
   plannedStops: RouteStation[];
   /**
@@ -1558,11 +1560,9 @@ export function selectRouteAnalysis(app: AppStore): RouteAnalysis {
   const hoursAtArrivalById: Record<string, StopHours> = {};
   const addHours = (station: RouteStation, minute: number | undefined) => {
     if (minute == null) return;
-    const at = new Date(app.hoursAt + minute * 60000);
-    const status = stationOpenStatus(station, at);
-    if (status) {
-      hoursAtArrivalById[station.id] = { arrivalMinutes: stationClockMinutes(station, at), status };
-    }
+    const at = app.hoursAt + minute * 60000;
+    const status = stationOpenStatus(station, new Date(at));
+    if (status) hoursAtArrivalById[station.id] = { at, timeZone: stationClockZone(station), status };
   };
   for (const { station, stop } of planStops) addHours(station, stop.arrivalAtMinute);
   if (legs) {
@@ -1571,6 +1571,15 @@ export function selectRouteAnalysis(app: AppStore): RouteAnalysis {
   }
 
   const showLimit = !!route && limitKm < route.distanceKm && plan?.status !== 'direct';
+
+  let nearestToEnd: RouteStation | undefined;
+  if (route) {
+    const fromEnd = (s: RouteStation) => route.distanceKm - s.kmAlong + s.offRouteKm;
+    for (const s of routeState.stations) {
+      if (!nearestToEnd || fromEnd(s) < fromEnd(nearestToEnd)) nearestToEnd = s;
+    }
+  }
+  const arrivalTimeZone = nearestToEnd && stationClockZone(nearestToEnd);
 
   let arrival: ArrivalEstimate | null = null;
   if (route && plan) {
@@ -1598,6 +1607,7 @@ export function selectRouteAnalysis(app: AppStore): RouteAnalysis {
     limitKm,
     showLimit,
     arrival,
+    arrivalTimeZone,
     plannedStops: picked,
     tripStops:
       plan?.status === 'planned'

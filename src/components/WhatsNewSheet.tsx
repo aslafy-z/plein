@@ -18,7 +18,7 @@
 // corrects, so the card is centered over a dimmed stage.
 import { useEffect, useRef, useState } from 'react';
 import { useApp } from '../state/store';
-import { useIsDesktop } from '../lib/layout';
+import { useIsDesktop, useSideways } from '../lib/layout';
 import { CHANGELOG, changelogDate, splitChangelog, type ChangelogEntry } from '../lib/changelog';
 import { calendarDateLabel } from '../lib/format';
 import { m } from '../paraglide/messages.js';
@@ -32,6 +32,7 @@ import ModalSheet from './ModalSheet';
 export default function WhatsNewSheet() {
   const app = useApp();
   const desktop = useIsDesktop();
+  const sideways = useSideways();
   const close = () => app.setWhatsNewOpen(null);
 
   // Escape closes — captured on the window, focus may still sit on the map
@@ -146,7 +147,7 @@ export default function WhatsNewSheet() {
               padding: '10px 14px',
               borderRadius: BUTTON_RADIUS,
               border: `1px solid ${C.accentBorder}`,
-              background: C.accentSoft09,
+              background: C.accentSoft,
               cursor: 'pointer',
             }}
           >
@@ -174,7 +175,7 @@ export default function WhatsNewSheet() {
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          padding: '32px 16px',
+          padding: sideways ? 12 : '32px 16px',
           boxSizing: 'border-box',
         }}
       >

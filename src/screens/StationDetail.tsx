@@ -520,7 +520,7 @@ export default function StationDetail() {
                 fontWeight: 500,
                 padding: '5px 10px',
                 borderRadius: 14,
-                border: `1px solid ${C.border09}`,
+                border: `1px solid ${C.border12}`,
                 whiteSpace: 'nowrap',
               }}
             >
@@ -714,7 +714,7 @@ export default function StationDetail() {
                       fontSize: TYPE.text,
                       padding: '8px 13px',
                       borderRadius: 16,
-                      border: `1px solid ${C.border09}`,
+                      border: `1px solid ${C.border12}`,
                       whiteSpace: 'nowrap',
                     }}
                   >

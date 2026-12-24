@@ -53,16 +53,27 @@ export function placeKey(name: string): string {
 }
 
 /**
- * Whether `name` contains the text typed. The last word is still being typed:
- * « st » alone is the start of « Strasbourg » as much as it is « Saint ».
+ * What the text typed may stand for, as `placeKey` spells it. The last word is
+ * still being typed: « st » alone is the start of « Strasbourg » as much as it
+ * is « Saint ».
  */
-export function nameContains(name: string, typed: string): boolean {
+function typedKeys(typed: string): string[] {
   const asked = words(typed);
-  const last = asked.pop();
-  if (last === undefined) return true;
+  const last = asked.pop() ?? '';
   const start = asked.map(spellOut);
+  return [last, spellOut(last)].map((word) => [...start, word].join(' '));
+}
+
+/** Whether `name` contains the text typed; no text is in every name */
+export function nameContains(name: string, typed: string): boolean {
   const key = placeKey(name);
-  return [last, spellOut(last)].some((word) => key.includes([...start, word].join(' ')));
+  return typedKeys(typed).some((text) => key.includes(text));
+}
+
+/** Whether `name` begins with the text typed */
+export function nameBegins(name: string, typed: string): boolean {
+  const key = placeKey(name);
+  return typedKeys(typed).some((text) => key.startsWith(text));
 }
 
 /**

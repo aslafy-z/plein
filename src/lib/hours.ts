@@ -228,12 +228,14 @@ export function knownClosed(
   return stationOpenStatus(station, at)?.open === false;
 }
 
-/** Minutes from midnight of instant `at`, on the station's own wall clock */
-export function stationClockMinutes(
-  station: { id: string; lat: number; lng: number },
-  at: Date,
-): number {
-  return wallClock(at, stationTimeZone(station)).minutes;
+/** `stationTimeZone`, or undefined when the runtime cannot tell the time there */
+export function stationClockZone(station: {
+  id: string;
+  lat: number;
+  lng: number;
+}): string | undefined {
+  const zone = stationTimeZone(station);
+  return zone && wallClockFormat(zone) ? zone : undefined;
 }
 
 /** `openStatus` of a station, on the wall clock its hours are written in */

@@ -8,6 +8,7 @@ import type { GeoPoint } from '../lib/geo';
 import type {
   DataSourceId,
   FuelId,
+  GeocodeCountry,
   GeocodeResult,
   PlaceKind,
   ServiceTag,
@@ -237,6 +238,7 @@ const BOOLEAN_FIELDS = [
 const STRING_FIELDS = ['locale', 'theme', 'accent', 'sourceId'] as const;
 
 const MAPS_SITES: readonly MapsSiteId[] = ['google', 'waze', 'apple', 'osm'];
+const PLACE_COUNTRIES: readonly GeocodeCountry[] = ['fr', 'es', 'ad', 'pt', 'lu'];
 const PLACE_KINDS: readonly PlaceKind[] = ['locality', 'hamlet', 'poi', 'street', 'address', 'other'];
 
 function isRecord(raw: unknown): raw is Record<string, unknown> {
@@ -303,7 +305,8 @@ function validSearchedPlace(raw: unknown): SearchedPlace | null {
   } as SearchedPlace;
   const country =
     typeof raw.country === 'string' ? (LEGACY_PLACE_COUNTRIES[raw.country] ?? raw.country) : null;
-  if (country === 'ad' || country === 'pt' || country === 'lu' || country === 'es') out.country = country;
+  const known = PLACE_COUNTRIES.find((c) => c === country);
+  if (known) out.country = known;
   else delete out.country;
   return out;
 }

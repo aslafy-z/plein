@@ -1,6 +1,6 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { getLocale, overwriteGetLocale } from '../paraglide/runtime.js'
-import { openStatusLabel, placeSublabel, serviceLabel, serviceList, serviceTagLabel, stopHoursLabel } from './labels'
+import { arrivalTimeLabel, openStatusLabel, placeSublabel, serviceLabel, serviceList, serviceTagLabel, stopHoursLabel } from './labels'
 import { SERVICE_TAGS, type GeocodeResult } from '../data/types'
 
 // No locale is set, so the assertions read the base locale (French).
@@ -25,6 +25,10 @@ describe('placeSublabel', () => {
 
   it('falls back to the country alone when the parish adds nothing', () => {
     expect(placeSublabel(at({ label: 'Encamp', sublabel: '', country: 'ad' }))).toBe('Andorre')
+  })
+
+  it('names France under a town the app names itself', () => {
+    expect(placeSublabel(at({ label: 'Perpinyà', sublabel: '', country: 'fr' }))).toBe('France')
   })
 
   it('names Spain only when the province adds nothing', () => {
@@ -153,11 +157,42 @@ describe('openStatusLabel', () => {
 
 describe('stopHoursLabel', () => {
   it('says whether the stop is open when the trip gets there', () => {
-    const at = 21 * 60 + 5
-    expect(stopHoursLabel({ open: true, kind: 'open24h' }, at)).toMatch(/^Ouvert à votre arrivée \(≈ 21\D+05\)$/)
+    const at = '21:05'
+    expect(stopHoursLabel({ open: true, kind: 'open24h' }, at)).toMatch(/^Ouvert à votre arrivée \(≈\u00a021:05\)$/)
     expect(stopHoursLabel({ open: true, kind: 'openUntil', atMinutes: 1320 }, at)).toMatch(/^Ouvert .*ferme à 22/)
     expect(stopHoursLabel({ open: false, kind: 'opensAt', atMinutes: 1380 }, at)).toMatch(/^Fermé .*ouvre à 23/)
     expect(stopHoursLabel({ open: false, kind: 'closed' }, at)).toMatch(/^Fermé à votre arrivée/)
     expect(stopHoursLabel({ open: false, kind: 'closedToday' }, at)).toMatch(/^Fermé à votre arrivée/)
+  })
+})
+
+describe('arrivalTimeLabel', () => {
+  // A phone in Madrid, an hour ahead of Lisbon
+  beforeAll(() => {
+    vi.stubEnv('TZ', 'Europe/Madrid')
+  })
+  afterAll(() => {
+    vi.unstubAllEnvs()
+  })
+  const utc = (s: string) => Date.parse(`2027-01-${s}Z`)
+  const label = (at: string, zone: string | undefined, now: string) => arrivalTimeLabel(utc(at), zone, utc(now))
+
+  it('reads the clock of the place', () => {
+    expect(label('05T17:30', 'Europe/Lisbon', '05T10:00')).toBe('17:30')
+    expect(label('05T17:30', 'Europe/Madrid', '05T10:00')).toBe('18:30')
+    expect(label('05T17:30', undefined, '05T10:00')).toBe('18:30')
+  })
+
+  it('names the day when it is not today', () => {
+    expect(label('06T01:10', undefined, '05T20:00')).toBe('demain\u00a02:10')
+    expect(label('07T01:10', undefined, '05T20:00')).toBe('jeu. 02:10')
+  })
+
+  it('goes by the date there, against the date here', () => {
+    // 23:30 in Lisbon, already the 6th on the phone
+    expect(label('05T23:30', 'Europe/Lisbon', '05T21:00')).toBe('23:30')
+    // Past midnight on the phone, still the day before in Lisbon
+    expect(label('05T23:50', 'Europe/Lisbon', '05T23:10')).toBe('mar. 23:50')
+    expect(label('06T00:10', 'Europe/Lisbon', '05T21:00')).toBe('demain\u00a00:10')
   })
 })

@@ -46,10 +46,11 @@ test('the country the map looks at leads the suggestions', async ({ page }) => {
   await page.getByPlaceholder('Town, address…').fill('Valen')
 
   const rows = page.getByTestId('search-suggestions').getByRole('button', { name: /Directions to/ })
-  await expect(rows).toHaveCount(2, { timeout: 10_000 })
+  await expect(rows).toHaveCount(3, { timeout: 10_000 })
   const labels = await rows.evaluateAll((els) =>
     els.map((el) => el.getAttribute('aria-label')?.replace('Directions to ', '') ?? ''),
   )
-  // France is listed first when no country is home; here Portugal is
-  expect(labels).toEqual(['Valença', 'Valence'])
+  // France is listed first when no country is home; here Portugal is, even
+  // before the Spanish town the app finds by its name in another language
+  expect(labels).toEqual(['Valença', 'Valencia', 'Valence'])
 })

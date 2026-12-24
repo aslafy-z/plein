@@ -119,6 +119,18 @@ describe('parseMapUrl', () => {
     expect(parseMapUrl(`?b=${many}`).brands).toHaveLength(40);
   });
 
+  it('reads a map shared without filters as having none', () => {
+    const parsed = parseMapUrl(mapUrlQuery(VIEW));
+    expect(parsed.brands).toEqual([]);
+    expect(parsed.services).toEqual([]);
+  });
+
+  it('says nothing about filters for the address of a station', () => {
+    const parsed = parseMapUrl(stationUrlQuery(VIEW.center));
+    expect(parsed.brands).toBeNull();
+    expect(parsed.services).toBeNull();
+  });
+
   it('ignores the empty filter lists', () => {
     expect(parseMapUrl('?b=&s=').brands).toBeNull();
     expect(parseMapUrl('?b=&s=').services).toBeNull();
