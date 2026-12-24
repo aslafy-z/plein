@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { escapeHtml, initialsOf, pinInitialsHtml, titleCase } from './text'
+import { escapeHtml, initialsOf, pinInitialsHtml } from './text'
 
 describe('escapeHtml', () => {
   it('neutralizes the characters that open markup or close an attribute', () => {
@@ -43,17 +43,6 @@ describe('pinInitialsHtml', () => {
 
   it('prints nothing for a missing value', () => {
     expect(pinInitialsHtml(undefined)).toBe('')
-  })
-})
-
-describe('titleCase', () => {
-  it('capitalizes every word of a shouted label', () => {
-    expect(titleCase('ESTACION DE SERVICIO')).toBe('Estacion De Servicio')
-    expect(titleCase('SAINT-JEAN')).toBe('Saint-Jean')
-  })
-
-  it('keeps the original separators, spacing included', () => {
-    expect(titleCase("AVENUE  DE L'EUROPE")).toBe("Avenue  De L'Europe")
   })
 })
 

@@ -9,7 +9,7 @@ import { IS_DEV } from '../../lib/env';
 import type { GeoPoint } from '../../lib/geo';
 import { haversineKm, nearestOnPolyline } from '../../lib/geo';
 import type { DayHours, StationHours } from '../../lib/hours';
-import { initialsOf, titleCase } from '../../lib/text';
+import { initialsOf } from '../../lib/text';
 import { zonedTimeToMs } from '../../lib/time';
 import type {
   ExtraProductId,
@@ -25,7 +25,7 @@ import type {
 import { inLanes } from '../lanes';
 import { NEAR_CAP } from '../nearCap';
 import { STALE_MS } from '../stationsCache';
-import { iberianLabel } from './address';
+import { iberianLabel, spanishBrand } from './address';
 
 const ENDPOINT =
   (IS_DEV ? '/proxy/es' : 'https://energia.serviciosmin.gob.es') +
@@ -268,9 +268,8 @@ export function parseRecord(rec: Raw, updatedAt: string | undefined): Station | 
     if (v != null && v >= MIN_PRICE && v <= MAX_PRICE) prices[fuel] = { value: v, updatedAt };
   }
 
-  // "ESTACIÓN DE SERVICIO..." rótulos stay readable once title-cased
   const rotulo = toStr(rec['Rótulo']);
-  const brand = rotulo && !NO_BRAND.test(rotulo) ? titleCase(rotulo) : undefined;
+  const brand = rotulo && !NO_BRAND.test(rotulo) ? spanishBrand(rotulo) : undefined;
   const filedTown = toStr(rec['Municipio']) ?? toStr(rec['Localidad']) ?? '';
   const city = townName(filedTown);
   const address = cleanAddress(toStr(rec['Dirección']) ?? '');
