@@ -8,7 +8,7 @@ const sparkle = (page: import('@playwright/test').Page) =>
 const sheet = (page: import('@playwright/test').Page) =>
   page.getByRole('dialog', { name: "What's new" })
 // The newest entry, and one from the history behind it (en.json copy)
-const LATEST = 'Cheaper stops, and your discounts counted'
+const LATEST = 'Pick up your trips again, on less data'
 const EARLIER = '“My position” as a destination'
 
 test.describe('a returning user', () => {
