@@ -182,11 +182,7 @@ export default function Onboarding() {
           onClick={() => fuel && app.finishOnboarding(fuel, false)}
           disabled={!fuel}
           aria-describedby={fuel ? undefined : 'onboarding-fuel'}
-          style={{
-            ...ctaStyle(!!fuel),
-            ...secondButton,
-            ...(fuel ? null : { background: 'transparent', color: C.mut }),
-          }}
+          style={{ ...ctaStyle(!!fuel), ...(fuel ? secondButton : null) }}
         >
           {m.onboarding_skip_location()}
         </button>

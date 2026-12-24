@@ -19,6 +19,12 @@ test('the welcome screen asks for the fuel first', async ({ page }) => {
   await expect(start).toBeDisabled()
   await expect(start).toHaveAccessibleDescription('Pick your fuel')
   await expect(skip).toBeDisabled()
+  // Neither looks ready to press
+  const look = (el: Element) => {
+    const { backgroundColor, color, boxShadow } = getComputedStyle(el)
+    return { backgroundColor, color, boxShadow }
+  }
+  expect(await skip.evaluate(look)).toEqual(await start.evaluate(look))
 
   await leaveWelcome(page, 'Continue without location', 'E85')
   await expect(fuelChip(page, 'E85')).toBeVisible({ timeout: 15_000 })
