@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { mergeByKind, queryCoverage, rankByKind, samePlace } from './geocodeRank';
+import { mergeByKind, placeAbroad, queryCoverage, rankByKind, samePlace } from './geocodeRank';
 import type { GeocodeResult, PlaceKind } from './types';
 
 const at = (label: string, kind: PlaceKind): GeocodeResult => ({
@@ -233,3 +233,25 @@ describe('the home country first', () => {
   });
 });
 
+
+describe('placeAbroad', () => {
+  const town = (label: string, abroad: string): GeocodeResult => ({ ...at(label, 'locality'), abroad });
+  const order = (results: GeocodeResult[], abroad: GeocodeResult[], query: string) =>
+    placeAbroad(results, abroad, query).map((r) => r.abroad ?? r.label);
+
+  it('comes after the covered town of the same name, before the streets', () => {
+    const covered = [at('Cologne', 'locality'), at('Rue de Cologne', 'street')];
+    const abroad = [town('Cologne', 'DE'), town('Cologne', 'IT')];
+    expect(order(covered, abroad, 'cologne')).toEqual(['Cologne', 'DE', 'IT', 'Rue de Cologne']);
+  });
+
+  it('comes before the towns that only begin with the text, or only say it', () => {
+    const covered = [at('Romeny-sur-Marne', 'locality'), at('Saint-Rome', 'locality')];
+    expect(order(covered, [town('Rome', 'IT')], 'rome')).toEqual(['IT', 'Romeny-sur-Marne', 'Saint-Rome']);
+  });
+
+  it('comes last of what says the text when known by another name', () => {
+    const covered = [at('Rue de München', 'street'), at('Munster', 'locality')];
+    expect(order(covered, [town('Munich', 'DE')], 'münchen')).toEqual(['Rue de München', 'DE', 'Munster']);
+  });
+});

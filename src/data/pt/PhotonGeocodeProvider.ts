@@ -17,8 +17,8 @@
 // and the country code is checked again here because a box overlaps its
 // neighbours. For Portugal that is exactly what the price flux covers.
 import { IS_DEV } from '../../lib/env';
-import { rankByKind } from '../geocodeRank';
-import type { GeocodeProvider, GeocodeResult, PlaceKind } from '../types';
+import { placeKey, queryCoverage, rankByKind } from '../geocodeRank';
+import type { GeocodeCountry, GeocodeProvider, GeocodeResult, PlaceKind } from '../types';
 
 const ENDPOINT = (IS_DEV ? '/proxy/photon' : 'https://photon.komoot.io') + '/api';
 const TIMEOUT_MS = 6000;
@@ -136,6 +136,7 @@ interface PhotonProperties {
   postcode?: unknown;
   city?: unknown;
   county?: unknown;
+  state?: unknown;
   countrycode?: unknown;
   type?: unknown;
 }
@@ -197,6 +198,15 @@ async function request(url: string): Promise<Response> {
   }
 }
 
+/** The features Photon answers `params` with, most relevant first */
+async function ask(params: Record<string, string>): Promise<PhotonFeature[]> {
+  const res = await request(`${ENDPOINT}?${new URLSearchParams(params)}`);
+  if (!res.ok) throw new Error(`Photon HTTP ${res.status}`);
+  const json = (await res.json()) as { features?: unknown[] };
+  const features = Array.isArray(json.features) ? json.features : [];
+  return features.filter((f): f is PhotonFeature => !!f && typeof f === 'object');
+}
+
 export class PhotonGeocodeProvider implements GeocodeProvider {
   constructor(private readonly area: PhotonArea = PHOTON_PORTUGAL) {}
 
@@ -204,27 +214,22 @@ export class PhotonGeocodeProvider implements GeocodeProvider {
     const q = query.trim();
     if (q.length < MIN_QUERY) return [];
 
-    const params = new URLSearchParams({
+    const features = await ask({
       q,
       limit: String(FETCH_LIMIT),
       // Local names: a place is searched and read in its own language
       lang: 'default',
       bbox: this.area.bbox,
     });
-    const res = await request(`${ENDPOINT}?${params.toString()}`);
-    if (!res.ok) throw new Error(`Photon HTTP ${res.status}`);
-    const json = (await res.json()) as { features?: unknown[] };
-    const features = Array.isArray(json.features) ? json.features : [];
 
     const out: GeocodeResult[] = [];
     for (const f of features) {
-      if (!f || typeof f !== 'object') continue;
-      const props = (f as PhotonFeature).properties ?? {};
+      const props = f.properties ?? {};
       if (str(props.countrycode)?.toUpperCase() !== this.area.countryCode) continue;
       const named = str(props.name) !== undefined;
       const kind = kindOf(props, named);
       if (kind === 'poi' && isFragment(props)) continue;
-      const p = point(f as PhotonFeature);
+      const p = point(f);
       const described = describe(props, this.area);
       if (!kind || !p || !described) continue;
       const postcode = str(props.postcode);
@@ -234,5 +239,65 @@ export class PhotonGeocodeProvider implements GeocodeProvider {
     // and OSM splits a long street into segments, each of them its own hit,
     // which the shared label deduplication folds back into one suggestion.
     return rankByKind(out, q).slice(0, MAX_RESULTS);
+  }
+}
+
+/** Europe, whose towns a trip can start from or end in */
+const EUROPE = '-11,34,45,71';
+const MAX_ABROAD = 5;
+/** The languages of the app Photon names towns in */
+const PHOTON_LANGS: ReadonlySet<string> = new Set(['fr', 'en']);
+
+/**
+ * The towns of the countries no source of the app answers for. Towns alone: a
+ * trip needs no more of a place it can say no price of.
+ *
+ * Photon answers with whatever sounds like the text. Kept: the names that say
+ * it, the country's own name counting as said (« Cologne Allemagne »), and the
+ * city it puts first, found by its name in another language.
+ */
+export class AbroadGeocodeProvider implements GeocodeProvider {
+  private readonly covered: ReadonlySet<string>;
+
+  constructor(
+    covered: readonly GeocodeCountry[],
+    private readonly language: () => string,
+  ) {
+    this.covered = new Set(covered.map((country) => country.toUpperCase()));
+  }
+
+  async search(query: string): Promise<GeocodeResult[]> {
+    const q = query.trim();
+    if (q.length < MIN_QUERY) return [];
+    const locale = this.language();
+    const features = await ask({
+      q,
+      limit: String(FETCH_LIMIT),
+      lang: PHOTON_LANGS.has(locale) ? locale : 'default',
+      bbox: EUROPE,
+      layer: 'city',
+    });
+    const countries = new Intl.DisplayNames([locale], { type: 'region' });
+    const towns: { town: GeocodeResult; region: string }[] = [];
+    features.forEach((f, i) => {
+      const props = f.properties ?? {};
+      const label = str(props.name);
+      const abroad = str(props.countrycode)?.toUpperCase();
+      const p = point(f);
+      if (!label || !p || !abroad || !/^[A-Z]{2}$/.test(abroad) || this.covered.has(abroad)) return;
+      const region = str(props.state) ?? str(props.county) ?? '';
+      const town: GeocodeResult = { label, sublabel: '', abroad, point: p, kind: 'locality' };
+      const says =
+        queryCoverage(q, { ...town, sublabel: `${region} ${countries.of(abroad)}` }) === 1 &&
+        queryCoverage(q, town) > 0;
+      if (says || (i === 0 && props.osm_value === 'city')) towns.push({ town, region });
+    });
+    // The region tells apart the towns of one name in one country
+    const twin = (a: GeocodeResult, b: GeocodeResult) =>
+      a !== b && a.abroad === b.abroad && placeKey(a.label) === placeKey(b.label);
+    const told = towns.map(({ town, region }) =>
+      towns.some((other) => twin(town, other.town)) ? { ...town, sublabel: region } : town,
+    );
+    return rankByKind(told).slice(0, MAX_ABROAD);
   }
 }

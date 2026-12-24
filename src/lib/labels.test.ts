@@ -14,6 +14,11 @@ const at = (extra: Partial<GeocodeResult>): GeocodeResult => ({
 })
 
 describe('placeSublabel', () => {
+  it('names a country without prices, and the region when there is one', () => {
+    expect(placeSublabel(at({ label: 'Munich', sublabel: '', abroad: 'DE' }))).toBe('Allemagne')
+    expect(placeSublabel(at({ label: 'Neustadt', sublabel: 'Hesse', abroad: 'DE' }))).toBe('Allemagne · Hesse')
+  })
+
   it('passes a source-written sublabel straight through', () => {
     expect(placeSublabel(at({ label: 'Toulouse', sublabel: 'Haute-Garonne' }))).toBe('Haute-Garonne')
   })

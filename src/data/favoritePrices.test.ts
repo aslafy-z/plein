@@ -134,6 +134,65 @@ describe('favoritePrices store', () => {
     expect(store.records.get('favoritePrices')?.has('fr-1')).toBe(false);
   });
 
+  it('keeps the prices read, per fuel, past the age the prices themselves are shown', async () => {
+    const store = memoryStore();
+    const ids = new Set(['fr-1']);
+    const DAY = 24 * 3_600_000;
+    const start = 100 * DAY;
+    vi.setSystemTime(start);
+    const first = await freshModule(store);
+    first.recordFavoritePrices(ids, [station('fr-1', 1.8)], start);
+    await vi.runAllTimersAsync();
+
+    vi.setSystemTime(start + 10 * DAY);
+    const later = await freshModule(store);
+    expect((await later.readFavoritePrices(['fr-1'])).size).toBe(0);
+    later.recordFavoritePrices(ids, [station('fr-1', 1.75)], start + 10 * DAY);
+    expect((await later.readFavoritePrices(['fr-1'])).get('fr-1')?.seen).toEqual({
+      diesel: [
+        { milli: 1800, at: start },
+        { milli: 1750, at: start + 10 * DAY },
+      ],
+    });
+
+    vi.setSystemTime(start + 50 * DAY);
+    const last = await freshModule(store);
+    await last.readFavoritePrices(['fr-1']);
+    await vi.runAllTimersAsync();
+    expect(store.records.get('favoritePrices')?.size).toBe(0);
+  });
+
+  it('drops the points of a fuel the station stopped selling', async () => {
+    const DAY = 24 * 3_600_000;
+    const ids = new Set(['fr-1']);
+    const both = station('fr-1', 1.8);
+    both.prices.e85 = { value: 0.8 };
+    vi.setSystemTime(100 * DAY);
+    const mod = await freshModule(memoryStore());
+    mod.recordFavoritePrices(ids, [both], 60 * DAY);
+    mod.recordFavoritePrices(ids, [station('fr-1', 1.8)], 80 * DAY);
+    mod.recordFavoritePrices(ids, [station('fr-1', 1.8)], 100 * DAY);
+    expect((await mod.readFavoritePrices(['fr-1'])).get('fr-1')?.seen).toEqual({
+      diesel: [{ milli: 1800, at: 100 * DAY }],
+    });
+  });
+
+  it('joins a price read before the store opened to those it holds', async () => {
+    const store = memoryStore();
+    // As written before the readings were kept
+    const { prices } = station('fr-1', 1.8);
+    await store.put('favoritePrices', 'fr-1', { id: 'fr-1', prices, fetchedAt: 1_000 });
+    const mod = await freshModule(store);
+    mod.recordFavoritePrices(new Set(['fr-1']), [station('fr-1', 1.75)], 5_000);
+    await vi.runAllTimersAsync();
+    const diesel = [
+      { milli: 1800, at: 1_000 },
+      { milli: 1750, at: 5_000 },
+    ];
+    expect((await mod.readFavoritePrices(['fr-1'])).get('fr-1')?.seen).toEqual({ diesel });
+    expect(store.records.get('favoritePrices')?.get('fr-1')).toMatchObject({ seen: { diesel } });
+  });
+
   it('clears everything, memory and records alike', async () => {
     const store = memoryStore();
     const mod = await freshModule(store);

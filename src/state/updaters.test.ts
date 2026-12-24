@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   addressFavorites,
+  withPricesRead,
   toggleBrandIn,
   setFavoriteIn,
   type FavoriteStation,
@@ -26,6 +27,23 @@ describe('setFavoriteIn', () => {
   it('changes nothing when another tab has already done it', () => {
     expect(setFavoriteIn(prev, station('a'), true)).toBe(prev)
     expect(setFavoriteIn(prev, station('c'), false)).toBe(prev)
+  })
+})
+
+describe('withPricesRead', () => {
+  it('keeps the price of a star taken off, without what it had seen', () => {
+    const entry = (id: string, value: number) => ({
+      id,
+      prices: { diesel: { value } },
+      fetchedAt: 1,
+      seen: { diesel: [{ milli: 1900, at: 0 }] },
+    })
+    const { seen: _, ...off } = entry('off', 1.8)
+    const read = new Map([['on', entry('on', 1.7)]])
+    expect(withPricesRead({ off: entry('off', 1.8), on: entry('on', 1.9) }, read)).toEqual({
+      off,
+      on: entry('on', 1.7),
+    })
   })
 })
 

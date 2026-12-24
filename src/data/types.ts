@@ -277,6 +277,8 @@ export interface GeocodeResult {
    * empty: the province of Zaragoza says nothing more than the town.
    */
   country?: GeocodeCountry;
+  /** ISO code of a country no price source covers, named in front of `sublabel` */
+  abroad?: string;
   /** Postcodes the query may name (`queryCoverage`) — never shown */
   postcode?: string;
   kind: PlaceKind;
@@ -292,6 +294,11 @@ export interface GeocodeSearchOptions {
    * browsing Portugal who types « Valen » means Valença before Valence.
    */
   near?: GeoPoint;
+  /** Towns of the countries without prices too: a trip can end there */
+  abroad?: boolean;
+  /** Those towns could not be asked for. The answer stands, no view says a
+      word, but it must not be remembered (`withGeocodeMemo`). */
+  onAbroadFailed?(): void;
   /**
    * Suggestions known SO FAR, published each time a source lands. « Automatic »
    * queries four national geocoders at once and one of them can be seconds
