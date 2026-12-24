@@ -513,10 +513,12 @@ export default function RouteTimeline() {
             <div style={{ flex: 1, minWidth: 0 }}>
               <div style={{ fontSize: TYPE.lead, fontWeight: 700, color: C.ink }}>{st.name}</div>
               <div style={{ fontSize: TYPE.fact, color: C.mut, marginTop: 2 }}>
-                {m.ribbon_plan_buy({
-                  litres: litresLabel(view.stop.purchasedLitres),
-                  cost: fmtPrice(view.stop.purchaseCostCents / 100),
-                })}
+                {view.stop.purchasedLitres > 0
+                  ? m.ribbon_plan_buy({
+                      litres: litresLabel(view.stop.purchasedLitres),
+                      cost: fmtPrice(view.stop.purchaseCostCents / 100),
+                    })
+                  : m.ribbon_plan_buy_none()}
               </div>
               {isOld(st) && <OldPriceAge ago={agoLabel(effectivePrice(st, fuel)?.updatedAt)} />}
               {hoursLine(st)}
@@ -720,7 +722,7 @@ export default function RouteTimeline() {
   );
   const purchase =
     plan?.status === 'planned' &&
-    analysis.purchaseLitres != null &&
+    analysis.purchaseLitres &&
     analysis.purchaseCostCents != null
       ? {
           litres: litresLabel(analysis.purchaseLitres),

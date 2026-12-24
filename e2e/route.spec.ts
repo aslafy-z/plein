@@ -100,3 +100,24 @@ test('a trip dropped by another avoid option does not come back with Back', asyn
   await expect(page.getByRole('button', { name: 'Compare the stations along the route' })).toBeVisible()
   await expect(page.getByTestId('route-start-trip')).toHaveCount(0)
 })
+
+test.describe('with a full tank', () => {
+  test.use({
+    seed: {
+      sourceId: 'demo',
+      onboarded: true,
+      lastFix: { lat: 43.6047, lng: 1.4442 },
+      startTankPct: 100,
+    },
+  })
+
+  test('a stop added without need says there is nothing to buy', async ({ page }) => {
+    await page.goto('/route/results?d=44.8378,-0.5792&dl=Bordeaux')
+    await expect(page.getByTestId('route-start-trip')).toBeVisible({ timeout: 30_000 })
+    await openRouteSheet(page)
+    await page.getByRole('button', { name: /^Add .+ to the trip$/ }).first().click()
+
+    await expect(page.getByTestId('plan-stop')).toContainText('nothing to buy')
+    await expect(page.getByText(/≈ 0\.0 L/)).toHaveCount(0)
+  })
+})
