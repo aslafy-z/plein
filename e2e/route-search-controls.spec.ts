@@ -163,10 +163,10 @@ test.describe('phone', () => {
     await page.getByText('Route', { exact: true }).click()
 
     // The two triggers float over the map
-    await expect(page.getByRole('button', { name: 'Departure', exact: true })).toContainText(
+    await expect(page.getByRole('button', { name: /^Departure(: |$)/ })).toContainText(
       'My position',
     )
-    await page.getByRole('button', { name: 'Destination', exact: true }).click()
+    await page.getByRole('button', { name: /^Destination(: |$)/ }).click()
 
     // The same portalled panel as the map's search — with the field's name
     const panel = page.getByTestId('search-panel')
@@ -235,7 +235,7 @@ test.describe('phone', () => {
     await gotoMap(page)
     await page.getByText('Route', { exact: true }).click()
 
-    await page.getByRole('button', { name: 'Destination', exact: true }).click()
+    await page.getByRole('button', { name: /^Destination(: |$)/ }).click()
     await page.getByPlaceholder('Destination').fill('Bordeaux')
     await page
       .getByTestId('search-suggestions')
@@ -243,12 +243,8 @@ test.describe('phone', () => {
       .click({ timeout: 10_000 })
 
     await expect(page.getByTestId('search-panel')).toHaveCount(0)
-    await expect(page.getByRole('button', { name: 'Destination', exact: true })).toContainText(
-      'Bordeaux centre',
-    )
+    await expect(page.getByRole('button', { name: 'Destination: Bordeaux centre', exact: true })).toBeVisible()
     // The departure was untouched
-    await expect(page.getByRole('button', { name: 'Departure', exact: true })).toContainText(
-      'My position',
-    )
+    await expect(page.getByRole('button', { name: 'Departure: My position', exact: true })).toBeVisible()
   })
 })
