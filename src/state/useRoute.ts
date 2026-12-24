@@ -76,6 +76,7 @@ export function useRoute({
   plannedStops,
   brandDiscounts,
   hoursAt,
+  departAt,
   onScreen,
   onCompute,
   favoriteIds,
@@ -91,6 +92,7 @@ export function useRoute({
   plannedStops: Record<string, boolean>;
   brandDiscounts: BrandDiscounts;
   hoursAt: number;
+  departAt: number | null;
   /** The trip is what the reader looks at, or stands behind one of its stops */
   onScreen: boolean;
   /** A computation starts. Stable, like every callback of the provider */
@@ -247,7 +249,7 @@ export function useRoute({
       { tank, consumption, startTankPct },
       plannedStops,
       provider.travelMatrixMaxPoints,
-      hoursAt,
+      { hoursAt, departAt },
     );
     const getTravelMatrix = provider.getTravelMatrix?.bind(provider);
     if (!getTravelMatrix || !candidates.length) {
@@ -320,7 +322,7 @@ export function useRoute({
     // returns, exactly as it does while loading.
     clearTimeout(matrixTimer.current);
     matrixTimer.current = setTimeout(() => attempt(0), MATRIX_DEBOUNCE_MS);
-  }, [routeState, fuel, tank, consumption, startTankPct, plannedStops, hoursAt]);
+  }, [routeState, fuel, tank, consumption, startTankPct, plannedStops, hoursAt, departAt]);
 
   const retryCorridor = useCallback(() => {
     const { route, key, trip } = routeState;

@@ -59,6 +59,7 @@ import RouteTimeline, {
 } from './RouteTimeline';
 import ActionPill, { actionPillStyle } from '../components/ActionPill';
 import CrossIcon from '../components/CrossIcon';
+import DepartureTime from '../components/DepartureTime';
 import FuelButton, { tripFuelStyle } from '../components/FuelButton';
 
 /** Same cap as the map screen's overlay: fields dragged across a window are
@@ -271,13 +272,15 @@ function RouteChip({
   );
 }
 
-/** The no-motorway / no-toll toggles: under the fields in a window, in the
+/** The time of departure and the no-motorway / no-toll toggles: under the fields in a window, in the
     head of the phone's sheet. Picking a destination starts the comparison, so they
     are within reach before that pick. */
 function RoutePrefChips() {
   const app = useApp();
+  const desktop = useIsDesktop();
   return (
     <>
+      <DepartureTime chip={(set) => optionStyle(desktop, set)} />
       <RouteChip
         label={m.route_avoid_motorways()}
         on={app.avoidMotorway}

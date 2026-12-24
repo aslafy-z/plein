@@ -1118,13 +1118,26 @@ export type ArrivalEstimate =
   | { kind: 'direct'; at: number };
 
 /**
- * A stop the plan does without when it can: closed `minute` minutes after a
- * departure at `departureAt`, or priced too long ago to rely on.
+ * The two clocks of a plan: `hoursAt`, now, is what the age of a price counts
+ * from; the trip leaves at `departAt`, or now without one or once it has gone by.
  */
-function heldBackAt(s: RouteStation, fuel: FuelId, departureAt: number, minute: number): boolean {
+export type TripClock = Pick<AppStore, 'hoursAt' | 'departAt'>;
+
+/** When the trip leaves, null for now */
+export function selectDepartAt({ hoursAt, departAt }: TripClock): number | null {
+  return departAt != null && departAt > hoursAt ? departAt : null;
+}
+
+const departureTime = (clock: TripClock): number => selectDepartAt(clock) ?? clock.hoursAt;
+
+/**
+ * A stop the plan does without when it can: closed `minute` minutes after the
+ * departure, or priced too long ago to rely on.
+ */
+function heldBackAt(s: RouteStation, fuel: FuelId, clock: TripClock, minute: number): boolean {
   return (
-    knownClosed(s, new Date(departureAt + minute * 60_000)) ||
-    isOutdatedPrice(effectivePrice(s, fuel), fuel, departureAt)
+    knownClosed(s, new Date(departureTime(clock) + minute * 60_000)) ||
+    isOutdatedPrice(effectivePrice(s, fuel), fuel, clock.hoursAt)
   );
 }
 
@@ -1138,7 +1151,7 @@ export function planCandidatesFor(
   vehicle: { tank: number; consumption: number; startTankPct: number },
   plannedStops: Record<string, boolean>,
   matrixMaxPoints: number | undefined,
-  hoursAt: number,
+  clock: TripClock,
 ): RouteCandidate[] {
   const route = routeState.route;
   if (!route || routeState.stations.length === 0) return [];
@@ -1151,7 +1164,7 @@ export function planCandidatesFor(
       usableRangeKm((vehicle.tank * vehicle.startTankPct) / 100, vehicle.consumption) /
       speedConsumptionFactor(route.durationMin > 0 ? (route.distanceKm / route.durationMin) * 60 : 0),
     requiredIds: Object.keys(plannedStops).filter((id) => plannedStops[id]),
-    isHeldBackAt: (s, minute) => heldBackAt(s, fuel, hoursAt, minute),
+    isHeldBackAt: (s, minute) => heldBackAt(s, fuel, clock, minute),
   });
 }
 
@@ -1166,6 +1179,7 @@ const PLAN_INPUTS = [
   'arrivalTankPct',
   'plannedStops',
   'hoursAt',
+  'departAt',
 ] as const;
 type PlanInputs = Pick<AppStore, (typeof PLAN_INPUTS)[number]>;
 
@@ -1176,7 +1190,7 @@ function planInputs(app: PlanInputs): PlanInputs {
   const last = lastPlanInputs;
   if (last && PLAN_INPUTS.every((key) => Object.is(last[key], app[key]))) return last;
   const { routeState, sourceId, fuel, tank, consumption } = app;
-  const { startTankPct, arrivalTankPct, plannedStops, hoursAt } = app;
+  const { startTankPct, arrivalTankPct, plannedStops, hoursAt, departAt } = app;
   lastPlanInputs = {
     routeState,
     sourceId,
@@ -1187,6 +1201,7 @@ function planInputs(app: PlanInputs): PlanInputs {
     arrivalTankPct,
     plannedStops,
     hoursAt,
+    departAt,
   };
   return lastPlanInputs;
 }
@@ -1216,7 +1231,7 @@ export const selectPlanCandidates = cachedOnPlan((app): RouteCandidate[] =>
     // The standing trip's source, like the matrix effect — both must thin
     // the corridor to the same set, or the committed key never matches
     getProviders(app.routeState.trip?.source ?? app.sourceId).route.travelMatrixMaxPoints,
-    app.hoursAt,
+    app,
   ),
 );
 
@@ -1372,7 +1387,7 @@ const selectRoutePlanFor = cachedOnPlan((app, strategy: RouteMode, scope: PlanSc
   const stationById = new Map(candidates.map((c) => [c.station.id, c.station] as const));
   const solve = (input: OptimizerInput) =>
     planRouteOpenFirst(input, (id, minute) =>
-      heldBackAt(stationById.get(id)!, app.fuel, app.hoursAt, minute),
+      heldBackAt(stationById.get(id)!, app.fuel, app, minute),
     );
   const input = optimizerInput(app, strategy, required)!;
   const plan = solve(input);
@@ -1558,7 +1573,7 @@ export interface RouteAnalysis {
   detourMinById: Record<string, number>;
   /**
    * What the published hours say about each station shown (plan stops and
-   * alternatives), at the time a departure now would reach it. No entry when
+   * alternatives), at the time the trip would reach it. No entry when
    * the source does not say.
    */
   hoursAtArrivalById: Record<string, StopHours>;
@@ -1695,7 +1710,7 @@ export function selectRouteAnalysis(app: AppStore): RouteAnalysis {
         .map((e) => ({
           station: e.c.station,
           score: alternativeScore(app, e.c.priceMilli, e.detour!),
-          heldBack: heldBackAt(e.c.station, app.fuel, app.hoursAt, e.minute ?? 0),
+          heldBack: heldBackAt(e.c.station, app.fuel, app, e.minute ?? 0),
         }))
         // Closed when the trip gets there, or outdated, comes last; among the
         // others the strategy score is the ONLY ranking. Sorting the departure tank's
@@ -1735,7 +1750,7 @@ export function selectRouteAnalysis(app: AppStore): RouteAnalysis {
   const hoursAtArrivalById: Record<string, StopHours> = {};
   const addHours = (station: RouteStation, minute: number | undefined) => {
     if (minute == null) return;
-    const at = app.hoursAt + minute * 60000;
+    const at = departureTime(app) + minute * 60000;
     const status = stationOpenStatus(station, new Date(at));
     if (status) hoursAtArrivalById[station.id] = { at, timeZone: stationClockZone(station), status };
   };
@@ -1758,13 +1773,14 @@ export function selectRouteAnalysis(app: AppStore): RouteAnalysis {
   const arrivalTimeZone = end && arrivalClockZone(end, nearestToEnd);
 
   let arrival: ArrivalEstimate | null = null;
+  const leaves = selectDepartAt(app) ?? Date.now();
   // Past the last price, the stops to come are not known, nor is the time
   if (route && plan && plan.nextFillKm == null) {
     if (plan.status === 'planned') {
       arrival = {
         kind: 'withStops',
         stops: plan.stops.length,
-        at: Date.now() + (route.durationMin + plan.extraDurationMin) * 60000,
+        at: leaves + (route.durationMin + plan.extraDurationMin) * 60000,
         extraMin: Math.round(plan.extraDurationMin),
       };
     } else if (plan.status === 'infeasible') {
@@ -1772,7 +1788,7 @@ export function selectRouteAnalysis(app: AppStore): RouteAnalysis {
         ? { kind: 'arrivalFloorUnmet', percent: app.arrivalTankPct }
         : { kind: 'autonomyShort' };
     } else {
-      arrival = { kind: 'direct', at: Date.now() + route.durationMin * 60000 };
+      arrival = { kind: 'direct', at: leaves + route.durationMin * 60000 };
     }
   }
 

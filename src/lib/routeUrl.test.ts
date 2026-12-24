@@ -23,6 +23,7 @@ const VIEW: RouteUrlView = {
   arrivalTankPct: 15,
   avoidMotorway: false,
   avoidToll: false,
+  departAt: null,
 };
 
 describe('routeUrlQuery', () => {
@@ -103,6 +104,7 @@ describe('parseRouteUrl', () => {
       arrivalTankPct: 15,
       avoidMotorway: null,
       avoidToll: null,
+      departAt: null,
     });
   });
 
@@ -127,6 +129,7 @@ describe('parseRouteUrl', () => {
       arrivalTankPct: null,
       avoidMotorway: null,
       avoidToll: null,
+      departAt: null,
     });
   });
 
@@ -228,5 +231,21 @@ describe('tripEnds', () => {
     expect(tripEnds(parseRouteUrl('?dl=Bordeaux'))).toMatchObject({ named: true, ready: false });
     expect(tripEnds(parseRouteUrl('?al=Albi&d=44.8,-0.5'))).toMatchObject({ named: true, ready: false });
     expect(tripEnds(parseRouteUrl('?a=43.6,1.4'))).toMatchObject({ named: false, ready: false });
+  });
+});
+
+describe('the time of departure', () => {
+  const now = new Date(2026, 11, 24, 23, 0).getTime();
+  const departAt = new Date(2026, 11, 26, 8, 0).getTime();
+
+  it('rides in the link, and only once set', () => {
+    const q = routeUrlQuery({ ...VIEW, departAt });
+    expect(q).toContain('&h=2026-12-26T08:00');
+    expect(parseRouteUrl(q, now).departAt).toBe(departAt);
+    expect(routeUrlQuery(VIEW)).not.toContain('h=');
+  });
+
+  it('reads as now once gone by', () => {
+    expect(parseRouteUrl('?d=44.8,-0.5&h=2026-12-26T08:00', departAt + 60_000).departAt).toBeNull();
   });
 });

@@ -36,6 +36,7 @@ import {
   selectReachCandidates,
   selectRecommended,
   selectEffectiveSort,
+  selectDepartAt,
   selectRouteAnalysis,
   tripName,
   selectRouteOptions,
@@ -109,6 +110,7 @@ function app(over: Partial<AppStore> = {}): AppStore {
     searchPos: BASE,
     hasKnownPos: true,
     hoursAt: Date.now(),
+    departAt: null,
     focusStationId: null,
     stations: { status: 'ready', data: [], activeSource: 'demo', refreshing: false },
     roadReach: {},
@@ -2106,6 +2108,7 @@ describe('the plan is computed once per set of inputs', () => {
     { arrivalTankPct: 20 },
     { plannedStops: {} },
     { hoursAt: base.hoursAt + 300_000 },
+    { departAt: base.hoursAt + 3_600_000 },
   ])('is computed again with %o', (change) => {
     const { plan } = selectRouteAnalysis(base)
     expect(selectRouteAnalysis({ ...base, ...change }).plan).not.toBe(plan)
@@ -2227,6 +2230,64 @@ describe('closed stations', () => {
     expect(a.planStops.map((p) => p.station.id)).toEqual(['open'])
     expect(a.alternatives.map((s) => s.id)).toEqual(['shut'])
     expect(a.hoursAtArrivalById.shut.status.open).toBe(false)
+  })
+
+  describe('when the trip leaves later', () => {
+    const stations = [
+      { ...corridorStation('shut', 1.5, 100), hours: byDay },
+      { ...corridorStation('open', 1.7, 105), hours: always },
+    ]
+    const leaving = (departAt: number | null, hoursAt = NIGHT) =>
+      selectRouteAnalysis(
+        routeApp({ hoursAt, departAt, startTankPct: 30, routeState: readyState(stations) }),
+      )
+    const MORNING = NIGHT + 6.5 * 3_600_000
+
+    it('plans on the hours of that time, and arrives accordingly', () => {
+      const a = leaving(MORNING)
+      expect(a.planStops.map((p) => p.station.id)).toEqual(['shut'])
+      expect(a.hoursAtArrivalById.shut.status.open).toBe(true)
+      expect(a.hoursAtArrivalById.shut.at).toBeGreaterThan(MORNING)
+      vi.useFakeTimers()
+      vi.setSystemTime(NIGHT)
+      const at = (departAt: number | null) => {
+        const { arrival } = leaving(departAt)
+        return arrival?.kind === 'withStops' ? arrival.at : NaN
+      }
+      // Same length, whichever pump: the two stand 5 km apart
+      expect(Math.abs(at(MORNING) - at(null) - (MORNING - NIGHT))).toBeLessThan(10 * 60_000)
+      vi.useRealTimers()
+    })
+
+    it('leaves now once that time has gone by', () => {
+      expect(leaving(NIGHT - 3_600_000).planStops.map((p) => p.station.id)).toEqual(['open'])
+      expect(selectDepartAt({ hoursAt: NIGHT, departAt: NIGHT })).toBeNull()
+      expect(selectDepartAt({ hoursAt: NIGHT, departAt: MORNING })).toBe(MORNING)
+    })
+
+    it('still counts the age of a price from now', () => {
+      const priced = (daysAgo: number) =>
+        stations.map((s) => ({
+          ...s,
+          prices: {
+            diesel: {
+              value: s.id === 'shut' ? 1.5 : 1.7,
+              updatedAt: new Date(NIGHT - daysAgo * 86_400_000).toISOString(),
+            },
+          },
+        }))
+      const ids = (daysAgo: number) =>
+        selectRouteAnalysis(
+          routeApp({
+            hoursAt: NIGHT,
+            departAt: MORNING + 3 * 86_400_000,
+            startTankPct: 30,
+            routeState: readyState([priced(daysAgo)[0], priced(0)[1]]),
+          }),
+        ).planStops.map((p) => p.station.id)
+      expect(ids(29)).toEqual(['shut'])
+      expect(ids(31)).toEqual(['open'])
+    })
   })
 })
 

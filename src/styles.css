@@ -855,6 +855,12 @@ button,
   outline-offset: 2px;
 }
 
+/* The field is transparent: its ring goes around the words under it */
+.app-shell .depart-time:has(input:focus-visible) {
+  outline: 2px solid var(--c-accent);
+  outline-offset: 2px;
+}
+
 /* Leaflet map must inherit the app look */
 .leaflet-container {
   background: var(--c-map-bg);
