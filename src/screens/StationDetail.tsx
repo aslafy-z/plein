@@ -772,7 +772,7 @@ export default function StationDetail() {
           screen. No NavBar below it, so the bar carries the safe-area inset. */}
       <div style={stickyBarStyle()}>
         <button className="press" onClick={() => app.openInMaps(s)} style={ctaStyle()}>
-          {tripOrigin
+          {tripOrigin && driveMin != null
             ? m.sheet_go_there({ duration: durationLabel(driveMin, estimated) })
             : m.sheet_go_there_no_eta()}
         </button>

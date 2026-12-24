@@ -233,7 +233,8 @@ const FALLBACK_MIN_PER_KM = 1.5;
 
 export interface StationTrip {
   distKm: number;
-  driveMin: number;
+  /** Null when nothing measured it and the station is too far for an estimate */
+  driveMin: number | null;
   /** Worked out from the crow-flies distance: the figures carry an « ≈ » */
   estimated: boolean;
 }
@@ -242,7 +243,9 @@ export interface StationTrip {
  * Distance & drive time to a station, ALWAYS on the road scale: measured
  * numbers when the reach matrix covered it, an estimate derived from
  * crow-flies otherwise. The two must never be mixed — the effective-price
- * ranking compares them against each other.
+ * ranking compares them against each other. The estimated time holds at the
+ * speed of a town only: past MAX_RADIUS_KM the road is a fast one, and no
+ * time is given.
  */
 export function roadReachOf(
   crowKm: number,
@@ -251,7 +254,10 @@ export function roadReachOf(
   const distKm = reach?.distanceKm ?? crowKm * CROW_ROAD_FACTOR;
   return {
     distKm,
-    driveMin: Math.max(1, Math.round(reach ? reach.durationMin : distKm * FALLBACK_MIN_PER_KM)),
+    driveMin:
+      !reach && crowKm > MAX_RADIUS_KM
+        ? null
+        : Math.max(1, Math.round(reach ? reach.durationMin : distKm * FALLBACK_MIN_PER_KM)),
     estimated: reach == null,
   };
 }
