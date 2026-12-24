@@ -19,7 +19,11 @@ const TTL_MS = 10 * 60_000;
  * `onPartial`, so a caller that paints from it (« Automatic » fills its list
  * as sources land) sees the same sequence as on a miss.
  */
-export function withGeocodeMemo(inner: GeocodeProvider): GeocodeProvider {
+export function withGeocodeMemo(
+  inner: GeocodeProvider,
+  /** What else the answer depends on: the language, when it names towns in it */
+  context: () => string = () => '',
+): GeocodeProvider {
   const memo = new TtlLru<GeocodeResult[]>(MAX_ENTRIES, TTL_MS);
   return {
     async search(query: string, opts?: GeocodeSearchOptions): Promise<GeocodeResult[]> {
@@ -27,7 +31,7 @@ export function withGeocodeMemo(inner: GeocodeProvider): GeocodeProvider {
       // of the question — to ~11 km, which is finer than any border matters.
       const near = opts?.near;
       const where = near ? `|${near.lat.toFixed(1)},${near.lng.toFixed(1)}` : '';
-      const key = query.trim().toLowerCase() + where;
+      const key = query.trim().toLowerCase() + where + `|${context()}`;
       const hit = memo.get(key);
       if (hit) {
         opts?.onPartial?.(hit);

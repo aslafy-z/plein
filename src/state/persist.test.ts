@@ -197,7 +197,7 @@ describe('loadPersisted shape validation', () => {
     stubBlob({
       favorites: [{ ...favorite, city: 42 }],
       searchHistory: [
-        { label: 'Annecy', point: toulouse, kind: 'planet', at: 'yesterday', country: 'fr' },
+        { label: 'Annecy', point: toulouse, kind: 'planet', at: 'yesterday', country: 'planet' },
       ],
     })
     const out = loadPersisted()
@@ -205,6 +205,13 @@ describe('loadPersisted shape validation', () => {
     expect(out.searchHistory).toEqual([
       { label: 'Annecy', sublabel: '', point: toulouse, kind: 'other', at: 0 },
     ])
+  })
+
+  it('keeps the country of a town the app names itself', () => {
+    const saragosse = { label: 'Saragosse', sublabel: '', point: toulouse, kind: 'locality', at: 1, country: 'es' }
+    const perpinya = { ...saragosse, label: 'Perpinyà', country: 'fr' }
+    stubBlob({ searchHistory: [saragosse, perpinya] })
+    expect(loadPersisted().searchHistory).toEqual([saragosse, perpinya])
   })
 
   it('range-checks the trips folded in from the retired recents', () => {

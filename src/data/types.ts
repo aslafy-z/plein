@@ -273,10 +273,10 @@ export interface GeocodeResult {
    * where a place is themselves (a département, a province) — proper nouns no
    * locale translates. The Andorran one returns the parish alone and the
    * Portuguese one an OSM district, so the country is the app's own word and
-   * belongs to the catalog. Spain is named only when `sublabel` is empty: the
-   * province of Zaragoza says nothing more than the town.
+   * belongs to the catalog. France and Spain are named only when `sublabel` is
+   * empty: the province of Zaragoza says nothing more than the town.
    */
-  country?: 'ad' | 'pt' | 'lu' | 'es';
+  country?: GeocodeCountry;
   /** Postcodes the query may name (`queryCoverage`) — never shown */
   postcode?: string;
   kind: PlaceKind;

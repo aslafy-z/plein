@@ -149,6 +149,8 @@ export function placeSublabel(place: GeocodeResult): string {
         : m.place_luxembourg();
     case 'es':
       return place.sublabel || m.place_spain();
+    case 'fr':
+      return place.sublabel || m.place_france();
     default:
       return place.sublabel;
   }
