@@ -5,7 +5,7 @@
 // Points: the BAN for France, Photon (OpenStreetMap) for the other countries.
 import { haversineKm } from '../lib/geo';
 import type { Locale } from '../paraglide/runtime.js';
-import { nameBegins, placeKey } from './geocodeRank';
+import { allowsEnye, isName, nameBegins, placeKey } from './geocodeRank';
 import type { GeocodeCountry, GeocodeResult } from './types';
 
 interface Town {
@@ -24,12 +24,14 @@ interface Town {
 const TOWNS: readonly Town[] = [
   { country: 'es', at: [41.6521, -0.8809], own: 'Zaragoza', names: { fr: 'Saragosse', ca: 'Saragossa', pt: 'Saragoça' } },
   { country: 'es', at: [41.3826, 2.1771], own: 'Barcelona', names: { fr: 'Barcelone' } },
+  { country: 'es', at: [41.3595, 2.0996], own: 'L\'Hospitalet de Llobregat', names: { es: 'Hospitalet de Llobregat' } },
   { country: 'es', at: [41.9793, 2.8199], own: 'Girona', names: { fr: 'Gérone', es: 'Gerona' } },
   { country: 'es', at: [41.6148, 0.6268], own: 'Lleida', names: { fr: 'Lérida', es: 'Lérida', pt: 'Lérida' } },
   { country: 'es', at: [41.1172, 1.2546], own: 'Tarragona', names: { fr: 'Tarragone' } },
   { country: 'es', at: [42.2666, 2.9638], own: 'Figueres', names: { es: 'Figueras' } },
   { country: 'es', at: [42.4208, 2.8728], own: 'La Jonquera', names: { es: 'La Junquera' } },
   { country: 'es', at: [43.3224, -1.9839], own: 'San Sebastián', names: { fr: 'Saint-Sébastien', ca: 'Sant Sebastià' }, also: ['Donostia', 'Donostia / San Sebastián'], shared: ['Saint-Sébastien'] },
+  { country: 'es', at: [43.3383, -1.7888], own: 'Irun', names: { es: 'Irún' } },
   { country: 'es', at: [42.8182, -1.6440], own: 'Pamplona', names: { fr: 'Pampelune' }, also: ['Iruña', 'Pamplona / Iruña'] },
   { country: 'es', at: [43.2630, -2.9350], own: 'Bilbao', names: { pt: 'Bilbau' }, also: ['Bilbo'] },
   { country: 'es', at: [42.8465, -2.6724], own: 'Vitoria-Gasteiz', names: { es: 'Vitoria', ca: 'Vitòria' }, also: ['Gasteiz'] },
@@ -99,6 +101,8 @@ const SAME_TOWN_KM = 15;
 export interface TownMatch {
   row: GeocodeResult;
   country: GeocodeCountry;
+  /** The text is one of the town's names, not just its start */
+  whole: boolean;
   /** The text is one of the town's names, whole, and no other town's */
   certain: boolean;
   /** The text is the town's own name or its start, which the source of its country knows */
@@ -113,8 +117,8 @@ const spellings = (town: Town): string[] => [
   ...(town.also ?? []),
 ];
 
-/** « jonquera » finds « La Jonquera » */
-const withoutArticle = (name: string): string => name.replace(/^(?:la|le|el|a) /i, '');
+/** « jonquera » finds « La Jonquera », « hospitalet » « L'Hospitalet » */
+const withoutArticle = (name: string): string => name.replace(/^(?:(?:la|le|el|a) |l')/i, '');
 
 /**
  * The town the text typed names in any of the app's languages, called by its
@@ -124,8 +128,9 @@ const withoutArticle = (name: string): string => name.replace(/^(?:la|le|el|a) /
 export function findTown(query: string, locale: Locale): TownMatch | null {
   const typed = placeKey(query);
   if (typed.replace(/ /g, '').length < MIN_LETTERS) return null;
-  const named = (name: string) => placeKey(name) === typed || placeKey(withoutArticle(name)) === typed;
-  const begins = (name: string) => nameBegins(name, query) || nameBegins(withoutArticle(name), query);
+  const named = (name: string) => isName(name, query) || isName(withoutArticle(name), query);
+  const begins = (name: string) =>
+    allowsEnye(name, query) && (nameBegins(name, query) || nameBegins(withoutArticle(name), query));
   let town = TOWNS.find((t) => spellings(t).some(named));
   const whole = town !== undefined;
   if (!town) {
@@ -139,6 +144,7 @@ export function findTown(query: string, locale: Locale): TownMatch | null {
   return {
     row: { label: names[locale] ?? own, sublabel: '', country, point, kind: 'locality' },
     country,
+    whole,
     certain: whole && !shared?.some(named),
     local: begins(own),
     covers: (result) =>

@@ -6,7 +6,7 @@
 // (`GeopfPoiGeocodeProvider`): one mixed request would make addresses and
 // points of interest compete for a single page.
 import { IS_DEV } from '../../lib/env';
-import { rankByKind } from '../geocodeRank';
+import { queryCoverage, rankByKind } from '../geocodeRank';
 import type { GeocodeProvider, GeocodeResult, PlaceKind } from '../types';
 
 const ENDPOINT = (IS_DEV ? '/proxy/geopf' : 'https://data.geopf.fr') + '/geocodage/search';
@@ -15,6 +15,9 @@ const MIN_QUERY = 3;
 // The list scrolls, so ask for more than a screenful: the BAN sorts by
 // relevance and we then re-sort by kind, which needs candidates to work with.
 const MAX_RESULTS = 12;
+/** The towns asked for on their own, and how long the list waits for them */
+const MAX_TOWNS = 3;
+const TOWNS_TIMEOUT_MS = 3000;
 
 interface BanFeature {
   properties?: {
@@ -54,12 +57,30 @@ function coord(feature: BanFeature): { lat: number; lng: number } | null {
 }
 
 export class BanGeocodeProvider implements GeocodeProvider {
+  /**
+   * The mixed answer fills up with the streets and hamlets that match best, and
+   * « puy en velay » gives none of its rows to Le Puy-en-Velay. So the towns are
+   * asked for on their own as well, and the ones that say the whole text join
+   * the list. When that request fails, the mixed answer stands alone.
+   */
   async search(query: string): Promise<GeocodeResult[]> {
     const q = query.trim();
     if (q.length < MIN_QUERY) return [];
-    const params = new URLSearchParams({ q, index: 'address', limit: String(MAX_RESULTS) });
+    const [mixed, towns] = await Promise.all([
+      this.ask(q, { limit: String(MAX_RESULTS) }, TIMEOUT_MS),
+      this.ask(q, { limit: String(MAX_TOWNS), type: 'municipality' }, TOWNS_TIMEOUT_MS).catch(() => []),
+    ]);
+    return rankByKind([...mixed, ...towns.filter((town) => queryCoverage(q, town) === 1)], q);
+  }
+
+  private async ask(
+    q: string,
+    options: Record<string, string>,
+    timeoutMs: number,
+  ): Promise<GeocodeResult[]> {
+    const params = new URLSearchParams({ q, index: 'address', ...options });
     const res = await fetch(`${ENDPOINT}?${params.toString()}`, {
-      signal: AbortSignal.timeout(TIMEOUT_MS),
+      signal: AbortSignal.timeout(timeoutMs),
     });
     if (!res.ok) throw new Error(`BAN HTTP ${res.status}`);
     const json = (await res.json()) as { features?: BanFeature[] };
@@ -82,6 +103,6 @@ export class BanGeocodeProvider implements GeocodeProvider {
         ...(typeof postcode === 'string' ? { postcode } : {}),
       });
     }
-    return rankByKind(out, q);
+    return out;
   }
 }

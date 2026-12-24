@@ -84,6 +84,16 @@ export function nameContains(name: string, typed: string): boolean {
   return typedKeys(typed).some((text) => key.includes(text));
 }
 
+const hasEnye = (text: string): boolean => /ñ/i.test(text.normalize('NFC'));
+
+/** Accents are optional, but a typed « ñ » asks for one: « iruñ » is the start of Iruña, not Irun */
+export const allowsEnye = (name: string, typed: string): boolean => !hasEnye(typed) || hasEnye(name);
+
+/** Whether `text` is the name itself, whole */
+export function isName(name: string, text: string): boolean {
+  return placeKey(name) === placeKey(text) && allowsEnye(name, text);
+}
+
 /** Whether `name` begins with the text typed */
 export function nameBegins(name: string, typed: string): boolean {
   const key = placeKey(name);
@@ -223,7 +233,14 @@ export function mergeByKind(
   return out.sort((a, b) => coverage.get(b)! - coverage.get(a)!);
 }
 
-/** Single-source flavour of `mergeByKind`: reorder and deduplicate one list. */
+/**
+ * Single-source flavour of `mergeByKind`: reorder and deduplicate one list. At
+ * equal coverage and kind, a name with the last word typed in full comes before
+ * one that only begins with it: « touquet » is Le Touquet-Paris-Plage before
+ * Touquettes.
+ */
 export function rankByKind(results: GeocodeResult[], query?: string): GeocodeResult[] {
-  return mergeByKind([results], query);
+  const last = spellOut(words(query ?? '').pop() ?? '');
+  const inFull = (r: GeocodeResult) => words(r.label).map(spellOut).includes(last);
+  return mergeByKind([[...results.filter(inFull), ...results.filter((r) => !inFull(r))]], query);
 }

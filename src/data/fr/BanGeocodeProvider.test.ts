@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { BAN_ANSWERS } from './banAnswers.testdata'
+import { BAN_ANSWERS, BAN_TOWNS } from './banAnswers.testdata'
 import { BanGeocodeProvider } from './BanGeocodeProvider'
 
 const feature = (label: string, type: string, extra: Record<string, unknown> = {}) => ({
@@ -59,6 +59,44 @@ describe('BanGeocodeProvider', () => {
       vi.fn(async () => ({ ok: false, status: 503, json: async () => ({}) }) as Response),
     )
     await expect(provider.search('bayonne')).rejects.toThrow(/503/)
+  })
+})
+
+describe('the towns asked for on their own', () => {
+  /** The recorded answers, or a refusal of the towns alone */
+  const stubBoth = (query: string, townsAnswer = true) =>
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        const towns = String(url).includes('type=municipality')
+        const features = (towns ? BAN_TOWNS : BAN_ANSWERS)[query]
+        const ok = !towns || townsAnswer
+        return { ok, status: ok ? 200 : 503, json: async () => ({ features }) } as Response
+      }),
+    )
+
+  it.each([
+    ['mont saint michel', 'Le Mont-Saint-Michel'],
+    ['puy en velay', 'Le Puy-en-Velay'],
+    ['touquet', 'Le Touquet-Paris-Plage'],
+    ['toul', 'Toul'],
+  ])('answers « %s » with %s first', async (query, town) => {
+    stubBoth(query)
+    const [first] = await provider.search(query)
+    expect([first.label, first.kind]).toEqual([town, 'locality'])
+  })
+
+  it('leaves out the towns that say only a part of the text, and the doubles', async () => {
+    stubBoth('mont saint michel')
+    const labels = (await provider.search('mont saint michel')).map((r) => r.label)
+    expect(labels).not.toContain('Saint-Michel')
+    stubBoth('toul')
+    expect((await provider.search('toul')).filter((r) => r.label === 'Toul')).toHaveLength(1)
+  })
+
+  it('does without them when that request fails', async () => {
+    stubBoth('puy en velay', false)
+    expect(await provider.search('puy en velay')).toHaveLength(12)
   })
 })
 

@@ -40,7 +40,7 @@ import { travelMatrixKey, type RouteState } from './routePipeline';
 import { fuelOutage, isLiveOutage } from '../lib/outages';
 import { distinctNames } from '../lib/stationNames';
 import { isOldPrice, isOutdatedPrice } from '../lib/priceAge';
-import { knownClosed, stationClockZone, stationOpenStatus, type OpenStatus } from '../lib/hours';
+import { arrivalClockZone, knownClosed, stationClockZone, stationOpenStatus, type OpenStatus } from '../lib/hours';
 import { stationCountry, type StationCountry } from '../data/stationIds';
 import type { Route } from '../data/types';
 import type { AppStore, RouteMode, SortMode } from './store';
@@ -1520,8 +1520,8 @@ export interface RouteAnalysis {
   /** The departure tank runs dry before the arrival */
   showLimit: boolean;
   arrival: ArrivalEstimate | null;
-  /** The clock of the destination, read off the station nearest to it. The
-      device's when undefined. */
+  /** The clock of the destination (`arrivalClockZone`). The device's when
+      undefined. */
   arrivalTimeZone?: string;
   /** Stops the user picked by hand — constrained into the plan */
   plannedStops: RouteStation[];
@@ -1750,7 +1750,8 @@ export function selectRouteAnalysis(app: AppStore): RouteAnalysis {
       if (!nearestToEnd || fromEnd(s) < fromEnd(nearestToEnd)) nearestToEnd = s;
     }
   }
-  const arrivalTimeZone = nearestToEnd && stationClockZone(nearestToEnd);
+  const end = route?.polyline[route.polyline.length - 1];
+  const arrivalTimeZone = end && arrivalClockZone(end, nearestToEnd);
 
   let arrival: ArrivalEstimate | null = null;
   // Past the last price, the stops to come are not known, nor is the time
