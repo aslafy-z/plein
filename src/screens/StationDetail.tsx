@@ -37,7 +37,7 @@ import {
 import { routeBusy } from '../state/routePipeline';
 import { priceReportUrl, stationCountry } from '../data/stationIds';
 import { fmtPrice, distLabel, agoLabel, durationLabel, pastDayLabel } from '../lib/format';
-import { fuelLabel, openStatusLabel, outageNote, serviceList } from '../lib/labels';
+import { fuelLabel, openStatusLabel, outageNote, priceMoveLabel, serviceList } from '../lib/labels';
 import { dormantSince, fuelOutage } from '../lib/outages';
 import { SHEET_WIDTH, useIsDesktop } from '../lib/layout';
 import { returnFocus } from '../lib/focus';
@@ -46,6 +46,7 @@ import { pinInitialsHtml } from '../lib/text';
 import PriceNote from '../components/PriceNote';
 import { m } from '../paraglide/messages.js';
 import { isOldPrice } from '../lib/priceAge';
+import { favoriteMove } from '../lib/favoriteRows';
 import { stationOpenStatus } from '../lib/hours';
 import { brandIconSrc } from '../lib/brandIcons';
 import { addBasemap } from '../lib/tiles';
@@ -294,6 +295,7 @@ export default function StationDetail() {
   const leadOutage = fuelOutage(s, app.fuel);
   const leadOld = isOldPrice(leadPrice, app.fuel, app.hoursAt);
   const leadTier = isRoute ? routeStationTier(app, routeSt!) : loadedStationTier(app, s.id);
+  const leadMove = app.isFavorite(s.id) && !leadOutage ? favoriteMove(app, s) : null;
   const leadAgo = leadPrice?.updatedAt ? agoLabel(leadPrice.updatedAt) : null;
 
   // Comparison set per fuel: stations along the route, or the stations
@@ -605,6 +607,11 @@ export default function StationDetail() {
                   <span style={{ fontSize: TYPE.title }}> €</span>
                 </div>
                 <PriceNote price={leadPrice} />
+                {leadMove && (
+                  <div data-testid="lead-move" style={{ color: C.mut, fontSize: TYPE.fact, marginTop: 2 }}>
+                    {priceMoveLabel(leadMove)}
+                  </div>
+                )}
               </div>
             ) : (
               <div

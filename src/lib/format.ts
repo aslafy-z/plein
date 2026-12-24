@@ -152,6 +152,18 @@ export function dayMonthLabel(ms: number): string {
   return f.format(new Date(ms));
 }
 
+const weekdayFormats = new Map<string, Intl.DateTimeFormat>();
+
+/** « lundi » in French */
+export function weekdayLabel(ms: number): string {
+  let f = weekdayFormats.get(getLocale());
+  if (!f) {
+    f = new Intl.DateTimeFormat(getLocale(), { weekday: 'long' });
+    weekdayFormats.set(getLocale(), f);
+  }
+  return f.format(new Date(ms));
+}
+
 /** `dayMonthLabel`, with the year when it is not the current one */
 export function pastDayLabel(ms: number, now = Date.now()): string {
   const d = new Date(ms);
