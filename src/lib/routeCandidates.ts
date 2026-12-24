@@ -8,11 +8,20 @@
 // destination must never evict every reachable station near the departure.
 import { cumulativeKm, nearestOnPolyline } from './geo';
 import type { Route, RouteStation, Station } from '../data/types';
-import { CROW_ROAD_FACTOR, priceMilliPerLitre } from './fuelEconomics';
+import {
+  CROW_ROAD_FACTOR,
+  VALUE_OF_TIME_CENTS_PER_MIN,
+  priceMilliPerLitre,
+} from './fuelEconomics';
 import type { PlanQuality, TravelLeg } from './routeOptimizer';
 
 /** Off-route access speed of the estimated model (~40 km/h local roads) */
 const OFF_ROUTE_MIN_PER_KM = 1.5;
+
+/** Estimated access to a station, there and back: crow-flies lifted to the
+    road scale, at local-road speed. None for one beside the road. */
+const detourMinutes = (offRouteKm: number): number =>
+  offRouteKm < 0.4 ? 0 : offRouteKm * CROW_ROAD_FACTOR * OFF_ROUTE_MIN_PER_KM * 2;
 
 /**
  * Project a corridor onto the route: km along it (on the route's OWN distance
@@ -35,12 +44,8 @@ export function projectCorridor(route: Route, stations: readonly Station[]): Rou
       ...st,
       kmAlong: near.alongKm * scale,
       offRouteKm: near.distKm,
-      // Estimated access: crow-flies lifted to the road scale, there and back
-      // at local-road speed — the display fallback until routed legs exist.
-      detourMin:
-        near.distKm < 0.4
-          ? 0
-          : Math.max(1, Math.round(near.distKm * CROW_ROAD_FACTOR * OFF_ROUTE_MIN_PER_KM * 2)),
+      // The display fallback until routed legs exist
+      detourMin: near.distKm < 0.4 ? 0 : Math.max(1, Math.round(detourMinutes(near.distKm))),
     };
   });
 }
@@ -82,8 +87,15 @@ const byRoute = (a: RouteCandidate, b: RouteCandidate) =>
 /** Aimed bucket width — a bucket per ~50 km of route, bounded below */
 const BUCKET_TARGET_KM = 50;
 const MAX_BUCKETS = 12;
-/** Reachable-from-departure stations always kept (cheapest first) */
+/** Reachable-from-departure stations always kept (best value first) */
 const FIRST_WINDOW_KEEP = 4;
+/** What a stop is taken to buy when stations are compared before any plan */
+const TYPICAL_FILL_LITRES = 30;
+
+/** What stopping there comes to, in cents: the fuel and the minutes of the detour */
+const stopCostCents = (c: RouteCandidate): number =>
+  (c.priceMilli * TYPICAL_FILL_LITRES) / 10 +
+  detourMinutes(c.offRouteKm) * VALUE_OF_TIME_CENTS_PER_MIN;
 /** ~110 m grid — two pumps this close at the same price are one candidate */
 const DEDUPE_DECIMALS = 3;
 
@@ -155,10 +167,13 @@ export function selectRouteCandidates(
   // whatever order the corridor arrived in.
   const deduped = [...byCell.values()].sort(byRoute);
 
-  /** Open or unknown first, then the cheapest, then the closest to the road:
-      a country with one price for all has nothing else to tell them apart */
-  const byPrice = (a: RouteCandidate, b: RouteCandidate) =>
+  /** Open or unknown first, then what the stop comes to: a bargain far from the
+      road must not take the place of a pump as good beside it. At the same cost
+      the cheapest, then the closest to the road, which is all that tells apart
+      the stations of a country with one price for all. */
+  const byValue = (a: RouteCandidate, b: RouteCandidate) =>
     heldBackRank(a) - heldBackRank(b) ||
+    stopCostCents(a) - stopCostCents(b) ||
     a.priceMilli - b.priceMilli ||
     a.offRouteKm - b.offRouteKm ||
     (a.station.id < b.station.id ? -1 : 1);
@@ -177,19 +192,19 @@ export function selectRouteCandidates(
   }
 
   // 2. The first mandatory stopping window: with a low departure tank these
-  //    are the only stations that can ever start a plan — keep the cheapest
+  //    are the only stations that can ever start a plan — keep the best
   //    reachable ones ahead of any bucket fill.
   const reachableFirst = deduped
     .filter((c) => c.projectionKm + c.offRouteKm * CROW_ROAD_FACTOR <= opts.firstWindowKm)
-    .sort(byPrice);
+    .sort(byValue);
   for (const c of reachableFirst.slice(0, FIRST_WINDOW_KEEP)) {
     if (picked.size >= opts.maxCandidates) break;
     take(c);
   }
 
-  // 3. Distance buckets along the route, filled round-robin: cheapest first,
-  //    with each bucket's closest-to-route station promoted so a bucket never
-  //    holds only far-off-road bargains.
+  // 3. Distance buckets along the route, filled round-robin: best value
+  //    first, with each bucket's closest-to-route station promoted for the
+  //    trips that want the least detour.
   const bucketCount = Math.max(1, Math.min(MAX_BUCKETS, Math.ceil(route.distanceKm / BUCKET_TARGET_KM)));
   const bucketWidth = route.distanceKm / bucketCount;
   const buckets: RouteCandidate[][] = Array.from({ length: bucketCount }, () => []);
@@ -197,7 +212,7 @@ export function selectRouteCandidates(
     buckets[Math.min(bucketCount - 1, Math.floor(c.projectionKm / bucketWidth))].push(c);
   }
   const bucketQueues = buckets.map((list) => {
-    const queue = [...list].sort(byPrice);
+    const queue = [...list].sort(byValue);
     const closest = [...list].sort(
       (a, b) =>
         heldBackRank(a) - heldBackRank(b) ||

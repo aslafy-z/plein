@@ -71,6 +71,34 @@ describe('selectRouteCandidates', () => {
     expect(ids(night)).toHaveLength(4)
   })
 
+  it('ranks a stretch by what the stop comes to, the detour included', () => {
+    const stations = [
+      station('far-bargain', 20, 1.6, 5),
+      station('beside', 25, 1.62, 0.5),
+      station('dear-on-road', 30, 1.9),
+    ]
+    const ids = (maxCandidates: number, firstWindowKm: number) =>
+      candidatesFor(northRoute(50), stations, { maxCandidates, firstWindowKm }).map((c) => c.station.id)
+    // The best value first, then the nearest to the road
+    expect(ids(1, 0)).toEqual(['beside'])
+    expect(ids(2, 0)).toEqual(['beside', 'dear-on-road'])
+    expect(ids(3, 0)).toEqual(['far-bargain', 'beside', 'dear-on-road'])
+    // Within reach of the departure too
+    expect(ids(1, 50)).toEqual(['beside'])
+  })
+
+  it('takes the bargain when it is worth the detour', () => {
+    const stations = [station('far-bargain', 20, 1.6, 1), station('beside', 25, 1.7, 0.2)]
+    const picked = candidatesFor(northRoute(50), stations, { maxCandidates: 1, firstWindowKm: 0 })
+    expect(picked.map((c) => c.station.id)).toEqual(['far-bargain'])
+  })
+
+  it('keeps the nearest where one price is set for all', () => {
+    const stations = [station('a-far', 20, 1.7, 4), station('b-near', 25, 1.7, 0.2), station('c-on-road', 30, 1.7)]
+    const picked = candidatesFor(northRoute(50), stations, { maxCandidates: 1, firstWindowKm: 0 })
+    expect(picked.map((c) => c.station.id)).toEqual(['c-on-road'])
+  })
+
   it('keeps only priced stations projected inside the route', () => {
     const route = northRoute(200)
     const stations = [
