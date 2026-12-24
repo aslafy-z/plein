@@ -234,6 +234,12 @@ stays the phone's own (the store asks `DESKTOP_QUERY`, the width alone).
   swaps a map to OSM (no style in 12 s, the style failing, repeated tile
   errors, no tile in 25 s after the style) — a sprite or a font range
   failing does not — and the debug overlay's `fallbackReason` says which.
+- **The map loads little ahead of the reader** (`prefetchPyramid` in
+  `src/lib/tiles.ts`): it is their data plan. Two levels out and one in on the
+  vector map, once the prices have landed or failed (`setPricesPending`, said
+  by the store), never with data saving or on a slow link
+  (`src/lib/warmGate.ts`). The OpenStreetMap fallback warms nothing: its tile
+  policy forbids it, beyond the one ring around the view.
 - **A card's or sheet's secondary actions are `ActionPill`s**
   (`src/components/ActionPill.tsx`): Share, Edit, Reset, close, deselect,
   favorite in a header, « Settings › » at the end of a summary card. A tonal
