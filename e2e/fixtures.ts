@@ -344,6 +344,40 @@ export async function leaveWelcome(
   await page.getByRole('button', { name: button, exact: true }).click()
 }
 
+/** The dots seen in these rows with nothing on their right, on their own line */
+export const loneDots = (page: Page, testId: string) =>
+  page.getByTestId(testId).evaluateAll((rows) =>
+    rows.flatMap((row) => {
+      const marks: { text: string; box: DOMRect; line: Element; shown: boolean }[] = []
+      const walker = document.createTreeWalker(row, NodeFilter.SHOW_TEXT)
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        const parent = node.parentElement!
+        const clip = parent.closest('[style*="clip-path"]')?.getBoundingClientRect()
+        ;[...node.textContent!].forEach((text, i) => {
+          if (!text.trim()) return
+          const range = document.createRange()
+          range.setStart(node!, i)
+          range.setEnd(node!, i + 1)
+          const box = range.getBoundingClientRect()
+          marks.push({ text, box, line: parent.closest('div')!, shown: !clip || box.right > clip.left })
+        })
+      }
+      return marks
+        .filter((dot) => dot.text === '·' && dot.shown)
+        .filter(
+          (dot) =>
+            !marks.some(
+              (other) =>
+                other !== dot &&
+                other.line === dot.line &&
+                other.box.left >= dot.box.right &&
+                Math.abs(other.box.top - dot.box.top) < 4,
+            ),
+        )
+        .map(() => row.textContent!)
+    }),
+  )
+
 /** The Filters button of the map, with this many filters on, or any number */
 export const filtersChip = (page: Page, active?: number) =>
   page.getByRole('button', {
