@@ -41,6 +41,23 @@ test('a station pin is a button named after its station and price', async ({ pag
   await expect(page.locator(NAMELESS_TAB_STOP)).toHaveCount(0)
 })
 
+test('Enter and Space on a pin select its station, and the focus stays on it', async ({ page }) => {
+  await gotoMap(page)
+  const card = page.locator('[data-opens-station]').first()
+  await expect(card).toContainText('Station U · Croix-Blanche')
+
+  for (const [key, name] of [
+    ['Enter', 'Carrefour Market'],
+    ['Space', 'Station U · Croix-Blanche'],
+  ]) {
+    const pin = page.locator(`.leaflet-marker-icon[aria-label^="${name}, "]`)
+    await pin.focus()
+    await page.keyboard.press(key)
+    await expect(card).toContainText(name)
+    await expect(pin).toBeFocused()
+  }
+})
+
 test('on the route map only the stop pins are tab stops, and they are named', async ({ page }) => {
   await gotoMap(page)
   await page.getByText('Route', { exact: true }).click()
