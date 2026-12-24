@@ -108,6 +108,8 @@ test.describe('window', () => {
         await expect(input).toHaveValue(new RegExp(place))
         await expect(input).toBeFocused()
         await expect(page.getByTestId('search-suggestions')).toHaveCount(0)
+        // The next letter would replace the name
+        await expect.poll(() => input.evaluate((el: HTMLInputElement) => el.value.slice(el.selectionStart!, el.selectionEnd!))).toMatch(new RegExp(`^${place}`))
       }
     })
   })

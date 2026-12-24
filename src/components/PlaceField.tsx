@@ -237,9 +237,14 @@ export default function PlaceField(props: PlaceFieldProps) {
       inputRef.current?.blur();
       return;
     }
+    const input = inputRef.current;
     settling.current = true;
-    inputRef.current?.focus();
+    input?.focus();
     settling.current = false;
+    // The next letter starts another place, once the name picked is written
+    requestAnimationFrame(() => {
+      if (document.activeElement === input) input?.select();
+    });
   };
 
   // Opening the phone panel focuses its field; closing clears it and drops
