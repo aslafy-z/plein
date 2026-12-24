@@ -12,8 +12,8 @@ const CENTERED_ON_USER_PX = 32;
 
 /**
  * What the recenter control reports about the user's dot, against the VISIBLE
- * map — the stage minus the floating panel (desktop) and the bottom sheet
- * (phone): a dot hidden behind the sheet is not on screen, whatever
+ * map — the stage minus the floating panel (desktop), the bottom sheet and
+ * the fields at the top (phone): a dot hidden behind the sheet is not on screen, whatever
  * `map.getBounds()` says. `onScreen` counts the halo's own radius, so a dot
  * half cut by an edge reads as away rather than as here.
  */
@@ -22,16 +22,17 @@ export function userViewState(
   pos: GeoPoint,
   leftInset: number,
   bottomInset: number,
+  topInset: number,
 ): { onScreen: boolean; centered: boolean } {
   const p = map.latLngToContainerPoint([pos.lat, pos.lng]);
   const size = map.getSize();
   const r = USER_DOT_SIZE / 2;
-  const mid = L.point((size.x + leftInset) / 2, (size.y - bottomInset) / 2);
+  const mid = L.point((size.x + leftInset) / 2, (size.y + topInset - bottomInset) / 2);
   return {
     onScreen:
       p.x - r >= leftInset &&
       p.x + r <= size.x &&
-      p.y - r >= 0 &&
+      p.y - r >= topInset &&
       p.y + r <= size.y - bottomInset,
     centered: p.distanceTo(mid) <= CENTERED_ON_USER_PX,
   };

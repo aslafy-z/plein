@@ -30,11 +30,11 @@ export interface LeafletShell {
   /** Inset-aware fit — pads past the floating panel, the bottom sheet and
       the top overlay so the bounds land in the VISIBLE part of the map. Asked
       for while the map is zooming, it runs as soon as that zoom lands. */
-  fitBounds(bounds: L.LatLngBounds, opts?: { pad?: number; maxZoom?: number }): void;
+  fitBounds(bounds: L.LatLngBounds, opts?: { pad?: number; padY?: number; maxZoom?: number }): void;
   /** Pan so that the point lands in the middle of the VISIBLE map. Waits for
       a zoom to land, like `fitBounds`. */
   panToVisible(point: { lat: number; lng: number }, opts?: { animate?: boolean }): void;
-  /** Center of the VISIBLE map — the stage minus the floating panel */
+  /** Center of the VISIBLE map — the stage minus what covers its edges */
   visibleCenterPoint(map: L.Map): L.Point;
 }
 
@@ -44,10 +44,8 @@ export interface LeafletShellOptions {
   /** Width of the floating panel covering the map's left edge (desktop) */
   leftInset?: number;
   /**
-   * Height of whatever floats over the map's TOP edge (the route's endpoint
-   * fields). Fits only: a route runs right up to its bounds, so its departure
-   * or arrival pin landed behind the fields — while the centering math stays
-   * on the two big covers, a thin strip does not move « the middle ».
+   * Height of whatever floats over the map's TOP edge (phone): the search, the
+   * chips and the position notice, or the route's endpoint fields
    */
   topInset?: number;
   /**
@@ -114,6 +112,7 @@ export function useLeafletMap(options: LeafletShellOptions): LeafletShell {
           return;
         }
         const pad = opts?.pad ?? 26;
+        const padY = opts?.padY ?? pad;
         // The fit's own move/zoom events must not read as a user takeover
         programmaticUntilRef.current = Date.now() + PROGRAMMATIC_MS;
         // A pan, a jump or a view already right says so before `fitBounds`
@@ -124,8 +123,8 @@ export function useLeafletMap(options: LeafletShellOptions): LeafletShell {
         };
         map.on('movestart moveend', onMove);
         map.fitBounds(bounds, {
-          paddingTopLeft: [pad + leftInsetRef.current, pad + topInsetRef.current],
-          paddingBottomRight: [pad, pad + bottomInsetRef.current],
+          paddingTopLeft: [pad + leftInsetRef.current, padY + topInsetRef.current],
+          paddingBottomRight: [pad, padY + bottomInsetRef.current],
           ...(opts?.maxZoom != null ? { maxZoom: opts.maxZoom } : null),
         });
         map.off('movestart moveend', onMove);
@@ -145,15 +144,15 @@ export function useLeafletMap(options: LeafletShellOptions): LeafletShell {
         map.panTo(map.unproject(map.project([point.lat, point.lng], z).subtract(offset), z), opts);
       },
       visibleCenterPoint(map) {
-        // Both insets count: the floating panel covers the LEFT edge on
-        // desktop, the bottom sheet the BOTTOM edge on a phone. Ignoring the
-        // sheet made every « center of what the user sees » land half a sheet
+        // Every inset counts: the floating panel covers the LEFT edge on
+        // desktop, the bottom sheet the BOTTOM edge on a phone and the search
+        // its TOP one. Ignoring the sheet made every « center of what the user sees » land half a sheet
         // too low — the circle glide absorbed that gap on the first small pan
         // and the whole search zone drifted under the sheet.
         const size = map.getSize();
         return L.point(
           (size.x + leftInsetRef.current) / 2,
-          (size.y - bottomInsetRef.current) / 2,
+          (size.y + topInsetRef.current - bottomInsetRef.current) / 2,
         );
       },
     };
