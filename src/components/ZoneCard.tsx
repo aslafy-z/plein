@@ -104,6 +104,12 @@ export default function ZoneCard({ handle }: { handle?: ReactNode }) {
   );
 
   const stateKey = shown ? 'card' : selectZoneLoading(app) ? 'loading' : 'empty';
+  // The card fades in over the loading or the empty state, not on a screen come
+  // back to
+  const cardWasThere = useRef(shown != null);
+  useEffect(() => {
+    if (!shown) cardWasThere.current = false;
+  }, [shown]);
   const { lastError } = app.stations;
   const loadedCount = useLoadedCount(selectZoneLoading(app), selectVisible(app).length);
 
@@ -113,7 +119,7 @@ export default function ZoneCard({ handle }: { handle?: ReactNode }) {
         // The handle carries the top padding when there is one (the phone
         // sheet); without it the kicker would sit flush against the edge.
         <div
-          className="sheet-swap"
+          className={cardWasThere.current ? undefined : 'sheet-swap'}
           style={{ padding: handle ? '0 20px 18px' : '16px 20px 18px' }}
         >
           {handle}

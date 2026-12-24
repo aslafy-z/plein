@@ -278,8 +278,8 @@ export default function ZoneList({
             ...panelRowStyle(isFocus),
             padding: '6px 12px',
             // A fresh zone's rows cascade in (list-enter, styles.css); the
-            // stagger caps at 8 so a long list never queues below the fold.
-            ['--stagger' as string]: `${Math.min(i, 8) * 30}ms`,
+            // stagger caps at 120ms so a long list never queues below the fold.
+            ['--stagger' as string]: `${Math.min(i, 8) * 15}ms`,
           };
 
           return (
