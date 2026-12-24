@@ -189,6 +189,8 @@ export const accentPill = (): CSSProperties => ({
   fontWeight: 800,
   letterSpacing: '.01em',
   borderRadius: BUTTON_RADIUS,
+  // Nothing, but under forced colors (styles.css), where the fill is dropped
+  border: 'var(--filled-line)',
   minHeight: 44,
   padding: '10px 22px',
   textAlign: 'center',
@@ -324,6 +326,8 @@ export const ctaStyle = (enabled = true): CSSProperties => ({
   fontWeight: 800,
   letterSpacing: '.01em',
   borderRadius: BUTTON_RADIUS,
+  // Nothing, but under forced colors (styles.css), where the fill is dropped
+  border: 'var(--filled-line)',
   padding: '16px 0',
   textAlign: 'center',
   cursor: enabled ? 'pointer' : 'default',

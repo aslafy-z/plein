@@ -1296,6 +1296,54 @@ button,
   animation-timing-function: var(--ease-in-out);
 }
 
+/* Windows' high contrast. The browser drops every background and shadow, so
+   what they alone say is said again here with the reader's own colors. The
+   app sets its colors inline, hence the !important. */
+:root {
+  --filled-line: 0 none;
+}
+@media (forced-colors: active) {
+  :root {
+    --filled-line: 1px solid ButtonText;
+  }
+  /* What is chosen. Without `none`, the browser paints a box of the page's
+     color behind the text. */
+  :is([aria-pressed='true'], [aria-current='page']) {
+    forced-color-adjust: none;
+    /* The icons */
+    --c-accent: HighlightText;
+    --c-nav-bg: Highlight;
+    background: Highlight !important;
+    outline-color: CanvasText !important;
+  }
+  :is([aria-pressed='true'], [aria-current='page']),
+  :is([aria-pressed='true'], [aria-current='page']) * {
+    color: HighlightText !important;
+    border-color: HighlightText !important;
+  }
+  :is([aria-pressed='true'], [aria-current='page']) * {
+    background: none !important;
+  }
+  /* A switch: its track, then its knob */
+  [role='switch'] > [aria-hidden] {
+    outline: 1px solid ButtonText;
+  }
+  [role='switch'] > [aria-hidden] > span {
+    background: ButtonText !important;
+  }
+  [role='switch'][aria-checked='true'] > [aria-hidden] {
+    background: Highlight !important;
+  }
+  [role='switch'][aria-checked='true'] > [aria-hidden] > span {
+    background: HighlightText !important;
+  }
+  /* A triangle made of borders, which would come out as a square. It keeps
+     its place: the label stands on it. */
+  .pin-tip {
+    visibility: hidden;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   /* The sheets and the controls riding them jump to their place */
   :root {
