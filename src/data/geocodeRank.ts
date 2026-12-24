@@ -29,6 +29,20 @@ export const PLACE_KIND_ORDER: readonly PlaceKind[] = [
   'other',
 ];
 
+const CENTRE = /^(.*[\p{L}\p{N}]{3})[\s,-]+(?:centre(?:[\s-]ville)?|centro)\s*$/iu;
+/** After one of these it is part of the name: « rue du centre » */
+const NAMES_ITS_CENTRE = /(?:^|[\s'’])(?:du|de|le|au|del|el|al|do|o|no|the)$/i;
+
+/**
+ * The text without the « centre » said after a town: the point of a town is its
+ * centre already, and no source has that word in the name of one, so it answers
+ * with an office or a car park that has.
+ */
+export function withoutCentre(query: string): string {
+  const town = CENTRE.exec(query)?.[1];
+  return town && !NAMES_ITS_CENTRE.test(town) ? town.trim() : query;
+}
+
 /** Lowercase, accents folded, split on anything that is not a letter or digit */
 function words(text: string): string[] {
   return text

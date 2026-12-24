@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { mergeByKind, placeAbroad, queryCoverage, rankByKind, samePlace } from './geocodeRank';
+import { mergeByKind, placeAbroad, queryCoverage, rankByKind, samePlace, withoutCentre } from './geocodeRank';
 import type { GeocodeResult, PlaceKind } from './types';
 
 const at = (label: string, kind: PlaceKind): GeocodeResult => ({
@@ -8,6 +8,37 @@ const at = (label: string, kind: PlaceKind): GeocodeResult => ({
   point: { lat: 43.6, lng: 1.44 },
   kind,
 });
+
+describe('withoutCentre', () => {
+  it.each([
+    ['toulouse centre', 'toulouse'],
+    ['Lyon Centre ', 'Lyon'],
+    ['perpignan centre ville', 'perpignan'],
+    ['Perpinyà centre-ville', 'Perpinyà'],
+    ['lille-centre', 'lille'],
+    ['madrid centro', 'madrid'],
+    ['castelo branco, centro', 'castelo branco'],
+    ['le puy centre', 'le puy'],
+  ])('asks for the town of « %s »', (typed, town) => {
+    expect(withoutCentre(typed)).toBe(town)
+  })
+
+  it.each([
+    'centre',
+    'centro',
+    'centre commercial labège',
+    'centre ville',
+    'rue du centre',
+    'hôtel du centre',
+    'calle del centro',
+    'café do centro',
+    'le centre',
+    'toulouse cent',
+    'épicentre',
+  ])('leaves « %s » as it is', (typed) => {
+    expect(withoutCentre(typed)).toBe(typed)
+  })
+})
 
 describe('rankByKind', () => {
   it('offers the town before the street of the same name', () => {
