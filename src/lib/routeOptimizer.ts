@@ -64,7 +64,8 @@ export const FUEL_UNIT_LITRES = 0.5;
 /**
  * Smallest purchase a stop may plan. Forecourts commonly refuse or frown at
  * micro-purchases (and nobody halts for one litre): a stop that buys, buys
- * at least this much — a user-pinned stop may still be a zero-litre halt.
+ * at least this much — a user-pinned stop may still be a zero-litre halt, and
+ * a smaller purchase that fills the tank stands when no plan does without.
  */
 export const MIN_PURCHASE_LITRES = 5;
 
@@ -194,6 +195,15 @@ const CLOSED_STOP_COST = 1_000_000_000;
  * before a closed one. Never displayed, never part of totalPurchaseCostCents.
  */
 const UNPICKED_STOP_COST = 20_000_000;
+
+/**
+ * Objective cost of a purchase under MIN_PURCHASE_LITRES, which only a full
+ * tank allows, in 1/20-cent money units (1 000 €): above any trip's fuel and
+ * time together, so it is planned only when no other plan reaches the
+ * destination. Below UNPICKED_STOP_COST: filling up again at a stop comes
+ * before one more stop. Never displayed, never part of totalPurchaseCostCents.
+ */
+const SMALL_FILL_COST = 2_000_000;
 
 /**
  * Cents per minute of travel time each strategy charges. This weight is the
@@ -465,6 +475,7 @@ export function planRoute(input: OptimizerInput): RoutePlan {
       // Filling the tank is always a legal purchase, however small: a car
       // that arrives within the forecourt minimum of full can still top up,
       // and that top-up may be the only thing that makes the next leg safe.
+      // It costs SMALL_FILL_COST, so that it stands for that reason alone.
       if (f === tankUnits) {
         for (let a = Math.max(0, tankUnits - minBuyUnits + 1); a < tankUnits; a++) {
           const nearFull = arriveRow[a];
@@ -472,7 +483,7 @@ export function planRoute(input: OptimizerInput): RoutePlan {
           const stopped = stopAt(nearFull, a);
           const fill: DepartState = {
             ...stopped,
-            money: stopped.money + (tankUnits - a) * price,
+            money: stopped.money + (tankUnits - a) * price + SMALL_FILL_COST,
             purchasedUnits: tankUnits - a,
           };
           if (!purchase || better(fill, purchase)) purchase = fill;

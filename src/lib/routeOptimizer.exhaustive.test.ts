@@ -28,6 +28,8 @@ const stopCost = (strategy: RouteStrategy) =>
 
 /** On a trip with a picked station, what each other stop costs: more than any trip here */
 const UNPICKED = 10_000_000
+/** What a purchase under the forecourt minimum costs: more than any trip here, less than such a stop */
+const SMALL_FILL = 500_000
 
 /** Repeatable numbers in [0, 1) */
 function randomFrom(seed: number): () => number {
@@ -106,6 +108,7 @@ function cheapest(input: OptimizerInput, only?: readonly Stop[]): number | null 
               stopCost(strategy) +
               spare * (station.priceMilli - credit) +
               (required.size && !required.has(station.id) ? UNPICKED : 0) +
+              (bought > 0 && bought < smallest ? SMALL_FILL : 0) +
               bought * station.priceMilli,
             time,
             stops + 1,
