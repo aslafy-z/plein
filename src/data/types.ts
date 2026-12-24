@@ -259,9 +259,10 @@ export interface StationsProvider {
  * Suggestions are ranked by this (see `geocodeRank.ts`): someone looking for
  * cheap fuel means the town far more often than the street of the same name
  * three départements away. `poi` is a named point of interest — an airport, a
- * railway station, a stadium, a monument.
+ * railway station, a stadium, a monument. `hamlet` is any inhabited or named
+ * place smaller than a town or a village.
  */
-export type PlaceKind = 'locality' | 'poi' | 'street' | 'address' | 'other';
+export type PlaceKind = 'locality' | 'hamlet' | 'poi' | 'street' | 'address' | 'other';
 
 export interface GeocodeResult {
   label: string; // "Bordeaux centre"
@@ -272,9 +273,12 @@ export interface GeocodeResult {
    * where a place is themselves (a département, a province) — proper nouns no
    * locale translates. The Andorran one returns the parish alone and the
    * Portuguese one an OSM district, so the country is the app's own word and
-   * belongs to the catalog.
+   * belongs to the catalog. Spain is named only when `sublabel` is empty: the
+   * province of Zaragoza says nothing more than the town.
    */
-  country?: 'ad' | 'pt' | 'lu';
+  country?: 'ad' | 'pt' | 'lu' | 'es';
+  /** Postcodes the query may name (`queryCoverage`) — never shown */
+  postcode?: string;
   kind: PlaceKind;
 }
 

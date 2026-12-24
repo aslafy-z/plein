@@ -26,6 +26,11 @@ describe('placeSublabel', () => {
   it('falls back to the country alone when the parish adds nothing', () => {
     expect(placeSublabel(at({ label: 'Encamp', sublabel: '', country: 'ad' }))).toBe('Andorre')
   })
+
+  it('names Spain only when the province adds nothing', () => {
+    expect(placeSublabel(at({ label: 'Utebo', sublabel: 'Zaragoza', country: 'es' }))).toBe('Zaragoza')
+    expect(placeSublabel(at({ label: 'Zaragoza', sublabel: '', country: 'es' }))).toBe('Espagne')
+  })
 })
 
 describe('serviceTagLabel', () => {

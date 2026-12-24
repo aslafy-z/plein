@@ -21,6 +21,7 @@ interface BanFeature {
     label?: unknown;
     context?: unknown;
     city?: unknown;
+    postcode?: unknown;
     type?: unknown;
   };
   geometry?: {
@@ -32,8 +33,9 @@ interface BanFeature {
 function kindOf(type: unknown): PlaceKind {
   switch (type) {
     case 'municipality':
-    case 'locality':
       return 'locality';
+    case 'locality':
+      return 'hamlet';
     case 'street':
       return 'street';
     case 'housenumber':
@@ -71,7 +73,14 @@ export class BanGeocodeProvider implements GeocodeProvider {
       const city = f.properties?.city;
       const sublabel =
         typeof context === 'string' ? context : typeof city === 'string' ? city : '';
-      out.push({ label, sublabel, point, kind: kindOf(f.properties?.type) });
+      const postcode = f.properties?.postcode;
+      out.push({
+        label,
+        sublabel,
+        point,
+        kind: kindOf(f.properties?.type),
+        ...(typeof postcode === 'string' ? { postcode } : {}),
+      });
     }
     return rankByKind(out, q);
   }
