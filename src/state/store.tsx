@@ -125,7 +125,7 @@ import {
   pathFor,
   type NavHistoryState,
 } from './navHistory';
-import { useSharedList } from './sharedList';
+import { useSharedSetting } from './sharedSetting';
 import { GEO_TIMEOUT_MS, ROUTE_FIX_GRACE_MS, useGeolocation } from './useGeolocation';
 import { useRoute } from './useRoute';
 import { useStations } from './useStations';
@@ -594,13 +594,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
     ...new Set((initialMap.brands ?? persisted.brandSel ?? []).map(brandGroup)),
   ]);
   usePersisted('brandSel', brandSel);
-  const [brandDiscounts, setBrandDiscounts] = useState<BrandDiscounts>(
+  const [brandDiscounts, editBrandDiscounts] = useSharedSetting(
+    'brandDiscounts',
     persisted.brandDiscounts ?? {},
   );
-  usePersisted('brandDiscounts', brandDiscounts);
-  const setBrandDiscount = useCallback((brand: string, cents: number) => {
-    setBrandDiscounts((d) => withDiscount(d, brand, cents));
-  }, []);
+  const setBrandDiscount = useCallback(
+    (brand: string, cents: number) => editBrandDiscounts((d) => withDiscount(d, brand, cents)),
+    [editBrandDiscounts],
+  );
   const [serviceTags, setServiceTags] = useState<Partial<Record<ServiceTag, boolean>>>(() =>
     Object.fromEntries((initialMap.services ?? persisted.serviceTags ?? []).map((t) => [t, true])),
   );
@@ -764,7 +765,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       (!persisted.onboarded || (persisted.geoGranted === true && 'geolocation' in navigator)),
   );
 
-  const [favorites, editFavorites] = useSharedList('favorites', persisted.favorites ?? []);
+  const [favorites, editFavorites] = useSharedSetting('favorites', persisted.favorites ?? []);
   // The id set the opportunistic price capture reads — a ref, so a fetch
   // landing mid-render records against the current list without retriggering
   // loadStations. The compact store follows the list: unstarring prunes.
@@ -799,7 +800,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   // The one place history of the app — the map's search and the two route
   // fields all feed and read it (persist.ts folds the retired trip
   // « Recent » into it on the way in).
-  const [searchHistory, editSearchHistory] = useSharedList(
+  const [searchHistory, editSearchHistory] = useSharedSetting(
     'searchHistory',
     persisted.searchHistory ?? [],
   );
