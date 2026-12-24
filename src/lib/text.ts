@@ -1,15 +1,6 @@
 // Label helpers shared by the station providers (French, Spanish, Andorran and
 // the OSM brand enrichment all normalize the same kind of raw label).
 
-/** "ESTACIÓN DE SERVICIO" → "Estación De Servicio" (separators kept verbatim) */
-export function titleCase(s: string): string {
-  return s
-    .toLowerCase()
-    .split(/([ \-']+)/)
-    .map((part) => (/^[ \-']+$/.test(part) ? part : part.charAt(0).toUpperCase() + part.slice(1)))
-    .join('');
-}
-
 export interface LabelWords {
   /** Written small, unless they begin the label or one of its parts */
   small: RegExp;

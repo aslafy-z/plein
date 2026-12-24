@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { iberianLabel } from './address'
+import { brandGroup, brandIconSrc } from '../../lib/brandIcons'
+import { iberianLabel, spanishBrand } from './address'
 
 describe('iberianLabel', () => {
   // As the public files write them
@@ -29,5 +30,42 @@ describe('iberianLabel', () => {
   it('leaves a label typed in ordinary letters', () => {
     for (const typed of ['Rosa de los Vientos (esq. Camino Viejo de Elche)', 'Ctra. AB-430 KM 530,3', ''])
       expect(iberianLabel(typed)).toBe(typed)
+  })
+})
+
+describe('spanishBrand', () => {
+  // As the public file writes them
+  it.each([
+    ['BP', 'BP'],
+    ['BP EL SAPO-ALCOBENDAS', 'BP El Sapo-Alcobendas'],
+    ['REPSOL', 'Repsol'],
+    ['DST', 'DST'],
+    ['HVR ENERGY', 'HVR Energy'],
+    ['GM OIL', 'GM Oil'],
+    ['E.LECLERC', 'E.Leclerc'],
+    ['A&B', 'A&B'],
+    ['E.S. EL ALAMO, S.L.', 'E.S. El Alamo'],
+    ['E.S. EL VALLE (AGLA)', 'E.S. El Valle (Agla)'],
+    ['ALCAMPO S.A.', 'Alcampo'],
+    ['ARTEA OIL , S.A.', 'Artea Oil'],
+    ['SUMINISTROS AGROBUREBA, SL', 'Suministros Agrobureba'],
+    ['GASOLPOP,S.L.', 'Gasolpop'],
+    ['BP OIL ESPAÑA S.A.U', 'BP Oil España'],
+    ['AGRO-OLIVARERA DE LA CABEZA, S. C. A.', 'Agro-Olivarera de la Cabeza'],
+    ['DIDAYMAZ S.COOP.', 'Didaymaz'],
+  ])('%s', (raw, printed) => {
+    expect(spanishBrand(raw)).toBe(printed)
+  })
+
+  it('keeps a name that only looks like a company form', () => {
+    expect(spanishBrand('S.L.')).toBe('S.L.')
+    expect(spanishBrand('DISA')).toBe('Disa')
+    expect(spanishBrand('LAS PALMERAS')).toBe('Las Palmeras')
+  })
+
+  it('leaves each name in its group, with its logo', () => {
+    const groups = ['BP EL SAPO-ALCOBENDAS', 'ALCAMPO S.A.', 'E.S. EL ALAMO, S.L.', 'HVR ENERGY'].map(spanishBrand).map(brandGroup)
+    expect(groups).toEqual(['BP', 'Alcampo', 'independent', 'independent'])
+    expect(brandIconSrc(spanishBrand('ALCAMPO S.A.'))).toBe(brandIconSrc('Alcampo'))
   })
 })
