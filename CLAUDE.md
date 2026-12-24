@@ -164,7 +164,9 @@ stays the phone's own (the store asks `DESKTOP_QUERY`, the width alone).
   take a `leftInset` (the measured panel width + gaps) and pad their auto-fits
   with it: the zone circle and the route corridor land centered in the VISIBLE
   part of the map. It is the desktop mirror of the phone sheet's
-  `bottomInset`, which desktop passes as 0.
+  `bottomInset`, which desktop passes as 0. On a phone the search, the chips and the
+  notice cover the top edge too (`topInset`, measured by `useTopInset`, as the
+  route's fields): « the middle of the map » is the middle of what is left.
 - **One search field for the whole app** — `PlaceField`
   (`src/components/PlaceField.tsx`): the map's search and the route's
   departure/arrival fields are the SAME component, which owns the geocoder

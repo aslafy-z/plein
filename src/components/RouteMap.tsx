@@ -425,7 +425,7 @@ export default function RouteMap({
   // back to plain ink rather than reporting on the fallback area.
   const userView =
     mapRef.current && app.hasKnownPos
-      ? userViewState(mapRef.current, app.userPos, leftInset, bottomInset)
+      ? userViewState(mapRef.current, app.userPos, leftInset, bottomInset, topInset)
       : { onScreen: app.hasKnownPos, centered: false };
 
   // A fix can take seconds and nothing else on the map moves meanwhile — the

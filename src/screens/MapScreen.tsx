@@ -3,7 +3,7 @@ import { C, chipStyle } from '../theme';
 import { SERVICE_TAGS } from '../data/types';
 import { geoNoticeLabel } from '../lib/labels';
 import { forgetListPlace, listPlace } from '../lib/listPlace';
-import { useIsDesktop, usePanelInset, useSideways, useStationBeside } from '../lib/layout';
+import { useIsDesktop, usePanelInset, useSideways, useStationBeside, useTopInset } from '../lib/layout';
 import FuelButton from '../components/FuelButton';
 import { m } from '../paraglide/messages.js';
 import { useApp, selectGeoNotice, selectZoneHasList } from '../state/store';
@@ -78,6 +78,8 @@ export default function MapScreen() {
   // remeasure key makes the observer follow the new node.
   const { panelRef, panelInset } = usePanelInset(desktop, fiche);
 
+  const { topRef, topInset } = useTopInset(stageRef, !desktop);
+
   const onCollapsedHeight = useCallback((h: number) => setSheetInset(h), []);
 
   // A map takes the taps it is not told to leave
@@ -143,6 +145,8 @@ export default function MapScreen() {
             the sheets. */}
         {!desktop && (
           <div
+            ref={topRef}
+            data-testid="map-top"
             style={{
               position: 'absolute',
               left: 16,
@@ -251,6 +255,7 @@ export default function MapScreen() {
           <MapCanvas
             bottomInset={desktop ? 0 : sheetInset}
             leftInset={desktop ? panelInset : 0}
+            topInset={topInset}
           />
         </div>
       </div>

@@ -111,7 +111,7 @@ export default function FavoritesMap({
   };
   const userView =
     mapRef.current && app.hasKnownPos
-      ? userViewState(mapRef.current, app.userPos, leftInset, 0)
+      ? userViewState(mapRef.current, app.userPos, leftInset, 0, 0)
       : { onScreen: false, centered: false };
   const locating = app.geoLocating;
 

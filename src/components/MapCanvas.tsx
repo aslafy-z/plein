@@ -193,13 +193,16 @@ function pricedIds(app: AppStore, map: L.Map, bounds: L.LatLngBounds | null): Se
  * the controls riding the bottom edge slide up with `bottomInset`.
  * `leftInset` is the desktop mirror of it: the floating panel covers the
  * map's left edge, so auto-fits pad on that side instead of the bottom.
+ * `topInset` is what the search, the chips and the notice cover on a phone.
  */
 export default function MapCanvas({
   bottomInset = 0,
   leftInset = 0,
+  topInset = 0,
 }: {
   bottomInset?: number;
   leftInset?: number;
+  topInset?: number;
 }) {
   const app = useApp();
   const desktop = useIsDesktop();
@@ -491,6 +494,7 @@ export default function MapCanvas({
   const shell = useLeafletMap({
     bottomInset,
     leftInset,
+    topInset,
     setup,
     onKeyboardGesture: () => measureCircleOffsetRef.current?.(),
   });
@@ -1071,14 +1075,17 @@ export default function MapCanvas({
     }
     if (userInteractedRef.current || app.focusStationId) return;
     const box = radiusBounds(app.searchPos, app.radius);
-    // The sheet overlays the map bottom, the desktop panel its left edge —
-    // the shell's fit pads past both so the zone lands in the VISIBLE part
+    // The search overlays the map's top, the sheet its bottom, the desktop
+    // panel its left edge — the shell's fit pads past them so the zone lands in the VISIBLE part
     shell.fitBounds(L.latLngBounds([box.south, box.west], [box.north, box.east]), {
       pad: 40,
+      // Little is left between the search and the sheet of a short phone, and
+      // 40 px off each side of it would cost a zoom level
+      padY: topInset ? 10 : 40,
       maxZoom: 15,
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [app.searchPos, app.radius, app.focusStationId, bottomInset, leftInset]);
+  }, [app.searchPos, app.radius, app.focusStationId, bottomInset, leftInset, topInset]);
 
   // ── Selecting a station (pin tap or sheet-list tap) pans the map onto it ──
   useEffect(() => {

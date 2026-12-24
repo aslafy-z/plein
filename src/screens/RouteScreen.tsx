@@ -24,7 +24,7 @@ import {
 import type { GeocodeResult } from '../data/types';
 import { fmtPrice, durationLabel } from '../lib/format';
 import { countriesLabel, planStopLabel } from '../lib/labels';
-import { useIsDesktop, usePanelInset } from '../lib/layout';
+import { useIsDesktop, usePanelInset, useTopInset } from '../lib/layout';
 import { TripFreshness } from '../components/Freshness';
 import PriceNote from '../components/PriceNote';
 import { m } from '../paraglide/messages.js';
@@ -830,26 +830,7 @@ export default function RouteScreen() {
   // A phone's endpoint fields float over the map's top edge, and a route is fitted
   // right up to its bounds: without this the departure of a southbound trip
   // (or the arrival of a northbound one) is framed BEHIND the fields.
-  const fieldsRef = useRef<HTMLDivElement>(null);
-  const [topInset, setTopInset] = useState(0);
-  useLayoutEffect(() => {
-    const el = fieldsRef.current;
-    const stage = stageRef.current;
-    if (!el || !stage) {
-      setTopInset(0);
-      return;
-    }
-    const measure = () =>
-      setTopInset(
-        Math.max(0, Math.round(el.getBoundingClientRect().bottom - stage.getBoundingClientRect().top)),
-      );
-    measure();
-    const ro = new ResizeObserver(measure);
-    ro.observe(el);
-    // A notice bar above the stage shortens it, and moves the fields up in it
-    ro.observe(stage);
-    return () => ro.disconnect();
-  }, [desktop]);
+  const { topRef: fieldsRef, topInset } = useTopInset(stageRef, !desktop);
   const onCollapsedHeight = useCallback((h: number) => setSheetInset(h), []);
 
   const { editRoute } = app;

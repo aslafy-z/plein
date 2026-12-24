@@ -89,6 +89,39 @@ export function usePanelInset(
   return { panelRef, panelInset };
 }
 
+/**
+ * How much of the map's top edge the controls floating over it cover, down
+ * from the top of `stageRef`. Both phone maps feed it to their fits as
+ * `topInset`; `active` is « they are on screen », and 0 is the answer without
+ * them (a window has them in its panel).
+ */
+export function useTopInset(
+  stageRef: RefObject<HTMLElement>,
+  active: boolean,
+): { topRef: RefObject<HTMLDivElement>; topInset: number } {
+  const topRef = useRef<HTMLDivElement>(null);
+  const [topInset, setTopInset] = useState(0);
+  useLayoutEffect(() => {
+    const el = topRef.current;
+    const stage = stageRef.current;
+    if (!active || !el || !stage) {
+      setTopInset(0);
+      return;
+    }
+    const measure = () =>
+      setTopInset(
+        Math.max(0, Math.round(el.getBoundingClientRect().bottom - stage.getBoundingClientRect().top)),
+      );
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    // A notice bar above the stage shortens it, and moves the controls up in it
+    ro.observe(stage);
+    return () => ro.disconnect();
+  }, [active, stageRef]);
+  return { topRef, topInset };
+}
+
 // One MediaQueryList per query: `getSnapshot` runs on every render, and
 // re-creating the object there would allocate a listener target per frame.
 const lists = new Map<string, MediaQueryList>();
