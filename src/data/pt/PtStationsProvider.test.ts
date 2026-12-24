@@ -112,6 +112,23 @@ describe('groupStations', () => {
     expect(st.services).toEqual([])
   })
 
+  it('says the brand before a name that does not hold it', () => {
+    const named = (Nome: string, Marca: string) => {
+      const [s] = groupStations([row(1, 'Gasóleo simples', '1,719 €', { Nome, Marca })])
+      return [s.name, s.init]
+    }
+    expect(named('PORTO - SÃO DINIS', 'REPSOL')).toEqual(['Repsol · Porto - São Dinis', 'RP'])
+    expect(named("Vila D'Este", 'BP')).toEqual(["BP · Vila D'Este", 'BV'])
+    expect(named('PD GRIJÓ', 'PINGO DOCE')).toEqual(['Pingo Doce · Grijó', 'PD'])
+    expect(named('E.S. MONCHIQUE', 'REPSOL')[0]).toBe('Repsol · Monchique')
+    // Said already, accents and case aside
+    expect(named('INTERMARCHE VILAR FORMOSO', 'INTERMARCHÉ')[0]).toBe('Intermarche Vilar Formoso')
+    expect(named('GALP ALCOCHETE', 'GALP')[0]).toBe('Galp Alcochete')
+    // « PD » is only short for Pingo Doce at Pingo Doce, and no brand adds nothing
+    expect(named('PD MAIA', 'REPSOL')[0]).toBe('Repsol · Pd Maia')
+    expect(named('AUTO MAIA', 'Genérico')[0]).toBe('Auto Maia')
+  })
+
   it('falls back to the « especial » grade when the plain one is not sold', () => {
     const stations = groupStations([
       row(1, 'Gasóleo especial', '1,829 €'),
