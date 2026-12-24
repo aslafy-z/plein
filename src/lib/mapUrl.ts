@@ -115,13 +115,17 @@ export function parseMapUrl(search: string): ParsedMapUrl {
     .map((s) => LEGACY_SERVICE_TAGS[s] ?? s)
     .filter((s): s is ServiceTag => SERVICE_TAGS.includes(s as ServiceTag));
 
+  // A map's address names its filters when there are any, so silence means
+  // none. A station's address, with its place alone, says nothing about them.
+  const unnamed = center && radius != null ? [] : null;
+
   return {
     center,
     zoom,
     fuel,
     radius,
-    brands: brands.length ? brands : null,
-    services: services.length ? services : null,
+    brands: brands.length ? brands : unnamed,
+    services: services.length ? services : unnamed,
   };
 }
 
