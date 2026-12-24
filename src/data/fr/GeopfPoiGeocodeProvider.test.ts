@@ -68,6 +68,15 @@ describe('GeopfPoiGeocodeProvider', () => {
     expect(out[0].sublabel).toBe('Toulouse')
   })
 
+  it('offers a lake, not a river', async () => {
+    stubFetch([
+      feature({ toponym: 'Gave de Pau', category: ["cours d'eau", 'hydrographie'] }),
+      feature({ toponym: "Lac d'Annecy", category: ['lac', "plan d'eau", 'hydrographie'] }),
+    ])
+    expect((await provider.search('gave de pau')).map((r) => r.label)).not.toContain('Gave de Pau')
+    expect((await provider.search("lac d'annecy")).map((r) => r.label)).toEqual(["Lac d'Annecy"])
+  })
+
   it('drops stray matches, nameless features and broken geometries', async () => {
     stubFetch([
       feature({ toponym: "Château d'eau", category: ["château d'eau"], score: 0.2 }),

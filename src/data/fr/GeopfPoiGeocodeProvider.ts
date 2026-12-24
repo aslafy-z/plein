@@ -20,14 +20,16 @@ const MAX_RESULTS = 6;
 const MIN_SCORE = 0.3;
 
 /**
- * Categories the index files under `poi` that the BAN already answers as
- * localities — communes, EPCIs, lieux-dits. Offering them twice would only
+ * Categories the index files under `poi` that are not offered. Most are
+ * places the BAN already answers as localities — communes, EPCIs, lieux-dits. Offering them twice would only
  * push the real points of interest down the list.
  */
-const PLACE_CATEGORIES: ReadonlySet<string> = new Set([
+const LEFT_OUT: ReadonlySet<string> = new Set([
   'administratif',
   'lieu-dit habité',
   'lieu-dit non habité',
+  // A river has no point to drive to, and the index gives it no town
+  "cours d'eau",
 ]);
 
 interface PoiFeature {
@@ -53,8 +55,8 @@ function point(f: PoiFeature): { lat: number; lng: number } | null {
   return Math.abs(c[1]) <= 90 ? { lat: c[1], lng: c[0] } : null;
 }
 
-function isPlace(category: unknown): boolean {
-  return Array.isArray(category) && category.some((c) => PLACE_CATEGORIES.has(c as string));
+function isLeftOut(category: unknown): boolean {
+  return Array.isArray(category) && category.some((c) => LEFT_OUT.has(c as string));
 }
 
 export class GeopfPoiGeocodeProvider implements GeocodeProvider {
@@ -74,7 +76,7 @@ export class GeopfPoiGeocodeProvider implements GeocodeProvider {
       const props = f?.properties ?? {};
       const label = first(props.toponym);
       const p = point(f);
-      if (!label || !p || isPlace(props.category)) continue;
+      if (!label || !p || isLeftOut(props.category)) continue;
       if (typeof props.score === 'number' && props.score < MIN_SCORE) continue;
       // « 31700 Blagnac »: the index names the commune, not the département
       // the BAN's context spells out — the postcode carries it instead.
