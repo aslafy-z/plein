@@ -171,6 +171,7 @@ export default function FavoritesScreen() {
                   <button
                     data-opens-station={f.id}
                     data-testid="favorite-row"
+                    className="reach"
                     onClick={() => open(row)}
                     title={openLabel(row)}
                     style={{ display: 'flex', alignItems: 'center', gap: 12, flex: 1, minWidth: 0 }}
@@ -212,6 +213,7 @@ export default function FavoritesScreen() {
                   </button>
                   <button
                     onClick={() => app.toggleFavorite(f)}
+                    className="reach"
                     aria-label={m.favorites_remove_aria({ station: f.name })}
                     style={{
                       width: 40,

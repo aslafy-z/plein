@@ -21,7 +21,7 @@ test.use({
   seed: { sourceId: 'demo', onboarded: true, sheetHint: false, lastFix: { lat: 43.6047, lng: 1.4442 } },
 })
 
-const MIN_TARGET = 40
+const MIN_TARGET = 44
 
 async function expectTouchTarget(control: import('@playwright/test').Locator) {
   await expect(control).toBeVisible()
@@ -99,7 +99,7 @@ test('the route header share and edit controls are full touch targets', async ({
   await expect(page.getByRole('button', { name: 'Compare the stations along the route' })).toBeVisible()
 })
 
-/** The visible buttons a finger reaches over less than 32 px, by name. Probed
+/** The visible buttons a finger reaches over less than 44 px, by name. Probed
     point by point: the area is larger than the box, and stops at a neighbour. */
 const smallTargets = (page: import('@playwright/test').Page) =>
   page.evaluate(() => {
@@ -107,7 +107,7 @@ const smallTargets = (page: import('@playwright/test').Page) =>
       el.contains(document.elementFromPoint(x, y))
     const reach = (el: Element, x: number, y: number, dx: number, dy: number) => {
       let n = 0
-      while (n < 22 && owns(el, x + dx * (n + 1), y + dy * (n + 1))) n++
+      while (n < 24 && owns(el, x + dx * (n + 1), y + dy * (n + 1))) n++
       return n
     }
     return [...document.querySelectorAll('button, [role=button]')].flatMap((el) => {
@@ -116,7 +116,10 @@ const smallTargets = (page: import('@playwright/test').Page) =>
       if (!b.width || !owns(el, x, y)) return []
       const w = reach(el, x, y, -1, 0) + reach(el, x, y, 1, 0) + 1
       const h = reach(el, x, y, 0, -1) + reach(el, x, y, 0, 1) + 1
-      return w < 32 || h < 32 ? [`${el.getAttribute('aria-label') ?? el.textContent} ${w}x${h}`] : []
+      // Less for a large control the screen cuts, and for the handle of a
+      // sheet: it runs the whole width, and the sheet drags around it
+      const min = Math.min(b.width, b.height) >= 44 || el.matches('div[aria-expanded], [aria-label="Close"]') ? 32 : 44
+      return w < min || h < min ? [`${el.getAttribute('aria-label') ?? el.textContent} ${w}x${h}`] : []
     })
   })
 
@@ -127,6 +130,22 @@ test('small controls answer around their drawing', async ({ page }) => {
   await expect.poll(() => smallTargets(page)).toEqual([])
   await page.goto('/')
   await page.getByTitle('Filters').first().click()
+  await expect.poll(() => smallTargets(page)).toEqual([])
+})
+
+test('the station page, the favorites and the search answer around their drawing', async ({ page }) => {
+  await gotoMap(page)
+  await openZoneList(page)
+  await page.getByTestId('zone-row').first().click()
+  await page.getByRole('button', { name: /^Add .* favorites$/ }).click()
+  await expect.poll(() => smallTargets(page)).toEqual([])
+  await page.goto('/favorites')
+  await expect(page.getByTestId('favorite-row')).toBeVisible()
+  await expect.poll(() => smallTargets(page)).toEqual([])
+  await page.goto('/')
+  await page.getByLabel('Search for a place').click()
+  await page.getByPlaceholder('Town, address…').fill('Bordeaux')
+  await expect(page.getByTestId('place-row').first()).toBeVisible()
   await expect.poll(() => smallTargets(page)).toEqual([])
 })
 

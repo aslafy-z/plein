@@ -647,6 +647,7 @@ export default function PlaceField(props: PlaceFieldProps) {
           {props.rowAction && (
             <button
               onClick={() => rowActionPick(r)}
+              className="reach"
               aria-label={props.rowAction.aria(r.label)}
               style={{
                 flexShrink: 0,
@@ -793,6 +794,7 @@ export default function PlaceField(props: PlaceFieldProps) {
             >
               <button
                 onClick={() => app.setSearchOpen(null)}
+                className="reach"
                 aria-label={m.search_close_aria()}
                 style={{
                   flexShrink: 0,
