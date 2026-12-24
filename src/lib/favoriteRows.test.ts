@@ -33,7 +33,20 @@ describe('favoriteRows', () => {
       }),
     );
     expect(rows[0]).toMatchObject({ price: 1.7, old: false, updatedAt: new Date(NOW - 1000).toISOString() });
-    expect(rows[1]).toMatchObject({ price: null, old: false, outOfStock: false });
+    expect(rows[1]).toMatchObject({ price: null, old: false, outOfStock: false, notSold: false });
+  });
+
+  it('tells a fuel the station does not sell from a price not read yet', () => {
+    const rows = favoriteRows(
+      app({
+        favorites: [fav('a')],
+        fuel: 'lpg',
+        favoritePrices: {
+          a: { prices: { diesel: { value: 1.7 } }, fetchedAt: NOW },
+        } as unknown as AppStore['favoritePrices'],
+      }),
+    );
+    expect(rows[0]).toMatchObject({ price: null, outOfStock: false, notSold: true });
   });
 
   it('takes the discount off a kept price, and keeps the listed one', () => {

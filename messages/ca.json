@@ -147,7 +147,7 @@
   "share_map_area": "Els preus de {fuel} en aquesta zona a Plein.",
   "share_route_title": "Plein. — {from} → {to}",
   "share_route": "La ruta {from} → {to}, amb on fer el ple al millor preu, a Plein.",
-  "toast_address_not_found": "Adreça no trobada, concreta la destinació",
+  "toast_address_not_found": "Adreça no trobada",
   "toast_station_not_found": "Estació no trobada",
   "toast_station_failed": "No es pot carregar l'estació ara mateix",
   "toast_position_unknown": "Posició desconeguda: activa la ubicació o indica un punt de partida",
@@ -235,7 +235,7 @@
   "sheet_route_offer": "Repostar de camí cap a {place}?",
   "sheet_per_litre": "{fuel} / L",
   "sheet_locating": "S'està cercant la teva posició…",
-  "sheet_loading": "S'estan cercant benzineres al teu voltant…",
+  "sheet_loading": "S'estan cercant benzineres…",
   "sheet_fuel_not_sold": "Cap benzinera no ven {fuel} en aquesta zona.",
   "sheet_sold_here": "Es ven aquí:",
   "sheet_fuel_out_count": [
@@ -356,7 +356,7 @@
   "filters_brands_all": "Totes",
   "filters_brands_more": "+{count}",
   "filters_brands_hint": "Cap selecció = totes les distribuïdores.",
-  "filters_brands_out_of_zone": "Cap benzinera aquí amb aquests filtres, desats per a una pròxima ruta",
+  "filters_brands_out_of_zone": "No són per aquí",
   "filters_brands_unknown": "La font pública no indica la marca de les benzineres.",
   "filters_services_section": "Serveis",
   "filters_adblue_hint": "L'AdBlue només es publica a Espanya i Andorra. Les benzineres franceses, portugueses i luxemburgueses continuen apareixent.",
@@ -401,6 +401,7 @@
   "favorites_empty_title": "Encara no tens preferides",
   "favorites_empty_body": "Toca l'estrella d'una benzinera per afegir-la aquí.",
   "favorites_explore_map": "Explora el mapa",
+  "favorites_no_price": "encara sense preu",
   "favorites_tap_to_load": "encara sense preu, toca per veure la zona",
   "favorites_remove_aria": "Treu {station} de preferides",
   "route_setup_title": "Ruta",
@@ -545,7 +546,7 @@
   "ribbon_stage_plan_infeasible": "Autonomia insuficient: cap pla de repostatge no és possible.",
   "ribbon_departure": "Sortida · {place}",
   "ribbon_departure_tank": "Dipòsit {percent} % · autonomia ≈ {km} km",
-  "ribbon_no_stops": "No s'ha trobat cap benzinera al llarg de la ruta. Amplia els filtres.",
+  "ribbon_no_stops": "No s'ha trobat cap benzinera al llarg de la ruta.",
   "ribbon_start_trip": [
     {
       "declarations": [
