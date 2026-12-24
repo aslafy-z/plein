@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useApp } from '../state/store';
-import { C, TYPE, ctaStyle, display, secondButton } from '../theme';
+import { BUTTON_RADIUS, C, TYPE, ctaStyle, display, secondButton } from '../theme';
 import { ALL_FUELS, type FuelId } from '../data/types';
 import { fuelLabel } from '../lib/labels';
 import { useIsDesktop, useSideways } from '../lib/layout';
@@ -128,7 +128,7 @@ export default function Onboarding() {
                   minHeight: 48,
                   padding: '4px 6px',
                   textAlign: 'center',
-                  borderRadius: 24,
+                  borderRadius: BUTTON_RADIUS,
                   fontSize: TYPE.name,
                   fontWeight: 700,
                   lineHeight: 1.15,

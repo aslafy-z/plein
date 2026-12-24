@@ -12,12 +12,12 @@
 //
 // Two tones: `accent` acts on the content (share it, edit it, reset it, go
 // set it), `neutral` handles the container or a toggle on it (close,
-// deselect, favorite). Without a label the pill is round and icon-only, and
+// deselect, favorite). Without a label the pill is square and icon-only, and
 // `aria-label` is required.
 import type { CSSProperties, ReactNode } from 'react';
-import { C, TYPE } from '../theme';
+import { C, CHIP_RADIUS, TYPE } from '../theme';
 
-/** Drawn height of the pill (and diameter of the round one) */
+/** Drawn height of the pill (and width of the icon-only one) */
 export const PILL_PX = 34;
 /** Height of the hit box around it — a finger-sized target */
 export const TARGET_PX = 44;
@@ -51,7 +51,7 @@ export default function ActionPill({
   'aria-label': ariaLabel,
   'data-share': dataShare,
 }: Props) {
-  const round = label == null;
+  const iconOnly = label == null;
   const ink = actionPillInk(tone);
   const pill: CSSProperties = {
     display: 'flex',
@@ -59,8 +59,8 @@ export default function ActionPill({
     justifyContent: 'center',
     gap: 6,
     height: PILL_PX,
-    ...(round ? { width: PILL_PX } : { padding: icon ? '0 13px 0 11px' : '0 13px' }),
-    borderRadius: PILL_PX / 2,
+    ...(iconOnly ? { width: PILL_PX } : { padding: icon ? '0 13px 0 11px' : '0 13px' }),
+    borderRadius: CHIP_RADIUS,
     background: tone === 'accent' ? C.accentSoft : C.surface2,
     border: `1px solid ${tone === 'accent' ? C.accentBorder : C.border12}`,
     color: ink,
@@ -81,9 +81,9 @@ export default function ActionPill({
         alignItems: 'center',
         justifyContent: 'center',
         height: TARGET_PX,
-        // The round pill's slack reaches sideways too: its box is square
-        ...(round ? { width: TARGET_PX } : null),
-        margin: round ? -SLACK : `-${SLACK}px 0`,
+        // The icon-only slack reaches sideways too: its box is square
+        ...(iconOnly ? { width: TARGET_PX } : null),
+        margin: iconOnly ? -SLACK : `-${SLACK}px 0`,
         flexShrink: 0,
         position: 'relative',
         zIndex: 1,

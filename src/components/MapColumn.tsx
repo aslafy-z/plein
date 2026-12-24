@@ -2,7 +2,7 @@ import type { ButtonHTMLAttributes, ReactNode, RefObject } from 'react';
 import type { Map } from 'leaflet';
 import { m } from '../paraglide/messages.js';
 import { useSideways } from '../lib/layout';
-import { C, TYPE, pillGlass } from '../theme';
+import { BUTTON_RADIUS, C, TYPE, pillGlass } from '../theme';
 
 /** A window's map controls: one glass column in the bottom right corner, for
     what a mouse has no gesture for */
@@ -14,7 +14,7 @@ export default function MapColumn({ children }: { children: ReactNode }) {
         right: 'calc(14px + env(safe-area-inset-right, 0px))',
         bottom: 26,
         width: 44,
-        borderRadius: 22,
+        borderRadius: BUTTON_RADIUS,
         ...pillGlass,
         boxShadow: `inset 0 1px 0 ${C.glassEdge}, 0 6px 18px ${C.shadow45}`,
         display: 'flex',

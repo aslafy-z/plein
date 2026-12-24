@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react';
 import { useApp } from '../state/store';
 import { m } from '../paraglide/messages.js';
-import { C, glassBlur } from '../theme';
+import { BUTTON_RADIUS, C, glassBlur } from '../theme';
 
 export function WhatsNewGlyph({ size }: { size: number }) {
   return (
@@ -39,7 +39,7 @@ export function UnreadDot({ style }: { style: CSSProperties }) {
 /**
  * The quiet signal that the What's new log has something unread: a small
  * sparkle that gives a short wiggle every few seconds, and nothing more. It
- * exists only while there is news. On a phone it is this round button, in the
+ * exists only while there is news. On a phone it is this square button, in the
  * corner of the map's top controls; in a window the side menu holds it
  * (SideNav), with the same glyph and dot.
  *
@@ -63,7 +63,7 @@ export default function WhatsNewButton({ size }: { size: number }) {
         width: size,
         height: size,
         flexShrink: 0,
-        borderRadius: '50%',
+        borderRadius: BUTTON_RADIUS,
         background: C.glassBgSoft,
         ...glassBlur(12),
         border: `1px solid ${C.accentBorder}`,

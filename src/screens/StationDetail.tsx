@@ -1,6 +1,17 @@
 import { useEffect, useRef } from 'react';
 import L from 'leaflet';
-import { C, TYPE, ctaStyle, display, kicker, mono, priceInk, stickyBarStyle } from '../theme';
+import {
+  BUTTON_RADIUS,
+  C,
+  CHIP_RADIUS,
+  TYPE,
+  ctaStyle,
+  display,
+  kicker,
+  mono,
+  priceInk,
+  stickyBarStyle,
+} from '../theme';
 import {
   ALL_FUELS,
   MAIN_FUELS,
@@ -413,7 +424,7 @@ export default function StationDetail() {
               fontSize: TYPE.fact,
               fontWeight: 700,
               padding: '7px 12px',
-              borderRadius: 16,
+              borderRadius: CHIP_RADIUS,
               border: `1px solid ${C.accentBorder}`,
             }}
           >
@@ -430,7 +441,7 @@ export default function StationDetail() {
               top: 'calc(14px + env(safe-area-inset-top, 0px))',
               width: 40,
               height: 40,
-              borderRadius: '50%',
+              borderRadius: BUTTON_RADIUS,
               background: C.overlay,
               display: 'flex',
               alignItems: 'center',
@@ -451,7 +462,7 @@ export default function StationDetail() {
               top: 'calc(14px + env(safe-area-inset-top, 0px))',
               width: 40,
               height: 40,
-              borderRadius: '50%',
+              borderRadius: BUTTON_RADIUS,
               background: C.overlay,
               display: 'flex',
               alignItems: 'center',
@@ -472,7 +483,7 @@ export default function StationDetail() {
               top: 'calc(14px + env(safe-area-inset-top, 0px))',
               width: 40,
               height: 40,
-              borderRadius: '50%',
+              borderRadius: BUTTON_RADIUS,
               background: C.overlay,
               display: 'flex',
               alignItems: 'center',

@@ -2,7 +2,7 @@ import { useRef } from 'react';
 import { DISCOUNT_BRANDS, MAX_DISCOUNT_CENTS } from '../lib/brandDiscounts';
 import { m } from '../paraglide/messages.js';
 import { useApp } from '../state/store';
-import { C, TYPE, mono } from '../theme';
+import { BUTTON_RADIUS, C, FIELD_RADIUS, TYPE, mono } from '../theme';
 import BrandAvatar from './BrandAvatar';
 import CrossIcon from './CrossIcon';
 
@@ -15,7 +15,7 @@ const STEP: React.CSSProperties = {
   padding: 0,
   width: 44,
   height: 44,
-  borderRadius: '50%',
+  borderRadius: BUTTON_RADIUS,
   border: `1px solid ${C.border12}`,
   color: C.ink,
   fontSize: TYPE.lead,
@@ -99,7 +99,7 @@ export default function Discounts() {
           width: '100%',
           height: 44,
           padding: '0 12px',
-          borderRadius: 12,
+          borderRadius: FIELD_RADIUS,
           border: `1px solid ${C.border12}`,
           background: C.surface2,
           color: C.body,

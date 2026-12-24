@@ -9,7 +9,7 @@
 // earlier changes », unrolled in place; from Settings the whole history is
 // open (`splitChangelog` decides which is which).
 //
-// An entry shipped by a production promotion carries a round ↗ pill on its
+// An entry shipped by a production promotion carries a small ↗ pill on its
 // date line: the release page, for whoever wants more than the few lines the
 // entry allows.
 //
@@ -22,7 +22,7 @@ import { useIsDesktop, useSideways } from '../lib/layout';
 import { CHANGELOG, changelogDate, splitChangelog, type ChangelogEntry } from '../lib/changelog';
 import { calendarDateLabel } from '../lib/format';
 import { m } from '../paraglide/messages.js';
-import { C, TYPE, ctaStyle, display, glass } from '../theme';
+import { BUTTON_RADIUS, C, TYPE, ctaStyle, display, glass } from '../theme';
 import ActionPill, { actionPillInk } from './ActionPill';
 import CrossIcon from './CrossIcon';
 import ExternalIcon from './ExternalIcon';
@@ -145,7 +145,7 @@ export default function WhatsNewSheet() {
               fontWeight: 700,
               color: C.accent,
               padding: '10px 14px',
-              borderRadius: 18,
+              borderRadius: BUTTON_RADIUS,
               border: `1px solid ${C.accentBorder}`,
               background: C.accentSoft09,
               cursor: 'pointer',

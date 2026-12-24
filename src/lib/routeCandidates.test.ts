@@ -403,18 +403,13 @@ describe('demo corridor (Toulouse → Bordeaux)', () => {
     expect(plan.totalPurchaseCostCents).toBe(0)
   })
 
-  it('a 10 % tank forces a plan opening at the one reachable station', () => {
+  it('a 10 % tank forces one stop, « Lowest price » at the cheaper pump further off the road', () => {
     const names = (strategy: 'balanced' | 'price' | 'detour') =>
       planFor(strategy, 10).stops.map((s) => s.stationId)
-    // One reachable opener + a fill that covers the rest: every strategy lands
-    // on the same single stop. Pinned so the e2e specs can assert the same
-    // stations by name; if the demo dataset moves, update both together.
-    //
-    // « Price » used to answer `au` here — 5 ct/L cheaper on the sticker, but
-    // 5,9 km off the road: 32,37 € and 186 min against 30,78 € and 168 min.
-    // Worse on cash, distance AND time. It won by 4 cents of residual-fuel
-    // credit while its 18 extra minutes cost the objective nothing, because
-    // the price strategy charged no value of time at all.
+    // Two pumps are in reach, and one fill covers the rest. `au` is 5 ct/L
+    // cheaper and 5,9 km off the road: « Lowest price » goes there, for what a
+    // full tank saves. Pinned so the e2e specs can assert the same stations by
+    // name; if the demo dataset moves, update both together.
     expect(names('balanced')).toMatchInlineSnapshot(`
       [
         "r-grisolles",
@@ -422,7 +417,7 @@ describe('demo corridor (Toulouse → Bordeaux)', () => {
     `)
     expect(names('price')).toMatchInlineSnapshot(`
       [
-        "r-grisolles",
+        "au",
       ]
     `)
     expect(names('detour')).toMatchInlineSnapshot(`

@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactNode } from 'react';
-import { C, TYPE } from '../theme';
+import { BUTTON_RADIUS, C, TYPE } from '../theme';
 import CrossIcon from './CrossIcon';
 import { APP_VERSION } from '../lib/appUpdate';
 import { m } from '../paraglide/messages.js';
@@ -22,7 +22,7 @@ const itemStyle: CSSProperties = {
   gap: 5,
   width: 76,
   height: 58,
-  borderRadius: 14,
+  borderRadius: BUTTON_RADIUS,
   fontSize: TYPE.caps,
   lineHeight: 1.1,
   cursor: 'pointer',

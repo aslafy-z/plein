@@ -10,7 +10,17 @@
 // silent recompute), the timeline / computing / error states otherwise.
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { CSSProperties, ReactNode, RefObject } from 'react';
-import { C, TYPE, chipStyle, ctaStyle, kicker, mono, priceInk, priceTag } from '../theme';
+import {
+  C,
+  CHIP_RADIUS,
+  TYPE,
+  chipStyle,
+  ctaStyle,
+  kicker,
+  mono,
+  priceInk,
+  priceTag,
+} from '../theme';
 import type { GeocodeResult } from '../data/types';
 import { fmtPrice, durationLabel } from '../lib/format';
 import { countriesLabel, planStopLabel } from '../lib/labels';
@@ -110,7 +120,7 @@ function RouteFields() {
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          borderRadius: '50%',
+          borderRadius: CHIP_RADIUS,
           background: C.surface2,
           border: `1px solid ${C.border09}`,
         }}
