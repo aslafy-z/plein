@@ -148,7 +148,7 @@ export default function ZoneCard({ handle }: { handle?: ReactNode }) {
                   onClick={() =>
                     app.toggleFavorite({
                       id: shown.id,
-                      name: stationName(app, shown),
+                      name: shown.name,
                       init: shown.init,
                       city: shown.city,
                       address: shown.address,
