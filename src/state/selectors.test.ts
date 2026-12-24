@@ -1442,6 +1442,18 @@ describe('a trip in a country without prices', () => {
     expect(naples.destinationFuelLitres).toBeNull()
   })
 
+  it('makes the last station pay its own detour', () => {
+    // The farther one is four times as far off the road, and no cheaper
+    const ends = [corridorStation('onTheWay', 1.7, 213, 2), corridorStation('aside', 1.7, 218, 8)]
+    for (const routeMode of ['price', 'balanced', 'detour'] as const) {
+      const a = trip(1050, ends, { routeMode, startTankPct: 60 })
+      expect(a.priceEdges.toKm).toBe(218)
+      expect(a.planStops.map((v) => v.station.id), routeMode).toEqual(['onTheWay'])
+      expect(a.plan?.nextFillKm).toBeGreaterThan(800)
+      expect(a.plan?.nextFillKm).toBeLessThan(1050)
+    }
+  })
+
   it('stays silent when the last station is near the arrival', () => {
     expect(trip(80, near).priceEdges).toEqual({ fromKm: null, toKm: null })
   })
