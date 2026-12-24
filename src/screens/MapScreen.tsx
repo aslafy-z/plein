@@ -137,69 +137,60 @@ export default function MapScreen() {
       >
         {/* Settings and a station page bring their own title */}
         {!fiche && !settings && <h1 className="sr-only">{m.nav_map()}</h1>}
-        {/* Map area — always the full stage; the sheet (phone) and the
-            floating panel (desktop) overlay it */}
-        <div style={{ position: 'absolute', inset: 0 }}>
-          <MapCanvas
-            bottomInset={desktop ? 0 : sheetInset}
-            leftInset={desktop ? panelInset : 0}
-          />
+        {/* The phone's top controls, a column under its status bar; a window
+            has them at the top of the panel. 1010: they cover the map's
+            floating controls (1000) and stay under the scrim (1050) and
+            the sheets. */}
+        {!desktop && (
+          <div
+            style={{
+              position: 'absolute',
+              left: 16,
+              right: 16,
+              top: 'calc(14px + var(--safe-top))',
+              maxWidth: OVERLAY_MAX_WIDTH,
+              zIndex: 1010,
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 10,
+              pointerEvents: 'none',
+            }}
+          >
+            <PlaceSearch />
 
-          {/* The phone's top controls, a column under its status bar; a window
-              has them at the top of the panel. 1010: they cover the map's
-              floating controls (1000) and stay under the scrim (1050) and
-              the sheets. */}
-          {!desktop && (
-            <div
-              style={{
-                position: 'absolute',
-                left: 16,
-                right: 16,
-                top: 'calc(14px + var(--safe-top))',
-                maxWidth: OVERLAY_MAX_WIDTH,
-                zIndex: 1010,
-                display: 'flex',
-                flexDirection: 'column',
-                gap: 10,
-                pointerEvents: 'none',
-              }}
-            >
-              <PlaceSearch />
-
-              <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
-                {controls}
-                {/* Unread news: pushed to the row's far end, away from the
-                    thumb's way to the chips */}
-                <WhatsNewButton size={36} style={{ marginLeft: 'auto' }} />
-              </div>
-
-              {/* On desktop this notice lives at the bottom of the side rail —
-                  app-level state, not a map control */}
-              {geoNotice && (
-                <div style={{ display: 'flex' }}>
-                  <button
-                    onClick={() => app.requestGeolocation()}
-                    className="reach"
-                    style={{
-                      ...chip(),
-                      color: C.accent,
-                      // A sentence: it may take a second line
-                      flexShrink: 1,
-                      height: undefined,
-                      minHeight: 36,
-                      padding: '7px 13px',
-                      whiteSpace: 'normal',
-                      wordSpacing: 'normal',
-                      textAlign: 'left',
-                    }}
-                  >
-                    {geoNoticeLabel(geoNotice)}
-                  </button>
-                </div>
-              )}
+            <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
+              {controls}
+              {/* Unread news: pushed to the row's far end, away from the
+                  thumb's way to the chips */}
+              <WhatsNewButton size={36} style={{ marginLeft: 'auto' }} />
             </div>
-          )}
-        </div>
+
+            {/* On desktop this notice lives at the bottom of the side rail —
+                app-level state, not a map control */}
+            {geoNotice && (
+              <div style={{ display: 'flex' }}>
+                <button
+                  onClick={() => app.requestGeolocation()}
+                  className="reach"
+                  style={{
+                    ...chip(),
+                    color: C.accent,
+                    // A sentence: it may take a second line
+                    flexShrink: 1,
+                    height: undefined,
+                    minHeight: 36,
+                    padding: '7px 13px',
+                    whiteSpace: 'normal',
+                    wordSpacing: 'normal',
+                    textAlign: 'left',
+                  }}
+                >
+                  {geoNoticeLabel(geoNotice)}
+                </button>
+              </div>
+            )}
+          </div>
+        )}
 
         {/* Desktop: the zone, and the page of the station picked in it */}
         {desktop && (
@@ -252,6 +243,16 @@ export default function MapScreen() {
             listScrollTop={returnPlace?.scrollTop}
           />
         )}
+
+        {/* Always the full stage, the rest lies over it. Last in the page: each
+            pin is a stop of Tab, and the search, the chips and the list come
+            before them for a keyboard or a screen reader. */}
+        <div style={{ position: 'absolute', inset: 0 }}>
+          <MapCanvas
+            bottomInset={desktop ? 0 : sheetInset}
+            leftInset={desktop ? panelInset : 0}
+          />
+        </div>
       </div>
     </div>
   );

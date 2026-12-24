@@ -210,6 +210,9 @@ stays the phone's own (the store asks `DESKTOP_QUERY`, the width alone).
   `setMarkerLabel`).
   Mechanism is shared, policy is not: each wrapper keeps when to fit, on what
   bounds, and its own layers.
+- **The map is last in its screen's markup** (`MapScreen`, `RouteScreen`):
+  each pin is a stop of Tab, and the search, the chips and the list come
+  first. What lies over the map holds its place by `zIndex`, never by order.
 - **The basemap is the one thing on the map Leaflet does not draw**
   (`src/lib/tiles.ts`): OpenFreeMap vector tiles (OpenMapTiles schema, the
   `positron` / `dark` styles), rendered by a MapLibre GL
