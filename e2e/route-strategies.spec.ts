@@ -93,7 +93,7 @@ test.describe('with a small 15 L tank', () => {
     await openRouteSheet(page)
     await expect(page.getByText('Stop 2/2')).toBeVisible()
     // Two stops to add up: the head gives the total
-    await expect(page.getByText(/€ · ≈ .* L left$/)).toBeVisible()
+    await expect(page.getByText(/€\s·\s≈\s[\d.]+\sL\sleft$/)).toBeVisible()
     const stops = page.getByTestId('stop-station')
     await expect(stops.nth(0)).toContainText('Total Access · Tournefeuille')
     await expect(stops.nth(1)).toContainText("Leclerc · Valence-d'Agen")
