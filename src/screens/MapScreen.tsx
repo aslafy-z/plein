@@ -146,6 +146,7 @@ export default function MapScreen() {
         {!desktop && (
           <div
             ref={topRef}
+            data-testid="map-top"
             style={{
               position: 'absolute',
               left: 16,
