@@ -2,10 +2,14 @@
 // controls that open them, wherever the screen has it, and inside the window.
 import { useLayoutEffect, useState } from 'react';
 import { FUEL_BUTTON_ID } from '../components/FuelButton';
+import { PANEL_GAP, useSideways } from './layout';
 
 const EDGE_PX = 16;
 
 export function usePopoverPlace(width: number): { left: number; top: number; maxHeight: string } {
+  // Under the button there is no height left on a phone held sideways: the
+  // popover covers the panel, whose edge is one padding left of the button
+  const sideways = useSideways();
   const [place, setPlace] = useState({ left: EDGE_PX, top: 68 });
   useLayoutEffect(() => {
     const measure = () => {
@@ -18,5 +22,6 @@ export function usePopoverPlace(width: number): { left: number; top: number; max
     window.addEventListener('resize', measure);
     return () => window.removeEventListener('resize', measure);
   }, [width]);
-  return { ...place, maxHeight: `calc(100% - ${place.top + EDGE_PX}px)` };
+  const top = sideways ? PANEL_GAP : place.top;
+  return { left: sideways ? place.left - EDGE_PX : place.left, top, maxHeight: `calc(100% - ${top + (sideways ? PANEL_GAP : EDGE_PX)}px)` };
 }

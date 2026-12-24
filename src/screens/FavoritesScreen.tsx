@@ -25,7 +25,7 @@ import { isOffline } from '../lib/connectivity';
 import { fmtPrice, distLabel, agoLabel } from '../lib/format';
 import { fuelLabel, openStatusShort } from '../lib/labels';
 import { favoriteRows, lowestFavoriteCents, type FavoriteRow } from '../lib/favoriteRows';
-import { useIsDesktop, usePanelInset } from '../lib/layout';
+import { useIsDesktop, usePanelInset, useSideways } from '../lib/layout';
 import { forgetListPlace, keepListPlace, listPlace } from '../lib/listPlace';
 import PriceNote from '../components/PriceNote';
 import { m } from '../paraglide/messages.js';
@@ -366,6 +366,7 @@ function FavoritesOnMap({
   const app = useApp();
   const page = app.screen === 'detail';
   const { panelRef, panelInset } = usePanelInset(true, page);
+  const sideways = useSideways();
   const lowest = lowestFavoriteCents(favs);
 
   return (
@@ -413,8 +414,8 @@ function FavoritesOnMap({
             <div
               style={{
                 minHeight: 0,
-                overflowY: 'auto',
-                overscrollBehavior: 'contain',
+                // On a phone held sideways the whole panel scrolls (StagePanel)
+                ...(sideways ? null : { overflowY: 'auto', overscrollBehavior: 'contain' }),
                 padding: '0 8px 12px',
               }}
             >

@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { m } from './paraglide/messages.js';
 import { stationName, useApp, type AppStore, type Screen } from './state/store';
-import { useIsDesktop } from './lib/layout';
+import { useIsDesktop, useSideways } from './lib/layout';
 import { useDebugMode } from './lib/debugMode';
 import { useDesktopKeys } from './lib/desktopKeys';
 import Onboarding from './screens/Onboarding';
@@ -56,6 +56,7 @@ export default function App() {
   const app = useApp();
   const { screen } = app;
   const desktop = useIsDesktop();
+  const sideways = useSideways();
   const debug = useDebugMode();
   useDesktopKeys();
   const title = pageTitle(app);
@@ -75,8 +76,8 @@ export default function App() {
   // A phone has no card: one open when the window narrows ends there
   const { closeShareCard } = app;
   useEffect(() => {
-    if (!desktop) closeShareCard();
-  }, [desktop, closeShareCard]);
+    if (!desktop || sideways) closeShareCard();
+  }, [desktop, sideways, closeShareCard]);
 
   // A fiche takes the whole phone screen, tab bar included — there is nothing
   // else to look at on 400px. A window keeps the side navigation up: the fiche

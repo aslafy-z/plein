@@ -7,8 +7,10 @@
 // The gate is width, not pointer type. A window is resized all day long and
 // the layout has to follow it; `(pointer: coarse)` never changes once the page
 // is open, so a touch laptop or an iPad in landscape would be stuck with the
-// phone arrangement on a 1300px canvas. Width also keeps the CSS and the TS
-// on one number: `DESKTOP_QUERY` below is what styles.css matches on.
+// phone arrangement on a 1300px canvas.
+//
+// A phone held sideways is the one exception: too low for a sheet over the
+// map, and wide enough for the panel beside it. See `SIDEWAYS_QUERY`.
 import {
   useCallback,
   useLayoutEffect,
@@ -23,6 +25,14 @@ export const DESKTOP_MIN_WIDTH = 960;
 export const DESKTOP_QUERY = `(min-width: ${DESKTOP_MIN_WIDTH}px)`;
 
 /**
+ * A phone held sideways: the arrangement of a window in very little height.
+ * The width keeps out a phone held upright whose keyboard takes most of the
+ * height. `styles.css` repeats these numbers for the width of the panel.
+ */
+export const SIDEWAYS_QUERY = `(min-width: 640px) and (max-width: ${DESKTOP_MIN_WIDTH - 0.02}px) and (max-height: 499.98px)`;
+const WINDOW_QUERY = `${DESKTOP_QUERY}, ${SIDEWAYS_QUERY}`;
+
+/**
  * Comfortable reading width for the text screens (Settings, Favorites,
  * route, onboarding). They are single columns of prose and form rows:
  * full-bleed on a wide window would drag one sentence across the whole
@@ -32,8 +42,8 @@ export const CONTENT_MAX_WIDTH = 760;
 
 /**
  * Width of the panel floating over the map on desktop (the zone list, the
- * route timeline, the station fiche): 400 px, 360 in a window under 1280 px
- * (`--panel-w`, styles.css).
+ * route timeline, the station fiche): 400 px, 360 in a window under 1280 px,
+ * 316 on a phone held sideways (`--panel-w`, styles.css).
  */
 export const PANEL_WIDTH = 'var(--panel-w)';
 
@@ -111,9 +121,15 @@ export function useMediaQuery(query: string): boolean {
   return useSyncExternalStore(subscribe, snapshot, () => false);
 }
 
-/** true when the window is wide enough for the desktop arrangement */
+/** true for the desktop arrangement: a wide window, or a phone held sideways */
 export function useIsDesktop(): boolean {
-  return useMediaQuery(DESKTOP_QUERY);
+  return useMediaQuery(WINDOW_QUERY);
+}
+
+/** true on a phone held sideways, for what a window has no room or no use for
+    there. `useIsDesktop` is true as well. */
+export function useSideways(): boolean {
+  return useMediaQuery(SIDEWAYS_QUERY);
 }
 
 /** true when the station page has room beside the list */
