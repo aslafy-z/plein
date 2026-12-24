@@ -32,8 +32,6 @@ export interface FavoriteRow {
   updatedAt?: string;
   /** Too old to be compared */
   old: boolean;
-  /** How its price moved since the one read before; none for an old price */
-  move: PriceMove | null;
   /** Known to be closed now: only the loaded area gives the hours */
   closed: boolean;
   tier: PinTier;
@@ -92,7 +90,6 @@ export function favoriteRows(app: AppStore): FavoriteRow[] {
       maximum: info?.maximum,
       updatedAt,
       old: info != null && isOldPrice({ ...info, updatedAt }, app.fuel, app.hoursAt),
-      move: priced && !outOfStock ? favoriteMove(app, priced) : null,
       closed: live != null && knownClosed(live, new Date(app.hoursAt)),
       tier: loadedStationTier(app, f.id),
       outOfStock,

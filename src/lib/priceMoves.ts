@@ -14,11 +14,15 @@ export const SEEN_MS = 30 * DAY_MS;
 /** Past this many days, the former price says nothing of the moment */
 const MOVE_DAYS = 14;
 
+/** The points still kept at a reading. One later than the reading comes from a
+    clock that was ahead. */
+export const seenAt = (points: readonly SeenPrice[], at: number) =>
+  points.filter((p) => p.at <= at && at - p.at <= SEEN_MS);
+
 /** The prices seen, oldest first, with one more reading: one point per change */
 export function withSeen(points: readonly SeenPrice[], value: number, at: number): SeenPrice[] {
   const milli = Math.round(value * 1000);
-  // A point later than the reading comes from a clock that was ahead
-  const kept = points.filter((p) => p.at <= at && at - p.at <= SEEN_MS);
+  const kept = seenAt(points, at);
   if (kept[kept.length - 1]?.milli === milli) kept.pop();
   return [...kept, { milli, at }];
 }

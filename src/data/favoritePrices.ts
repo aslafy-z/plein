@@ -22,7 +22,7 @@
 // during a live circle drag.
 import type { GeoPoint } from '../lib/geo';
 import { haversineKm } from '../lib/geo';
-import { SEEN_MS, withSeen, type SeenPrice } from '../lib/priceMoves';
+import { SEEN_MS, seenAt, withSeen, type SeenPrice } from '../lib/priceMoves';
 import { openCacheStore, type CacheStore } from './cacheStore';
 import { isExpired, STALE_MS } from './stationsCache';
 import { stationCountry, type StationCountry } from './stationIds';
@@ -83,9 +83,13 @@ function seenWith(
   at: number,
 ): SeenPrices {
   // An entry written before the readings were kept is a reading itself
-  const seen: SeenPrices = {
-    ...(earlier && (earlier.seen ?? seenWith(undefined, earlier.prices, earlier.fetchedAt))),
-  };
+  const before = earlier && (earlier.seen ?? seenWith(undefined, earlier.prices, earlier.fetchedAt));
+  const seen: SeenPrices = {};
+  // A fuel no longer sold is not read again, its points still go
+  for (const [fuel, points] of Object.entries(before ?? {}) as [FuelId, SeenPrice[]][]) {
+    const kept = seenAt(points, at);
+    if (kept.length) seen[fuel] = kept;
+  }
   for (const [fuel, price] of Object.entries(prices) as [FuelId, FuelPrice][])
     seen[fuel] = withSeen(seen[fuel] ?? [], price.value, at);
   return seen;

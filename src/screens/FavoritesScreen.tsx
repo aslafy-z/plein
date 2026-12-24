@@ -24,7 +24,7 @@ import { getProviders } from '../data/providers';
 import { stationCountry } from '../data/stationIds';
 import { isOffline } from '../lib/connectivity';
 import { fmtPrice, distLabel, agoLabel } from '../lib/format';
-import { openStatusShort, priceMoveLabel } from '../lib/labels';
+import { openStatusShort } from '../lib/labels';
 import { favoriteRows, lowestFavoriteCents, type FavoriteRow } from '../lib/favoriteRows';
 import { SHEET_WIDTH, useIsDesktop, usePanelInset, useSideways } from '../lib/layout';
 import { forgetListPlace, keepListPlace, listPlace } from '../lib/listPlace';
@@ -206,7 +206,7 @@ function SortChips({ sort, onSort }: { sort: FavSort; onSort: (sort: FavSort) =>
     no page loads its area instead, and says so. */
 function Facts({ row, opens }: { row: FavoriteRow; opens: boolean }) {
   const app = useApp();
-  const { live, price, old, updatedAt, outOfStock, notSold, distKm, estimated, move } = row;
+  const { live, price, old, updatedAt, outOfStock, notSold, distKm, estimated } = row;
   const status = live ? stationOpenStatus(live, new Date(app.hoursAt)) : null;
   const ago = updatedAt ? agoLabel(updatedAt) : null;
   // A price of the day needs no date
@@ -225,7 +225,6 @@ function Facts({ row, opens }: { row: FavoriteRow; opens: boolean }) {
             : opens
               ? m.favorites_no_price()
               : m.favorites_tap_to_load(),
-    move ? priceMoveLabel(move) : undefined,
   ].filter(Boolean);
   return <DottedLine gap={10}>{facts}</DottedLine>;
 }

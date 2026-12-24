@@ -162,6 +162,21 @@ describe('favoritePrices store', () => {
     expect(store.records.get('favoritePrices')?.size).toBe(0);
   });
 
+  it('drops the points of a fuel the station stopped selling', async () => {
+    const DAY = 24 * 3_600_000;
+    const ids = new Set(['fr-1']);
+    const both = station('fr-1', 1.8);
+    both.prices.e85 = { value: 0.8 };
+    vi.setSystemTime(100 * DAY);
+    const mod = await freshModule(memoryStore());
+    mod.recordFavoritePrices(ids, [both], 60 * DAY);
+    mod.recordFavoritePrices(ids, [station('fr-1', 1.8)], 80 * DAY);
+    mod.recordFavoritePrices(ids, [station('fr-1', 1.8)], 100 * DAY);
+    expect((await mod.readFavoritePrices(['fr-1'])).get('fr-1')?.seen).toEqual({
+      diesel: [{ milli: 1800, at: 100 * DAY }],
+    });
+  });
+
   it('joins a price read before the store opened to those it holds', async () => {
     const store = memoryStore();
     // As written before the readings were kept

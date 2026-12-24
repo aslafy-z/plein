@@ -19,7 +19,7 @@ test.use({
   },
 })
 
-test('a favorite says how its price moved, in the list and on its page', async ({ page }) => {
+test('the page of a favorite says how its price moved, the list does not', async ({ page }) => {
   const now = Date.now()
   await seedFavoritePrices(page, [
     // Diesel is at 1.67, 1.65 and 1.82 in the demo
@@ -27,16 +27,25 @@ test('a favorite says how its price moved, in the list and on its page', async (
     { id: 'le', diesel: [[1.63, now - 10 * DAY]] },
     { id: 'te', diesel: [[1.9, now - 20 * DAY]] },
   ])
-  await page.goto('/favorites')
-  const row = (name: string) => page.getByTestId('favorite-row').filter({ hasText: name })
-  const weekday = new Intl.DateTimeFormat('en', { weekday: 'long' }).format(now - 3 * DAY)
-  const date = new Intl.DateTimeFormat('en', { day: 'numeric', month: 'short' }).format(now - 10 * DAY)
-  await expect(row('Croix-Blanche')).toContainText(new RegExp(`−0\\.03\\s€ since ${weekday}`))
-  await expect(row('Labège')).toContainText(new RegExp(`\\+0\\.02\\s€ since ${date}`))
-  // Too long ago
-  await expect(row('Centre')).toBeVisible()
-  await expect(row('Centre')).not.toContainText('since')
+  const move = page.getByTestId('lead-move')
+  const open = async (id: string) => {
+    await page.goto(`/station/${id}`)
+    await expect(page.getByTestId('lead-fuel')).toContainText('Diesel')
+  }
+  const said = (at: number, options: Intl.DateTimeFormatOptions) =>
+    new Intl.DateTimeFormat('en', options).format(at)
 
-  await row('Croix-Blanche').click()
-  await expect(page.getByTestId('lead-move')).toHaveText(new RegExp(`−0\\.03\\s€ since ${weekday}`))
+  await open('su')
+  await expect(move).toHaveText(new RegExp(`^−0\\.03\\s€ since ${said(now - 3 * DAY, { weekday: 'long' })}$`))
+  await open('le')
+  await expect(move).toHaveText(
+    new RegExp(`^\\+0\\.02\\s€ since ${said(now - 10 * DAY, { day: 'numeric', month: 'short' })}$`),
+  )
+  // Too long ago
+  await open('te')
+  await expect(move).toHaveCount(0)
+
+  await page.goto('/favorites')
+  await expect(page.getByTestId('favorite-row')).toHaveCount(3)
+  await expect(page.getByTestId('favorite-row').filter({ hasText: 'since' })).toHaveCount(0)
 })

@@ -1364,9 +1364,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
     void refreshFavoritePrices();
   }, [screen, refreshFavoritePrices]);
 
-  // How a price moved is read from what is held, the area just loaded included
+  // The page of a favorite says how its price moved: read from what is held,
+  // the area just loaded included
   useEffect(() => {
-    if (screen !== 'detail' && screen !== 'favs') return;
+    if (screen !== 'detail') return;
     let stale = false;
     void readFavoritePrices(favorites.map((f) => f.id)).then((entries) => {
       if (!stale) setFavoritePrices(Object.fromEntries(entries));
