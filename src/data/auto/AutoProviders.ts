@@ -328,7 +328,7 @@ export interface GeocodeSource {
  *
  * The towns of the countries without prices (`placeAbroad`) wait for the home
  * country as well. Their source is no country's: when it does not answer, the
- * list is the one of the others, and nothing names it.
+ * list is the one of the others, and `onAbroadFailed` says so.
  */
 export class MergedGeocodeProvider implements GeocodeProvider {
   constructor(

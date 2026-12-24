@@ -253,6 +253,8 @@
   "search_no_results": "Nenhum local corresponde a esta pesquisa.",
   "search_incomplete": "A lista pode estar incompleta.",
   "search_incomplete_named": "Sem resposta: {countries}.",
+  "search_incomplete_named_abroad": "Sem resposta: {countries} e as cidades dos outros países.",
+  "search_incomplete_abroad": "Sem resposta: cidades dos outros países.",
   "search_waiting_named": "À espera de: {countries}.",
   "search_unavailable": "A pesquisa de locais não está a responder neste momento. Tente novamente dentro de instantes.",
   "sheet_selected_station": "Posto selecionado",

@@ -253,6 +253,8 @@
   "search_no_results": "Cap lloc no coincideix amb aquesta cerca.",
   "search_incomplete": "La llista pot ser incompleta.",
   "search_incomplete_named": "Sense resposta: {countries}.",
+  "search_incomplete_named_abroad": "Sense resposta: {countries} i les ciutats dels altres països.",
+  "search_incomplete_abroad": "Sense resposta: ciutats dels altres països.",
   "search_waiting_named": "A l'espera de: {countries}.",
   "search_unavailable": "La cerca de llocs no respon en aquest moment. Torna-ho a provar d'aquí a un instant.",
   "sheet_selected_station": "Benzinera seleccionada",

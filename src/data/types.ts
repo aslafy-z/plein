@@ -294,8 +294,8 @@ export interface GeocodeSearchOptions {
   near?: GeoPoint;
   /** Towns of the countries without prices too: a trip can end there */
   abroad?: boolean;
-  /** Those towns could not be asked for. The answer stands, no view says a
-      word, but it must not be remembered (`withGeocodeMemo`). */
+  /** The source of those towns did not answer. The rest of the list stands, but
+      it must not be remembered (`withGeocodeMemo`). */
   onAbroadFailed?(): void;
   /**
    * Suggestions known SO FAR, published each time a source lands. « Automatic »
