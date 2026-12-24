@@ -149,15 +149,20 @@ export class AutoStationsProvider implements StationsProvider {
       // The whole answer follows at once, and holds more unless a country
       // failed midway: only its first stations are known, and only from here
       if (!opts?.onPartial || (landed === asked.length && !cutShort)) return;
-      if (shares.some((share) => share.stations === null)) return;
+      // A country down whole leaves no distance the answer is complete to. What
+      // another one gave before failing is still handed over, at the very end.
+      const incomplete = shares.some((share) => share.stations === null);
+      if (incomplete && landed < asked.length) return;
       const all = shares.flatMap((share) => share.stations ?? []);
       const nearest = capNearest(all, center);
       opts.onPartial(
         nearest,
-        Math.min(
-          ...shares.map((share) => share.coveredKm),
-          nearest.length < all.length ? reachKm(nearest, center) : radiusKm,
-        ),
+        incomplete
+          ? 0
+          : Math.min(
+              ...shares.map((share) => share.coveredKm),
+              nearest.length < all.length ? reachKm(nearest, center) : radiusKm,
+            ),
       );
     };
     const tasks: SourceTask[] = asked.map(({ country, provider }, i) => {
@@ -187,6 +192,7 @@ export class AutoStationsProvider implements StationsProvider {
         () => {
           landed++;
           if (share.stations) cutShort = true;
+          if (shares.some((other) => other.stations === null)) publish();
         },
       );
       return { country, task };
