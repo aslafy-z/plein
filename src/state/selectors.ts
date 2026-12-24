@@ -1440,7 +1440,7 @@ export function selectStopGap(app: AppStore, view: PlanStopView): number | null 
 
 /** One way to refuel on the trip, and what it comes to */
 export interface RouteOption {
-  /** The strategies that lead to these stops, the first one names the option */
+  /** The strategies that come to these figures, the first one names the option */
   modes: RouteMode[];
   /** €/L, averaged over the litres bought when there are several stops */
   price: number;
@@ -1449,13 +1449,14 @@ export interface RouteOption {
 }
 
 /**
- * The strategies side by side, those with the same stops as one option. They
- * are compared without the user's picks, which belong to every plan. Empty
+ * The strategies side by side, those with the same stops or the same figures
+ * on screen as one option. They are compared without the user's picks, which belong to every plan. Empty
  * when there is nothing to choose between: no stop to make, or a single option.
  */
 export const selectRouteOptions = cachedOnPlan((app): RouteOption[] => {
   const detourMinById = selectDetourMinById(app);
   const stationById = new Map(app.routeState.stations.map((s) => [s.id, s] as const));
+  const options: RouteOption[] = [];
   const byStops = new Map<string, RouteOption>();
   for (const mode of ['balanced', 'price', 'detour'] as const) {
     const plan = selectRoutePlanFor(app, mode, 'free');
@@ -1467,19 +1468,22 @@ export const selectRouteOptions = cachedOnPlan((app): RouteOption[] => {
       continue;
     }
     const litres = plan.stops.reduce((sum, s) => sum + s.purchasedLitres, 0);
-    byStops.set(key, {
-      modes: [mode],
-      price:
-        plan.stops.length === 1 || litres <= 0
-          ? plan.stops[0].priceMilli / 1000
-          : plan.totalPurchaseCostCents / litres / 100,
-      detourMin: plan.stops.reduce(
-        (sum, s) => sum + (detourMinById[s.stationId] ?? stationById.get(s.stationId)?.detourMin ?? 0),
-        0,
-      ),
-    });
+    const price =
+      plan.stops.length === 1 || litres <= 0
+        ? plan.stops[0].priceMilli / 1000
+        : plan.totalPurchaseCostCents / litres / 100;
+    const detourMin = plan.stops.reduce(
+      (sum, s) => sum + (detourMinById[s.stationId] ?? stationById.get(s.stationId)?.detourMin ?? 0),
+      0,
+    );
+    let option = options.find(
+      (o) => priceCents(o.price) === priceCents(price) && o.detourMin === detourMin,
+    );
+    if (option) option.modes.push(mode);
+    else options.push((option = { modes: [mode], price, detourMin }));
+    byStops.set(key, option);
   }
-  return byStops.size > 1 ? [...byStops.values()] : [];
+  return options.length > 1 ? options : [];
 });
 
 /** Opening status of a station when the trip reaches it */

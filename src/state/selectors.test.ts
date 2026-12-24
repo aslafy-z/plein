@@ -1749,6 +1749,23 @@ describe('selectRouteAnalysis', () => {
     }
   })
 
+  it('makes one option of two stops that show the same price and the same minutes', () => {
+    const near = corridorStation('near', 1.804, 40)
+    const twin = corridorStation('twin', 1.796, 60, 0.1)
+    const stopOf = (stations: RouteStation[], routeMode: AppStore['routeMode']) =>
+      selectRouteAnalysis(routeApp({ startTankPct: 20, routeMode, routeState: readyState(stations) }))
+        .planStops.map((p) => p.station.id)
+        .join()
+    const optionsOf = (stations: RouteStation[]) =>
+      selectRouteOptions(routeApp({ startTankPct: 20, routeState: readyState(stations) }))
+
+    expect([stopOf([near, twin], 'price'), stopOf([near, twin], 'detour')]).toEqual(['twin', 'near'])
+    expect(optionsOf([near, twin])).toEqual([])
+
+    // One cent apart on screen
+    expect(optionsOf([near, corridorStation('cheaper', 1.794, 60, 0.1)])).toHaveLength(2)
+  })
+
   it('offers no option when every strategy stops at the same place, or none does', () => {
     const only = corridorStation('only', 1.7, 40)
     expect(
