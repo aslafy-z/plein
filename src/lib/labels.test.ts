@@ -168,6 +168,7 @@ describe('stopHoursLabel', () => {
     expect(openStatusLabel({ ...holiday, open: false, kind: 'opensAt' })).toMatch(/^Jour férié · ouvre d'habitude à 22/)
     expect(openStatusLabel({ ...holiday, kind: 'open' })).toBe('Jour férié')
     expect(stopHoursLabel(holiday, '10:20')).toMatch(/^Jour férié à votre arrivée \(≈\u00a010:20\)$/)
+    expect(stopHoursLabel({ ...holiday, open: false, kind: 'opensAt' }, '05:00')).toMatch(/^Fermé à votre arrivée \(≈\u00a005:00\)$/)
   })
 
   it('says whether the stop is open when the trip gets there', () => {

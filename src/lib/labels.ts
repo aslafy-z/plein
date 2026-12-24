@@ -301,7 +301,8 @@ export function arrivalTimeLabel(at: number, timeZone?: string, now = Date.now()
 
 /** Opening status of a trip stop when the trip gets there, at `time` (`arrivalTimeLabel`) */
 export function stopHoursLabel(status: OpenStatus, time: string): string {
-  if (status.holiday) return m.ribbon_stop_holiday({ time });
+  // Shut at that hour on any day; when it opens on a holiday, nobody knows
+  if (status.holiday) return status.open ? m.ribbon_stop_holiday({ time }) : m.ribbon_stop_closed({ time });
   const { label: boundary, hour } = clockTime(status);
   switch (status.kind) {
     case 'open24h':
