@@ -618,7 +618,6 @@
       }
     }
   ],
-  "ribbon_stage_plan_infeasible": "Autonomía insuficiente: ningún plan de repostaje es posible.",
   "ribbon_departure": "Salida · {place}",
   "ribbon_departure_tank": "Depósito {percent} % · autonomía ≈ {km} km",
   "ribbon_no_stops": "No se ha encontrado ninguna gasolinera en la ruta.",

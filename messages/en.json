@@ -612,7 +612,6 @@
       }
     }
   ],
-  "ribbon_stage_plan_infeasible": "Not enough range: no refuelling plan is possible.",
   "ribbon_departure": "From · {place}",
   "ribbon_departure_tank": "Tank {percent} % · range ≈ {km} km",
   "ribbon_no_stops": "No station found along the route.",
