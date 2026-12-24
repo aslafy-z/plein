@@ -40,7 +40,7 @@ import {
   PhotonGeocodeProvider,
 } from '../pt/PhotonGeocodeProvider';
 import { BackedUpGeocodeProvider } from '../geocodeBackup';
-import { mergeByKind, placeAbroad, queryCoverage } from '../geocodeRank';
+import { mergeByKind, placeAbroad, queryCoverage, withoutCentre } from '../geocodeRank';
 import type { TownMatch } from '../townNames';
 
 // ── French flux coverage ─────────────────────────────────────────────────────
@@ -337,7 +337,8 @@ export class MergedGeocodeProvider implements GeocodeProvider {
     private readonly abroad?: GeocodeProvider,
   ) {}
 
-  search(query: string, opts?: GeocodeSearchOptions): Promise<GeocodeResult[]> {
+  search(typed: string, opts?: GeocodeSearchOptions): Promise<GeocodeResult[]> {
+    const query = withoutCentre(typed);
     // Two ways a merge ends up incomplete, told apart because a view names
     // only the first: a country whose source did not answer at all, and a
     // source that answered with part of its own list (some detail calls
