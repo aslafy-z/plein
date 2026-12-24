@@ -118,7 +118,7 @@ const spellings = (town: Town): string[] => [
 ];
 
 /** « jonquera » finds « La Jonquera », « hospitalet » « L'Hospitalet » */
-const withoutArticle = (name: string): string => name.replace(/^(?:(?:la|le|el|a) |l')/i, '');
+export const withoutArticle = (name: string): string => name.replace(/^(?:(?:la|le|el|a) |l')/i, '');
 
 /**
  * The town the text typed names in any of the app's languages, called by its
