@@ -22,6 +22,7 @@ import {
 import {
   useApp,
   stationName,
+  tripName,
   selectRouteAnalysis,
   selectVisibleForFuel,
   effectiveFuel,
@@ -176,6 +177,13 @@ export function selectDetailStation(
     ? routeSt
     : (nearby ?? routeSt ?? (lookup?.status === 'found' ? lookup.station : undefined));
   return { station, nearby, routeSt, isRoute };
+}
+
+/** Its name, the one of the row it was opened from */
+export function detailName(app: AppStore): string | null {
+  const { station, isRoute } = selectDetailStation(app);
+  if (!station) return null;
+  return isRoute ? tripName(selectRouteAnalysis(app), station) : stationName(app, station);
 }
 
 export default function StationDetail() {
@@ -351,7 +359,7 @@ export default function StationDetail() {
   const onToggleFavorite = () =>
     app.toggleFavorite({
       id: s.id,
-      name: stationName(app, s),
+      name: detailName(app) ?? s.name,
       init: s.init,
       city: s.city,
       address: s.address,
@@ -522,7 +530,7 @@ export default function StationDetail() {
             tabIndex={-1}
             style={{ ...display(TYPE.title, 700), margin: 0, outline: 'none' }}
           >
-            {stationName(app, s)}
+            {detailName(app)}
           </h1>
           {addressLine && (
             <div style={{ color: C.mut, fontSize: TYPE.text, marginTop: 4 }}>{addressLine}</div>

@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { m } from './paraglide/messages.js';
-import { stationName, useApp, type AppStore, type Screen } from './state/store';
+import { useApp, type AppStore, type Screen } from './state/store';
 import { useIsDesktop, useSideways } from './lib/layout';
 import { useDebugMode } from './lib/debugMode';
 import { useDesktopKeys } from './lib/desktopKeys';
@@ -9,7 +9,7 @@ import MapScreen from './screens/MapScreen';
 import FavoritesScreen from './screens/FavoritesScreen';
 import RouteScreen from './screens/RouteScreen';
 import Settings from './screens/Settings';
-import StationDetail, { selectDetailStation } from './screens/StationDetail';
+import StationDetail, { detailName } from './screens/StationDetail';
 import FiltersSheet from './screens/FiltersSheet';
 import FuelSheet from './screens/FuelSheet';
 import { ErrorBoundary } from './components/ErrorBoundary';
@@ -33,10 +33,8 @@ const NAV_SCREENS: Screen[] = ['map', 'favs', 'route', 'routeSetup', 'settings']
 function pageTitle(app: AppStore): string {
   const page = (): string | null => {
     switch (app.screen) {
-      case 'detail': {
-        const s = selectDetailStation(app).station;
-        return s ? stationName(app, s) : null;
-      }
+      case 'detail':
+        return detailName(app);
       case 'favs':
         return m.nav_favorites();
       case 'route':
