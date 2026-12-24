@@ -27,7 +27,10 @@ test.describe('window', () => {
     await gotoMap(page)
     await openZoneList(page)
     await page.waitForTimeout(1000)
-    page.on('request', (r) => asked.push(r.url()))
+    // The basemap warms the tiles around the view in its own time
+    page.on('request', (r) => {
+      if (!new URL(r.url()).pathname.startsWith('/tiles/')) asked.push(r.url())
+    })
     const before = center(page)
     const rows = page.getByTestId('zone-row')
     const ids = await rows.evaluateAll((els) => els.map((e) => (e as HTMLElement).dataset.stationId))
