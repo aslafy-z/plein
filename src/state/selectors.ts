@@ -1194,9 +1194,10 @@ const selectPlanLegs = cachedOnPlan((app): PlanLegs | null => {
  * the store only assembles immutable inputs, the algorithm lives outside it.
  * Null until the corridor has ever answered for a standing route — a plan over
  * stations that were never fetched would be an invention, not a computation.
- * User-picked stops (plannedStops) are constrained INTO the plan, where others
- * then stand only when the trip needs them; the ones the optimizer cannot place
- * (no price for the fuel, off the corridor) surface in
+ * User-picked stops (plannedStops) are constrained INTO the plan. Once one of
+ * them is not a stop the strategy advises, the stops the user did not pick stand
+ * only when the trip needs them. The picks the optimizer cannot place (no price
+ * for the fuel, off the corridor) surface in
  * `selectRouteAnalysis().invalidPlannedStopIds` instead of being ignored.
  * A station closed when the trip gets there, or whose price is outdated, is a
  * stop only when no plan does without, or when the user picked it.
@@ -1224,6 +1225,12 @@ const selectRoutePlanFor = cachedOnPlan((app, strategy: RouteMode, scope: PlanSc
     (id) => app.plannedStops[id] && candidateIds.has(id),
   );
   if (scope === 'free' && picks.length === 0) return selectRoutePlanFor(app, strategy, 'picks');
+  if (scope === 'picks' && picks.length) {
+    // Keeping stops the strategy advises on its own leaves its plan as it is
+    const free = selectRoutePlanFor(app, strategy, 'free');
+    const advised = new Set(free?.stops.map((s) => s.stationId));
+    if (picks.every((id) => advised.has(id))) return free;
+  }
   const required = scope === 'picks' ? picks : [];
   const stationById = new Map(candidates.map((c) => [c.station.id, c.station] as const));
   return planRouteOpenFirst(
