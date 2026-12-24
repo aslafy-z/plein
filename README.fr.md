@@ -87,7 +87,7 @@ Chaque pays apporte ses propres flux officiels pour les prix et le géocodage, c
 
 | Donnée | Source | Licence |
 | --- | --- | --- |
-| Prix des carburants & enseignes | [Preços dos combustíveis](https://precoscombustiveis.dgeg.gov.pt) (DGEG, Direção-Geral de Energia e Geologia) ; le flux porte l'enseigne (*marca*) mais ni horaires ni E10, et ne couvre que le continent (les Açores et Madère ont leur propre régime) | Dados abertos |
+| Prix des carburants, horaires & enseignes | [Preços dos combustíveis](https://precoscombustiveis.dgeg.gov.pt) (DGEG, Direção-Geral de Energia e Geologia) ; le flux porte l'enseigne (*marca*) mais pas l'E10, les horaires et les services viennent de la page de chaque station (liste statique générée), et il ne couvre que le continent (les Açores et Madère ont leur propre régime) | Dados abertos |
 | Géocodage & autocomplétion | [Photon](https://photon.komoot.io) (instance publique Komoot, index OpenStreetMap), borné au Portugal continental (le pays ne publie pas de géocodeur d'adresses sans clé) | ODbL |
 
 ### 🇱🇺 Luxembourg

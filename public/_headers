@@ -48,6 +48,10 @@
 /brands-fr.json
   Cache-Control: public, max-age=86400
 
+# Opening hours of Portugal (npm run build:hours-pt), refreshed as rarely
+/hours-pt.json
+  Cache-Control: public, max-age=86400
+
 # Brand logos (npm run build:icons): not content-hashed, but a regenerated set
 # only lands with a deploy, and the service worker serves them cache-first.
 /brand-icons/*

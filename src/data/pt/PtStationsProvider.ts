@@ -25,6 +25,7 @@ import type {
 } from '../types';
 import { iberianLabel } from '../es/address';
 import { inLanes } from '../lanes';
+import { loadHours, withHours, type HoursFile } from './hoursIndex';
 import { NEAR_CAP } from '../nearCap';
 import { STALE_MS } from '../stationsCache';
 
@@ -251,7 +252,7 @@ export function groupStations(rows: unknown[]): Station[] {
       if (acc.products.has(product) && !services.includes(extra)) services.push(extra);
     }
     // The additivated grades are what the « additives » filter looks for here
-    // (the flux carries no AdBlue, and no opening hours either)
+    // (the flux carries no AdBlue)
     const tags: ServiceTag[] = services.some((s) => s === 'dieselPremium' || s === 'petrolPremium')
       ? ['additives']
       : [];
@@ -270,7 +271,6 @@ export function groupStations(rows: unknown[]): Station[] {
       tags,
       services,
       highway: toStr(acc.row.TipoPosto) === 'Auto-estrada',
-      hours: undefined, // the flux carries no opening hours
     });
   }
   return stations;
@@ -366,6 +366,9 @@ export class PtStationsProvider implements StationsProvider {
     opts?: StationsFetchOptions,
   ): Promise<Station[]> {
     const ids = districtsNear(center, radiusKm);
+    if (!ids.length) return [];
+    let hours: HoursFile | null | undefined;
+    const hoursLoad = loadHours().then((index) => (hours = index));
     const batches = await Promise.all(ids.map((id) => fetchDistrict(id, opts)));
     const near = batches
       .flat()
@@ -375,13 +378,19 @@ export class PtStationsProvider implements StationsProvider {
           haversineKm(center, { lat: a.lat, lng: a.lng }) -
           haversineKm(center, { lat: b.lat, lng: b.lng }),
       );
-    if (near.length <= NEAR_CAP) return near;
+    /** The prices do not wait for the hours */
+    const withTheirHours = async (stations: Station[], coveredKm: number) => {
+      if (hours === undefined) opts?.onPartial?.(stations, coveredKm);
+      return withHours(stations, await hoursLoad);
+    };
+    if (near.length <= NEAR_CAP) return withTheirHours(near, radiusKm);
     // The disc held more than the cap: it is only complete up to the farthest
     // station kept, and the caller must record that rather than radiusKm.
     const kept = near.slice(0, NEAR_CAP);
     const last = kept[kept.length - 1];
-    opts?.onCapped?.(haversineKm(center, { lat: last.lat, lng: last.lng }));
-    return kept;
+    const coveredKm = haversineKm(center, { lat: last.lat, lng: last.lng });
+    opts?.onCapped?.(coveredKm);
+    return withTheirHours(kept, coveredKm);
   }
 
   async getStationsAlong(
@@ -390,11 +399,14 @@ export class PtStationsProvider implements StationsProvider {
     opts?: RouteFetchOptions,
   ): Promise<Station[]> {
     const ids = districtsAlong(polyline, corridorKm);
+    if (!ids.length) return [];
+    const hoursLoad = loadHours();
     const batches = await inLanes(ids, (id) => fetchDistrict(id, opts));
-    return batches
+    const along = batches
       .flat()
       .filter(
         (st) => nearestOnPolyline({ lat: st.lat, lng: st.lng }, polyline).distKm <= corridorKm,
       );
+    return withHours(along, await hoursLoad);
   }
 }

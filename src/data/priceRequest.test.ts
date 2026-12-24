@@ -23,7 +23,7 @@ async function asked(provider: StationsProvider, at: { lat: number; lng: number 
   const calls: { priority?: string; ms?: number }[] = []
   vi.stubGlobal('fetch', (url: string, init?: RequestInit) => {
     // The files of the app itself are not price requests
-    if (!url.startsWith('/brand') && !url.startsWith('/stations-lu'))
+    if (!/^\/(brand|stations-lu|hours-pt)/.test(url))
       calls.push({ priority: init?.priority, ms: init?.signal ? limits.get(init.signal) : undefined })
     return Promise.reject(new Error('offline'))
   })

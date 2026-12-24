@@ -26,6 +26,10 @@ describe('isPublicHoliday', () => {
     expect(yearOf('fr', 2027)).toEqual(['1-1', '3-29', '5-1', '5-6', '5-8', '5-17', '7-14', '8-15', '11-1', '11-11', '12-25'])
   })
 
+  it('gives the thirteen days of Portugal in 2027', () => {
+    expect(yearOf('pt', 2027)).toEqual(['1-1', '3-26', '3-28', '4-25', '5-1', '5-27', '6-10', '8-15', '10-5', '11-1', '12-1', '12-8', '12-25'])
+  })
+
   it('gives the ten days all of Spain keeps in 2027', () => {
     expect(yearOf('es', 2027)).toEqual(['1-1', '1-6', '3-26', '5-1', '8-15', '10-12', '11-1', '12-6', '12-8', '12-25'])
   })

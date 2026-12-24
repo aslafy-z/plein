@@ -87,7 +87,7 @@ Cada país aporta sus propios flujos oficiales de precios y geocodificación, el
 
 | Dato | Fuente | Licencia |
 | --- | --- | --- |
-| Precios de carburantes y marcas | [Preços dos combustíveis](https://precoscombustiveis.dgeg.gov.pt) (DGEG, Direção-Geral de Energia e Geologia); el flujo incluye la marca (*marca*) pero no los horarios ni el E10, y solo cubre el territorio continental (las Azores y Madeira tienen su propio régimen) | Dados abertos |
+| Precios de carburantes, horarios y marcas | [Preços dos combustíveis](https://precoscombustiveis.dgeg.gov.pt) (DGEG, Direção-Geral de Energia e Geologia); el flujo incluye la marca (*marca*) pero no el E10, los horarios y servicios vienen de la página de cada estación (lista estática generada), y solo cubre el territorio continental (las Azores y Madeira tienen su propio régimen) | Dados abertos |
 | Geocodificación y autocompletado | [Photon](https://photon.komoot.io) (instancia pública de Komoot, índice OpenStreetMap), limitado al Portugal continental (el país no publica ningún geocodificador de direcciones sin clave) | ODbL |
 
 ### 🇱🇺 Luxemburgo
