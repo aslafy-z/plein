@@ -36,8 +36,11 @@
 // SCALES: `positionKm` orders the graph on the ROUTE's distance axis, while
 // every leg comes from the travel matrix, whose own origin→destination cell is
 // `direct`. The two disagree slightly (different snapping, different roads), so
-// they are never mixed: positions only ever order nodes and answer « how far
-// along », and all distance, time and fuel arithmetic uses legs alone.
+// they are never mixed here: positions only ever order nodes and answer « how
+// far along », and all distance, time and fuel arithmetic uses legs alone. The
+// one place they meet is `matrixPlanLegs`, before the solver: it brings the
+// positions to the scale of `direct` and lets no leg be shorter than the
+// stretch of the route it covers.
 import {
   REFUEL_STOP_MIN,
   RESERVE_FRACTION,

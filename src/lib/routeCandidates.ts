@@ -278,22 +278,40 @@ export function estimatePlanLegs(route: Route, candidates: readonly RouteCandida
  * Reshape a provider's square matrix over [origin, ...candidates, destination]
  * into optimizer legs. Returns null when the matrix does not match the
  * candidate set (caller falls back to the estimate).
+ *
+ * The direct trip is the FASTEST road, and the matrix may reach a station by a
+ * shorter, slower one. The car could take that road without stopping there, so
+ * its fuel is no saving of the stop: no leg counts fewer km than the stretch of
+ * the route between its two ends. Durations stay as measured.
  */
 export function matrixPlanLegs(
   cells: ReadonlyArray<ReadonlyArray<TravelLeg | null>>,
-  candidateCount: number,
+  candidates: readonly RouteCandidate[],
   route: Route,
 ): PlanLegs | null {
-  const size = candidateCount + 2;
+  const size = candidates.length + 2;
   if (cells.length !== size || cells.some((row) => row.length !== size)) return null;
   const destCol = size - 1;
+  // The matrix's own origin→destination keeps every comparison on one scale;
+  // the route's figures only step in when that cell is unroutable.
+  const direct = cells[0][destCol] ?? {
+    distanceKm: route.distanceKm,
+    durationMin: route.durationMin,
+  };
+  const matrixPerRouteKm = route.distanceKm > 0 ? direct.distanceKm / route.distanceKm : 1;
+  const kmAt = [0, ...candidates.map((c) => c.projectionKm), route.distanceKm];
+  const leg = (from: number, to: number): TravelLeg | null => {
+    const cell = cells[from][to];
+    if (!cell) return null;
+    const stretchKm = (kmAt[to] - kmAt[from]) * matrixPerRouteKm;
+    return { ...cell, distanceKm: Math.max(cell.distanceKm, stretchKm) };
+  };
+  const nodes = candidates.map((_, i) => i + 1);
   return {
-    // The matrix's own origin→destination keeps every comparison on one scale;
-    // the route's figures only step in when that cell is unroutable.
-    direct: cells[0][destCol] ?? { distanceKm: route.distanceKm, durationMin: route.durationMin },
-    origin: cells[0].slice(1, destCol).map((c) => c ?? null),
-    destination: cells.slice(1, destCol).map((row) => row[destCol] ?? null),
-    between: cells.slice(1, destCol).map((row) => row.slice(1, destCol).map((c) => c ?? null)),
+    direct,
+    origin: nodes.map((i) => leg(0, i)),
+    destination: nodes.map((i) => leg(i, destCol)),
+    between: nodes.map((i) => nodes.map((j) => leg(i, j))),
     quality: 'routed',
   };
 }
