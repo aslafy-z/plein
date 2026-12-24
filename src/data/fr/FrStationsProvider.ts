@@ -9,7 +9,6 @@ import { enrichWithBrands, fuelPoisAlong, fuelPoisNear, LINK_KM, type FuelPoi } 
 import type { GeoPoint } from '../../lib/geo';
 import { haversineKm, nearestOnPolyline, samplePolyline, roundPoint } from '../../lib/geo';
 import type { DayHours, StationHours } from '../../lib/hours';
-import { titleCase } from '../../lib/text';
 import { frenchAddress } from './address';
 import type {
   FuelId,
@@ -456,21 +455,20 @@ function parseRecord(rec: Raw): Station | null {
   const coords = parseCoords(rec);
   if (!coords) return null;
   const prices = parsePrices(rec);
-  const ville = toStr(rec.ville) ?? '';
+  const city = frenchAddress(toStr(rec.ville) ?? '');
   const services = parseServices(rec);
   const id = toStr(rec.id) ?? `${coords.lat.toFixed(5)},${coords.lng.toFixed(5)}`;
-  const pretty = ville ? titleCase(ville) : '';
   return {
     // Prefixed like the Spanish and Andorran ones — the « Automatic »
     // source mixes the three and reads the country off the id
     id: `fr-${id}`,
-    name: pretty ? `Station · ${pretty}` : 'Station',
-    init: (ville.slice(0, 2) || 'ST').toUpperCase(),
+    name: city ? `Station · ${city}` : 'Station',
+    init: (city.slice(0, 2) || 'ST').toUpperCase(),
     brand: undefined,
     lat: coords.lat,
     lng: coords.lng,
     address: frenchAddress(toStr(rec.adresse) ?? ''),
-    city: ville,
+    city,
     postalCode: toStr(rec.cp),
     prices,
     outages: parseOutages(rec, prices),
