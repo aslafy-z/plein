@@ -17,6 +17,16 @@ const request = (url: string, mode?: string): SwRequest => ({
 const keyOf = (req: SwRequest | string): string =>
   new URL(typeof req === 'string' ? req : req.url, ORIGIN).href
 
+/** A response that knows where it came from, its clones too, like a fetched one */
+const from = (res: Response, url: string): Response => {
+  if (res.type === 'opaque') return res
+  const clone = Response.prototype.clone
+  return Object.defineProperties(res, {
+    url: { value: url, configurable: true },
+    clone: { value: () => from(clone.call(res), url), configurable: true },
+  })
+}
+
 /** Insertion-ordered, like the real Cache — trimCache relies on that order. */
 class FakeCache {
   readonly entries = new Map<string, Response>()
@@ -82,7 +92,7 @@ function loadSw(fetchImpl: (req: SwRequest) => Promise<Response>) {
       location: { origin: ORIGIN },
     },
     caches,
-    fetchImpl,
+    async (req) => from(await fetchImpl(req), keyOf(req)),
     Response,
     URL,
   )
@@ -537,6 +547,8 @@ describe('service worker — the offline brand identity', () => {
 describe('service worker — tiles and activation', () => {
   const OFM = 'https://tiles.openfreemap.org'
   const PLANET = `${OFM}/planet/20261115_080022_pt`
+  /** Where the tiles are stored, the build left out */
+  const STORED = `${OFM}/planet`
 
   it('still bounds the tile cache', async () => {
     const sw = loadSw(async (req) => new Response(req.url, { status: 200 }))
@@ -546,9 +558,9 @@ describe('service worker — tiles and activation', () => {
       await sw.fetchEvent(request(`${PLANET}/10/0/${i}.pbf`))
     }
 
-    const tiles = sw.caches.stores.get('plein-tiles-v5')
+    const tiles = sw.caches.stores.get('plein-tiles-v6')
     expect(tiles?.entries.size).toBe(max)
-    expect(tiles?.entries.has(`${PLANET}/10/0/0.pbf`)).toBe(false)
+    expect(tiles?.entries.has(`${STORED}/10/0/0.pbf`)).toBe(false)
   })
 
   it('refreshes a hit tile so the cap evicts least-recently-used, not oldest-inserted', async () => {
@@ -563,10 +575,10 @@ describe('service worker — tiles and activation', () => {
     await sw.fetchEvent(request(`${PLANET}/10/0/0.pbf`))
     await sw.fetchEvent(request(`${PLANET}/10/0/${max}.pbf`))
 
-    const tiles = sw.caches.stores.get('plein-tiles-v5')
+    const tiles = sw.caches.stores.get('plein-tiles-v6')
     expect(tiles?.entries.size).toBe(max)
-    expect(tiles?.entries.has(`${PLANET}/10/0/0.pbf`)).toBe(true)
-    expect(tiles?.entries.has(`${PLANET}/10/0/1.pbf`)).toBe(false)
+    expect(tiles?.entries.has(`${STORED}/10/0/0.pbf`)).toBe(true)
+    expect(tiles?.entries.has(`${STORED}/10/0/1.pbf`)).toBe(false)
   })
 
   it('never caches a tile the server refused, and asks again next time', async () => {
@@ -581,13 +593,13 @@ describe('service worker — tiles and activation', () => {
     const refused = await sw.fetchEvent(request(url))
     // The page still gets the real answer — the map's error handling depends on it
     expect(refused.res?.status).toBe(429)
-    expect(sw.caches.stores.get('plein-tiles-v5')?.entries.size ?? 0).toBe(0)
+    expect(sw.caches.stores.get('plein-tiles-v6')?.entries.size ?? 0).toBe(0)
 
     status = 200
     const { res } = await sw.fetchEvent(request(url))
     expect(await res?.text()).toBe('tile 200')
     expect(calls).toBe(2)
-    expect(sw.caches.stores.get('plein-tiles-v5')?.entries.has(url)).toBe(true)
+    expect(sw.caches.stores.get('plein-tiles-v6')?.entries.has(`${STORED}/10/2/3.pbf`)).toBe(true)
   })
 
   it('never caches an opaque tile response — its status cannot be read', async () => {
@@ -602,22 +614,83 @@ describe('service worker — tiles and activation', () => {
 
     expect(res).toBe(opaque)
     expect(waitCount).toBe(0)
-    expect(sw.caches.stores.get('plein-tiles-v5')?.entries.size ?? 0).toBe(0)
+    expect(sw.caches.stores.get('plein-tiles-v6')?.entries.size ?? 0).toBe(0)
+  })
+
+  describe('after the weekly build', () => {
+    const NEXT = `${OFM}/planet/20261122_080014_pt`
+    const tile = '/12/2064/1495.pbf'
+    const held = async (answer: () => Promise<Response>) => {
+      let built = false
+      const asked: string[] = []
+      const sw = loadSw(async (req) => {
+        asked.push(req.url)
+        return built ? answer() : new Response('last week')
+      })
+      await sw.fetchEvent(request(PLANET + tile))
+      built = true
+      return { sw, asked }
+    }
+
+    it('draws the tile it holds when the network is down', async () => {
+      const { sw } = await held(async () => {
+        throw new TypeError('Failed to fetch')
+      })
+      const { res } = await sw.fetchEvent(request(NEXT + tile))
+      expect(await res?.text()).toBe('last week')
+    })
+
+    it('draws it too when the new one is refused', async () => {
+      const { sw } = await held(async () => new Response('gone', { status: 404 }))
+      const { res } = await sw.fetchEvent(request(NEXT + tile))
+      expect(await res?.text()).toBe('last week')
+    })
+
+    it('draws it after a few seconds when the network says nothing', async () => {
+      vi.useFakeTimers()
+      let answer = (_: Response) => {}
+      const { sw } = await held(() => new Promise((resolve) => (answer = resolve)))
+      const asked = sw.fetchEvent(request(NEXT + tile))
+      await vi.advanceTimersByTimeAsync(3_500)
+      answer(new Response('this week'))
+      const { res } = await asked
+      vi.useRealTimers()
+      expect(await res?.text()).toBe('last week')
+      // The late answer is kept for the next time
+      expect(await sw.caches.stores.get('plein-tiles-v6')?.entries.get(STORED + tile)?.text()).toBe('this week')
+    })
+
+    it('replaces it by the new one, then asks no more', async () => {
+      const { sw, asked } = await held(async () => new Response('this week'))
+      for (let i = 0; i < 2; i += 1) {
+        const { res } = await sw.fetchEvent(request(NEXT + tile))
+        expect(await res?.text()).toBe('this week')
+      }
+      expect(asked).toEqual([PLANET + tile, NEXT + tile])
+      expect(sw.caches.stores.get('plein-tiles-v6')?.entries.size).toBe(1)
+    })
+
+    it('answers an address without a build from the cache alone', async () => {
+      const { sw, asked } = await held(async () => new Response('this week'))
+      const { res } = await sw.fetchEvent(request(STORED + tile))
+      expect(await res?.text()).toBe('last week')
+      expect(asked).toHaveLength(1)
+    })
   })
 
   it('caches the OSM fallback tiles with the vector ones', async () => {
     const sw = loadSw(async (req) => new Response(req.url, { status: 200 }))
     await sw.fetchEvent(request('https://tile.openstreetmap.org/10/2/3.png'))
     await sw.fetchEvent(request(`${PLANET}/9/1/1.pbf`))
-    expect([...(sw.caches.stores.get('plein-tiles-v5')?.entries.keys() ?? [])]).toEqual([
+    expect([...(sw.caches.stores.get('plein-tiles-v6')?.entries.keys() ?? [])]).toEqual([
       'https://tile.openstreetmap.org/10/2/3.png',
-      `${PLANET}/9/1/1.pbf`,
+      `${STORED}/9/1/1.pbf`,
     ])
   })
 
   it('lets a queried tile URL — the reachability probe — pass by untouched', async () => {
     const sw = loadSw(async (req) => new Response(req.url, { status: 200 }))
-    const tiles = await sw.caches.open('plein-tiles-v5')
+    const tiles = await sw.caches.open('plein-tiles-v6')
     await tiles.put(`${PLANET}/3/4/2.pbf`, new Response('cached tile'))
 
     const { res } = await sw.fetchEvent(request(`${PLANET}/3/4/2.pbf?probe=123`))
@@ -646,7 +719,7 @@ describe('service worker — tiles and activation', () => {
     await sw.fetchEvent(request(glyphs))
     const basemap = sw.caches.stores.get('plein-basemap-v2')
     expect([...(basemap?.entries.keys() ?? [])]).toEqual([style, tileJson, glyphs])
-    expect(sw.caches.stores.get('plein-tiles-v5')?.entries.size ?? 0).toBe(0)
+    expect(sw.caches.stores.get('plein-tiles-v6')?.entries.size ?? 0).toBe(0)
 
     // Stale-while-revalidate: the cached copy answers, the refresh lands behind
     version = 2
@@ -659,7 +732,7 @@ describe('service worker — tiles and activation', () => {
     const sw = loadSw(async () => new Response('', { status: 200 }))
     await sw.caches.open('plein-assets-v2')
     await sw.caches.open('plein-shell-v1')
-    await sw.caches.open('plein-tiles-v5')
+    await sw.caches.open('plein-tiles-v6')
     await sw.caches.open('plein-data-v2')
     await sw.caches.open('plein-basemap-v2')
     // v1 may hold index.html under a removed chunk's URL — the bump sweeps it
@@ -668,11 +741,12 @@ describe('service worker — tiles and activation', () => {
     // may hold tiles CARTO stamped « API key required »; v2 by no-cors ones,
     // whose opaque responses let CDN errors in; v3 is the CARTO raster
     // basemap the app no longer draws, v4 (and basemap v1) the VersaTiles
-    // vector basemap — the bumps must sweep them all.
+    // vector basemap, v5 the tiles stored under their build — the bumps must sweep them all.
     await sw.caches.open('plein-tiles-v1')
     await sw.caches.open('plein-tiles-v2')
     await sw.caches.open('plein-tiles-v3')
     await sw.caches.open('plein-tiles-v4')
+    await sw.caches.open('plein-tiles-v5')
     await sw.caches.open('plein-basemap-v1')
 
     await sw.activate()
@@ -680,7 +754,7 @@ describe('service worker — tiles and activation', () => {
     expect(await sw.caches.keys()).toEqual([
       'plein-assets-v2',
       'plein-shell-v1',
-      'plein-tiles-v5',
+      'plein-tiles-v6',
       'plein-data-v2',
       'plein-basemap-v2',
     ])

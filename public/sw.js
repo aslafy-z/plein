@@ -36,8 +36,10 @@ const SHELL_CACHE = 'plein-shell-v1';
 // hands their space back on activation.
 // v5: the vector tiles moved from VersaTiles to OpenFreeMap; no v4 vector
 // entry is ever asked for again.
+// v6: vector tiles are stored without their weekly build (tileKey); no v5
+// entry would be found again.
 // The name is mirrored in src/lib/swCaches.ts, which nothing here can import.
-const TILE_CACHE = 'plein-tiles-v5';
+const TILE_CACHE = 'plein-tiles-v6';
 // The vector basemap's style, TileJSON, sprite and glyph ranges (everything
 // OpenFreeMap serves outside /planet/<build>/ and /natural_earth/): a few
 // dozen stable URLs every map needs before it can draw a single tile.
@@ -65,7 +67,7 @@ const TILE_MAX_ENTRIES = 600;
 // never overwrite the previous one, so without a cap the asset cache would
 // keep every build ever visited. Entries go in in deploy order, so evicting
 // the head drops the oldest deploy first; a current asset that gets evicted
-// is simply refetched once. The ~40 brand logos share this budget — stable
+// is simply refetched once. The ~35 brand logos share this budget — stable
 // URLs, so they survive deploys, but they have to fit next to a few builds'
 // worth of chunks for an offline list to keep its avatars.
 const ASSET_MAX_ENTRIES = 160;
@@ -101,11 +103,20 @@ async function trimCache(cache, max) {
   if (excess > 0) await Promise.all(keys.slice(0, excess).map((k) => cache.delete(k)));
 }
 
+// Where a tile is stored: a vector tile's address without its build, the weekly
+// run `/planet/<build>/…` names. Mirrored by `tileCacheKey` (src/lib/swCaches.ts).
+const PLANET_TILE = /\/planet\/[^/]+(\/\d+\/\d+\/\d+\.pbf)$/;
+const tileKey = (url) => url.replace(PLANET_TILE, '/planet$1');
+
+// How long an older build's tile waits for the current one
+const TILE_TIMEOUT_MS = 3000;
+
 async function tileFromCacheFirst(event, req) {
-  const key = req.url;
+  const key = tileKey(req.url);
   const cache = await caches.open(TILE_CACHE);
   const hit = await cache.match(key);
-  if (hit) {
+  // Asked for without a build, the tile held is the one wanted
+  if (hit && (key === req.url || hit.url === req.url)) {
     // Refresh the entry's recency: cache.keys() is insertion-ordered, so
     // delete+put moves a hit to the tail and the cap below evicts the least
     // recently USED tile instead of the first ever seen — without this,
@@ -114,20 +125,37 @@ async function tileFromCacheFirst(event, req) {
     event.waitUntil(cache.delete(key).then(() => cache.put(key, copy)));
     return hit;
   }
-  const res = await fetch(req);
-  // Only a readable success is stored. The app requests its tiles in CORS
-  // mode (MapLibre's fetches, crossOrigin on the fallback layer — see
-  // src/lib/tiles.ts) precisely so
-  // the status is visible here: an opaque response (status 0) could be a
-  // 403/429/5xx as easily as a tile, and a cached error would answer
-  // cache-first from then on — each hit refreshing its recency, so it would
-  // also be the last entry evicted. An opaque response is passed through,
-  // never cached.
-  if (res.ok) {
-    const copy = res.clone();
-    event.waitUntil(cache.put(key, copy).then(() => trimCache(cache, TILE_MAX_ENTRIES)));
-  }
-  return res;
+  const network = fetch(req).then((res) => {
+    // Only a readable success is stored. The app requests its tiles in CORS
+    // mode (MapLibre's fetches, crossOrigin on the fallback layer — see
+    // src/lib/tiles.ts) precisely so
+    // the status is visible here: an opaque response (status 0) could be a
+    // 403/429/5xx as easily as a tile, and a cached error would answer
+    // cache-first from then on — each hit refreshing its recency, so it would
+    // also be the last entry evicted. An opaque response is passed through,
+    // never cached.
+    if (res.ok) {
+      const copy = res.clone();
+      event.waitUntil(
+        cache
+          .delete(key)
+          .then(() => cache.put(key, copy))
+          .then(() => trimCache(cache, TILE_MAX_ENTRIES)),
+      );
+    }
+    return res;
+  });
+  if (!hit) return network;
+  // Another build's tile: the current one if it comes, else this one. A week
+  // of map edits does not show; a blank square does.
+  event.waitUntil(network.catch(() => {}));
+  let timer;
+  const timeout = new Promise((resolve) => {
+    timer = setTimeout(resolve, TILE_TIMEOUT_MS);
+  });
+  const res = await Promise.race([network, timeout]).catch(() => null);
+  clearTimeout(timer);
+  return res?.ok ? res : hit;
 }
 
 // The basemap's style, sprite and glyphs: served from the cache at once and
@@ -149,11 +177,11 @@ async function basemapAssetFromCache(event, req) {
   return hit;
 }
 
-// The brand index is a ~110 kB build-time snapshot that changes between
+// The brand index is a ~125 kB build-time snapshot that changes between
 // deploys but never between two loads: serve the cached copy at once and
 // refresh it behind the page. Without it an offline reload loses every
 // enseigne name, and the list falls back to bare initials.
-async function brandIndexFromCache(event, req) {
+async function staticDataFromCache(event, req) {
   const cache = await caches.open(DATA_CACHE);
   const hit = await cache.match(req);
   const fromNetwork = fetch(req).then(async (res) => {
@@ -299,8 +327,8 @@ self.addEventListener('fetch', (event) => {
 
   if (url.origin !== self.location.origin) return; // other APIs: straight to network
 
-  if (url.pathname === '/brands-fr.json') {
-    event.respondWith(brandIndexFromCache(event, req));
+  if (url.pathname === '/brands-fr.json' || url.pathname === '/stations-lu.json') {
+    event.respondWith(staticDataFromCache(event, req));
     return;
   }
 

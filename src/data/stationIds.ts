@@ -4,9 +4,9 @@
 // attributable (source footer, SP95-for-E10 substitution) without asking the
 // provider. Demo ids ('su', 'r-a62'…) are deliberately outside that scheme.
 
-export type StationCountry = 'fr' | 'es' | 'ad' | 'pt';
+export type StationCountry = 'fr' | 'es' | 'ad' | 'pt' | 'lu';
 
-const PREFIXES: StationCountry[] = ['fr', 'es', 'ad', 'pt'];
+const PREFIXES: StationCountry[] = ['fr', 'es', 'ad', 'pt', 'lu'];
 
 /** Country that issued the id, or null for ids outside the scheme (demo) */
 export function stationCountry(id: string): StationCountry | null {
@@ -35,4 +35,13 @@ export function normalizeStationId(id: string): string {
   }
   if (stationCountry(id) || !/^\d/.test(id)) return id;
   return `fr-${id}`;
+}
+
+/**
+ * The page where a wrong price of this station can be reported, or null. Only
+ * the French site has one per station; an id made of coordinates has none.
+ */
+export function priceReportUrl(id: string): string | null {
+  const official = /^fr-(\d+)$/.exec(id)?.[1];
+  return official ? `https://www.prix-carburants.gouv.fr/station/${official}` : null;
 }

@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactNode } from 'react';
-import { C, accentPill, CHIP_RADIUS } from '../theme';
+import { C, TYPE, accentPill, secondButton } from '../theme';
 import { SERVICE_TAGS } from '../data/types';
 import type { NearbyStation } from '../data/types';
 import { useIsDesktop } from '../lib/layout';
@@ -16,6 +16,8 @@ import {
 import { agoLabel, distLabel, fmtPrice } from '../lib/format';
 import { isOldPrice } from '../lib/priceAge';
 import { brandGroupLabel, countriesLabel, fuelLabel, serviceTagLabel } from '../lib/labels';
+import Chip from './Chip';
+import PriceNote from './PriceNote';
 import { m } from '../paraglide/messages.js';
 import OldPriceAge from './OldPriceAge';
 
@@ -44,7 +46,7 @@ export default function ZoneEmpty() {
   // « looking for stations » there would point at the wrong wait.
   if (selectZoneLoading(app)) {
     return (
-      <div style={{ padding: '18px 20px', textAlign: 'center', color: C.mut, fontSize: 13.5 }}>
+      <div style={{ padding: '18px 20px', textAlign: 'center', color: C.mut, fontSize: TYPE.text }}>
         {app.geoLocating ? m.sheet_locating() : m.sheet_loading()}
       </div>
     );
@@ -75,11 +77,11 @@ export default function ZoneEmpty() {
       >
         {soldFuels.length > 0 && (
           <div style={chipRow}>
-            <span style={{ color: C.mut, fontSize: 13 }}>{m.sheet_sold_here()}</span>
+            <span style={{ color: C.mut, fontSize: TYPE.text }}>{m.sheet_sold_here()}</span>
             {soldFuels.map((f) => (
-              <button key={f} className="press" onClick={() => app.setFuel(f)} style={fuelChipStyle}>
+              <Chip key={f} size="small" onClick={() => app.setFuel(f)}>
                 {fuelLabel(f)}
-              </button>
+              </Chip>
             ))}
           </div>
         )}
@@ -149,12 +151,13 @@ function NearestLine({ station }: { station: NearbyStation }) {
   const { fuel, hoursAt } = useApp();
   const price = effectivePrice(station, fuel);
   return (
-    <div data-testid="zone-nearest" style={{ color: C.body, fontSize: 14 }}>
+    <div data-testid="zone-nearest" style={{ color: C.body, fontSize: TYPE.text }}>
       {m.sheet_nearest({
         fuel: fuelLabel(effectiveFuel(station, fuel) ?? fuel),
         price: fmtPrice(price?.value),
         distance: distLabel(station.searchKm, true),
       })}
+      <PriceNote price={price} />
       {isOldPrice(price, fuel, hoursAt) && <OldPriceAge ago={agoLabel(price?.updatedAt)} />}
     </div>
   );
@@ -177,22 +180,19 @@ function WidenButton({ radiusKm }: { radiusKm: number }) {
  */
 function ActiveFilters() {
   const app = useApp();
-  const tags = SERVICE_TAGS.filter((t) => app.serviceTags[t]);
+  const active = [
+    m.map_radius_chip({ km: app.radius }),
+    ...app.brandSel.map((b) => brandGroupLabel(b)),
+    ...SERVICE_TAGS.filter((t) => app.serviceTags[t]).map((t) =>
+      t === 'open24h' ? m.service_open24h_filter() : serviceTagLabel(t),
+    ),
+  ];
 
+  // Text, not chips: nothing here answers a tap
   return (
-    <div style={chipRow}>
-      <span style={{ color: C.mut, fontSize: 13 }}>{m.sheet_active_filters()}</span>
-      <span style={filterChipStyle}>{m.map_radius_chip({ km: app.radius })}</span>
-      {app.brandSel.map((b) => (
-        <span key={b} style={filterChipStyle}>
-          {brandGroupLabel(b)}
-        </span>
-      ))}
-      {tags.map((t) => (
-        <span key={t} style={filterChipStyle}>
-          {t === 'open24h' ? m.service_open24h_filter() : serviceTagLabel(t)}
-        </span>
-      ))}
+    <div style={{ color: C.mut, fontSize: TYPE.text, lineHeight: 1.5 }}>
+      {m.sheet_active_filters()}{' '}
+      <span style={{ color: C.body, fontWeight: 600 }}>{active.join(' · ')}</span>
     </div>
   );
 }
@@ -214,7 +214,7 @@ function Block({ title, children }: { title: string; children: ReactNode }) {
       <div
         style={{
           color: C.ink,
-          fontSize: 15.5,
+          fontSize: TYPE.name,
           fontWeight: 600,
           lineHeight: 1.35,
           // A sentence dragged across the whole panel stops being one glance,
@@ -262,36 +262,9 @@ const chipRow: CSSProperties = {
 };
 
 /** The way out — the only accent the block spends, so it reads as the action */
-const actionStyle: CSSProperties = accentPill(14.5, '12px 22px');
+const actionStyle: CSSProperties = accentPill();
 
 const secondaryStyle: CSSProperties = {
   ...actionStyle,
-  background: C.surface3,
-  color: C.body,
-  border: `1px solid ${C.border09}`,
-  boxShadow: 'none',
-};
-
-/** A fuel the zone does sell: one tap switches to it */
-const fuelChipStyle: CSSProperties = {
-  fontSize: 12.5,
-  fontWeight: 700,
-  color: C.accent,
-  background: C.surface2,
-  padding: '6px 12px',
-  borderRadius: CHIP_RADIUS,
-  border: `1px solid ${C.border}`,
-  whiteSpace: 'nowrap',
-};
-
-/** A filter that is on: a diagnosis, not a control — muted, and inert */
-const filterChipStyle: CSSProperties = {
-  fontSize: 12.5,
-  fontWeight: 600,
-  color: C.body,
-  background: C.surface2,
-  padding: '6px 12px',
-  borderRadius: CHIP_RADIUS,
-  border: `1px solid ${C.border}`,
-  whiteSpace: 'nowrap',
+  ...secondButton,
 };

@@ -47,19 +47,19 @@ describe('fmtDecimal', () => {
 
 describe('distLabel', () => {
   it('uses metres under 1 km, tenths of km above', () => {
-    expect(distLabel(0.85)).toBe('850 m')
-    expect(distLabel(2.34)).toBe('2,3 km')
-    expect(distLabel(2.34, true)).toBe('≈ 2,3 km')
-    expect(durationLabel(4, true)).toBe('≈ 4 min')
+    expect(distLabel(0.85)).toBe('850 m')
+    expect(distLabel(2.34)).toBe('2,3 km')
+    expect(distLabel(2.34, true)).toBe('≈ 2,3 km')
+    expect(durationLabel(4, true)).toBe('≈ 4 min')
   })
 })
 
 describe('sizeLabel', () => {
   it('says « almost nothing » instead of rounding down to zero', () => {
     // « 0 ko » next to a cache the app says it is keeping reads as a bug
-    expect(sizeLabel(0)).toBe('moins de 1 ko')
-    expect(sizeLabel(400)).toBe('moins de 1 ko')
-    expect(sizeLabel(1023)).toBe('moins de 1 ko')
+    expect(sizeLabel(0)).toBe('moins de 1 ko')
+    expect(sizeLabel(400)).toBe('moins de 1 ko')
+    expect(sizeLabel(1023)).toBe('moins de 1 ko')
   })
 
   // `Intl` separates a value from its unit with a narrow no-break space
@@ -74,9 +74,9 @@ describe('sizeLabel', () => {
 
 describe('durationLabel', () => {
   it('uses minutes under an hour, h mm above', () => {
-    expect(durationLabel(45)).toBe('45 min')
-    expect(durationLabel(316)).toBe('5 h 16')
-    expect(durationLabel(60)).toBe('1 h 00')
+    expect(durationLabel(45)).toBe('45 min')
+    expect(durationLabel(316)).toBe('5 h 16')
+    expect(durationLabel(60)).toBe('1 h 00')
   })
 })
 

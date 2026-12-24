@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import L from 'leaflet';
-import { C, ctaStyle, display, kicker, mono, priceInk, stickyBarStyle, BUTTON_RADIUS, CHIP_RADIUS } from '../theme';
+import { C, TYPE, ctaStyle, display, kicker, mono, priceInk, stickyBarStyle } from '../theme';
 import {
   ALL_FUELS,
   MAIN_FUELS,
@@ -20,16 +20,19 @@ import {
   stationTrip,
   loadedStationTier,
   routeStationTier,
+  type AppStore,
   type PriceTier,
 } from '../state/store';
 import { routeBusy } from '../state/routePipeline';
-import { stationCountry } from '../data/stationIds';
+import { priceReportUrl, stationCountry } from '../data/stationIds';
 import { fmtPrice, distLabel, agoLabel, durationLabel, pastDayLabel } from '../lib/format';
 import { fuelLabel, openStatusLabel, outageNote, serviceList } from '../lib/labels';
 import { dormantSince, fuelOutage } from '../lib/outages';
 import { useIsDesktop } from '../lib/layout';
+import { returnFocus } from '../lib/focus';
 import { forgetListPlace } from '../lib/listPlace';
 import { pinInitialsHtml } from '../lib/text';
+import PriceNote from '../components/PriceNote';
 import { m } from '../paraglide/messages.js';
 import { isOldPrice } from '../lib/priceAge';
 import { stationOpenStatus } from '../lib/hours';
@@ -39,8 +42,11 @@ import Star from '../components/Star';
 import OldPriceAge from '../components/OldPriceAge';
 import { shareButton } from '../components/ShareCard';
 import ShareIcon from '../components/ShareIcon';
+import BackIcon from '../components/BackIcon';
 import CrossIcon from '../components/CrossIcon';
+import { showToast } from '../lib/toast';
 import ActionPill, { ActionPills, actionPillInk } from '../components/ActionPill';
+import ExternalIcon from '../components/ExternalIcon';
 
 /** Static mini-map centred on the station (replaces the prototype's photo slot) */
 function StationMiniMap({ station, tier }: { station: Station; tier: PriceTier }) {
@@ -86,7 +92,7 @@ function StationMiniMap({ station, tier }: { station: Station; tier: PriceTier }
         `<div style="width:23px;height:23px;background:url('${iconSrc}') center/contain no-repeat"></div>` +
         `</div>`
       : `<div class="pin-bubble" style="background:${tier === 'deal' ? C.accent : C.surface3};color:${ink};` +
-        `font:${mono(700, 13)};padding:5px 9px;border:1px solid ${frame}">` +
+        `font:${mono(700, TYPE.text)};padding:5px 9px;border:1px solid ${frame}">` +
         `${pinInitialsHtml(station.init)}</div>`;
     const html =
       `<div style="transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center">` +
@@ -105,6 +111,7 @@ function StationMiniMap({ station, tier }: { station: Station; tier: PriceTier }
   return (
     <div
       ref={containerRef}
+      role="group"
       aria-label={m.detail_map_aria()}
       style={{ position: 'absolute', inset: 0, background: C.mapBg }}
     />
@@ -125,7 +132,7 @@ function StationDetailPending({ desktop }: { desktop: boolean }) {
         alignItems: 'center',
         justifyContent: 'center',
         color: C.mut,
-        fontSize: 13,
+        fontSize: TYPE.text,
       }}
     >
       {m.detail_loading()}
@@ -133,10 +140,10 @@ function StationDetailPending({ desktop }: { desktop: boolean }) {
   );
 }
 
-export default function StationDetail() {
-  const app = useApp();
-  const desktop = useIsDesktop();
-
+/** The station of the page, and which of its two contexts it is read in */
+export function selectDetailStation(
+  app: Pick<AppStore, 'stations' | 'routeState' | 'detailId' | 'detailLookup' | 'prevScreen'>,
+) {
   // A pin of an area painted earlier (`others`) opens its fiche too
   const nearby =
     app.stations.data.find((x) => x.id === app.detailId) ??
@@ -146,9 +153,18 @@ export default function StationDetail() {
   // comparisons are route-relative, not home-radius-relative.
   const isRoute = routeSt != null && (app.prevScreen === 'route' || !nearby);
   const lookup = app.detailLookup;
-  const s = isRoute
+  const station = isRoute
     ? routeSt
     : (nearby ?? routeSt ?? (lookup?.status === 'found' ? lookup.station : undefined));
+  return { station, nearby, routeSt, isRoute };
+}
+
+export default function StationDetail() {
+  const app = useApp();
+  const desktop = useIsDesktop();
+
+  const { station: s, nearby, routeSt, isRoute } = selectDetailStation(app);
+  const lookup = app.detailLookup;
 
   // A deep link (/station/:id) boots with `stations.data` still empty: the
   // station is only really unknown once the sources it could come from have
@@ -171,7 +187,8 @@ export default function StationDetail() {
     if (shownId.current === app.detailId) app.back();
     else if (!lookup) app.lookupStation(app.detailId);
     else if (lookup.status !== 'pending') {
-      if (lookup.status === 'missing') app.notify(m.toast_station_not_found());
+      if (lookup.status === 'missing') showToast(m.toast_station_not_found());
+      if (lookup.status === 'failed') showToast(m.toast_station_failed());
       app.back();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -198,6 +215,27 @@ export default function StationDetail() {
       appRef.current.setFocusStation(null);
     };
   }, [desktop, nearbyId]);
+
+  // The phone's page replaces the screen: reading starts at its name. In a
+  // window the list stays beside it, and keeps the focus of its reader.
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  const shownStation = s?.id;
+  useEffect(() => {
+    if (!desktop && shownStation) titleRef.current?.focus({ preventScroll: true });
+  }, [desktop, shownStation]);
+  // Closed, the focus goes to what opens this station on the screen under it
+  const detailId = useRef(app.detailId);
+  if (app.detailId) detailId.current = app.detailId;
+  useEffect(
+    () => () => {
+      // Once that screen is drawn
+      requestAnimationFrame(() => {
+        const id = detailId.current;
+        returnFocus(id ? document.querySelector(`[data-opens-station="${CSS.escape(id)}"]`) : null);
+      });
+    },
+    [],
+  );
 
   if (!s) return pending ? <StationDetailPending desktop={desktop} /> : null;
 
@@ -237,19 +275,19 @@ export default function StationDetail() {
   const leadPrice = effectivePrice(s, app.fuel);
   const leadOutage = fuelOutage(s, app.fuel);
   const leadOld = isOldPrice(leadPrice, app.fuel, app.hoursAt);
-  const leadTier = isRoute ? routeStationTier(app, routeSt) : loadedStationTier(app, s.id);
+  const leadTier = isRoute ? routeStationTier(app, routeSt!) : loadedStationTier(app, s.id);
   const leadAgo = leadPrice?.updatedAt ? agoLabel(leadPrice.updatedAt) : null;
 
   // Comparison set per fuel: stations along the route, or the stations
   // passing the current filters around the user — the SAME set the list
-  // and map derive their numbers from.
-  const gapFor = (f: FuelId) =>
-    priceGap(
-      s,
-      f,
-      isRoute ? app.routeState.stations : selectVisibleForFuel(app, f),
-      app.hoursAt,
-    );
+  // and map derive their numbers from. A station outside the loaded area has
+  // none: those around the map say nothing of the prices where it stands.
+  const compared = isRoute || app.stations.data.some((x) => x.id === s.id);
+  const gapFor = (f: FuelId) => {
+    if (!compared) return null;
+    const set = isRoute ? app.routeState.stations : selectVisibleForFuel(app, f);
+    return priceGap(s, f, set, app.hoursAt);
+  };
   const leadGap = gapFor(app.fuel);
 
   const activeSource = isRoute ? app.sourceId : app.stations.activeSource;
@@ -266,7 +304,10 @@ export default function StationDetail() {
           ? m.detail_source_ad()
           : stationSource === 'pt'
             ? 'precoscombustiveis.dgeg.gov.pt'
-            : null;
+            : stationSource === 'lu'
+              ? 'STATEC (lustat.statec.lu)'
+              : null;
+  const reportUrl = priceReportUrl(s.id);
   const footerText = sourceName
     ? m.detail_source({ source: sourceName })
     : m.detail_source_demo();
@@ -361,6 +402,7 @@ export default function StationDetail() {
           <StationMiniMap station={s} tier={leadTier} />
           <button
             onClick={onViewOnMap}
+            className="reach"
             style={{
               position: 'absolute',
               right: 12,
@@ -368,10 +410,10 @@ export default function StationDetail() {
               zIndex: 1000,
               background: C.overlay,
               color: C.accent,
-              fontSize: 12,
+              fontSize: TYPE.fact,
               fontWeight: 700,
               padding: '7px 12px',
-              borderRadius: CHIP_RADIUS,
+              borderRadius: 16,
               border: `1px solid ${C.accentBorder}`,
             }}
           >
@@ -379,6 +421,7 @@ export default function StationDetail() {
           </button>
           <button
             onClick={() => app.back()}
+            className="reach"
             aria-label={m.detail_back_aria()}
             title={m.detail_back_aria()}
             style={{
@@ -387,21 +430,20 @@ export default function StationDetail() {
               top: 'calc(14px + env(safe-area-inset-top, 0px))',
               width: 40,
               height: 40,
-              borderRadius: BUTTON_RADIUS,
+              borderRadius: '50%',
               background: C.overlay,
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              color: C.ink,
-              fontSize: 18,
               zIndex: 1000,
             }}
           >
-            ←
+            <BackIcon color={C.ink} />
           </button>
           {/* Share the fiche — native sheet where it exists, clipboard elsewhere */}
           <button
             onClick={() => app.shareStation(s)}
+            className="reach"
             aria-label={m.detail_share_aria()}
             style={{
               position: 'absolute',
@@ -409,7 +451,7 @@ export default function StationDetail() {
               top: 'calc(14px + env(safe-area-inset-top, 0px))',
               width: 40,
               height: 40,
-              borderRadius: BUTTON_RADIUS,
+              borderRadius: '50%',
               background: C.overlay,
               display: 'flex',
               alignItems: 'center',
@@ -422,6 +464,7 @@ export default function StationDetail() {
           {/* Pin to Favorites */}
           <button
             onClick={onToggleFavorite}
+            className="reach"
             aria-label={favoriteAria}
             style={{
               position: 'absolute',
@@ -429,7 +472,7 @@ export default function StationDetail() {
               top: 'calc(14px + env(safe-area-inset-top, 0px))',
               width: 40,
               height: 40,
-              borderRadius: BUTTON_RADIUS,
+              borderRadius: '50%',
               background: C.overlay,
               display: 'flex',
               alignItems: 'center',
@@ -445,9 +488,15 @@ export default function StationDetail() {
       <div style={{ padding: '18px 20px 8px', display: 'flex', flexDirection: 'column', gap: 18 }}>
         {/* Title */}
         <div>
-          <div style={display(21, 700)}>{stationName(app, s)}</div>
+          <h1
+            ref={titleRef}
+            tabIndex={-1}
+            style={{ ...display(TYPE.title, 700), margin: 0, outline: 'none' }}
+          >
+            {stationName(app, s)}
+          </h1>
           {addressLine && (
-            <div style={{ color: C.mut, fontSize: 13, marginTop: 4 }}>{addressLine}</div>
+            <div style={{ color: C.mut, fontSize: TYPE.text, marginTop: 4 }}>{addressLine}</div>
           )}
           {chip && (
             <span
@@ -456,7 +505,7 @@ export default function StationDetail() {
                 marginTop: 10,
                 background: C.surface2,
                 color: C.body,
-                fontSize: 12,
+                fontSize: TYPE.fact,
                 fontWeight: 500,
                 padding: '5px 10px',
                 borderRadius: 14,
@@ -477,7 +526,7 @@ export default function StationDetail() {
               color: C.warnText,
               borderRadius: 12,
               padding: '10px 14px',
-              fontSize: 13,
+              fontSize: TYPE.text,
               fontWeight: 600,
             }}
           >
@@ -496,11 +545,11 @@ export default function StationDetail() {
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: 16 }}>
             <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ color: C.ink, fontSize: 17, fontWeight: 700 }}>{fuelLabel(leadFuel)}</div>
+              <div style={{ color: C.ink, fontSize: TYPE.lead, fontWeight: 700 }}>{fuelLabel(leadFuel)}</div>
               {leadGap != null && (
                 <div
                   data-testid="lead-gap"
-                  style={{ color: C.body, fontSize: 13, fontWeight: 600, marginTop: 3 }}
+                  style={{ color: C.body, fontSize: TYPE.text, fontWeight: 600, marginTop: 3 }}
                 >
                   {leadGap > 0
                     ? m.detail_price_above_min({ delta: fmtPrice(leadGap) })
@@ -511,27 +560,30 @@ export default function StationDetail() {
                 (leadOld ? (
                   <OldPriceAge ago={leadAgo} />
                 ) : (
-                  <div style={{ color: C.mut, fontSize: 13, marginTop: 2 }}>
+                  <div style={{ color: C.mut, fontSize: TYPE.text, marginTop: 2 }}>
                     {m.detail_updated_ago({ ago: leadAgo })}
                   </div>
                 ))}
             </div>
             {leadPrice ? (
-              <div
-                style={{
-                  font: mono(700, 36),
-                  color: leadOld ? C.mut : priceInk[leadTier],
-                  whiteSpace: 'nowrap',
-                }}
-              >
-                {fmtPrice(leadPrice.value)}
-                <span style={{ fontSize: 24 }}> €</span>
+              <div style={{ textAlign: 'right' }}>
+                <div
+                  style={{
+                    font: mono(700, TYPE.hero),
+                    color: leadOld ? C.mut : priceInk[leadTier],
+                    whiteSpace: 'nowrap',
+                  }}
+                >
+                  {fmtPrice(leadPrice.value)}
+                  <span style={{ fontSize: TYPE.title }}> €</span>
+                </div>
+                <PriceNote price={leadPrice} />
               </div>
             ) : (
               <div
                 style={{
                   color: leadOutage ? C.warn : C.mut,
-                  fontSize: 14,
+                  fontSize: TYPE.text,
                   fontWeight: 600,
                   textAlign: 'right',
                 }}
@@ -547,7 +599,7 @@ export default function StationDetail() {
               gap: 12,
               padding: '12px 16px',
               borderTop: `1px solid ${C.border}`,
-              fontSize: 14,
+              fontSize: TYPE.text,
             }}
           >
             <span
@@ -588,14 +640,14 @@ export default function StationDetail() {
                   }}
                 >
                   <span
-                    style={{ flex: 1, color: info ? C.ink : C.mut, fontSize: 15, fontWeight: 600 }}
+                    style={{ flex: 1, color: info ? C.ink : C.mut, fontSize: TYPE.name, fontWeight: 600 }}
                   >
                     {fuelLabel(f)}
                   </span>
                   <span
                     style={{
                       color: old || outage ? C.warn : C.mut,
-                      fontSize: info ? 12 : 13,
+                      fontSize: info ? TYPE.fact : TYPE.text,
                       textAlign: 'right',
                     }}
                   >
@@ -611,10 +663,11 @@ export default function StationDetail() {
                         ? outageNote(outage)
                         : m.detail_fuel_not_sold()}
                   </span>
+                  <PriceNote price={info} />
                   {info && (
                     <span
                       style={{
-                        font: mono(700, 16),
+                        font: mono(700, TYPE.lead),
                         color: old ? C.mut : C.ink,
                         whiteSpace: 'nowrap',
                       }}
@@ -629,7 +682,7 @@ export default function StationDetail() {
 
         {/* Services */}
         <div>
-          <div style={{ ...kicker(), marginBottom: 10 }}>{m.detail_services()}</div>
+          <h2 style={{ ...kicker(), margin: '0 0 10px' }}>{m.detail_services()}</h2>
           {s.services.length > 0 ? (
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
               {serviceList(s.services).map(({ id, label }) => {
@@ -647,7 +700,7 @@ export default function StationDetail() {
                       gap: 7,
                       background: C.surface2,
                       color: C.body,
-                      fontSize: 13,
+                      fontSize: TYPE.text,
                       padding: '8px 13px',
                       borderRadius: 16,
                       border: `1px solid ${C.border09}`,
@@ -656,7 +709,7 @@ export default function StationDetail() {
                   >
                     {label}
                     {price && (
-                      <span style={{ font: mono(700, 12.5), color: C.ink }}>
+                      <span style={{ font: mono(700, TYPE.text), color: C.ink }}>
                         {m.detail_service_price({ price: fmtPrice(price.value) })}
                       </span>
                     )}
@@ -665,11 +718,41 @@ export default function StationDetail() {
               })}
             </div>
           ) : (
-            <div style={{ color: C.mut, fontSize: 13 }}>{m.detail_no_services()}</div>
+            <div style={{ color: C.mut, fontSize: TYPE.text }}>{m.detail_no_services()}</div>
           )}
         </div>
 
-        <div style={{ color: C.mut, fontSize: 12 }}>{footerText}</div>
+        <div
+          style={{
+            display: 'flex',
+            flexWrap: 'wrap',
+            alignItems: 'center',
+            columnGap: 16,
+            color: C.mut,
+            fontSize: TYPE.fact,
+          }}
+        >
+          {footerText}
+          {reportUrl && (
+            <a
+              href={reportUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="press"
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 5,
+                minHeight: 40,
+                color: C.body,
+                fontWeight: 600,
+              }}
+            >
+              {m.detail_report_price()}
+              <ExternalIcon color={C.mut} size={12} />
+            </a>
+          )}
+        </div>
       </div>
 
       {/* CTA — sticky so the primary action stays reachable on a fiche long

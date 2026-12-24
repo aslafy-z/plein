@@ -109,8 +109,8 @@ export function followBrowserLocale(): Locale {
 
 /**
  * Keep the document in the active language: `lang` drives hyphenation, the
- * spoken output of screen readers and the browser's translate prompt, and the
- * title is what a bookmark or a shared tab shows.
+ * spoken output of screen readers and the browser's translate prompt. `title`
+ * is the one shown until the app names its own page.
  */
 export function syncDocumentLocale(title?: string): void {
   if (typeof document === 'undefined') return;

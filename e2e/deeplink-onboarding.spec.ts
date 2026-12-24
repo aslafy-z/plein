@@ -1,3 +1,4 @@
+import type { Page } from '@playwright/test'
 import { test, expect, ZONE_HEADING, leaveWelcome, emptyFavorites } from './fixtures'
 
 // A shared /station/<id> link is often someone's first contact with the app,
@@ -58,4 +59,30 @@ test('back from a fiche reached through onboarding stays in the app', async ({ p
 
   await expect(page.getByText(ZONE_HEADING)).toBeVisible({ timeout: 15_000 })
   expect(new URL(page.url()).pathname).toBe('/')
+})
+
+const savedFuel = (page: Page) =>
+  page.evaluate(() => JSON.parse(localStorage.getItem('plein.settings.v1') ?? '{}').fuel)
+
+test('the fuel picked on the first screen is kept when the link had the same one', async ({ page }) => {
+  await page.goto('/?ll=43.6047,1.4442&f=e10')
+  await leaveWelcome(page, 'Continue without location', 'E10')
+  await expect(page.getByText(ZONE_HEADING)).toBeVisible({ timeout: 15_000 })
+  expect(await savedFuel(page)).toBe('e10')
+})
+
+test.describe('for a user who already has a fuel', () => {
+  test.use({ seed: { sourceId: 'demo', onboarded: true, fuel: 'diesel' } })
+
+  test('the fuel of a link becomes theirs once they pick it', async ({ page }) => {
+    await page.goto('/?ll=43.6047,1.4442&f=e10')
+    await expect(page.getByText(ZONE_HEADING)).toBeVisible({ timeout: 15_000 })
+    // Opening a link chooses nothing
+    expect(await savedFuel(page)).toBe('diesel')
+
+    await page.getByRole('button', { name: /E10/ }).first().click()
+    await page.getByRole('dialog').getByRole('button', { name: /E10/ }).click()
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+    expect(await savedFuel(page)).toBe('e10')
+  })
 })

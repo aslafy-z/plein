@@ -5,6 +5,7 @@
 import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
 import { C, glass } from '../theme';
 import { useIsDesktop } from '../lib/layout';
+import { useDialogFocus } from '../lib/focus';
 import ModalSheet from './ModalSheet';
 
 export default function MapPopup({
@@ -47,16 +48,7 @@ export default function MapPopup({
   // hands it back on close, or the unmounting card would drop focus on the
   // body. The phone frame (ModalSheet) does both for itself.
   const cardRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!desktop) return;
-    const opener = document.activeElement;
-    cardRef.current?.focus({ preventScroll: true });
-    return () => {
-      if (opener instanceof HTMLElement && opener.isConnected) {
-        opener.focus({ preventScroll: true });
-      }
-    };
-  }, [desktop]);
+  useDialogFocus(cardRef, desktop);
 
   if (!desktop) {
     return (

@@ -9,7 +9,7 @@
 // for the phone sheet — insets move the framing, never the rendering.
 import { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
-import { C, glassBlur, BUTTON_RADIUS } from '../theme';
+import { C, TYPE, glassBlur, pillGlass } from '../theme';
 import { m } from '../paraglide/messages.js';
 import { fmtPrice } from '../lib/format';
 import { cumulativeKm, radiusBounds, type GeoPoint } from '../lib/geo';
@@ -20,6 +20,7 @@ import { isOldPrice } from '../lib/priceAge';
 import { pricePinDotHtml, pricePinHtml } from '../lib/pricePin';
 import { userViewState, useUserDot } from '../lib/mapUser';
 import LocateIcon from './LocateIcon';
+import MapColumn, { MapColumnButton, MapColumnZoom } from './MapColumn';
 import {
   useApp,
   selectRouteAnalysis,
@@ -447,8 +448,34 @@ export default function RouteMap({
         ? m.map_route_loading_stations()
         : null;
 
+  const recenter = {
+    onClick: recenterOnUser,
+    'aria-label': locating ? m.map_locating() : m.map_recenter_aria(),
+    title: locating ? m.map_locating() : m.map_my_position(),
+    'aria-busy': locating,
+    'data-testid': 'route-recenter',
+  };
+  const locateIcon = (
+    <LocateIcon
+      color={locating ? C.mut : userView.onScreen ? C.accent : C.ink}
+      dot={userView.centered}
+      size={19}
+      spinning={locating}
+    />
+  );
+
   return (
-    <div aria-label={m.map_route_aria()} style={{ position: 'absolute', inset: 0, background: C.mapBg }}>
+    <div
+      role="group"
+      aria-label={m.map_route_aria()}
+      style={{
+        position: 'absolute',
+        inset: 0,
+        background: C.mapBg,
+        // Leaflet's attribution control follows the sheet too (styles.css)
+        ['--map-bottom-inset' as string]: `${bottomInset}px`,
+      }}
+    >
       <div ref={containerRef} style={{ position: 'absolute', inset: 0 }} />
 
       {/* Centered in the VISIBLE map, on the bottom edge it shares with the
@@ -478,7 +505,7 @@ export default function RouteMap({
               ...glassBlur(12),
               border: `1px solid ${C.glassBorder}`,
               color: C.body,
-              fontSize: 12.5,
+              fontSize: TYPE.text,
               fontWeight: 600,
               padding: '8px 16px',
               borderRadius: 18,
@@ -491,49 +518,40 @@ export default function RouteMap({
         </div>
       )}
 
-      {/* Same glass circle, same corner and same picto as the map tab's — it
-          rides the map's bottom edge, so it slides up with the sheet. This map
-          has no control column to join (no zoom, no share), so the phone
-          arrangement's standalone button is what both arrangements wear. */}
-      <button
-        className="press"
-        onClick={recenterOnUser}
-        aria-label={locating ? m.map_locating() : m.map_recenter_aria()}
-        aria-busy={locating}
-        title={locating ? m.map_locating() : m.map_my_position()}
-        data-testid="route-recenter"
-        style={{
-          position: 'absolute',
-          right: 14,
-          bottom: 26 + bottomInset,
-          // transform is listed because this inline transition replaces the
-          // .press class's own — without it the compress would snap
-          transition: 'bottom var(--dur-shift) var(--ease-in-out), transform .16s var(--ease-snap)',
-          width: 44,
-          height: 44,
-          borderRadius: BUTTON_RADIUS,
-          background: C.glassBgSoft,
-          ...glassBlur(12),
-          border: `1px solid ${userView.onScreen ? C.accentBorderStrong : C.glassBorder}`,
-          boxShadow: `inset 0 1px 0 ${C.glassEdge}, 0 6px 18px ${C.shadow45}`,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          zIndex: 1000,
-        }}
-      >
-        {locating ? (
-          <span className="spin" aria-hidden style={{ color: C.accent, fontSize: 16, lineHeight: 1 }}>
-            ↻
-          </span>
-        ) : (
-          <LocateIcon
-            color={userView.onScreen ? C.accent : C.ink}
-            dot={userView.centered}
-            size={19}
-          />
-        )}
-      </button>
+      {/* The map tab's controls, less the share: the trip has its own */}
+      {desktop ? (
+        <MapColumn>
+          <MapColumnZoom mapRef={mapRef} />
+          <MapColumnButton label={recenter['aria-label']} {...recenter} active={userView.onScreen}>
+            {locateIcon}
+          </MapColumnButton>
+        </MapColumn>
+      ) : (
+        <button
+          className="press"
+          {...recenter}
+          style={{
+            position: 'absolute',
+            right: 14,
+            bottom: 26 + bottomInset,
+            // transform is listed because this inline transition replaces the
+            // .press class's own — without it the compress would snap
+            transition: 'bottom var(--dur-shift) var(--ease-in-out), transform .16s var(--ease-snap)',
+            width: 44,
+            height: 44,
+            borderRadius: '50%',
+            ...pillGlass,
+            border: `1px solid ${userView.onScreen ? C.accentBorderStrong : C.glassBorder}`,
+            boxShadow: `inset 0 1px 0 ${C.glassEdge}, 0 6px 18px ${C.shadow45}`,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            zIndex: 1000,
+          }}
+        >
+          {locateIcon}
+        </button>
+      )}
     </div>
   );
 }

@@ -1,4 +1,4 @@
-import { C } from '../theme';
+import { C, TYPE } from '../theme';
 import { m } from '../paraglide/messages.js';
 import { LOGO_PATH } from '../lib/logoPath';
 import { useApp, type Screen } from '../state/store';
@@ -135,7 +135,7 @@ export default function NavBar() {
             </div>
             <span
               style={{
-                fontSize: 11,
+                fontSize: TYPE.caps,
                 color: active ? C.accent : C.mut,
                 fontWeight: active ? 800 : 600,
                 transition: 'color .25s var(--ease-snap)',

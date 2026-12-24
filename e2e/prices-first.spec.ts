@@ -41,13 +41,9 @@ test('the price does not wait for the brand index', async ({ page }) => {
 
 test.describe('with more stations than one page holds', () => {
   /** A hundred stations, `stepDeg` of latitude apart, then a farther one */
-  const answer = (stepDeg: number, offset: string | null) => ({
-    total_count: 101,
-    results:
-      offset === '100'
-        ? [row(101, stepDeg * 101, '1.50')]
-        : Array.from({ length: 100 }, (_, i) => row(i + 1, stepDeg * (i + 1), '1.61')),
-  })
+  const nearest = (stepDeg: number) =>
+    Array.from({ length: 100 }, (_, i) => row(i + 1, stepDeg * (i + 1), '1.61'))
+  const farthest = (stepDeg: number) => row(101, stepDeg * 101, '1.50')
 
   for (const { name, stepDeg, early } of [
     { name: 'the first page shows alone when it covers the circle', stepDeg: 0.0006, early: true },
@@ -58,11 +54,13 @@ test.describe('with more stations than one page holds', () => {
       const held = new Promise<void>((resolve) => (release = resolve))
       await page.route('**/brands-fr.json', (r) => r.fulfill({ json: { v: 1, labels: [], pois: [] } }))
       await page.route('**/proxy/fr/**', async (r) => {
-        const offset = new URL(r.request().url()).searchParams.get('offset')
-        if (offset === '100') await held
-        await r.fulfill({ json: answer(stepDeg, offset) })
+        // The first page, then the whole disc
+        if (r.request().url().includes('/exports/')) {
+          await held
+          await r.fulfill({ json: [...nearest(stepDeg), farthest(stepDeg)] })
+        } else await r.fulfill({ json: { total_count: 101, results: nearest(stepDeg) } })
       })
-      const second = page.waitForRequest((r) => r.url().includes('offset=100'))
+      const second = page.waitForRequest((r) => r.url().includes('/exports/'))
       await page.goto('/')
       await second
       const card = page.getByText(/^The (cheapest|best choice)/).first()
@@ -114,7 +112,7 @@ test.describe('widening the circle past the first page', () => {
         down = false
         await page.getByRole('button', { name: 'Retry' }).last().click()
       } else {
-        await expect(page.getByText('Looking for stations around you…')).toBeVisible()
+        await expect(page.getByText('Looking for stations…')).toBeVisible()
       }
       release()
       await expect(card).toBeVisible()

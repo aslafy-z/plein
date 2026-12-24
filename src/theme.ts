@@ -104,8 +104,27 @@ export const FONT = {
   mono: "'Spline Sans Mono', ui-monospace, monospace",
 } as const;
 
-/** Price in mono accent, e.g. font: mono(700, 22) */
-export const mono = (weight: number, sizePx: number) =>
+/**
+ * The text sizes, in px. Each one has a job, so that two texts of the same
+ * kind never differ by a pixel from one screen to the next. Only the prices on
+ * the pins, the logo and the debug overlay set their own.
+ */
+export const TYPE = {
+  note: 10, // version line of the rail; the map credits take the same
+  caps: 11, // small capitals, labels of the bar and the rail
+  fact: 12, // facts under a name, tags
+  text: 13, // running text, chips, short titles
+  name: 15, // names in a row, buttons, figures beside a slider
+  // Fields too: under 16 px, iOS zooms the page when one takes the focus
+  lead: 17, // name on a card, price in a row, icons typed as characters
+  title: 22, // titles of a screen or a sheet, price on a card
+  hero: 36, // price of a station page, first screen
+} as const;
+
+type TypeSize = (typeof TYPE)[keyof typeof TYPE];
+
+/** Price in mono accent, e.g. font: mono(700, TYPE.title) */
+export const mono = (weight: number, sizePx: TypeSize) =>
   `${weight} ${sizePx}px ${FONT.mono}`;
 
 /**
@@ -115,7 +134,7 @@ export const mono = (weight: number, sizePx: number) =>
  * onboarding headline learned this first, and the other titles had not
  * followed. One helper, so the tracking and leading cannot drift per screen.
  */
-export const display = (sizePx: number, weight = 800): CSSProperties => ({
+export const display = (sizePx: TypeSize, weight = 800): CSSProperties => ({
   fontSize: sizePx,
   fontWeight: weight,
   letterSpacing: sizePx >= 28 ? '-.025em' : '-.02em',
@@ -129,7 +148,7 @@ export const priceInk = { deal: C.accent, mid: C.ink, high: C.warn } as const;
 /** Small tag beside a price: what it is worth against the others */
 export const priceTag: CSSProperties = {
   color: C.body,
-  fontSize: 12,
+  fontSize: TYPE.fact,
   fontWeight: 600,
   whiteSpace: 'nowrap',
   // The face's own space is a hairline at this size
@@ -143,7 +162,7 @@ export const priceTag: CSSProperties = {
  * callers spread it and override only placement (margins, flex) and color.
  */
 export const kicker = (color: string = C.mut): CSSProperties => ({
-  fontSize: 11.5,
+  fontSize: TYPE.caps,
   fontWeight: 700,
   letterSpacing: '.1em',
   // Without it the tracking swallows the face's thin space
@@ -152,27 +171,20 @@ export const kicker = (color: string = C.mut): CSSProperties => ({
   color,
 });
 
-/** Corners of a field to type in. Its list hangs squared under it. */
-export const FIELD_RADIUS = 12;
-/** Corners of a full-width button, and of a square one over the map */
-export const BUTTON_RADIUS = 12;
-/** Corners of a chip, and of a button of that height */
-export const CHIP_RADIUS = 9;
-
 /**
  * Compact accent pill — ctaStyle's smaller relatives (the zone card's « Go
- * there », the empty states' way out, a timeline stop's CTA). One skin —
- * accent fill, 800 weight, one radius, the CTA's glow — where four sites had
- * grown four geometries. Callers keep only their type size and placement.
+ * there », the empty states' way out). One skin and one height, a finger's.
+ * Callers keep only their placement.
  */
-export const accentPill = (fontSizePx: number, padding: string): CSSProperties => ({
+export const accentPill = (): CSSProperties => ({
   background: C.accent,
   color: C.onAccent,
-  fontSize: fontSizePx,
+  fontSize: TYPE.name,
   fontWeight: 800,
   letterSpacing: '.01em',
-  borderRadius: CHIP_RADIUS,
-  padding,
+  borderRadius: 22,
+  minHeight: 44,
+  padding: '10px 22px',
   textAlign: 'center',
   cursor: 'pointer',
   boxShadow: `0 8px 20px ${C.accentGlow25}`,
@@ -183,23 +195,35 @@ export const accentPill = (fontSizePx: number, padding: string): CSSProperties =
     'transform 0.16s var(--ease-snap), box-shadow 0.25s var(--ease-snap), filter 0.2s var(--ease-snap)',
 });
 
+/** Small: a line of text or a head. Large: a choice in a sheet or in Settings. */
+export type ChipSize = 'small' | 'large';
+
 /**
- * Sort chip — the « Recommended · Price · Distance » toggle above the zone
- * list and the favorites grid: the same control wore two geometries. Kept at
- * the zone list's compact size on purpose: most languages then hold the count
- * and the sort on one line at the panel floor (see ZoneList).
+ * A chip, one look whatever it chooses: filled with the accent once selected.
+ * The weight never changes, or the row would move on a tap. A finger gets 44 px
+ * from the `.press` class.
  */
-export const sortChipStyle = (active: boolean): CSSProperties => ({
-  fontSize: 12,
-  fontWeight: 700,
-  color: active ? C.onAccent : C.mut,
-  background: active ? C.accent : C.surface2,
-  padding: '5px 11px',
-  borderRadius: CHIP_RADIUS,
+export const chipStyle = (size: ChipSize, on = false): CSSProperties => ({
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  gap: 6,
+  flexShrink: 0,
+  height: size === 'small' ? 28 : 36,
+  padding: size === 'small' ? '0 10px' : '0 13px',
+  borderRadius: size === 'small' ? 14 : 18,
+  border: `1px solid ${on ? C.accent : C.border12}`,
+  background: on ? C.accent : C.surface2,
+  color: on ? C.onAccent : C.body,
+  fontSize: size === 'small' ? TYPE.fact : TYPE.text,
+  fontWeight: 600,
+  // The face's own space is a hairline at these sizes
+  wordSpacing: '.08em',
   whiteSpace: 'nowrap',
+  cursor: 'pointer',
   // transform rides along for .press — same note as accentPill
   transition:
-    'background .25s var(--ease-snap), color .25s var(--ease-snap), transform .16s var(--ease-snap)',
+    'background .25s var(--ease-snap), border-color .25s var(--ease-snap), color .25s var(--ease-snap), transform .16s var(--ease-snap)',
 });
 
 /**
@@ -237,7 +261,7 @@ export const glass: CSSProperties = {
 
 /**
  * The floating panel slot: left edge of the map stage, full height, panel
- * width. MapScreen puts the zone list or the fiche in it, RouteRibbon its
+ * width. MapScreen puts the zone list or the fiche in it, RouteScreen its
  * timeline — one geometry, so the two screens can never drift apart. The
  * children fill it (transparent background, their own scroll).
  */
@@ -265,7 +289,7 @@ export const pillGlass: CSSProperties = {
 /** A row of a window's list: lines apart rather than a box each */
 export const panelRowStyle = (selected: boolean): CSSProperties => ({
   minHeight: 52,
-  background: selected ? C.surface3 : 'transparent',
+  background: selected ? C.surface2 : 'transparent',
   borderRadius: selected ? 12 : 0,
   borderBottom: `1px solid ${selected ? 'transparent' : C.border08}`,
   boxShadow: selected ? `inset 0 0 0 1px ${C.accent}` : undefined,
@@ -290,10 +314,10 @@ export const ctaStyle = (enabled = true): CSSProperties => ({
   width: '100%',
   background: enabled ? C.accent : C.surface3,
   color: enabled ? C.onAccent : C.faint,
-  fontSize: 15.5,
+  fontSize: TYPE.name,
   fontWeight: 800,
   letterSpacing: '.01em',
-  borderRadius: BUTTON_RADIUS,
+  borderRadius: 26,
   padding: '16px 0',
   textAlign: 'center',
   cursor: enabled ? 'pointer' : 'default',
@@ -306,6 +330,17 @@ export const ctaStyle = (enabled = true): CSSProperties => ({
   transition:
     'transform 0.16s var(--ease-snap), box-shadow 0.25s var(--ease-snap), filter 0.2s var(--ease-snap)',
 });
+
+/**
+ * The second button of a pair, spread over `ctaStyle` or `accentPill`: the
+ * same shape without the accent. Its line is a shadow, so that it adds nothing
+ * to the height.
+ */
+export const secondButton: CSSProperties = {
+  background: C.surface2,
+  color: C.body,
+  boxShadow: `inset 0 0 0 1px ${C.border12}`,
+};
 
 /**
  * Bar holding a sticky CTA at the bottom of a scrolling screen: it stays

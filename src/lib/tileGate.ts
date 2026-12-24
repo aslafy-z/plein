@@ -22,7 +22,7 @@
 // Leaflet- and MapLibre-free on purpose: lib/tiles.ts imports both, and this
 // decision is the part worth unit-testing.
 import { isForcedOffline } from './connectivity';
-import { SW_BASEMAP_CACHE, SW_TILE_CACHE } from './swCaches';
+import { SW_BASEMAP_CACHE, SW_TILE_CACHE, tileCacheKey } from './swCaches';
 
 /** 1×1 transparent GIF — Leaflet's own `emptyImageUrl`, inlined here so that
  *  declining a raster tile paints nothing without reaching for anything */
@@ -81,14 +81,16 @@ function canonical(url: string): string {
 }
 
 /**
- * The URL to actually request: `url` itself when it may be requested,
+ * The URL to actually request: `url` when it may be requested (under the
+ * address the cache holds it at, which never reaches the network),
  * `blank` (the raster blank by default, `BLANK_PBF` for the vector map) when
  * the gate declines it. Synchronous by necessity — Leaflet asks a layer for a
  * URL and MapLibre's `transformRequest` for a request, not for a promise.
  */
 export function tileUrlFor(url: string, blank: string = BLANK_TILE): string {
   if (!isForcedOffline()) return url;
-  if (cachedUrls?.has(url) || cachedUrls?.has(canonical(url))) return url;
+  const stored = tileCacheKey(url);
+  if (cachedUrls?.has(stored) || cachedUrls?.has(canonical(url))) return stored;
   skipped++;
   return blank;
 }

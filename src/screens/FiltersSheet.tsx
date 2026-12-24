@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { C, ctaStyle, display, kicker, mono, CHIP_RADIUS } from '../theme';
+import { C, TYPE, ctaStyle, display, kicker, mono } from '../theme';
 import { SERVICE_TAGS } from '../data/types';
 import {
   useApp,
@@ -17,6 +17,7 @@ import {
   INDEPENDENT_BRAND_ID,
   KNOWN_BRAND_GROUPS,
 } from '../lib/brandIcons';
+import Chip from '../components/Chip';
 import CrossIcon from '../components/CrossIcon';
 import ActionPill, { ActionPills, actionPillInk } from '../components/ActionPill';
 
@@ -116,12 +117,35 @@ export default function FiltersSheet() {
           ? ` ${m.filters_brands_more({ count: app.brandSel.length - 2 })}`
           : '');
 
+  const brandChip = (brand: string) => {
+    const icon = brandIconSrc(brand);
+    return (
+      <Chip
+        key={brand}
+        size="large"
+        onClick={() => app.toggleBrand(brand)}
+        on={app.brandSel.includes(brand)}
+      >
+        {icon && (
+          <img
+            src={icon}
+            alt=""
+            width={14}
+            height={14}
+            style={{ objectFit: 'contain', background: '#fff', borderRadius: 4, padding: 1 }}
+          />
+        )}
+        {brandGroupLabel(brand)}
+      </Chip>
+    );
+  };
+
   // The filters themselves — identical in the phone's bottom sheet and in the
   // desktop dialog; only the frame around them changes.
   const body = (
     <>
       <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-        <span style={{ ...display(20), flex: 1 }}>{m.filters_title()}</span>
+        <h2 style={{ ...display(TYPE.title), flex: 1, margin: 0 }}>{m.filters_title()}</h2>
         <ActionPills>
           <ActionPill onClick={() => app.resetFilters()} label={m.filters_reset()} />
           {/* A sheet is dismissed by its handle, a dialog by a cross */}
@@ -139,8 +163,8 @@ export default function FiltersSheet() {
       {/* Search radius */}
       <div>
         <div style={{ display: 'flex', alignItems: 'baseline', marginBottom: 8 }}>
-          <span style={{ ...sectionLabel, flex: 1 }}>{m.filters_radius_section()}</span>
-          <span style={{ font: mono(700, 15), color: C.ink }}>{m.unit_kilometres({ km: radiusDraft })}</span>
+          <h3 style={{ ...sectionLabel, flex: 1, margin: 0 }}>{m.filters_radius_section()}</h3>
+          <span style={{ font: mono(700, TYPE.name), color: C.ink }}>{m.unit_kilometres({ km: radiusDraft })}</span>
         </div>
         {/* Horizontal slider: its drag must never become the sheet's */}
         <input
@@ -159,7 +183,7 @@ export default function FiltersSheet() {
           style={{
             display: 'flex',
             justifyContent: 'space-between',
-            fontSize: 11.5,
+            fontSize: TYPE.fact,
             color: C.mut,
             marginTop: 2,
           }}
@@ -176,6 +200,7 @@ export default function FiltersSheet() {
             <button
               onClick={() => setBrandsOpen((o) => !o)}
               aria-expanded={brandsOpen}
+              className="reach"
               style={{ display: 'flex', alignItems: 'center', gap: 10, width: '100%' }}
             >
               <span style={sectionLabel}>{m.filters_brands_section()}</span>
@@ -183,7 +208,7 @@ export default function FiltersSheet() {
                 style={{
                   flex: 1,
                   textAlign: 'right',
-                  fontSize: 12.5,
+                  fontSize: TYPE.text,
                   fontWeight: 600,
                   color: app.brandSel.length ? C.accent : C.mut,
                   overflow: 'hidden',
@@ -197,7 +222,7 @@ export default function FiltersSheet() {
                 aria-hidden
                 style={{
                   color: C.mut,
-                  fontSize: 12,
+                  fontSize: TYPE.fact,
                   transform: brandsOpen ? 'rotate(180deg)' : 'none',
                   transition: 'transform .25s var(--ease-snap)',
                 }}
@@ -210,7 +235,7 @@ export default function FiltersSheet() {
               // else in the app arrives with one, so an instant pop reads as
               // a glitch here
               <div className="anim-fade" style={{ marginTop: 8 }}>
-                <div style={{ fontSize: 12, color: C.mut, marginBottom: 6 }}>
+                <div style={{ fontSize: TYPE.fact, color: C.mut, marginBottom: 6 }}>
                   {m.filters_brands_hint()}
                 </div>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
@@ -222,6 +247,7 @@ export default function FiltersSheet() {
                         key={brand}
                         onClick={() => app.toggleBrand(brand)}
                         aria-pressed={on}
+                        className="reach"
                         style={{
                           display: 'flex',
                           alignItems: 'center',
@@ -243,7 +269,7 @@ export default function FiltersSheet() {
                             alignItems: 'center',
                             justifyContent: 'center',
                             color: C.onAccent,
-                            fontSize: 12,
+                            fontSize: TYPE.fact,
                             fontWeight: 800,
                             flexShrink: 0,
                           }}
@@ -267,7 +293,7 @@ export default function FiltersSheet() {
                         )}
                         <span
                           style={{
-                            fontSize: 15,
+                            fontSize: TYPE.name,
                             color: C.ink,
                             fontWeight: 600,
                             flex: 1,
@@ -279,60 +305,18 @@ export default function FiltersSheet() {
                         >
                           {brandGroupLabel(brand)}
                         </span>
-                        <span style={{ fontSize: 12, color: C.mut }}>{count}</span>
+                        <span style={{ fontSize: TYPE.fact, color: C.mut }}>{count}</span>
                       </button>
                     );
                   })}
                 </div>
                 {outOfZone.length > 0 && (
                   <>
-                    <div style={{ fontSize: 11.5, color: C.mut, margin: '10px 0 8px' }}>
+                    <div style={{ fontSize: TYPE.fact, color: C.mut, margin: '10px 0 8px' }}>
                       {m.filters_brands_out_of_zone()}
                     </div>
                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 7 }}>
-                      {outOfZone.map((brand) => {
-                        const on = app.brandSel.includes(brand);
-                        const icon = brandIconSrc(brand);
-                        return (
-                          <button
-                            key={brand}
-                            className="press"
-                            onClick={() => app.toggleBrand(brand)}
-                            aria-pressed={on}
-                            style={{
-                              display: 'flex',
-                              alignItems: 'center',
-                              gap: 6,
-                              background: on ? C.accentSoft14 : 'transparent',
-                              color: on ? C.accent : C.body,
-                              fontSize: 12.5,
-                              fontWeight: 600,
-                              padding: '6px 11px',
-                              borderRadius: CHIP_RADIUS,
-                              border: `1px solid ${on ? C.accentBorderStrong : C.border12}`,
-                              whiteSpace: 'nowrap',
-                              transition:
-                                'background .25s var(--ease-snap), border-color .25s var(--ease-snap), color .25s var(--ease-snap), transform .16s var(--ease-snap)',
-                            }}
-                          >
-                            {icon && (
-                              <img
-                                src={icon}
-                                alt=""
-                                width={14}
-                                height={14}
-                                style={{
-                                  objectFit: 'contain',
-                                  background: '#fff',
-                                  borderRadius: 4,
-                                  padding: 1,
-                                }}
-                              />
-                            )}
-                            {brandGroupLabel(brand)}
-                          </button>
-                        );
-                      })}
+                      {outOfZone.map(brandChip)}
                     </div>
                   </>
                 )}
@@ -341,39 +325,44 @@ export default function FiltersSheet() {
           </>
         ) : (
           <>
-            <div style={{ ...sectionLabel, marginBottom: 6 }}>{m.filters_brands_section()}</div>
-            <div style={{ fontSize: 12, color: C.mut }}>{m.filters_brands_unknown()}</div>
+            <div style={{ display: 'flex', alignItems: 'baseline', gap: 10 }}>
+              <h3 style={{ ...sectionLabel, margin: 0 }}>{m.filters_brands_section()}</h3>
+              {app.brandSel.length === 0 && app.stations.data.length === 0 && (
+                <span style={{ flex: 1, textAlign: 'right', fontSize: TYPE.text, fontWeight: 600, color: C.mut }}>
+                  {brandSummary}
+                </span>
+              )}
+            </div>
+            {app.stations.data.length > 0 && (
+              <div style={{ fontSize: TYPE.fact, color: C.mut, marginTop: 6 }}>
+                {m.filters_brands_unknown()}
+              </div>
+            )}
+            {/* A chosen brand stays there to be taken off */}
+            {app.brandSel.length > 0 && (
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 7, marginTop: 8 }}>
+                {app.brandSel.map(brandChip)}
+              </div>
+            )}
           </>
         )}
       </div>
 
       {/* Services */}
       <div>
-        <div style={{ ...sectionLabel, marginBottom: 10 }}>{m.filters_services_section()}</div>
+        <h3 style={{ ...sectionLabel, margin: '0 0 10px' }}>{m.filters_services_section()}</h3>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
           {shownTags.map((t) => {
             const on = !!app.serviceTags[t];
             return (
-              <button
+              <Chip
                 key={t}
-                className="press"
+                size="large"
                 onClick={() => app.toggleServiceTag(t)}
-                aria-pressed={on}
-                style={{
-                  background: on ? C.accent : 'transparent',
-                  color: on ? C.onAccent : C.body,
-                  fontSize: 13.5,
-                  fontWeight: 600,
-                  padding: '9px 15px',
-                  borderRadius: CHIP_RADIUS,
-                  border: `1px solid ${on ? C.accent : C.border12}`,
-                  whiteSpace: 'nowrap',
-                  transition:
-                    'background .25s var(--ease-snap), border-color .25s var(--ease-snap), color .25s var(--ease-snap), transform .16s var(--ease-snap)',
-                }}
+                on={on}
               >
                 {t === 'open24h' ? m.service_open24h_filter() : serviceTagLabel(t)}
-              </button>
+              </Chip>
             );
           })}
         </div>
@@ -384,12 +373,12 @@ export default function FiltersSheet() {
             one section up. */}
         {adBlueAnswerable
           ? app.serviceTags.adBlue && (
-              <div style={{ fontSize: 12, color: C.mut, marginTop: 8 }}>
+              <div style={{ fontSize: TYPE.fact, color: C.mut, marginTop: 8 }}>
                 {m.filters_adblue_hint()}
               </div>
             )
           : (
-            <div style={{ fontSize: 12, color: C.mut, marginTop: 8 }}>
+            <div style={{ fontSize: TYPE.fact, color: C.mut, marginTop: 8 }}>
               {m.filters_adblue_unknown()}
             </div>
           )}

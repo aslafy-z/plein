@@ -42,11 +42,9 @@ export const test = base.extend<Options>({
   expectedErrors: [null, { option: true }],
 
   page: async ({ page, seed, expectedErrors }, use) => {
-    // `_leaflet_pos` is Leaflet's zoom-transition vs map.remove() race
-    // (leaflet#8410): harmless, fires when a screen change unmounts the map
-    // mid-animation. Network noise (including the dev server's HMR socket)
-    // is expected when a spec cuts the source or goes offline.
-    const ignored = /net::|Failed to load resource|ERR_|_leaflet_pos|WebSocket/
+    // Network noise (including the dev server's HMR socket) is expected when
+    // a spec cuts the source or goes offline.
+    const ignored = /net::|Failed to load resource|ERR_|WebSocket/
     const isKnown = (text: string) => ignored.test(text) || expectedErrors?.test(text)
     const errors: string[] = []
     page.on('pageerror', (e) => {
@@ -293,7 +291,7 @@ export async function openRouteSheet(page: import('@playwright/test').Page) {
 export async function openTripTank(page: import('@playwright/test').Page) {
   await openRouteSheet(page)
   const slider = page.getByRole('slider', { name: 'Tank at departure' })
-  if ((await slider.count()) === 0) await page.getByRole('button', { name: /^Tank \d+ %$/ }).click()
+  if ((await slider.count()) === 0) await page.getByRole('button', { name: /^Tank \d+\s%$/ }).click()
   await expect(slider).toBeVisible()
 }
 
@@ -346,6 +344,40 @@ export async function leaveWelcome(
   await page.getByRole('button', { name: button, exact: true }).click()
 }
 
+/** The dots seen in these rows with nothing on their right, on their own line */
+export const loneDots = (page: Page, testId: string) =>
+  page.getByTestId(testId).evaluateAll((rows) =>
+    rows.flatMap((row) => {
+      const marks: { text: string; box: DOMRect; line: Element; shown: boolean }[] = []
+      const walker = document.createTreeWalker(row, NodeFilter.SHOW_TEXT)
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        const parent = node.parentElement!
+        const clip = parent.closest('[style*="clip-path"]')?.getBoundingClientRect()
+        ;[...node.textContent!].forEach((text, i) => {
+          if (!text.trim()) return
+          const range = document.createRange()
+          range.setStart(node!, i)
+          range.setEnd(node!, i + 1)
+          const box = range.getBoundingClientRect()
+          marks.push({ text, box, line: parent.closest('div')!, shown: !clip || box.right > clip.left })
+        })
+      }
+      return marks
+        .filter((dot) => dot.text === '·' && dot.shown)
+        .filter(
+          (dot) =>
+            !marks.some(
+              (other) =>
+                other !== dot &&
+                other.line === dot.line &&
+                other.box.left >= dot.box.right &&
+                Math.abs(other.box.top - dot.box.top) < 4,
+            ),
+        )
+        .map(() => row.textContent!)
+    }),
+  )
+
 /** The Filters button of the map, with this many filters on, or any number */
 export const filtersChip = (page: Page, active?: number) =>
   page.getByRole('button', {
@@ -353,7 +385,7 @@ export const filtersChip = (page: Page, active?: number) =>
     exact: true,
   })
 
-/** Unfolds a section of Settings: 'location', 'source', 'offline' or 'contact' */
+/** Unfolds a section of Settings: 'location', 'discounts', 'source', 'offline' or 'contact' */
 export async function unfold(page: Page, section: string) {
   const row = page.getByTestId(`fold-${section}`)
   await expect(row).toBeVisible()

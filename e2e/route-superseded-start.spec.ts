@@ -57,7 +57,7 @@ async function mockTrip(page: import('@playwright/test').Page) {
   return { routed, release: () => release(), hold: () => (holding = true) }
 }
 
-/** « Albi » typed as the departure and left unpicked, then « Bordeaux » picked */
+/** « Albi » as a departure nothing has looked up yet, then « Bordeaux » picked */
 async function startFromTypedAlbi(
   page: import('@playwright/test').Page,
   trip: Awaited<ReturnType<typeof mockTrip>>,
@@ -65,12 +65,13 @@ async function startFromTypedAlbi(
   await page.goto('/route')
   await expect(page.getByTestId('route-endpoint-to')).toBeVisible()
   trip.hold()
-  const phone = (await page.getByPlaceholder('From').count()) === 0
-  if (phone) {
-    await page.getByRole('button', { name: 'Departure', exact: true }).click()
+  if (await page.getByPlaceholder('From').count()) {
+    await page.getByPlaceholder('From').fill('Albi')
+  } else {
+    // A phone keeps no text left in the search: a link holds one
+    await page.goto('/route?al=Albi')
+    await expect(page.getByRole('button', { name: 'Departure', exact: true })).toHaveText('Albi')
   }
-  await page.getByPlaceholder('From').fill('Albi')
-  if (phone) await page.goBack()
   await pickRoutePlace(page, 'to', 'Bordeaux', 'Bordeaux')
   await expect(page.locator('.spin').first()).toBeVisible()
 }
@@ -92,9 +93,9 @@ test('a destination picked while the departure is looked up is the trip computed
 test('a trip still being looked up does not bring back a user who left', async ({ page }) => {
   const trip = await mockTrip(page)
   await startFromTypedAlbi(page, trip)
-  // What the search still covers is closed first: the phone's full screen, the
-  // departure's list on a window
-  await page.getByRole('button', { name: /^(Close the search|Back to the map)$/ }).first().click()
+  // A phone's search covers the whole screen
+  if (page.viewportSize()!.width < 960)
+    await page.getByRole('button', { name: 'Close the search' }).click()
   await page.getByText('Favorites', { exact: true }).click()
   await expect(page).toHaveURL(/\/favorites$/)
   const url = page.url()

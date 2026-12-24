@@ -8,12 +8,14 @@
 // when no station came back at all, which hands over to the store's failure
 // path (painted data kept, error shown).
 import type { GeoPoint } from '../../lib/geo';
+import { NEAR_CAP } from '../nearCap';
 import { haversineKm, nearestOnPolyline } from '../../lib/geo';
 import type {
   GeocodeCountry,
   GeocodeProvider,
   GeocodeResult,
   GeocodeSearchOptions,
+  RouteFetchOptions,
   SourceCapabilities,
   Station,
   StationsFetchOptions,
@@ -28,9 +30,11 @@ import { CartoCiudadGeocodeProvider } from '../es/CartoCiudadGeocodeProvider';
 import { AdStationsProvider, adCoversAlong, adCoversNear } from '../ad/AdStationsProvider';
 import { AdGeocodeProvider } from '../ad/AdGeocodeProvider';
 import { PtStationsProvider, ptCoversAlong, ptCoversNear } from '../pt/PtStationsProvider';
+import { LuStationsProvider, luCoversAlong, luCoversNear } from '../lu/LuStationsProvider';
 import {
   PHOTON_ANDORRA,
   PHOTON_FRANCE,
+  PHOTON_LUXEMBOURG,
   PHOTON_SPAIN,
   PhotonGeocodeProvider,
 } from '../pt/PhotonGeocodeProvider';
@@ -66,13 +70,8 @@ export function frCoversAlong(polyline: GeoPoint[], corridorKm: number): boolean
 }
 
 // ── Stations ─────────────────────────────────────────────────────────────────
-// Every source caps its own near-query (300 in fr and es), but the merge used
-// to just concatenate them: a zone where two coverage areas overlap — Le
-// Perthus, Irún, the Pas de la Case, i.e. exactly what « auto » exists for —
-// returned up to ~660 stations where a single source returns 300. That payload
-// then flows through every selector pass, the marker diff in MapCanvas and the
-// JSON.stringify of writeStationsCache, so the merge caps like a source does.
-const NEAR_CAP = 300;
+// Where two coverage areas overlap (Le Perthus, Irún, the Pas de la Case) the
+// merge can hold more than any single source, so it is capped the same way.
 
 /** One country's share of a merged query. */
 interface SourceTask {
@@ -124,6 +123,7 @@ export class AutoStationsProvider implements StationsProvider {
   private readonly es = new EsStationsProvider();
   private readonly ad = new AdStationsProvider();
   private readonly pt = new PtStationsProvider();
+  private readonly lu = new LuStationsProvider();
 
   async getStationsNear(
     center: GeoPoint,
@@ -135,6 +135,7 @@ export class AutoStationsProvider implements StationsProvider {
       { country: 'es', provider: this.es, covers: esCoversNear },
       { country: 'ad', provider: this.ad, covers: adCoversNear },
       { country: 'pt', provider: this.pt, covers: ptCoversNear },
+      { country: 'lu', provider: this.lu, covers: luCoversNear },
     ] as const;
     const asked = sources.filter((source) => source.covers(center, radiusKm));
 
@@ -143,17 +144,25 @@ export class AutoStationsProvider implements StationsProvider {
     // cheapest station before having seen the other.
     const shares = asked.map(() => ({ stations: null as Station[] | null, coveredKm: radiusKm }));
     let landed = 0;
+    let cutShort = false;
     const publish = () => {
-      if (!opts?.onPartial || landed === asked.length) return;
-      if (shares.some((share) => share.stations === null)) return;
+      // The whole answer follows at once, and holds more unless a country
+      // failed midway: only its first stations are known, and only from here
+      if (!opts?.onPartial || (landed === asked.length && !cutShort)) return;
+      // A country down whole leaves no distance the answer is complete to. What
+      // another one gave before failing is still handed over, at the very end.
+      const incomplete = shares.some((share) => share.stations === null);
+      if (incomplete && landed < asked.length) return;
       const all = shares.flatMap((share) => share.stations ?? []);
       const nearest = capNearest(all, center);
       opts.onPartial(
         nearest,
-        Math.min(
-          ...shares.map((share) => share.coveredKm),
-          nearest.length < all.length ? reachKm(nearest, center) : radiusKm,
-        ),
+        incomplete
+          ? 0
+          : Math.min(
+              ...shares.map((share) => share.coveredKm),
+              nearest.length < all.length ? reachKm(nearest, center) : radiusKm,
+            ),
       );
     };
     const tasks: SourceTask[] = asked.map(({ country, provider }, i) => {
@@ -178,11 +187,12 @@ export class AutoStationsProvider implements StationsProvider {
           share.coveredKm = cappedKm;
           publish();
         },
-        // Its share stays empty: a merge lacking a country is only shown with
-        // the notice that names it, at the end
+        // A country that gave nothing keeps an empty share: a merge lacking it
+        // is only shown with the notice that names it, at the end
         () => {
           landed++;
-          share.stations = null;
+          if (share.stations) cutShort = true;
+          if (shares.some((other) => other.stations === null)) publish();
         },
       );
       return { country, task };
@@ -208,20 +218,24 @@ export class AutoStationsProvider implements StationsProvider {
   async getStationsAlong(
     polyline: GeoPoint[],
     corridorKm: number,
-    opts?: Pick<StationsFetchOptions, 'onMissing'>,
+    opts?: RouteFetchOptions,
   ): Promise<Station[]> {
+    const sub = { onFetchedAt: opts?.onFetchedAt };
     const tasks: SourceTask[] = [];
     if (frCoversAlong(polyline, corridorKm)) {
       tasks.push({ country: 'fr', task: this.fr.getStationsAlong(polyline, corridorKm) });
     }
     if (esCoversAlong(polyline, corridorKm)) {
-      tasks.push({ country: 'es', task: this.es.getStationsAlong(polyline, corridorKm) });
+      tasks.push({ country: 'es', task: this.es.getStationsAlong(polyline, corridorKm, sub) });
     }
     if (adCoversAlong(polyline, corridorKm)) {
-      tasks.push({ country: 'ad', task: this.ad.getStationsAlong(polyline, corridorKm) });
+      tasks.push({ country: 'ad', task: this.ad.getStationsAlong(polyline, corridorKm, sub) });
     }
     if (ptCoversAlong(polyline, corridorKm)) {
-      tasks.push({ country: 'pt', task: this.pt.getStationsAlong(polyline, corridorKm) });
+      tasks.push({ country: 'pt', task: this.pt.getStationsAlong(polyline, corridorKm, sub) });
+    }
+    if (luCoversAlong(polyline, corridorKm)) {
+      tasks.push({ country: 'lu', task: this.lu.getStationsAlong(polyline, corridorKm, sub) });
     }
     return mergeSettled(tasks, opts?.onMissing);
   }
@@ -229,7 +243,7 @@ export class AutoStationsProvider implements StationsProvider {
 
 // ── Geocoding ────────────────────────────────────────────────────────────────
 // The suggestion list scrolls, so it is worth carrying more than a screenful —
-// four countries answering at once fill six rows with their first hits alone.
+// five countries answering at once fill six rows with their first hits alone.
 const MAX_RESULTS = 15;
 
 /**
@@ -401,11 +415,16 @@ export function adGeocodeProvider(): GeocodeProvider {
 export class AutoGeocodeProvider extends MergedGeocodeProvider {
   constructor() {
     // Inside one kind the country the map is looking at comes first, and the
-    // others interleave in the order given here — France, Andorra, Portugal,
-    // Spain — so none of them fills the visible rows on its own.
+    // others interleave in the order given here — France, Andorra, Luxembourg,
+    // Portugal, Spain — so none of them fills the visible rows on its own.
     super([
       { country: 'fr', provider: new FrGeocodeProvider(), covers: (p) => frCoversNear(p, 0) },
       { country: 'ad', provider: adGeocodeProvider(), covers: (p) => adCoversNear(p, 0) },
+      {
+        country: 'lu',
+        provider: new PhotonGeocodeProvider(PHOTON_LUXEMBOURG),
+        covers: (p) => luCoversNear(p, 0),
+      },
       { country: 'pt', provider: new PhotonGeocodeProvider(), covers: (p) => ptCoversNear(p, 0) },
       { country: 'es', provider: esGeocodeProvider(), covers: (p) => esCoversNear(p, 0) },
     ]);

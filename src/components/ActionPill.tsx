@@ -15,7 +15,7 @@
 // deselect, favorite). Without a label the pill is round and icon-only, and
 // `aria-label` is required.
 import type { CSSProperties, ReactNode } from 'react';
-import { C, CHIP_RADIUS } from '../theme';
+import { C, TYPE } from '../theme';
 
 /** Drawn height of the pill (and diameter of the round one) */
 export const PILL_PX = 34;
@@ -60,11 +60,11 @@ export default function ActionPill({
     gap: 6,
     height: PILL_PX,
     ...(round ? { width: PILL_PX } : { padding: icon ? '0 13px 0 11px' : '0 13px' }),
-    borderRadius: CHIP_RADIUS,
+    borderRadius: PILL_PX / 2,
     background: tone === 'accent' ? C.accentSoft : C.surface2,
     border: `1px solid ${tone === 'accent' ? C.accentBorder : C.border12}`,
     color: ink,
-    fontSize: 13,
+    fontSize: TYPE.text,
     fontWeight: 700,
     lineHeight: 1,
     whiteSpace: 'nowrap',

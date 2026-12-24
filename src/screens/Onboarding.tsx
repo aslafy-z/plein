@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useApp } from '../state/store';
-import { C, ctaStyle, display, BUTTON_RADIUS } from '../theme';
+import { C, TYPE, ctaStyle, display, secondButton } from '../theme';
 import { ALL_FUELS, type FuelId } from '../data/types';
 import { fuelLabel } from '../lib/labels';
 import { useIsDesktop } from '../lib/layout';
@@ -60,7 +60,7 @@ export default function Onboarding() {
           // The display treatment (theme.ts) — this headline is where the
           // app first learned that Archivo at 36/800 needs tighter tracking
           // than the body, and the helper now carries that for every title
-          ...display(36),
+          ...display(TYPE.hero),
           marginTop: 40,
           // The browser evens the headline's lines out rather than stranding
           // an orphan word (ignored where unsupported)
@@ -74,7 +74,7 @@ export default function Onboarding() {
         className="enter-up"
         style={{
           marginTop: 14,
-          fontSize: 15,
+          fontSize: TYPE.name,
           lineHeight: 1.55,
           color: C.mut,
           // Kept narrow on a phone so it doesn't run edge to edge; the desktop
@@ -101,7 +101,7 @@ export default function Onboarding() {
           paddingTop: 24,
         }}
       >
-        <div id="onboarding-fuel" style={{ ...display(17), fontWeight: 700 }}>
+        <div id="onboarding-fuel" style={{ ...display(TYPE.lead), fontWeight: 700 }}>
           {m.onboarding_fuel_title()}
         </div>
         <div
@@ -127,7 +127,7 @@ export default function Onboarding() {
                   padding: '4px 6px',
                   textAlign: 'center',
                   borderRadius: 24,
-                  fontSize: 15,
+                  fontSize: TYPE.name,
                   fontWeight: 700,
                   lineHeight: 1.15,
                   textWrap: 'balance',
@@ -163,9 +163,8 @@ export default function Onboarding() {
             style={{ display: 'flex', flexShrink: 0 }}
             dangerouslySetInnerHTML={{ __html: userDotHtml() }}
           />
-          <div style={{ flex: 1, fontSize: 12.5, lineHeight: 1.4, color: C.mut }}>
-            <strong style={{ color: C.ink }}>{m.onboarding_location_title()}</strong>
-            {m.onboarding_location_body()}
+          <div style={{ flex: 1, fontSize: TYPE.text, lineHeight: 1.4, color: C.mut }}>
+            {m.onboarding_location()}
           </div>
         </div>
 
@@ -183,21 +182,7 @@ export default function Onboarding() {
           onClick={() => fuel && app.finishOnboarding(fuel, false)}
           disabled={!fuel}
           aria-describedby={fuel ? undefined : 'onboarding-fuel'}
-          style={{
-            // Secondary pill mirroring the CTA's geometry: it must READ as a
-            // button (a bare text link here was missed), while the surface2 +
-            // hairline look keeps it clearly second to the green CTA
-            width: '100%',
-            textAlign: 'center',
-            fontSize: 14,
-            fontWeight: 700,
-            color: fuel ? C.body : C.mut,
-            background: fuel ? C.surface2 : 'transparent',
-            border: `1px solid ${C.border12}`,
-            cursor: fuel ? 'pointer' : 'default',
-            borderRadius: BUTTON_RADIUS,
-            padding: '14px 0',
-          }}
+          style={{ ...ctaStyle(!!fuel), ...(fuel ? secondButton : null) }}
         >
           {m.onboarding_skip_location()}
         </button>

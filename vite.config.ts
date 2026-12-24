@@ -1,11 +1,15 @@
 import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import { execFile, execFileSync } from 'node:child_process'
-import { readFileSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+import { readFileSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 
 import { cloudflare } from "@cloudflare/vite-plugin";
 import { paraglideVitePlugin } from '@inlang/paraglide-js'
+
+import { contentSecurityPolicy } from './csp.ts'
 
 
 // ── Build version ─────────────────────────────────────────────────────────────
@@ -44,6 +48,31 @@ function versionStamp(version: string): Plugin {
         fileName: 'version.json',
         source: JSON.stringify({ version }),
       })
+    },
+  }
+}
+
+// ── Content-Security-Policy ───────────────────────────────────────────────────
+// Written once the files are out: the policy carries the hash of the inline
+// theme script as index.html ships it.
+function securityPolicy(): Plugin {
+  return {
+    name: 'plein-security-policy',
+    apply: 'build',
+    writeBundle({ dir }) {
+      if (!dir) return
+      const html = readFileSync(join(dir, 'index.html'), 'utf8')
+      const hashes = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(
+        (m) => `sha256-${createHash('sha256').update(m[1]).digest('base64')}`,
+      )
+      const file = join(dir, '_headers')
+      const headers = readFileSync(file, 'utf8')
+      const written = headers.replace(
+        '  # @csp\n',
+        () => `  Content-Security-Policy: ${contentSecurityPolicy(hashes)}\n`,
+      )
+      if (written === headers) this.error('public/_headers has no « # @csp » line')
+      writeFileSync(file, written)
     },
   }
 }
@@ -128,6 +157,7 @@ const API_UPSTREAMS: Record<string, string> = {
   cartociudad: 'https://www.cartociudad.es',
   ad: 'https://sig.govern.ad',
   pt: 'https://precoscombustiveis.dgeg.gov.pt',
+  lu: 'https://lustat.statec.lu',
   photon: 'https://photon.komoot.io',
 }
 
@@ -162,14 +192,16 @@ function fetchJson(url: string): Promise<{ status: number; body: string }> {
       )
     })
   }
-  return fetch(url, { headers: { 'User-Agent': UA } }).then(async (res) => ({
+  // Node asks for any language (`*`), which lustat.statec.lu answers with a 500.
+  // French, like most readers: the same service has a format of its own for it.
+  return fetch(url, { headers: { 'User-Agent': UA, 'Accept-Language': 'fr' } }).then(async (res) => ({
     status: res.status,
     body: await res.text(),
   }))
 }
 
 function apiHandler(req: IncomingMessage, res: ServerResponse): void {
-  const m = (req.url ?? '').match(/^\/(fr|geopf|osrm|valhalla|es|cartociudad|ad|pt|photon)(\/.*)$/)
+  const m = (req.url ?? '').match(/^\/(fr|geopf|osrm|valhalla|es|cartociudad|ad|pt|lu|photon)(\/.*)$/)
   if (!m) {
     res.statusCode = 404
     res.end()
@@ -230,6 +262,7 @@ export default defineConfig(() => ({
     react(),
     devProxies(),
     versionStamp(APP_VERSION),
+    securityPolicy(),
     cloudflare(),
   ],
   define: {

@@ -9,6 +9,7 @@ import {
 import type { Station } from '../data/types';
 import { haversineKm } from './geo';
 import { fuelOutage } from './outages';
+import { netPrices } from './brandDiscounts';
 import { isOldPrice } from './priceAge';
 import type { PinTier } from './pricePin';
 
@@ -17,6 +18,10 @@ export interface FavoriteRow {
   /** The station, when the loaded area has it */
   live?: Station;
   price: number | null;
+  /** The station's own price, where a discount applies */
+  listed?: number;
+  /** The highest price the law allows */
+  maximum?: true;
   /** The source's own stamp, else when the price was read */
   updatedAt?: string;
   /** Too old to be compared */
@@ -24,6 +29,8 @@ export interface FavoriteRow {
   tier: PinTier;
   /** Read, and out of the selected fuel: not a price still to load */
   outOfStock: boolean;
+  /** Read, and the station does not sell the selected fuel */
+  notSold: boolean;
   distKm: number;
   estimated: boolean;
 }
@@ -35,21 +42,32 @@ export function favoriteRows(app: AppStore): FavoriteRow[] {
     const live = app.stations.data.find((s) => s.id === f.id);
     const held = live ? undefined : app.favoritePrices[f.id];
     const priced =
-      live ?? (held ? { id: f.id, prices: held.prices, outages: held.outages } : null);
+      live ??
+      (held
+        ? {
+            id: f.id,
+            prices: netPrices(held.prices, f.name, app.brandDiscounts),
+            outages: held.outages,
+          }
+        : null);
     const info = priced ? effectivePrice(priced, app.fuel) : undefined;
     const price = info?.value ?? null;
     const updatedAt =
       info?.updatedAt ??
       (price != null && held ? new Date(held.fetchedAt).toISOString() : undefined);
+    const outOfStock = priced != null && fuelOutage(priced, app.fuel) != null;
     const { distKm, estimated } = roadReachOf(haversineKm(app.userPos, f), app.roadReach[f.id]);
     return {
       f,
       live,
       price,
+      listed: info?.listed,
+      maximum: info?.maximum,
       updatedAt,
       old: info != null && isOldPrice({ ...info, updatedAt }, app.fuel, app.hoursAt),
       tier: loadedStationTier(app, f.id),
-      outOfStock: priced != null && fuelOutage(priced, app.fuel) != null,
+      outOfStock,
+      notSold: priced != null && price == null && !outOfStock,
       distKm,
       estimated,
     };

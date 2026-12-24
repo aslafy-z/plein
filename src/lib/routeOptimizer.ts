@@ -18,7 +18,7 @@
 // never leaks into the displayed monetary amounts. Fuel present at departure
 // is a sunk input — it is never priced at any station.
 //
-// Two objective terms keep the optimum humane:
+// Three objective terms keep the optimum humane:
 // - RESIDUAL FUEL CREDIT: fuel still in the tank at the destination is an
 //   asset, not waste — the objective credits it at the cheapest candidate
 //   price of the route. Without it the solver values arriving empty and
@@ -30,14 +30,25 @@
 //   valued at the shared value-of-time (REFUEL_STOP_MIN ×
 //   VALUE_OF_TIME_CENTS_PER_MIN ≈ 1.40 €) inside the price objective — the
 //   balanced and detour strategies already price the stop through their own
-//   time weight. Both terms shape the RANKING only: displayed totals remain
-//   the litres actually bought at the pump.
+//   time weight.
+// - FULL TANK: a trip that needs 6 L makes 17 c/L worth one euro, and « Best
+//   trade-off » would pass a pump the driver fills up at. That strategy also
+//   counts, at each stop, the gap to the cheapest candidate price over the
+//   litres a full tank holds beyond those the trip has to buy. The amount is
+//   the same however much the stop buys, so it chooses the pumps and never the
+//   litres: counted on what the stop leaves empty, it would reward filling up
+//   at a dear pump ahead of a cheap one.
+// All three shape the RANKING only: displayed totals remain the litres actually
+// bought at the pump.
 //
 // SCALES: `positionKm` orders the graph on the ROUTE's distance axis, while
 // every leg comes from the travel matrix, whose own origin→destination cell is
 // `direct`. The two disagree slightly (different snapping, different roads), so
-// they are never mixed: positions only ever order nodes and answer « how far
-// along », and all distance, time and fuel arithmetic uses legs alone.
+// they are never mixed here: positions only ever order nodes and answer « how
+// far along », and all distance, time and fuel arithmetic uses legs alone. The
+// one place they meet is `matrixPlanLegs`, before the solver: it brings the
+// positions to the scale of `direct` and lets no leg be shorter than the
+// stretch of the route it covers.
 import {
   REFUEL_STOP_MIN,
   RESERVE_FRACTION,
@@ -53,7 +64,8 @@ export const FUEL_UNIT_LITRES = 0.5;
 /**
  * Smallest purchase a stop may plan. Forecourts commonly refuse or frown at
  * micro-purchases (and nobody halts for one litre): a stop that buys, buys
- * at least this much — a user-pinned stop may still be a zero-litre halt.
+ * at least this much — a user-pinned stop may still be a zero-litre halt, and
+ * a smaller purchase that fills the tank stands when no plan does without.
  */
 export const MIN_PURCHASE_LITRES = 5;
 
@@ -73,8 +85,6 @@ export interface OptimizerStation {
   positionKm: number;
   /** Selected-fuel price, integer milli-euros per litre (1.896 €/L → 1896) */
   priceMilli: number;
-  /** Freshness of that price, as the source stamped it */
-  priceUpdatedAt?: string;
 }
 
 export interface OptimizerInput {
@@ -96,7 +106,10 @@ export interface OptimizerInput {
    */
   minDestinationFuelLitres?: number;
   strategy: RouteStrategy;
-  /** Stations the plan MUST stop at (user-picked), by id */
+  /**
+   * Stations the plan MUST stop at (user-picked), by id. With one, any other
+   * station is stopped at only when no plan does without.
+   */
   requiredStationIds?: readonly string[];
   /**
    * Stations closed when the trip reaches them, by id: stopped at only when
@@ -110,7 +123,6 @@ export interface PlannedFuelStop {
   stationId: string;
   positionKm: number;
   priceMilli: number;
-  priceUpdatedAt?: string;
   arrivalFuelLitres: number;
   purchasedLitres: number;
   departureFuelLitres: number;
@@ -129,8 +141,6 @@ export interface InfeasibleDiagnostics {
   furthestReachableKm: number;
   /** Not one candidate station is reachable from the departure fuel */
   noStationInRange: boolean;
-  /** Furthest station that can be reached but cannot connect onwards */
-  strandedStationId?: string;
   /** A user-required stop no feasible sequence can reach */
   unreachableRequiredStationId?: string;
   /**
@@ -155,8 +165,6 @@ export interface RoutePlan {
   extraDurationMin: number;
   fuelConsumedLitres: number;
   destinationFuelLitres: number;
-  /** Oldest price stamp among the purchase stops (stale-price transparency) */
-  oldestPriceUpdatedAt?: string;
   diagnostics?: InfeasibleDiagnostics;
 }
 
@@ -180,8 +188,26 @@ const PRICE_STOP_COST = REFUEL_STOP_MIN * VALUE_OF_TIME_CENTS_PER_MIN * 20;
 const CLOSED_STOP_COST = 1_000_000_000;
 
 /**
+ * Objective cost of a stop the user did not pick once they picked one, in
+ * 1/20-cent money units (10 000 €): above any trip's fuel and time together,
+ * so their pick takes the place of the advised stops and others stay only when
+ * the trip needs them. Below CLOSED_STOP_COST: several open stops still come
+ * before a closed one. Never displayed, never part of totalPurchaseCostCents.
+ */
+const UNPICKED_STOP_COST = 20_000_000;
+
+/**
+ * Objective cost of a purchase under MIN_PURCHASE_LITRES, which only a full
+ * tank allows, in 1/20-cent money units (1 000 €): above any trip's fuel and
+ * time together, so it is planned only when no other plan reaches the
+ * destination. Below UNPICKED_STOP_COST: filling up again at a stop comes
+ * before one more stop. Never displayed, never part of totalPurchaseCostCents.
+ */
+const SMALL_FILL_COST = 2_000_000;
+
+/**
  * Cents per minute of travel time each strategy charges. This weight is the
- * ONLY difference between the three: ONE additive objective, money + time × a
+ * main difference between the three: ONE additive objective, money + time × a
  * per-strategy value, so every comparison stays an integer sum.
  *
  * That matters for more than tidiness. A lexicographic primary/secondary split
@@ -334,6 +360,13 @@ export function planRoute(input: OptimizerInput): RoutePlan {
   const consFactor = speedConsumptionFactor(directSpeedKmh);
   const legLitres = (leg: TravelLeg): number => litresForKm(leg.distanceKm, cons) * consFactor;
 
+  /** FULL TANK: units a full tank holds beyond those the trip has to buy */
+  const tripUnits = (legLitres(input.direct) + (input.minDestinationFuelLitres ?? 0)) / unit;
+  const spareUnits =
+    strategy === 'balanced'
+      ? Math.max(0, Math.round(tankUnits - Math.max(0, tripUnits - startUnits)))
+      : 0;
+
   function traverse(
     fromNode: number,
     departRow: ReadonlyArray<DepartState | undefined>,
@@ -390,7 +423,11 @@ export function planRoute(input: OptimizerInput): RoutePlan {
     const arriveRow = arrive[k];
     const price = stationAt(k).priceMilli;
     const isRequired = requiredIds.has(stationAt(k).id);
-    const closedCost = !isRequired && closedIds.has(stationAt(k).id) ? CLOSED_STOP_COST : 0;
+    const heldBackCost = isRequired
+      ? 0
+      : (closedIds.has(stationAt(k).id) ? CLOSED_STOP_COST : 0) +
+        (requiredNodes.length ? UNPICKED_STOP_COST : 0);
+    const fullTankCost = spareUnits * (price - creditMilli);
     // Visiting a node IS stopping there: the graph carries a direct leg for
     // every forward pair, so nothing ever needs to pass through a station —
     // and a free pass-through would reset the rolling reserve without the
@@ -399,7 +436,8 @@ export function planRoute(input: OptimizerInput): RoutePlan {
     const stopAt = (a: ArriveState, f: number): DepartState => ({
       // The price strategy pays the stop in money (see PRICE_STOP_COST);
       // balanced and detour pay it through the time term below.
-      money: a.money + (strategy === 'price' ? PRICE_STOP_COST : 0) + closedCost,
+      money:
+        a.money + (strategy === 'price' ? PRICE_STOP_COST : 0) + fullTankCost + heldBackCost,
       timeTenths: a.timeTenths + REFUEL_STOP_MIN * 10,
       distHundredths: a.distHundredths,
       stops: a.stops + 1,
@@ -437,6 +475,7 @@ export function planRoute(input: OptimizerInput): RoutePlan {
       // Filling the tank is always a legal purchase, however small: a car
       // that arrives within the forecourt minimum of full can still top up,
       // and that top-up may be the only thing that makes the next leg safe.
+      // It costs SMALL_FILL_COST, so that it stands for that reason alone.
       if (f === tankUnits) {
         for (let a = Math.max(0, tankUnits - minBuyUnits + 1); a < tankUnits; a++) {
           const nearFull = arriveRow[a];
@@ -444,7 +483,7 @@ export function planRoute(input: OptimizerInput): RoutePlan {
           const stopped = stopAt(nearFull, a);
           const fill: DepartState = {
             ...stopped,
-            money: stopped.money + (tankUnits - a) * price,
+            money: stopped.money + (tankUnits - a) * price + SMALL_FILL_COST,
             purchasedUnits: tankUnits - a,
           };
           if (!purchase || better(fill, purchase)) purchase = fill;
@@ -540,7 +579,6 @@ export function planRoute(input: OptimizerInput): RoutePlan {
       diagnostics: {
         furthestReachableKm: Math.round(furthest * 10) / 10,
         noStationInRange: strandedK < 0,
-        strandedStationId: strandedK >= 0 ? stationAt(strandedK).id : undefined,
         unreachableRequiredStationId:
           unreachableRequired != null ? stationAt(unreachableRequired).id : undefined,
         arrivalFloorUnmet: destRow.some(Boolean) || undefined,
@@ -575,7 +613,6 @@ export function planRoute(input: OptimizerInput): RoutePlan {
         stationId: st.id,
         positionKm: st.positionKm,
         priceMilli: st.priceMilli,
-        priceUpdatedAt: st.priceUpdatedAt,
         arrivalFuelLitres: state.fromArrivalUnits * unit,
         purchasedLitres,
         departureFuelLitres: (state.fromArrivalUnits + purchased) * unit,
@@ -592,12 +629,6 @@ export function planRoute(input: OptimizerInput): RoutePlan {
   const clampTiny = (v: number) => (v < 0 && v > ROUNDING_CLAMP_MIN ? 0 : v);
   const extraDistanceKm = clampTiny(totalDistanceKm - input.direct.distanceKm);
   const extraDurationMin = clampTiny(totalDurationMin - input.direct.durationMin);
-  let oldestPriceUpdatedAt: string | undefined;
-  for (const s of stops) {
-    if (s.priceUpdatedAt && (!oldestPriceUpdatedAt || s.priceUpdatedAt < oldestPriceUpdatedAt)) {
-      oldestPriceUpdatedAt = s.priceUpdatedAt;
-    }
-  }
 
   return {
     status: stops.length ? 'planned' : 'direct',
@@ -610,6 +641,5 @@ export function planRoute(input: OptimizerInput): RoutePlan {
     extraDurationMin,
     fuelConsumedLitres,
     destinationFuelLitres: bestFuel * unit,
-    oldestPriceUpdatedAt,
   };
 }

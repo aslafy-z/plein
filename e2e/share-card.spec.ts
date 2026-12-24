@@ -185,3 +185,18 @@ test.describe('from a known position', () => {
     await expect(card(page)).toHaveCount(0)
   })
 })
+
+test('a card left by narrowing the window does not come back', async ({ page }) => {
+  await stubSharing(page)
+  await gotoMap(page)
+  await page.getByTestId('zone-row').first().click()
+  await share(page, 'Share the station').click()
+  await expect(card(page)).toBeVisible()
+  const { height } = page.viewportSize()!
+  await page.setViewportSize({ width: 800, height })
+  await expect(card(page)).toHaveCount(0)
+  await page.setViewportSize({ width: 1440, height })
+  await expect(page.getByTestId('zone-panel')).toBeVisible()
+  await expect(share(page, 'Share the station')).toBeVisible()
+  await expect(card(page)).toHaveCount(0)
+})

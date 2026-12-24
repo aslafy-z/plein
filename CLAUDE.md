@@ -1,8 +1,8 @@
 # Plein. — notes for agents
 
 PWA React 18 + TypeScript (strict) + Vite + Leaflet. Cheapest fuel stations
-around you and along a route (France · Spain · Andorra · Portugal), deployed
-on Cloudflare Workers. The app is localized: French is the source locale, and
+around you and along a route (France · Spain · Andorra · Portugal ·
+Luxembourg), deployed on Cloudflare Workers. The app is localized: French is the source locale, and
 it lives only in `messages/fr.json`.
 
 ## Language
@@ -141,7 +141,7 @@ width, never pointer type: a window gets resized and the layout has to follow.
 - On desktop the map runs edge to edge and everything else floats over it in
   one « glass » language: `glass` in `theme.ts` and `StagePanel` are
   the whole vocabulary. `StagePanel` is the panel of MapScreen and of the
-  favorites (header, list, station page); RouteRibbon puts its
+  favorites (header, list, station page); RouteScreen puts its
   timeline in the same slot. Opening `/station/:id` keeps the map mounted and
   shows the fiche with the zone list inside that panel: beside it from 1280 px
   of window (`useStationBeside`, the panel grows by `STATION_PAGE_WIDTH`),
@@ -165,10 +165,10 @@ width, never pointer type: a window gets resized and the layout has to follow.
   rows and both containers: a dropdown under the field on a window, the whole
   screen on a phone. Two things make the phone one work — it is portalled OUT
   of the map's overlay (whose `z-index` opens a stacking context the bottom
-  sheet would otherwise win), and it is sized on `useVisualViewport()` rather
-  than `inset: 0`, because a keyboard does not shrink the layout viewport and
-  the last rows would sit behind the keys. Being open is nav state
-  (`searchOpen` in the store — a target naming WHICH field: `'area'`,
+  sheet would otherwise win), and its list leaves under the last row the room
+  `useVisualViewport()` says the keyboard hides, because a keyboard does not
+  shrink the layout viewport and the last rows would sit behind the keys. Being
+  open is nav state (`searchOpen` in the store — a target naming WHICH field: `'area'`,
   `'routeFrom'`, `'routeTo'`), so the system Back closes it instead of
   leaving the screen. Callers keep the policy: what a pick does, the map's
   collapsed pill and « Directions › » row shortcut, the route's icons.
@@ -351,7 +351,7 @@ Anything that does not fit one of them does not get cached.
 | durable, app-owned | settings, filters, favorites, `searchHistory`, `lastPos`, `lastFix`, `lastFixAt` | localStorage `plein.settings.v1` | none; shape migrations in `persist.ts` `migrate()` |
 | durable, app-owned | station arrays per fetched area | IndexedDB `plein.cache` (`src/data/cacheStore.ts`) | three tiers, below |
 | memory | province/district memos, `roadReach`, selector memos, brand POI index, geocode + route LRUs | JS maps | the session |
-| static, SW-owned | bundles, icons, fonts, shell, tiles, the basemap's style/sprite/glyphs, `/brands-fr.json`, `/brand-icons/*` | Cache Storage (`public/sw.js`) | cache-name version bump + FIFO caps; the tiles also fall to « Clear offline data » |
+| static, SW-owned | bundles, icons, fonts, shell, tiles, the basemap's style/sprite/glyphs, `/brands-fr.json`, `/stations-lu.json`, `/brand-icons/*` | Cache Storage (`public/sw.js`) | cache-name version bump + FIFO caps; the tiles also fall to « Clear offline data » |
 
 - **Where the map looks and where the user is are two different values.**
   `lastPos` is the area the map opened on — a searched place included — and
@@ -383,7 +383,7 @@ Anything that does not fit one of them does not get cached.
   loads at boot so the containment test runs in memory; a station array is read
   only when its area actually matches. `writeStationsCache` stays synchronous
   and `readStationsCache` is async — the `loadedArea` fast path in
-  `store.tsx` must stay synchronous or live circle drags start waiting on IO.
+  `useStations.ts` must stay synchronous or live circle drags start waiting on IO.
 - **Durability is best-effort.** `openCacheStore()` never rejects: a blocked
   open, a private window or a refusing browser yields the in-memory store, and
   the app behaves as before minus persistence. A `QuotaExceededError` sheds
@@ -455,7 +455,7 @@ npm run build       # tsc + vite build
 - **Unit tests (Vitest)** live next to the code (`src/**/*.test.ts`) and use
   `vitest.config.ts` (NOT `vite.config.ts` — the Cloudflare plugin must not
   load under vitest). Pure logic belongs here: the derived selectors in
-  `src/state/store.tsx` (price tiers, recommendation, route strategies,
+  `src/state/selectors.ts` (price tiers, recommendation, route strategies,
   autonomy…) and the `src/lib/` helpers are all pure functions — prefer a
   unit test over an e2e test whenever the behavior is computable without a
   browser.

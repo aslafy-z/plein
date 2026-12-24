@@ -132,7 +132,7 @@ test('a low departure tank caps the autonomy and plans a reachable stop', async 
   // The dry-point marker still sits on the timeline
   const limit = await page.getByText(/range limit without stopping/).textContent()
   // …where the range given at the departure ends
-  const km = limit!.match(/KM (\d+)/)![1]
+  const km = limit!.match(/KM\s(\d+)/)![1]
   await expect(page.getByText(`Tank 10 % · range ≈ ${km} km`)).toBeVisible()
 
   // One road from departure to arrival: the plan's stop, the alternatives
@@ -145,7 +145,7 @@ test('a low departure tank caps the autonomy and plans a reachable stop', async 
       ),
     ].map((n) => ({
       kind: (n as HTMLElement).dataset.testid,
-      km: Number(/KM (\d+)/.exec(n.textContent ?? '')?.[1]),
+      km: Number(/KM\s(\d+)/.exec(n.textContent ?? '')?.[1]),
     })),
   )
   expect(line.at(-1)?.kind).toBe('route-arrival')

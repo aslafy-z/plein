@@ -16,6 +16,7 @@ import { EXTRA_PRODUCT_IDS, SERVICE_TAGS } from '../data/types';
 import { INDEPENDENT_BRAND_ID } from './brandIcons';
 import type { Accent, Theme } from './colorScheme';
 import { clockLabel, fmtPrice, listLabel, minutesLabel, pastDayLabel } from './format';
+import type { PlanStopRole } from '../state/selectors';
 import type { GeoNotice, ZoneTag } from '../state/store';
 import type { OpenStatus } from './hours';
 import { outageStart } from './outages';
@@ -34,6 +35,19 @@ export function fuelLabel(id: FuelId): string {
       return m.fuel_e85();
     case 'lpg':
       return m.fuel_lpg();
+  }
+}
+
+/** Title of a stop of the plan, `index` counted from 0 */
+export function planStopLabel(role: PlanStopRole, index: number, count: number): string {
+  const place = { index: index + 1, count };
+  switch (role) {
+    case 'picked':
+      return count > 1 ? m.ribbon_plan_stop_index_picked(place) : m.ribbon_picked_stop();
+    case 'needed':
+      return m.ribbon_plan_stop_index_needed(place);
+    case 'advised':
+      return count > 1 ? m.ribbon_plan_stop_index(place) : m.ribbon_recommended_stop();
   }
 }
 
@@ -96,6 +110,8 @@ export function countryName(country: GeocodeCountry): string {
       return m.place_andorra();
     case 'pt':
       return m.place_portugal();
+    case 'lu':
+      return m.place_luxembourg();
   }
 }
 
@@ -119,6 +135,10 @@ export function placeSublabel(place: GeocodeResult): string {
       return place.sublabel
         ? m.place_portugal_district({ district: place.sublabel })
         : m.place_portugal();
+    case 'lu':
+      return place.sublabel
+        ? m.place_luxembourg_canton({ canton: place.sublabel })
+        : m.place_luxembourg();
     default:
       return place.sublabel;
   }
@@ -227,6 +247,8 @@ export function openStatusLabel(status: OpenStatus): string {
   switch (status.kind) {
     case 'open24h':
       return m.hours_open_24h();
+    case 'open':
+      return m.hours_open();
     case 'openUntil':
       return m.hours_open_until({ time: boundary.label, hour: boundary.hour });
     case 'closedToday':
@@ -244,6 +266,7 @@ export function stopHoursLabel(status: OpenStatus, arrivalMinutes: number): stri
   const { label: boundary, hour } = clockTime(status);
   switch (status.kind) {
     case 'open24h':
+    case 'open':
       return m.ribbon_stop_open({ time });
     case 'openUntil':
       return m.ribbon_stop_open_until({ time, close: boundary, hour });
@@ -291,6 +314,8 @@ export function sourceTitle(id: DataSourceId): string {
       return m.source_ad_title();
     case 'pt':
       return m.source_pt_title();
+    case 'lu':
+      return m.source_lu_title();
     case 'demo':
       return m.source_demo_title();
   }
@@ -308,6 +333,8 @@ export function sourceSublabel(id: DataSourceId): string {
       return m.source_ad_sub();
     case 'pt':
       return m.source_pt_sub();
+    case 'lu':
+      return m.source_lu_sub();
     case 'demo':
       return m.source_demo_sub();
   }

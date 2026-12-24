@@ -103,7 +103,7 @@ test('the filters are a popover: Escape and a click outside both close it', asyn
   await adBlue.click()
   await expect(adBlue).toHaveAttribute('aria-pressed', 'true')
   await expect(
-    dialog.getByText(/French and Portuguese stations stay listed/),
+    dialog.getByText(/French, Portuguese and Luxembourg stations stay listed/),
   ).toBeVisible()
   await adBlue.click()
 
@@ -220,8 +220,7 @@ test('an empty zone hugs the panel instead of filling it with void', async ({ pa
     'No station matches your filters.',
   )
   await expect(page.getByText('Active filters:')).toBeVisible()
-  await expect(page.getByText('Carrefour', { exact: true })).toBeVisible()
-  await expect(page.getByText('Open 24/7', { exact: true })).toBeVisible()
+  await expect(page.getByText('Carrefour · Open 24/7')).toBeVisible()
 
   // …and the panel is that block, not a full-height pane of glass around it:
   // the map keeps most of its left edge

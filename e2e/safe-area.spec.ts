@@ -43,11 +43,10 @@ test('the top of every screen clears the status bar', async ({ page }) => {
 test.describe('under a notice bar', () => {
   test.use({ expectedErrors: /dynamically imported module|error occurred in/ })
 
-  /** Distance between the bottom of the bar on screen and the search field */
-  const gap = async (page: import('@playwright/test').Page) => {
+  /** Distance between the bottom of the bar on screen and what follows it */
+  const gap = async (page: import('@playwright/test').Page, next: import('@playwright/test').Locator) => {
     const bar = (await page.locator('.app-bar:not(:empty)').boundingBox())!
-    const search = page.getByText('Search a place or a route…').first()
-    return (await top(search)) - (bar.y + bar.height)
+    return (await top(next)) - (bar.y + bar.height)
   }
 
   test.describe('with the prices unavailable', () => {
@@ -55,10 +54,11 @@ test.describe('under a notice bar', () => {
 
     test('the source notice does too', async ({ page }) => {
       await page.route('**/proxy/fr/**', (route) => route.abort())
-      await page.goto('/')
+      // With no station loaded, the map says it in the zone card instead
+      await page.goto('/favorites')
       const text = page.getByText(/^Live source unavailable/)
       expect(await top(text)).toBeGreaterThanOrEqual(INSET)
-      expect(await gap(page)).toBeLessThan(INSET)
+      expect(await gap(page, page.getByRole('heading', { name: 'Favorites' }))).toBeLessThan(INSET)
     })
   })
 
@@ -69,6 +69,7 @@ test.describe('under a notice bar', () => {
     const text = page.getByText('Part of the app could not be loaded.')
     expect(await top(text)).toBeGreaterThanOrEqual(INSET)
 
-    expect(await gap(page)).toBeLessThan(INSET)
+    const search = page.getByText('Search a place or a route…').first()
+    expect(await gap(page, search)).toBeLessThan(INSET)
   })
 })

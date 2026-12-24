@@ -4,7 +4,7 @@
 // – « Avoid motorways / tolls »: Valhalla (FOSSGIS public server), whose
 //   costing options support use_highways / use_tolls.
 import { IS_DEV } from '../../lib/env';
-import { haversineKm, type GeoPoint } from '../../lib/geo';
+import { haversineKm, type GeoPoint, roundPoint } from '../../lib/geo';
 import { TtlLru } from '../../lib/lru';
 import { TravelMatrixUnsupportedError } from '../types';
 import type { ReachInfo, Route, RouteOptions, RouteProvider } from '../types';
@@ -337,17 +337,21 @@ function osrmRouteWithBackup(from: GeoPoint, to: GeoPoint, opts: RouteOptions): 
   });
 }
 
+/** An end of a trip as the routing servers get it: the right street, not the door */
+const asked = (p: GeoPoint) => roundPoint(p, 4);
+
 export class RealRouteProvider implements RouteProvider {
   async getRoute(from: GeoPoint, to: GeoPoint, options: RouteOptions = {}): Promise<Route> {
     const key = routeKey(from, to, options);
     const hit = routeMemo.get(key);
     if (hit) return hit;
+    const [a, b] = [asked(from), asked(to)];
     // Valhalla handles everything OSRM's demo profile can't: road-class /
     // toll avoidance and the motorcycle profile.
     const route =
       options.avoidMotorway || options.avoidToll || options.vehicle === 'motorcycle'
-        ? await valhallaRoute(from, to, options)
-        : await osrmRouteWithBackup(from, to, options);
+        ? await valhallaRoute(a, b, options)
+        : await osrmRouteWithBackup(a, b, options);
     routeMemo.set(key, route);
     return route;
   }
@@ -355,21 +359,23 @@ export class RealRouteProvider implements RouteProvider {
   // Road-class / vehicle nuances shift a short hop by seconds, not km — the
   // plain car profile is accurate enough for every profile here.
   getReachMatrix(from: GeoPoint, targets: GeoPoint[]): Promise<Array<ReachInfo | null>> {
-    return osrmReachMatrix(from, targets);
+    return osrmReachMatrix(asked(from), targets);
   }
 
   readonly travelMatrixMaxPoints = TRAVEL_MATRIX_MAX_POINTS;
 
   // Same split as getRoute, so the matrix legs live on the same cost model as
   // the route they annotate: Valhalla when an avoid option or the motorcycle
-  // profile is on, OSRM's table endpoint otherwise.
+  // profile is on, OSRM's table endpoint otherwise. The first and last points
+  // are the ends of the trip, the others are stations.
   getTravelMatrix(
     points: GeoPoint[],
     options: RouteOptions = {},
   ): Promise<Array<Array<ReachInfo | null>>> {
+    const sent = points.map((p, i) => (i === 0 || i === points.length - 1 ? asked(p) : p));
     if (options.avoidMotorway || options.avoidToll || options.vehicle === 'motorcycle') {
-      return valhallaTravelMatrix(points, options);
+      return valhallaTravelMatrix(sent, options);
     }
-    return osrmTravelMatrix(points);
+    return osrmTravelMatrix(sent);
   }
 }

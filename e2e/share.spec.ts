@@ -69,7 +69,7 @@ test('the share button hands the fiche deep link to the native sheet', async ({ 
   const data = sheet[0] as { title: string; text: string; url: string }
   expect(data.url).toBe(`${new URL(page.url()).origin}/station/su?ll=43.6101,1.4519`)
   expect(data.title).toBe('Plein. — Station U · Croix-Blanche')
-  expect(data.text).toContain('Diesel at 1.67 €/L')
+  expect(data.text).toContain('Diesel at 1.67\u00a0€/L')
   // The sheet carries the link; nothing is copied behind the user's back
   expect(await copied(page)).toEqual([])
 })

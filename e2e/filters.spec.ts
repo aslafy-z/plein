@@ -83,7 +83,7 @@ test('brand rows count with the other filters applied, never promising an empty 
 
   await page.getByRole('button', { name: /^Brands/ }).click()
   // BP's only zone station has no E85 pump: the row leaves the counted list
-  // for the « kept for a next trip » chips instead of advertising « 1 »
+  // for the « Not around here » chips instead of advertising « 1 »
   await expect(page.getByRole('button', { name: 'BP 1' })).toHaveCount(0)
   await expect(page.getByRole('button', { name: 'BP', exact: true })).toBeVisible()
 
@@ -111,7 +111,7 @@ test('the AdBlue filter narrows the zone and survives a reload', async ({ page }
   // Only TotalEnergies · Centre and BP · Rocade Est dispense it
   await expect(page.getByText('Show 2 stations')).toBeVisible()
   // …and the caveat about the sources that publish nothing is on screen
-  await expect(page.getByText(/French and Portuguese stations stay listed/)).toBeVisible()
+  await expect(page.getByText(/French, Portuguese and Luxembourg stations stay listed/)).toBeVisible()
   await page.getByText('Show 2 stations').click()
   await expect(filtersChip(page, 1)).toBeVisible()
 

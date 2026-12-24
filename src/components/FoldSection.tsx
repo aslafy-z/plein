@@ -1,5 +1,5 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { C } from '../theme';
+import { C, TYPE } from '../theme';
 
 /** The mark at the end of a row: down to unfold it, up to fold it back, right
     for what opens elsewhere */
@@ -33,7 +33,7 @@ export function RowChevron({ to }: { to: 'down' | 'up' | 'right' }) {
 export const FOLD_ROW: React.CSSProperties = {
   display: 'flex',
   alignItems: 'center',
-  gap: 12,
+  gap: 9,
   minHeight: 52,
   padding: '8px 16px',
   width: '100%',
@@ -45,7 +45,7 @@ export const FOLD_ROW: React.CSSProperties = {
     under it have names of their own. */
 export function RowTitle({ open = false, children }: { open?: boolean; children: ReactNode }) {
   return (
-    <span style={{ flex: 1, fontSize: open ? 15.5 : 14.5, fontWeight: open ? 800 : 600, color: C.ink }}>
+    <span style={{ flex: 1, fontSize: TYPE.name, fontWeight: open ? 800 : 600, color: C.ink }}>
       {children}
     </span>
   );
@@ -104,7 +104,7 @@ export default function FoldSection({
       >
         <RowTitle open={open}>{title}</RowTitle>
         {value != null && (
-          <span style={{ fontSize: 13, color: attention ? C.warn : C.mut, textAlign: 'right' }}>
+          <span style={{ fontSize: TYPE.text, color: attention ? C.warn : C.mut, textAlign: 'right' }}>
             {value}
           </span>
         )}

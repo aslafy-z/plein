@@ -1,8 +1,9 @@
+import Chip from './Chip';
 import { useApp } from '../state/store';
 import { useForcedOffline, useIsOnline } from '../lib/connectivity';
 import { countriesLabel } from '../lib/labels';
 import { m } from '../paraglide/messages.js';
-import { C } from '../theme';
+import { C, TYPE } from '../theme';
 
 /**
  * Standing notice when the stations on screen could not be refreshed: the app
@@ -34,6 +35,9 @@ function FallbackNotice() {
   const { stations, screen } = app;
   if (screen === 'onboarding') return null;
   if (!forced && stations.lastError == null) return null;
+  // With nothing loaded there is no price to warn about, and the zone already
+  // says what failed, with its own retry (ZoneEmpty)
+  if (!forced && screen === 'map' && stations.data.length === 0) return null;
 
   // The failure kind was recorded when the fetch failed; the live `offline`
   // reading covers connectivity lost since then.
@@ -45,7 +49,7 @@ function FallbackNotice() {
         background: C.warnSoft,
         borderBottom: `1px solid ${C.warnBorder30}`,
         color: C.warnText,
-        fontSize: 12,
+        fontSize: TYPE.fact,
         fontWeight: 600,
         padding: 'calc(8px + var(--safe-top)) 14px 8px',
         display: 'flex',
@@ -65,12 +69,9 @@ function FallbackNotice() {
               : m.banner_source_down()}
       </span>
       {!forced && (
-        <button
-          onClick={() => app.reloadStations()}
-          style={{ color: C.accent, fontWeight: 800, fontSize: 12, cursor: 'pointer' }}
-        >
+        <Chip size="small" onClick={() => app.reloadStations()}>
           {m.banner_retry()}
-        </button>
+        </Chip>
       )}
     </div>
   );

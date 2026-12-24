@@ -59,12 +59,11 @@ export interface LeafletShellOptions {
   /**
    * Bounds to keep framed when the CONTAINER resizes, while the user hasn't
    * taken the view over. Leaflet keeps the center on resize, not the framing:
-   * a fit run at one size shrinks to a stamp at another. Omit to keep
+   * a fit run at one size shrinks to a stamp at another. Framed with the
+   * padding and the zoom limit of the caller's last fit. Omit to keep
    * Leaflet's center-keeping (the zone map re-frames from its own effect).
    */
   refitBounds?: () => L.LatLngBounds | null;
-  /** Base padding of the resize re-fit (the caller's own fits pass theirs) */
-  refitPad?: number;
   /** Called when a keyboard pan/zoom gesture begins (after takeover marking) */
   onKeyboardGesture?: () => void;
 }
@@ -96,6 +95,7 @@ export function useLeafletMap(options: LeafletShellOptions): LeafletShell {
   /** An animated zoom of ours is running, or starts on the next frame */
   const zoomingToFitRef = useRef(false);
   const waitingFitRef = useRef<(() => void) | null>(null);
+  const lastFitRef = useRef<Parameters<LeafletShell['fitBounds']>[1]>(undefined);
 
   const shellRef = useRef<LeafletShell | null>(null);
   if (!shellRef.current) {
@@ -107,6 +107,7 @@ export function useLeafletMap(options: LeafletShellOptions): LeafletShell {
       fitBounds(bounds, opts) {
         const map = mapRef.current;
         if (!map) return;
+        lastFitRef.current = opts;
         const animating = (map as L.Map & { _animatingZoom?: boolean })._animatingZoom;
         if (zoomingToFitRef.current || animating) {
           waitingFitRef.current = () => shell.fitBounds(bounds, opts);
@@ -223,6 +224,15 @@ export function useLeafletMap(options: LeafletShellOptions): LeafletShell {
       },
     });
 
+    // Leaflet makes each pin a focusable button, but only the mouse presses it
+    const onPinKey = (e: KeyboardEvent) => {
+      if (e.repeat || (e.key !== 'Enter' && e.key !== ' ')) return;
+      if (!(e.target instanceof HTMLElement) || !e.target.matches('.leaflet-marker-icon[role="button"]')) return;
+      e.preventDefault();
+      e.target.click();
+    };
+    el.addEventListener('keydown', onPinKey);
+
     const stopPinHover = installPinHover(map, () => leftInsetRef.current);
 
     // invalidateSize on every container resize; re-frame the caller's bounds
@@ -245,7 +255,7 @@ export function useLeafletMap(options: LeafletShellOptions): LeafletShell {
       map.invalidateSize();
       const box = optionsRef.current.refitBounds?.() ?? null;
       if (box && !userInteractedRef.current) {
-        shell.fitBounds(box, { pad: optionsRef.current.refitPad });
+        shell.fitBounds(box, lastFitRef.current);
       }
     });
     ro.observe(containerRef.current);
@@ -269,9 +279,13 @@ export function useLeafletMap(options: LeafletShellOptions): LeafletShell {
       ro.disconnect();
       stopKeyboard();
       stopPinHover();
+      el.removeEventListener('keydown', onPinKey);
       el.removeEventListener('wheel', domInteract);
       el.removeEventListener('dblclick', domInteract);
       el.removeEventListener('touchstart', onTouchStart);
+      // Leaflet ends a zoom from a timer that remove() leaves running, and that
+      // timer reads the panes unless the zoom is already over
+      (map as unknown as { _animatingZoom: boolean })._animatingZoom = false;
       map.remove();
       mapRef.current = null;
       // refs survive StrictMode remounts — the next mount starts untouched
@@ -279,6 +293,7 @@ export function useLeafletMap(options: LeafletShellOptions): LeafletShell {
       programmaticUntilRef.current = 0;
       zoomingToFitRef.current = false;
       waitingFitRef.current = null;
+      lastFitRef.current = undefined;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);

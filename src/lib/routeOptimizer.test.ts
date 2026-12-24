@@ -33,7 +33,6 @@ interface SpecStation {
   km: number
   price: number
   off?: number
-  updatedAt?: string
 }
 
 interface Spec {
@@ -76,7 +75,6 @@ function buildInput(spec: Spec): OptimizerInput {
       id: s.id,
       positionKm: s.km,
       priceMilli: Math.round(s.price * 1000),
-      priceUpdatedAt: s.updatedAt,
     })),
     direct: legs.direct,
     originLegs: legs.origin,
@@ -97,7 +95,7 @@ const THREE_WAY: Spec = {
   routeKm: 300,
   startFuel: 10, // usable 123 km — a stop is mandatory
   stations: [
-    { id: 'a-cheap-detour', km: 100, price: 1.5, off: 3 },
+    { id: 'a-cheap-detour', km: 100, price: 1.5, off: 6 },
     { id: 'b-balanced', km: 110, price: 1.65, off: 0.8 },
     { id: 'c-on-route-pricey', km: 105, price: 1.9, off: 0 },
   ],
@@ -143,6 +141,57 @@ describe('strategies', () => {
     const plan = planRoute(buildInput({ ...THREE_WAY, strategy: 'balanced' }))
     expect(plan.status).toBe('planned')
     expect(plan.stops.map((s) => s.stationId)).toEqual(['b-balanced'])
+  })
+
+  describe('balanced: weighs a price on a full tank', () => {
+    // 550 km on 70 % of a tank: 6 L to buy, two pumps side by side
+    const trip = (cheap: number, over: Partial<Spec> = {}) =>
+      planRoute(
+        buildInput({
+          routeKm: 550,
+          startFuel: 35,
+          minDestinationFuel: 5,
+          strategy: 'balanced',
+          stations: [
+            { id: 'handy', km: 258, price: 1.97 },
+            { id: 'cheap', km: 259, price: cheap, off: 1.2 },
+          ],
+          ...over,
+        }),
+      )
+    const ids = (p: ReturnType<typeof planRoute>) => p.stops.map((s) => s.stationId)
+
+    it('drives a few minutes to a pump much cheaper, however little the trip needs', () => {
+      const plan = trip(1.8)
+      expect(ids(plan)).toEqual(['cheap'])
+      // The litres are those of the trip, and so is the amount
+      expect(plan.stops[0].purchasedLitres).toBeLessThan(10)
+      expect(plan.totalPurchaseCostCents).toBe(
+        Math.round((plan.stops[0].purchasedLitres * 1800) / 10),
+      )
+    })
+
+    it('does not for a few cents', () => {
+      expect(ids(trip(1.95))).toEqual(['handy'])
+    })
+
+    it('leaves the two other strategies alone', () => {
+      expect(ids(trip(1.8, { strategy: 'detour' }))).toEqual(['handy'])
+      expect(ids(trip(1.95, { strategy: 'price' }))).toEqual(['handy'])
+    })
+
+    it('still buys the least at a dear stop the trip cannot avoid', () => {
+      const plan = trip(0, {
+        routeKm: 400,
+        startFuel: 15,
+        stations: [
+          { id: 'dear', km: 170, price: 2.0 },
+          { id: 'cheap', km: 300, price: 1.2, off: 1 },
+        ],
+      })
+      expect(ids(plan)).toEqual(['dear', 'cheap'])
+      expect(plan.stops[0].purchasedLitres).toBeLessThan(plan.stops[1].purchasedLitres)
+    })
   })
 
   it('price: minimizes actual spend — the bulk lands at the cheap pump', () => {
@@ -352,6 +401,27 @@ describe('reachability', () => {
     expect(plan.stops[0].departureFuelLitres).toBe(50)
   })
 
+  it('that small top-up stands only when no plan buys the minimum at each stop', () => {
+    // The trip above, with a dearer pump half way: 2 L at the first one would
+    // cost less, but nobody halts for 2 L
+    for (const strategy of ['price', 'balanced', 'detour'] as const) {
+      const plan = planRoute(
+        buildInput({
+          routeKm: 650,
+          startFuel: 50,
+          cons: 6,
+          strategy,
+          stations: [
+            { id: 'early', km: 30, price: 1.7 },
+            { id: 'half-way', km: 330, price: 1.8 },
+          ],
+        }),
+      )
+      expect(plan.stops.map((s) => s.stationId), strategy).toEqual(['half-way'])
+      expect(plan.stops[0].purchasedLitres, strategy).toBeGreaterThanOrEqual(MIN_PURCHASE_LITRES)
+    }
+  })
+
   it('the reported reach uses the motorway factor and stops at the destination', () => {
     const at = (kmh: number) => (legs: Parameters<NonNullable<Spec['patch']>>[0]) => {
       const fast = (l: TravelLeg | null): TravelLeg | null =>
@@ -403,7 +473,7 @@ describe('reachability', () => {
     expect(capped.diagnostics!.furthestReachableKm).toBe(300)
   })
 
-  it('a reachable station that cannot connect onwards → infeasible, stranded there', () => {
+  it('a reachable station that cannot connect onwards → infeasible, told how far it gets', () => {
     const plan = planRoute(
       buildInput({
         routeKm: 800,
@@ -416,10 +486,9 @@ describe('reachability', () => {
       }),
     )
     expect(plan.status).toBe('infeasible')
-    expect(plan.diagnostics).toMatchObject({
-      noStationInRange: false,
-      strandedStationId: 'first',
-    })
+    expect(plan.diagnostics?.noStationInRange).toBe(false)
+    // 100 km to the station, then a full tank
+    expect(plan.diagnostics?.furthestReachableKm).toMatchInlineSnapshot(`331.7`)
   })
 })
 
@@ -687,6 +756,62 @@ describe('required stops', () => {
     expect(plan.stops.some((s) => s.stationId === 'c-on-route-pricey')).toBe(true)
   })
 
+  // 550 km on 70 % of a tank, 5 L asked for on arrival: one stop is enough
+  const long = (required: string[], strategy: RouteStrategy, over: Partial<Spec> = {}) =>
+    planRoute(
+      buildInput({
+        routeKm: 550,
+        startFuel: 35,
+        minDestinationFuel: 5,
+        strategy,
+        required,
+        stations: [
+          { id: 'cheapest', km: 110, price: 1.6, off: 1 },
+          { id: 'handy', km: 200, price: 1.7 },
+          { id: 'dear', km: 260, price: 1.95, off: 2 },
+          { id: 'past-range', km: 540, price: 1.8 },
+        ],
+        ...over,
+      }),
+    )
+  const ids = (p: ReturnType<typeof planRoute>) => p.stops.map((s) => s.stationId)
+  const STRATEGIES = ['balanced', 'price', 'detour'] as const
+
+  it.each(STRATEGIES)('%s: a pick that is enough takes the place of the advised stop', (mode) => {
+    expect(ids(long([], mode))).not.toContain('dear')
+    const plan = long(['dear'], mode)
+    expect(ids(plan)).toEqual(['dear'])
+    expect(plan.stops[0].purchasedLitres).toBeGreaterThan(0)
+    // What puts it alone never reaches the figures on screen
+    expect(plan.totalPurchaseCostCents).toBe(plan.stops[0].purchaseCostCents)
+  })
+
+  it.each(STRATEGIES)('%s: a pick past the range keeps the one stop it needs before it', (mode) => {
+    const plan = long(['past-range'], mode, { startFuel: 25 })
+    expect(plan.status).toBe('planned')
+    expect(plan.stops).toHaveLength(2)
+    expect(ids(plan)[1]).toBe('past-range')
+  })
+
+  it.each(STRATEGIES)('%s: a pick too early to be enough keeps the fewest others', (mode) => {
+    const plan = long(['early'], mode, {
+      routeKm: 900,
+      stations: [
+        { id: 'early', km: 20, price: 1.7 },
+        { id: 'a', km: 300, price: 1.75 },
+        { id: 'b', km: 500, price: 1.6 },
+        { id: 'c', km: 700, price: 1.5 },
+      ],
+    })
+    expect(plan.status).toBe('planned')
+    expect(plan.stops).toHaveLength(2)
+    expect(ids(plan)[0]).toBe('early')
+  })
+
+  it.each(STRATEGIES)('%s: two picks give two stops', (mode) => {
+    expect(ids(long(['handy', 'dear'], mode))).toEqual(['handy', 'dear'])
+  })
+
   it('rejects a manual sequence the tank cannot honour', () => {
     const plan = planRoute(
       buildInput({
@@ -706,29 +831,6 @@ describe('required stops', () => {
     )
     expect(plan.status).toBe('infeasible')
     expect(plan.diagnostics?.unreachableRequiredStationId).toBe('too-far')
-  })
-})
-
-// ── Price freshness metadata ─────────────────────────────────────────────────
-describe('price freshness', () => {
-  it('exposes the oldest price stamp among the purchase stops', () => {
-    const plan = planRoute(
-      buildInput({
-        routeKm: 400,
-        startFuel: 10,
-        tank: 20,
-        strategy: 'price',
-        stations: [
-          { id: 'early', km: 100, price: 1.7, updatedAt: '2026-07-24T10:00:00Z' },
-          { id: 'late', km: 300, price: 1.68, updatedAt: '2026-07-20T08:00:00Z' },
-        ],
-      }),
-    )
-    expect(plan.stops.map((s) => s.priceUpdatedAt)).toEqual([
-      '2026-07-24T10:00:00Z',
-      '2026-07-20T08:00:00Z',
-    ])
-    expect(plan.oldestPriceUpdatedAt).toBe('2026-07-20T08:00:00Z')
   })
 })
 
@@ -864,6 +966,24 @@ describe('planRouteOpenFirst', () => {
       { required: ['picked'] },
     )
     expect(ids(planRouteOpenFirst(input, (id) => id === 'picked'))).toContain('picked')
+  })
+
+  it('adds two open stops to a pick rather than a closed one', () => {
+    const input = trip(
+      [
+        { id: 'picked', km: 50, price: 1.7 },
+        { id: 'open-1', km: 300, price: 1.7 },
+        { id: 'closed', km: 650, price: 1.7 },
+        { id: 'open-2', km: 900, price: 1.7 },
+      ],
+      { routeKm: 1400, required: ['picked'] },
+    )
+    expect(ids(planRoute(input))).toEqual(['picked', 'closed'])
+    expect(ids(planRouteOpenFirst(input, (id) => id === 'closed'))).toEqual([
+      'picked',
+      'open-1',
+      'open-2',
+    ])
   })
 
   it('holds the fewest closed stops when everything is closed', () => {

@@ -115,6 +115,54 @@ test.describe('phone', () => {
     expect(Math.round((box?.y ?? 0) + (box?.height ?? 0))).toBe(viewport?.height)
   })
 
+  // Chrome with its bar at the bottom announces less room above the keyboard
+  // than it shows: whatever lies between the two has to be the search still.
+  for (const field of ['map', 'route'] as const) {
+    test(`the search is painted behind the keyboard, its last row above it (${field})`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: 411, height: 791 })
+      await gotoMap(page)
+      if (field === 'map') await page.getByLabel('Search for a place').click()
+      else {
+        await page.goto('/route')
+        await page.getByRole('button', { name: 'Destination', exact: true }).click()
+      }
+      const panel = page.getByTestId('search-panel')
+      await panel.getByRole('textbox').fill('Bayonne')
+      const rows = panel.getByTestId('place-row')
+      await expect(rows).toHaveCount(BAN_FEATURES.length, { timeout: 10_000 })
+
+      await page.evaluate(() => {
+        const viewport = window.visualViewport!
+        Object.defineProperty(viewport, 'height', { get: () => 435 })
+        viewport.dispatchEvent(new Event('resize'))
+      })
+      const list = page.getByTestId('search-suggestions')
+      await expect
+        .poll(() => list.evaluate((el) => el.scrollHeight - el.clientHeight))
+        .toBeGreaterThan(0)
+
+      expect(
+        await page.evaluate(
+          () => document.elementFromPoint(200, 460)?.closest('[data-testid="search-panel"]') != null,
+        ),
+      ).toBe(true)
+
+      await list.evaluate((el) => el.scrollTo({ top: el.scrollHeight }))
+      const last = await rows.last().boundingBox()
+      expect(last!.y + last!.height).toBeLessThanOrEqual(435)
+
+      // The arrow keys bring a row into the part on screen, not behind the keys
+      await list.evaluate((el) => el.scrollTo({ top: 0 }))
+      await panel.getByRole('textbox').focus()
+      for (let i = 0; i < BAN_FEATURES.length; i++) await page.keyboard.press('ArrowDown')
+      await expect(rows.last()).toBeFocused()
+      const focused = await rows.last().boundingBox()
+      expect(focused!.y + focused!.height).toBeLessThanOrEqual(435)
+    })
+  }
+
   test('an unmatched search says so instead of showing a blank screen', async ({ page }) => {
     await page.route(GEOPF_ADDRESS, (route) =>
       route.fulfill({ json: { type: 'FeatureCollection', features: [] } }),

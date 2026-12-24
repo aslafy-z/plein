@@ -1,4 +1,4 @@
-import { test, expect, gotoMap } from './fixtures'
+import { test, expect, desktopOnly, gotoMap, pickRoutePlace } from './fixtures'
 
 // The route stage is the same map as the zone tab's, so it marks where the
 // user stands the same way (the dot lib/userDot builds for both) and offers
@@ -68,4 +68,33 @@ test('the route map shows where the user is, and takes the view back to them', a
   // …and takes the view back
   await recenter.click()
   await expect(centeredDot(page)).toHaveCount(1)
+})
+
+test.describe('window', () => {
+  desktopOnly('a finger pinches')
+
+  test('the buttons zoom on the trip', async ({ page }) => {
+    await gotoMap(page)
+    await page.getByText('Route', { exact: true }).click()
+    await pickRoutePlace(page, 'to', 'Bordeaux', 'Bordeaux centre')
+    await expect(page.locator('[data-trip-end="to"]')).toBeVisible()
+    /** Pixels between the two ends of the trip */
+    const span = () =>
+      page.evaluate(() => {
+        const [a, b] = ['from', 'to'].map((k) =>
+          document.querySelector(`[data-trip-end="${k}"]`)!.getBoundingClientRect(),
+        )
+        return Math.hypot(a.x - b.x, a.y - b.y)
+      })
+    // A click during a flight is dropped
+    const landed = () =>
+      expect(page.locator('.leaflet-map-pane')).not.toHaveClass(/leaflet-zoom-anim/)
+    await landed()
+    const before = await span()
+    await page.getByRole('button', { name: 'Zoom out', exact: true }).click()
+    await expect.poll(async () => (await span()) / before).toBeLessThan(0.75)
+    await landed()
+    await page.getByRole('button', { name: 'Zoom in', exact: true }).click()
+    await expect.poll(async () => (await span()) / before).toBeGreaterThan(0.95)
+  })
 })

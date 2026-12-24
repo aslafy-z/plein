@@ -3,25 +3,29 @@
 // between them again. It owns the debounce and its request guard, the
 // `onPartial` streaming, the spinner, the ✕, the `.search-box` focus ring,
 // the autofill opt-outs, Escape and outside-click close, Enter taking the
-// top-ranked row, the shared history rows (« Recent », ↺, ranked above the
+// top-ranked row, the arrow keys between the field and its rows, the shared
+// history rows (« Recent », ↺, ranked above the
 // geocoder — src/state/searchHistory.ts) — and BOTH containers:
 //
 // - on a window, a dropdown attached under the field, floating over whatever
 //   sits below (it pushes nothing);
 // - on a phone, the whole screen: portalled out of the map overlay's stacking
-//   context and sized on the VISIBLE viewport, because the keyboard does not
-//   shrink the layout viewport and a `inset: 0` overlay would run its last
-//   rows behind the keys.
+//   context and painted down to the bottom of the window, behind the keyboard
+//   too. The keyboard does not shrink the layout viewport, so the list leaves
+//   under its last row the room the keys take.
 //
 // What stays with each caller is policy: what picking a place does, what the
 // collapsed state looks like (the map's pill), the extra row action
 // (« Directions › ») and the wording of the empty state.
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { C, kicker, FIELD_RADIUS, CHIP_RADIUS } from '../theme';
+import { C, TYPE, kicker } from '../theme';
+import BackIcon from './BackIcon';
+import CrossIcon from './CrossIcon';
 import { m } from '../paraglide/messages.js';
 import type { GeocodeCountry, GeocodeResult } from '../data/types';
 import { countriesLabel, placeSublabel } from '../lib/labels';
+import { returnFocus, trapTab } from '../lib/focus';
 import { useIsDesktop, useVisualViewport } from '../lib/layout';
 import { SEARCH_KEY } from '../lib/desktopKeys';
 import { useApp, type SearchTarget } from '../state/store';
@@ -61,7 +65,9 @@ export interface PlaceFieldProps {
   title?: string;
   /** Leading glyph inside the box (the map's pin, the route's dot/square) */
   icon?: ReactNode;
-  /** Live text edits write through — the CTA may geocode unpicked text */
+  /** Text typed and not picked, which the CTA may geocode: every edit in a
+      window, only what the search key confirms on a phone, where leaving the
+      search is a cancel */
   onChangeText?(text: string): void;
   /** Text the input holds when editing begins (defaults to `value`) — the
       departure field edits as empty while it means « My position » */
@@ -128,6 +134,8 @@ export default function PlaceField(props: PlaceFieldProps) {
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const reqId = useRef(0);
   const inputRef = useRef<HTMLInputElement>(null);
+  /** The arrow keys took the focus down to a row */
+  const inRows = useRef(false);
 
   useEffect(() => () => clearTimeout(timer.current), []);
 
@@ -191,6 +199,7 @@ export default function PlaceField(props: PlaceFieldProps) {
   const cancelSearch = () => {
     clearTimeout(timer.current);
     reqId.current++;
+    inRows.current = false;
     setSuggestions([]);
     setAnsweredQuery(null);
     setSearching(false);
@@ -230,6 +239,26 @@ export default function PlaceField(props: PlaceFieldProps) {
     cancelSearch();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, desktop]);
+
+  // The phone panel covers the screen: closing it gives focus back to what
+  // opened it. The map draws that button anew, so it is looked up.
+  const panelRef = useRef<HTMLDivElement>(null);
+  const covering = !desktop && open;
+  useLayoutEffect(() => {
+    if (!covering) return;
+    const opener = document.activeElement;
+    const { searchKey } = props;
+    return () => {
+      // Once the screen under it is drawn
+      requestAnimationFrame(() =>
+        returnFocus(
+          opener,
+          searchKey ? document.querySelector('.search-box-hit[aria-keyshortcuts]') : null,
+        ),
+      );
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [covering]);
 
   // Escape closes — the whole field when it is nav-open state (the map), the
   // suggestions when the field always stays on screen (the route).
@@ -272,6 +301,14 @@ export default function PlaceField(props: PlaceFieldProps) {
         ? m.search_no_results()
         : m.search_unavailable();
 
+  /** Sources are missing from the list on screen — said once the search has
+      concluded: while it still runs, a source is merely late */
+  const showsIncomplete = unanswered === 'some' && !searching && suggestions.length > 0;
+
+  /** The rows are the remembered places alone: nobody answered the search */
+  const recentsOnly =
+    !searching && answeredQuery != null && unanswered !== 'none' && rows.length > 0 && suggestions.length === 0;
+
   /** What every pick does to the field itself, place or position alike */
   const closeAfterPick = () => {
     cancelSearch();
@@ -311,6 +348,15 @@ export default function PlaceField(props: PlaceFieldProps) {
     props.rowAction?.pick(r);
   };
 
+  /** The search key with no row to take: a phone keeps the text itself, unless
+      the search has just said that no such place exists */
+  const confirmText = () => {
+    if (desktop || !props.onChangeText || !panelText.trim()) return;
+    if (answeredQuery != null && unanswered !== 'all') return;
+    app.setSearchOpen(null);
+    props.onChangeText(panelText);
+  };
+
   // An Enter pressed ahead of the geocoder: the pick lands with the first row
   // that answers the text on screen, and is dropped when the search concludes
   // without one. Typing again, closing or clearing withdraws it.
@@ -320,14 +366,42 @@ export default function PlaceField(props: PlaceFieldProps) {
     if (choice.kind === 'wait') return;
     setEnterPending(false);
     if (choice.kind === 'pick') pick(choice.place);
+    else confirmText();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [enterPending, suggestions, answeredQuery, queryText, searching]);
+
+  // Up and Down carry the focus itself: a row can hold a second button, which
+  // a listbox would hide from a screen reader.
+  const onArrow = (e: React.KeyboardEvent<HTMLElement>) => {
+    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+    if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || e.nativeEvent.isComposing) return;
+    const places = [...e.currentTarget.querySelectorAll<HTMLElement>('[data-place]')];
+    const from = document.activeElement?.closest('[data-place-line]')?.querySelector('[data-place]');
+    const at = places.findIndex((place) => place === from);
+    if (at < 0 && document.activeElement !== inputRef.current) return;
+    if (places.length === 0) return;
+    e.preventDefault();
+    const next = e.key === 'ArrowDown' ? Math.min(at + 1, places.length - 1) : at - 1;
+    inRows.current = next >= 0;
+    if (next >= 0) places[next].focus();
+    else inputRef.current?.focus();
+  };
+
+  // An answer landing late can redraw the row that holds the focus
+  useLayoutEffect(() => {
+    if (inRows.current && document.activeElement === document.body) {
+      inRows.current = false;
+      inputRef.current?.focus();
+    }
+  }, [suggestions]);
 
   const onInput = (nextText: string, phone: boolean) => {
     setEnterPending(false);
     if (phone) setPanelText(nextText);
-    else setText(nextText);
-    props.onChangeText?.(nextText);
+    else {
+      setText(nextText);
+      props.onChangeText?.(nextText);
+    }
     runSearch(nextText);
   };
 
@@ -337,25 +411,49 @@ export default function PlaceField(props: PlaceFieldProps) {
     background: 'transparent',
     border: 'none',
     color: C.ink,
-    fontSize: 15,
+    fontSize: TYPE.lead,
     fontFamily: 'Archivo, sans-serif',
     padding: 0,
   };
 
-  /** The one notice line above the rows: what is still out, or what did not
-      answer — the same slot and the same look, one after the other */
-  const noticeStyle = (phone: boolean) => ({
-    padding: phone ? '10px 18px' : '8px 16px',
-    borderBottom: `1px solid ${C.border08}`,
-    color: C.mut,
-    fontSize: 12,
-    lineHeight: 1.4,
-  });
+  /** The one notice line of the list: what is still out, or what did not
+      answer. Under the rows, so that none moves under a finger when it comes
+      or goes, and stuck to the end of the part on screen, so that it is read
+      without scrolling. It covers what the keyboard hides, where rows would
+      show under it. */
+  const notice = (phone: boolean, testId: string, text: string) => (
+    <div
+      style={{
+        position: 'sticky',
+        bottom: 0,
+        background: phone ? C.bg : C.surface,
+        borderTop: `1px solid ${C.border08}`,
+        paddingBottom: phone
+          ? `max(${viewport.below}px, env(safe-area-inset-bottom, 0px))`
+          : 0,
+      }}
+    >
+      <div
+        data-testid={testId}
+        style={{
+          padding: phone ? '10px 18px' : '8px 16px',
+          color: C.mut,
+          fontSize: TYPE.fact,
+          lineHeight: 1.4,
+          overflow: 'hidden',
+          textOverflow: 'ellipsis',
+          whiteSpace: 'nowrap',
+        }}
+      >
+        {text}
+      </div>
+    </div>
+  );
 
   const answerStyle = (phone: boolean): React.CSSProperties => ({
     padding: phone ? '14px 18px' : '12px 16px',
     color: C.mut,
-    fontSize: 14,
+    fontSize: TYPE.text,
     lineHeight: 1.4,
   });
 
@@ -364,7 +462,7 @@ export default function PlaceField(props: PlaceFieldProps) {
       className="spin"
       role="status"
       aria-label={label}
-      style={{ flexShrink: 0, color: C.accent, fontSize: 14, lineHeight: 1 }}
+      style={{ flexShrink: 0, color: C.accent, fontSize: TYPE.name, lineHeight: 1 }}
     >
       ↻
     </span>
@@ -416,7 +514,10 @@ export default function PlaceField(props: PlaceFieldProps) {
             queryText,
             searching,
           );
-          if (choice.kind === 'none') return;
+          if (choice.kind === 'none') {
+            confirmText();
+            return;
+          }
           e.preventDefault();
           if (choice.kind === 'pick') pick(choice.place);
           else setEnterPending(true);
@@ -440,30 +541,15 @@ export default function PlaceField(props: PlaceFieldProps) {
   // box where the same lines would only add noise.
   const listContent = (phone: boolean) => (
     <>
-      {/* Said ABOVE the rows it qualifies, where it is read without scrolling:
-          under them it sat past a dozen suggestions, and on a phone behind
-          the keyboard's accessory bar. Only once the search has concluded —
-          while it still runs, a source is merely late. */}
-      {showsWaiting && (
-        <div data-testid="search-waiting" style={noticeStyle(phone)}>
-          {m.search_waiting_named({ countries: countriesLabel(waitingCountries) })}
-        </div>
-      )}
-      {unanswered === 'some' && !searching && suggestions.length > 0 && (
-        <div data-testid="search-incomplete" style={noticeStyle(phone)}>
-          {downCountries.length > 0
-            ? m.search_incomplete_named({ countries: countriesLabel(downCountries) })
-            : m.search_incomplete()}
-        </div>
-      )}
       {/* Above everything, and never filtered by the query: it answers no
           search — it is the one place the app already knows. */}
       {showsPosition && (
         <div
+          data-place-line=""
           style={{
-            position: 'relative',
             display: 'flex',
             alignItems: 'center',
+            gap: 10,
             padding: phone ? '2px 12px 2px 18px' : '4px 8px 4px 16px',
             // Where the app's own answer ends and the searched places begin
             ...(rows.length > 0 ? { borderBottom: `1px solid ${C.border}` } : null),
@@ -472,17 +558,15 @@ export default function PlaceField(props: PlaceFieldProps) {
           <span
             aria-hidden
             style={{
-              position: 'absolute',
-              left: phone ? 3 : 2,
-              top: '50%',
-              transform: 'translateY(-50%)',
+              flexShrink: 0,
               display: 'flex',
               color: C.accent,
             }}
           >
-            <LocateIcon color={C.accent} dot size={13} />
+            <LocateIcon color={C.accent} dot size={18} />
           </span>
           <button
+            data-place=""
             onClick={pickCurrentPosition}
             style={{
               flex: 1,
@@ -492,10 +576,10 @@ export default function PlaceField(props: PlaceFieldProps) {
               cursor: 'pointer',
             }}
           >
-            <div style={{ fontSize: phone ? 15 : 14.5, fontWeight: 600, color: C.ink }}>
+            <div style={{ fontSize: TYPE.name, fontWeight: 600, color: C.ink }}>
               {m.route_from_current_position()}
             </div>
-            <div style={{ fontSize: 12, color: C.mut, marginTop: 1 }}>
+            <div style={{ fontSize: TYPE.fact, color: C.mut, marginTop: 1 }}>
               {m.search_my_position_hint()}
             </div>
           </button>
@@ -516,6 +600,7 @@ export default function PlaceField(props: PlaceFieldProps) {
       {rows.map(({ place: r, fromHistory }, i) => (
         <div
           key={`${r.label}-${i}`}
+          data-place-line=""
           style={{
             position: 'relative',
             display: 'flex',
@@ -545,7 +630,7 @@ export default function PlaceField(props: PlaceFieldProps) {
                 top: '50%',
                 transform: 'translateY(-50%)',
                 color: C.mut,
-                fontSize: 11,
+                fontSize: TYPE.caps,
                 lineHeight: 1,
               }}
             >
@@ -554,6 +639,7 @@ export default function PlaceField(props: PlaceFieldProps) {
           )}
           <button
             data-testid="place-row"
+            data-place=""
             onClick={() => pick(r)}
             style={{
               flex: 1,
@@ -568,7 +654,7 @@ export default function PlaceField(props: PlaceFieldProps) {
                 heights are what makes it unscannable. */}
             <div
               style={{
-                fontSize: phone ? 15 : 14.5,
+                fontSize: TYPE.name,
                 fontWeight: 600,
                 color: C.ink,
                 overflow: 'hidden',
@@ -580,7 +666,7 @@ export default function PlaceField(props: PlaceFieldProps) {
             </div>
             <div
               style={{
-                fontSize: 12,
+                fontSize: TYPE.fact,
                 color: C.mut,
                 marginTop: 1,
                 overflow: 'hidden',
@@ -594,14 +680,15 @@ export default function PlaceField(props: PlaceFieldProps) {
           {props.rowAction && (
             <button
               onClick={() => rowActionPick(r)}
+              className="reach"
               aria-label={props.rowAction.aria(r.label)}
               style={{
                 flexShrink: 0,
-                fontSize: 12,
+                fontSize: TYPE.fact,
                 fontWeight: 700,
                 color: C.accent,
                 border: `1px solid ${C.accentBorder}`,
-                borderRadius: CHIP_RADIUS,
+                borderRadius: 14,
                 padding: phone ? '8px 12px' : '6px 10px',
                 cursor: 'pointer',
                 whiteSpace: 'nowrap',
@@ -612,6 +699,25 @@ export default function PlaceField(props: PlaceFieldProps) {
           )}
         </div>
       ))}
+      {recentsOnly && (
+        <div role="status" style={{ ...answerStyle(phone), borderTop: `1px solid ${C.border}` }}>
+          {m.search_unavailable()}
+        </div>
+      )}
+      {showsWaiting &&
+        notice(
+          phone,
+          'search-waiting',
+          m.search_waiting_named({ countries: countriesLabel(waitingCountries) }),
+        )}
+      {showsIncomplete &&
+        notice(
+          phone,
+          'search-incomplete',
+          downCountries.length > 0
+            ? m.search_incomplete_named({ countries: countriesLabel(downCountries) })
+            : m.search_incomplete(),
+        )}
     </>
   );
 
@@ -626,7 +732,7 @@ export default function PlaceField(props: PlaceFieldProps) {
           alignItems: 'center',
           background: C.surface,
           border: `1px solid ${C.border09}`,
-          borderRadius: FIELD_RADIUS,
+          borderRadius: 22,
           boxShadow: `0 8px 24px ${C.shadow40}`,
           pointerEvents: 'auto',
         }}
@@ -652,7 +758,7 @@ export default function PlaceField(props: PlaceFieldProps) {
           <span
             style={{
               color: props.value ? C.ink : C.mut,
-              fontSize: 15,
+              fontSize: TYPE.name,
               fontWeight: props.value ? 600 : 400,
               flex: 1,
               textAlign: 'left',
@@ -668,18 +774,16 @@ export default function PlaceField(props: PlaceFieldProps) {
           <button
             onClick={props.onClear}
             aria-label={props.clearAria ?? m.search_clear_aria()}
+            className="reach"
             style={{
               flexShrink: 0,
               alignSelf: 'stretch',
               display: 'flex',
               alignItems: 'center',
-              color: C.mut,
-              fontSize: 16,
-              fontWeight: 700,
               padding: '0 12px 0 4px',
             }}
           >
-            ✕
+            <CrossIcon color={C.mut} />
           </button>
         ) : null}
       </div>
@@ -687,13 +791,24 @@ export default function PlaceField(props: PlaceFieldProps) {
 
     // The search IS the screen. The map behind a keyboard is unusable, so
     // nothing is left of it — the field rides the top and the results own
-    // everything down to the keys. Sized on the VISIBLE viewport rather than
-    // `inset: 0` (see useVisualViewport), portalled out of the map overlay's
-    // stacking context (see overlayHost).
+    // everything down to the keys. Painted behind them too, or the map shows
+    // in what the browser leaves out of the visible height it announces (see
+    // useVisualViewport). Portalled out of the map overlay's stacking context
+    // (see overlayHost).
+    //
+    // Room past the last row: what the keyboard hides, and 56 px for its
+    // accessory bar (passwords, cards), which Chrome on Android lays OVER the
+    // page without shrinking the visual viewport.
+    const room = (px: number) => `calc(env(safe-area-inset-bottom, 0px) + ${px}px)`;
     const panel = open
       ? createPortal(
           <div
             // It covers everything: a dialog, named after the field it fills
+            ref={panelRef}
+            onKeyDown={(e) => {
+              trapTab(e, panelRef.current);
+              onArrow(e);
+            }}
             role="dialog"
             aria-modal="true"
             aria-label={props.title ?? m.search_open_aria()}
@@ -704,7 +819,7 @@ export default function PlaceField(props: PlaceFieldProps) {
               left: 0,
               right: 0,
               top: viewport.offsetTop,
-              height: viewport.height || '100dvh',
+              bottom: 0,
               zIndex: 1200,
               background: C.bg,
               display: 'flex',
@@ -737,6 +852,7 @@ export default function PlaceField(props: PlaceFieldProps) {
             >
               <button
                 onClick={() => app.setSearchOpen(null)}
+                className="reach"
                 aria-label={m.search_close_aria()}
                 style={{
                   flexShrink: 0,
@@ -746,11 +862,9 @@ export default function PlaceField(props: PlaceFieldProps) {
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  color: C.ink,
-                  fontSize: 18,
                 }}
               >
-                ←
+                <BackIcon color={C.ink} />
               </button>
               <div
                 className="search-box"
@@ -762,7 +876,7 @@ export default function PlaceField(props: PlaceFieldProps) {
                   gap: 10,
                   background: C.surface2,
                   border: `1px solid ${C.border09}`,
-                  borderRadius: FIELD_RADIUS,
+                  borderRadius: 22,
                   padding: '11px 14px',
                 }}
               >
@@ -774,15 +888,10 @@ export default function PlaceField(props: PlaceFieldProps) {
                       inputRef.current?.focus();
                     }}
                     aria-label={m.search_clear_aria()}
-                    style={{
-                      flexShrink: 0,
-                      color: C.mut,
-                      fontSize: 15,
-                      fontWeight: 700,
-                      padding: '0 2px',
-                    }}
+                    className="reach"
+                    style={{ display: 'flex', flexShrink: 0, padding: 3 }}
                   >
-                    ✕
+                    <CrossIcon color={C.mut} />
                   </button>
                 )}
               </div>
@@ -797,14 +906,19 @@ export default function PlaceField(props: PlaceFieldProps) {
                   overflowY: 'auto',
                   overscrollBehavior: 'contain',
                   WebkitOverflowScrolling: 'touch',
-                  // Room past the last row: Chrome on Android lays its keyboard
-                  // accessory bar (passwords, cards) OVER the page without
-                  // shrinking the visual viewport, and the last suggestion
-                  // could not be scrolled out from under it.
-                  paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 56px)',
+                  // The arrow keys stop above the keyboard as well
+                  scrollPaddingBottom: room(viewport.below + 56),
                 }}
               >
                 {listContent(true)}
+                {/* An element, not a padding: a padding would hold the stuck
+                    notice off the edge. The notice brings the keyboard's part
+                    of the room itself. */}
+                <div
+                  style={{
+                    height: room(showsWaiting || showsIncomplete ? 56 : viewport.below + 56),
+                  }}
+                />
               </div>
             ) : (
               // Never a blank screen: what to type, or that nothing was found.
@@ -815,7 +929,7 @@ export default function PlaceField(props: PlaceFieldProps) {
                   padding: '28px 28px 0',
                   textAlign: 'center',
                   color: C.mut,
-                  fontSize: 14,
+                  fontSize: TYPE.text,
                   lineHeight: 1.5,
                 }}
               >
@@ -851,7 +965,7 @@ export default function PlaceField(props: PlaceFieldProps) {
     background: C.surface,
     border: `1px solid ${C.border09}`,
     borderTop: `1px solid ${C.border}`,
-    borderRadius: `0 0 ${FIELD_RADIUS}px ${FIELD_RADIUS}px`,
+    borderRadius: '0 0 22px 22px',
     boxShadow: `0 14px 40px ${C.shadow55}`,
     maxHeight: 'min(46vh, 320px)',
     overflowY: 'auto',
@@ -876,6 +990,8 @@ export default function PlaceField(props: PlaceFieldProps) {
               inputRef.current?.blur();
             }
           }}
+          // For a pointer: the keyboard has Escape, and Tab out of the list
+          tabIndex={-1}
           aria-label={m.search_close_overlay_aria()}
           style={{
             position: 'fixed',
@@ -888,6 +1004,13 @@ export default function PlaceField(props: PlaceFieldProps) {
       )}
       <div
         className="search-box"
+        onKeyDown={onArrow}
+        onBlur={(e) => {
+          const to = e.relatedTarget;
+          if (!(to instanceof HTMLElement) || to.tabIndex < 0 || e.currentTarget.contains(to)) return;
+          if (props.onClose) props.onClose();
+          else endEditing();
+        }}
         style={{
           position: 'relative',
           // An open dropdown must paint over its sibling (the route stands two
@@ -897,7 +1020,7 @@ export default function PlaceField(props: PlaceFieldProps) {
           background: C.surface,
           border: `1px solid ${props.wanted ? C.accent : C.border09}`,
           // The attached list squares the bar's bottom so the two read as one
-          borderRadius: showBox ? `${FIELD_RADIUS}px ${FIELD_RADIUS}px 0 0` : FIELD_RADIUS,
+          borderRadius: showBox ? '22px 22px 0 0' : 22,
           boxShadow: props.onClose ? undefined : `0 14px 40px ${C.shadow55}`,
           pointerEvents: 'auto',
         }}
@@ -908,9 +1031,9 @@ export default function PlaceField(props: PlaceFieldProps) {
             <button
               onClick={props.onClose}
               aria-label={m.search_close_aria()}
-              style={{ color: C.mut, fontSize: 16, fontWeight: 700, padding: '0 2px' }}
+              style={{ display: 'flex', padding: 3 }}
             >
-              ✕
+              <CrossIcon color={C.mut} />
             </button>
           ) : clearable ? (
             <button
@@ -926,9 +1049,9 @@ export default function PlaceField(props: PlaceFieldProps) {
                 cancelSearch();
               }}
               aria-label={props.clearAria ?? m.search_clear_aria()}
-              style={{ color: C.mut, fontSize: 16, fontWeight: 700, padding: '0 2px' }}
+              style={{ display: 'flex', padding: 3 }}
             >
-              ✕
+              <CrossIcon color={C.mut} />
             </button>
           ) : null}
         </div>

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ACCENT_SWATCH, C, CHIP_RADIUS, FONT, display, kicker, mono } from '../theme';
+import { ACCENT_SWATCH, C, FONT, TYPE, display, kicker, mono } from '../theme';
 import { ALL_FUELS, type DataSourceId, type VehicleId } from '../data/types';
 import { useApp, MAPS_SITE_IDS, mapsSiteLabel, VEHICLE_PRESETS } from '../state/store';
 import {
@@ -41,25 +41,38 @@ import {
 import { ACCENTS, THEMES } from '../lib/colorScheme';
 import { CONTENT_MAX_WIDTH, useIsDesktop } from '../lib/layout';
 import { LOCALES, type Locale } from '../lib/locale';
+import Discounts from '../components/Discounts';
+import type { BrandDiscounts } from '../lib/brandDiscounts';
 import { m } from '../paraglide/messages.js';
 import { HAS_NATIVE_MAPS } from '../lib/env';
 import FoldSection, { FOLD_ROW, RowChevron, RowTitle } from '../components/FoldSection';
 import ActionPill, { actionPillInk } from '../components/ActionPill';
+import Chip from '../components/Chip';
 import CrossIcon from '../components/CrossIcon';
+import { showToast } from '../lib/toast';
+import { askToInstall, useInstallReady } from '../state/installOffer';
 import { LogoLockup } from '../components/Logo';
 import LocateIcon from '../components/LocateIcon';
 import { APP_VERSION, REPO_URL } from '../lib/appUpdate';
 import { bugReportUrl, environmentLines } from '../lib/issueReport';
 
-const SECTION_LABEL: React.CSSProperties = { ...kicker(), marginBottom: 10 };
+const SECTION_LABEL: React.CSSProperties = { ...kicker(), margin: '0 0 10px' };
 
 /** The mark at the end of a line that opens something. The size is stated: inside
     a button the browser would set its own. */
-const CHEVRON: React.CSSProperties = { color: C.faint, fontSize: 16 };
+const CHEVRON: React.CSSProperties = { color: C.faint, fontSize: TYPE.lead };
 /** Credits links — as dim as the text around them, under the price sources */
+/** The first two brands, and how many more */
+function discountsValue(discounts: BrandDiscounts): string {
+  const brands = Object.keys(discounts);
+  if (!brands.length) return m.settings_discounts_none();
+  const shown = brands.slice(0, 2).join(', ');
+  return brands.length > 2 ? `${shown} ${m.filters_brands_more({ count: brands.length - 2 })}` : shown;
+}
+
 const CREDIT_LINK: React.CSSProperties = { color: C.mut, textDecoration: 'underline' };
 
-const SOURCES: DataSourceId[] = ['auto', 'fr', 'es', 'ad', 'pt', 'demo'];
+const SOURCES: DataSourceId[] = ['auto', 'fr', 'es', 'ad', 'pt', 'lu', 'demo'];
 
 const FEEDBACK_EMAIL = 'plein@zadkiel.fr';
 
@@ -217,7 +230,7 @@ function CacheDetails() {
   };
 
   const caption: React.CSSProperties = {
-    fontSize: 11,
+    fontSize: TYPE.caps,
     fontWeight: 700,
     letterSpacing: '.08em',
     textTransform: 'uppercase',
@@ -236,7 +249,7 @@ function CacheDetails() {
   return (
     <div
       data-testid="cache-details"
-      style={{ padding: '2px 16px 12px', borderBottom: `1px solid ${C.divider}`, fontSize: 12.5 }}
+      style={{ padding: '2px 16px 12px', borderBottom: `1px solid ${C.divider}`, fontSize: TYPE.fact }}
     >
       <div style={caption}>Cached areas</div>
       {cache != null && cache.areas.length === 0 && (
@@ -248,21 +261,21 @@ function CacheDetails() {
             <div style={{ color: C.ink, fontWeight: 600 }}>
               {a.source} · {roundCoord(a.center.lat)}, {roundCoord(a.center.lng)}
             </div>
-            <div style={{ color: C.mut, fontSize: 11.5, marginTop: 1 }}>
+            <div style={{ color: C.mut, fontSize: TYPE.fact, marginTop: 1 }}>
               {a.stationCount} stations · {a.fetchRadiusKm} km radius
               {a.payloadInMemory ? ' · in memory' : ''}
             </div>
           </div>
           <div style={{ textAlign: 'right', flexShrink: 0 }}>
-            <div style={{ font: mono(600, 12), color: C.body }}>{sizeLabel(a.bytes)}</div>
-            <div style={{ fontSize: 11.5, marginTop: 1, color: tierColor(cacheTier(a.fetchedAt)) }}>
+            <div style={{ font: mono(600, TYPE.fact), color: C.body }}>{sizeLabel(a.bytes)}</div>
+            <div style={{ fontSize: TYPE.fact, marginTop: 1, color: tierColor(cacheTier(a.fetchedAt)) }}>
               {fmtAgeMs(Date.now() - a.fetchedAt)} ago · {cacheTier(a.fetchedAt)}
             </div>
           </div>
         </div>
       ))}
       {cache != null && (
-        <div style={{ color: C.mut, fontSize: 11.5, padding: '2px 0' }}>
+        <div style={{ color: C.mut, fontSize: TYPE.fact, padding: '2px 0' }}>
           {cache.durable ? 'Durable (IndexedDB)' : 'In-memory only'} ·{' '}
           {cache.hydrated ? 'hydrated' : 'hydrating'}
           {cache.pendingPuts + cache.pendingDeletes > 0
@@ -277,7 +290,7 @@ function CacheDetails() {
           {swCaches.map((c) => (
             <div key={c.name} style={row}>
               <span style={{ color: C.body }}>{SW_CACHE_NAMES[c.name] ?? c.name}</span>
-              <span style={{ font: mono(600, 12), color: C.body }}>
+              <span style={{ font: mono(600, TYPE.fact), color: C.body }}>
                 {c.entries}
                 {c.cap != null && <span style={{ color: C.mut }}> / {c.cap}</span>}
               </span>
@@ -291,18 +304,18 @@ function CacheDetails() {
           <div style={caption}>Origin storage (browser estimate)</div>
           <div style={row}>
             <span style={{ color: C.body }}>Used</span>
-            <span style={{ font: mono(600, 12), color: C.body }}>{sizeLabel(estimate.usage)}</span>
+            <span style={{ font: mono(600, TYPE.fact), color: C.body }}>{sizeLabel(estimate.usage)}</span>
           </div>
           {estimate.quota != null && (
             <div style={row}>
               <span style={{ color: C.body }}>Quota</span>
-              <span style={{ font: mono(600, 12), color: C.body }}>
+              <span style={{ font: mono(600, TYPE.fact), color: C.body }}>
                 {sizeLabel(estimate.quota)}
               </span>
             </div>
           )}
           {(estimate.caches != null || estimate.indexedDB != null) && (
-            <div style={{ color: C.mut, fontSize: 11.5, padding: '2px 0' }}>
+            <div style={{ color: C.mut, fontSize: TYPE.fact, padding: '2px 0' }}>
               {estimate.caches != null ? `Cache Storage ${sizeLabel(estimate.caches)}` : ''}
               {estimate.caches != null && estimate.indexedDB != null ? ' · ' : ''}
               {estimate.indexedDB != null ? `IndexedDB ${sizeLabel(estimate.indexedDB)}` : ''}
@@ -314,7 +327,7 @@ function CacheDetails() {
               figure balloons by gigabytes while the disk barely notices.
               Tiles are CORS responses now, so this only describes a tile
               cache generation an older service worker left behind. */}
-          <div style={{ color: C.mut, fontSize: 11.5, lineHeight: 1.5, padding: '2px 0' }}>
+          <div style={{ color: C.mut, fontSize: TYPE.fact, lineHeight: 1.5, padding: '2px 0' }}>
             May include ~7 MB of browser padding per map tile cached by an older version (opaque
             responses) — actual disk use is far smaller.
           </div>
@@ -325,7 +338,7 @@ function CacheDetails() {
         onClick={() => void copy()}
         style={{
           marginTop: 10,
-          font: mono(600, 11),
+          font: mono(600, TYPE.caps),
           color: C.body,
           background: C.surface2,
           border: `1px solid ${C.border12}`,
@@ -372,8 +385,8 @@ function SwitchRow({
       }}
     >
       <div style={{ flex: 1, minWidth: 0 }}>
-        <div style={{ fontSize: 14.5, fontWeight: 600, color: C.ink }}>{title}</div>
-        <div style={{ fontSize: 12, color: C.mut, marginTop: 2 }}>{sub}</div>
+        <div style={{ fontSize: TYPE.name, fontWeight: 600, color: C.ink }}>{title}</div>
+        <div style={{ fontSize: TYPE.fact, color: C.mut, marginTop: 2 }}>{sub}</div>
       </div>
       <span
         aria-hidden="true"
@@ -475,7 +488,7 @@ function CachedData({ cache, onCleared }: { cache: CacheReadout; onCleared: () =
           gap: 12,
           padding: '12px 16px',
           borderBottom: `1px solid ${C.divider}`,
-          fontSize: 12,
+          fontSize: TYPE.fact,
           lineHeight: 1.55,
           color: C.mut,
           cursor: 'pointer',
@@ -532,7 +545,7 @@ function CachedData({ cache, onCleared }: { cache: CacheReadout; onCleared: () =
           opacity: hasAnything ? 1 : 0.5,
         }}
       >
-        <span style={{ flex: 1, fontSize: 14.5, fontWeight: 600, color: C.ink }}>
+        <span style={{ flex: 1, fontSize: TYPE.name, fontWeight: 600, color: C.ink }}>
           {m.settings_cache_clear()}
         </span>
         <span style={CHEVRON}>›</span>
@@ -549,6 +562,7 @@ function CachedData({ cache, onCleared }: { cache: CacheReadout; onCleared: () =
 export default function Settings() {
   const app = useApp();
   const desktop = useIsDesktop();
+  const canInstall = useInstallReady();
   const debugOn = useDebugMode();
   const forcedOffline = useForcedOffline();
   const cache = useCacheReadout();
@@ -614,7 +628,7 @@ export default function Settings() {
             borderBottom: `1px solid ${C.border08}`,
           }}
         >
-          <h1 style={{ ...display(21), margin: 0 }}>{m.settings_title()}</h1>
+          <h1 style={{ ...display(TYPE.title), margin: 0 }}>{m.settings_title()}</h1>
           <ActionPill
             tone="neutral"
             onClick={() => app.back()}
@@ -642,13 +656,13 @@ export default function Settings() {
               <div style={{ marginBottom: 22 }}>
                 <LogoLockup tile={52} glyph={34} fontSize={26} tagline={m.settings_brand_tagline()} glow />
               </div>
-              <div style={display(24)}>{m.settings_title()}</div>
+              <h1 style={{ ...display(TYPE.title), margin: 0 }}>{m.settings_title()}</h1>
             </>
           )}
 
           {/* Vehicle */}
           <div style={{ marginTop: 18 }}>
-            <div style={SECTION_LABEL}>{m.settings_vehicle_section()}</div>
+            <h2 style={SECTION_LABEL}>{m.settings_vehicle_section()}</h2>
             <div
               style={{
                 background: C.surface,
@@ -657,81 +671,55 @@ export default function Settings() {
                 padding: 16,
               }}
             >
-              <div style={{ fontSize: 13, fontWeight: 700, color: C.ink, marginBottom: 10 }}>
+              <div style={{ fontSize: TYPE.text, fontWeight: 700, color: C.ink, marginBottom: 10 }}>
                 {m.settings_profile()}
               </div>
               <div style={{ display: 'flex', gap: 8, marginBottom: 16 }}>
                 {VEHICLES.map((v) => {
                   const active = vehicle === v;
                   return (
-                    <button
+                    <Chip
                       key={v}
-                      className="press"
+                      size="large"
                       onClick={() => app.setVehicle(v)}
-                      aria-pressed={active}
-                      style={{
-                        flex: 1,
-                        background: active ? C.accent : 'transparent',
-                        color: active ? C.onAccent : C.body,
-                        fontSize: 13.5,
-                        fontWeight: 700,
-                        padding: '10px 0',
-                        borderRadius: CHIP_RADIUS,
-                        border: active ? `1px solid ${C.accent}` : `1px solid ${C.border12}`,
-                        cursor: 'pointer',
-                        textAlign: 'center',
-                        transition:
-                          'background .25s var(--ease-snap), border-color .25s var(--ease-snap), color .25s var(--ease-snap), transform .16s var(--ease-snap)',
-                      }}
+                      on={active}
+                      style={{ flex: 1 }}
                     >
                       {vehicleLabel(v)}
-                    </button>
+                    </Chip>
                   );
                 })}
               </div>
-              <div style={{ fontSize: 11.5, color: C.mut, marginTop: -10, marginBottom: 14 }}>
+              <div style={{ fontSize: TYPE.fact, color: C.mut, marginTop: -10, marginBottom: 14 }}>
                 {m.settings_profile_hint({
                   fuel: fuelLabel(otherPreset.fuel),
                   tank: otherPreset.tank,
                   consumption: fmtDecimal(otherPreset.consumption, 1),
                 })}
               </div>
-              <div style={{ fontSize: 13, fontWeight: 700, color: C.ink, marginBottom: 10 }}>
+              <div style={{ fontSize: TYPE.text, fontWeight: 700, color: C.ink, marginBottom: 10 }}>
                 {m.settings_default_fuel()}
               </div>
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                 {ALL_FUELS.map((f) => {
                   const active = f === fuel;
                   return (
-                    <button
+                    <Chip
                       key={f}
-                      className="press"
+                      size="large"
                       onClick={() => app.setFuel(f)}
-                      aria-pressed={active}
-                      style={{
-                        background: active ? C.accent : 'transparent',
-                        color: active ? C.onAccent : C.body,
-                        fontSize: 13,
-                        fontWeight: 700,
-                        padding: '8px 14px',
-                        borderRadius: CHIP_RADIUS,
-                        border: active ? `1px solid ${C.accent}` : `1px solid ${C.border12}`,
-                        cursor: 'pointer',
-                        whiteSpace: 'nowrap',
-                        transition:
-                          'background .25s var(--ease-snap), border-color .25s var(--ease-snap), color .25s var(--ease-snap), transform .16s var(--ease-snap)',
-                      }}
+                      on={active}
                     >
                       {fuelLabel(f)}
-                    </button>
+                    </Chip>
                   );
                 })}
               </div>
-              <div style={{ display: 'flex', alignItems: 'baseline', marginTop: 18, marginBottom: 6 }}>
-                <span style={{ fontSize: 13, fontWeight: 700, color: C.ink, flex: 1 }}>
+              <div style={{ display: 'flex', alignItems: 'baseline', gap: 12, marginTop: 18, marginBottom: 6 }}>
+                <span style={{ fontSize: TYPE.text, fontWeight: 700, color: C.ink, flex: 1 }}>
                   {m.settings_tank()}
                 </span>
-                <span style={{ font: mono(700, 15), color: C.accent }}>{m.unit_litres({ litres: tank })}</span>
+                <span style={{ font: mono(700, TYPE.name), color: C.accent }}>{m.unit_litres({ litres: tank })}</span>
               </div>
               <input
                 type="range"
@@ -744,11 +732,11 @@ export default function Settings() {
                 aria-valuetext={m.unit_litres({ litres: tank })}
                 style={{ width: '100%', cursor: 'pointer' }}
               />
-              <div style={{ display: 'flex', alignItems: 'baseline', marginTop: 18, marginBottom: 6 }}>
-                <span style={{ fontSize: 13, fontWeight: 700, color: C.ink, flex: 1 }}>
+              <div style={{ display: 'flex', alignItems: 'baseline', gap: 12, marginTop: 18, marginBottom: 6 }}>
+                <span style={{ fontSize: TYPE.text, fontWeight: 700, color: C.ink, flex: 1 }}>
                   {m.settings_consumption()}
                 </span>
-                <span style={{ font: mono(700, 15), color: C.accent }}>
+                <span style={{ font: mono(700, TYPE.name), color: C.accent }}>
                   {m.unit_litres_per_100_km({ litres: fmtDecimal(consumption, 1) })}
                 </span>
               </div>
@@ -768,7 +756,7 @@ export default function Settings() {
 
           {/* Appearance */}
           <div style={{ marginTop: 18 }}>
-            <div style={SECTION_LABEL}>{m.settings_appearance_section()}</div>
+            <h2 style={SECTION_LABEL}>{m.settings_appearance_section()}</h2>
             <div
               style={{
                 background: C.surface,
@@ -777,7 +765,7 @@ export default function Settings() {
                 padding: 16,
               }}
             >
-              <div style={{ fontSize: 13, fontWeight: 700, color: C.ink, marginBottom: 10 }}>
+              <div style={{ fontSize: TYPE.text, fontWeight: 700, color: C.ink, marginBottom: 10 }}>
                 {m.settings_theme_title()}
               </div>
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
@@ -787,62 +775,33 @@ export default function Settings() {
                 {[null, ...THEMES].map((t) => {
                   const active = t == null ? !app.themeIsExplicit : app.themeIsExplicit && app.theme === t;
                   return (
-                    <button
+                    <Chip
                       key={t ?? 'auto'}
-                      className="press"
+                      size="large"
                       onClick={() => app.setTheme(t)}
-                      aria-pressed={active}
-                      style={{
-                        background: active ? C.accent : 'transparent',
-                        color: active ? C.onAccent : C.body,
-                        fontSize: 13,
-                        fontWeight: 700,
-                        padding: '8px 14px',
-                        borderRadius: CHIP_RADIUS,
-                        border: active ? `1px solid ${C.accent}` : `1px solid ${C.border12}`,
-                        cursor: 'pointer',
-                        whiteSpace: 'nowrap',
-                        transition:
-                          'background .25s var(--ease-snap), border-color .25s var(--ease-snap), color .25s var(--ease-snap), transform .16s var(--ease-snap)',
-                      }}
+                      on={active}
                     >
                       {t == null ? m.settings_theme_auto() : themeLabel(t)}
-                    </button>
+                    </Chip>
                   );
                 })}
               </div>
-              <div style={{ fontSize: 13, fontWeight: 700, color: C.ink, marginTop: 18, marginBottom: 10 }}>
+              <div style={{ fontSize: TYPE.text, fontWeight: 700, color: C.ink, marginTop: 18, marginBottom: 10 }}>
                 {m.settings_accent_title()}
               </div>
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                 {/* Each chip carries its OWN preset's swatch, so the row reads
-                    as a palette; the active one is outlined in the accent it
-                    set, rather than filled — a filled chip would swallow its
-                    own swatch. */}
+                    as a palette. On the filled chip a ring keeps the swatch
+                    apart from its own color. */}
                 {ACCENTS.map((a) => {
                   const active = app.accent === a;
                   return (
-                    <button
+                    <Chip
                       key={a}
-                      className="press"
-                      aria-pressed={active}
+                      size="large"
+                      on={active}
                       onClick={() => app.setAccent(a)}
-                      style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: 8,
-                        background: active ? C.accentSoft : 'transparent',
-                        color: active ? C.ink : C.body,
-                        fontSize: 13,
-                        fontWeight: 700,
-                        padding: '8px 14px 8px 10px',
-                        borderRadius: CHIP_RADIUS,
-                        border: active ? `1px solid ${C.accent}` : `1px solid ${C.border12}`,
-                        cursor: 'pointer',
-                        whiteSpace: 'nowrap',
-                        transition:
-                          'background .25s var(--ease-snap), border-color .25s var(--ease-snap), color .25s var(--ease-snap), transform .16s var(--ease-snap)',
-                      }}
+                      style={{ gap: 8, paddingLeft: 10 }}
                     >
                       <span
                         aria-hidden
@@ -851,15 +810,16 @@ export default function Settings() {
                           height: 14,
                           borderRadius: '50%',
                           background: ACCENT_SWATCH[a],
+                          boxShadow: active ? `0 0 0 2px ${C.onAccent}` : undefined,
                           flexShrink: 0,
                         }}
                       />
                       {accentLabel(a)}
-                    </button>
+                    </Chip>
                   );
                 })}
               </div>
-              <div style={{ fontSize: 11.5, color: C.mut, marginTop: 10 }}>
+              <div style={{ fontSize: TYPE.fact, color: C.mut, marginTop: 10 }}>
                 {m.settings_accent_hint()}
               </div>
             </div>
@@ -867,7 +827,7 @@ export default function Settings() {
 
           {/* Language */}
           <div style={{ marginTop: 18 }}>
-            <div style={SECTION_LABEL}>{m.settings_language_section()}</div>
+            <h2 style={SECTION_LABEL}>{m.settings_language_section()}</h2>
             <div
               style={{
                 background: C.surface,
@@ -883,27 +843,14 @@ export default function Settings() {
                 {[null, ...LOCALES].map((l) => {
                   const active = l == null ? !app.localeIsExplicit : app.localeIsExplicit && app.locale === l;
                   return (
-                    <button
+                    <Chip
                       key={l ?? 'auto'}
-                      className="press"
+                      size="large"
                       onClick={() => app.setLocale(l)}
-                      aria-pressed={active}
-                      style={{
-                        background: active ? C.accent : 'transparent',
-                        color: active ? C.onAccent : C.body,
-                        fontSize: 13,
-                        fontWeight: 700,
-                        padding: '8px 14px',
-                        borderRadius: CHIP_RADIUS,
-                        border: active ? `1px solid ${C.accent}` : `1px solid ${C.border12}`,
-                        cursor: 'pointer',
-                        whiteSpace: 'nowrap',
-                        transition:
-                          'background .25s var(--ease-snap), border-color .25s var(--ease-snap), color .25s var(--ease-snap), transform .16s var(--ease-snap)',
-                      }}
+                      on={active}
                     >
                       {l == null ? m.settings_language_auto() : localeName(l)}
-                    </button>
+                    </Chip>
                   );
                 })}
               </div>
@@ -913,7 +860,7 @@ export default function Settings() {
           {/* Routes — desktop only: on mobile « Go there » opens the native GPS app */}
           {!HAS_NATIVE_MAPS && (
           <div style={{ marginTop: 18 }}>
-            <div style={SECTION_LABEL}>{m.settings_routes_section()}</div>
+            <h2 style={SECTION_LABEL}>{m.settings_routes_section()}</h2>
             <div
               style={{
                 background: C.surface,
@@ -922,34 +869,21 @@ export default function Settings() {
                 padding: 16,
               }}
             >
-              <div style={{ fontSize: 13, fontWeight: 700, color: C.ink, marginBottom: 10 }}>
+              <div style={{ fontSize: TYPE.text, fontWeight: 700, color: C.ink, marginBottom: 10 }}>
                 {m.settings_maps_site()}
               </div>
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                 {MAPS_SITE_IDS.map((site) => {
                   const active = site === mapsSite;
                   return (
-                    <button
+                    <Chip
                       key={site}
-                      className="press"
+                      size="large"
                       onClick={() => app.setMapsSite(site)}
-                      aria-pressed={active}
-                      style={{
-                        background: active ? C.accent : 'transparent',
-                        color: active ? C.onAccent : C.body,
-                        fontSize: 13,
-                        fontWeight: 700,
-                        padding: '8px 14px',
-                        borderRadius: CHIP_RADIUS,
-                        border: active ? `1px solid ${C.accent}` : `1px solid ${C.border12}`,
-                        cursor: 'pointer',
-                        whiteSpace: 'nowrap',
-                        transition:
-                          'background .25s var(--ease-snap), border-color .25s var(--ease-snap), color .25s var(--ease-snap), transform .16s var(--ease-snap)',
-                      }}
+                      on={active}
                     >
                       {mapsSiteLabel(site)}
-                    </button>
+                    </Chip>
                   );
                 })}
               </div>
@@ -988,7 +922,7 @@ export default function Settings() {
                 }}
               >
                 <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontSize: 14.5, fontWeight: 600, color: C.ink }}>
+                  <div style={{ fontSize: TYPE.name, fontWeight: 600, color: C.ink }}>
                     {m.settings_device_position()}
                   </div>
                   {/* A fix under way outranks the status it is about to
@@ -996,7 +930,7 @@ export default function Settings() {
                       reads as a refusal that already happened. */}
                   <div
                     style={{
-                      fontSize: 12,
+                      fontSize: TYPE.fact,
                       color: geoLocating
                         ? C.mut
                         : geoStatus === 'granted'
@@ -1023,15 +957,25 @@ export default function Settings() {
                   geoStatus !== 'granted' &&
                   geoStatus !== 'failed' &&
                   geoStatus !== 'denied' && (
-                    <span style={{ color: C.accent, fontWeight: 700, fontSize: 13, flexShrink: 0 }}>
+                    <span style={{ color: C.accent, fontWeight: 700, fontSize: TYPE.text, flexShrink: 0 }}>
                       {m.settings_geo_enable()}
                     </span>
                   )
                 )}
               </button>
-              <div style={{ fontSize: 11.5, color: C.mut, padding: '10px 16px', lineHeight: 1.5 }}>
+              <div style={{ fontSize: TYPE.fact, color: C.mut, padding: '10px 16px', lineHeight: 1.5 }}>
                 {m.settings_location_hint()}
+                <br />
+                {m.settings_location_privacy()}
               </div>
+            </FoldSection>
+
+            <FoldSection
+              title={m.settings_discounts_section()}
+              value={discountsValue(app.brandDiscounts)}
+              testId="fold-discounts"
+            >
+              <Discounts />
             </FoldSection>
 
             <FoldSection
@@ -1083,10 +1027,10 @@ export default function Settings() {
                       )}
                     </div>
                     <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ fontSize: 14.5, fontWeight: 600, color: C.ink }}>
+                      <div style={{ fontSize: TYPE.name, fontWeight: 600, color: C.ink }}>
                         {sourceTitle(src)}
                       </div>
-                      <div style={{ fontSize: 12, color: C.mut, marginTop: 2 }}>
+                      <div style={{ fontSize: TYPE.fact, color: C.mut, marginTop: 2 }}>
                         {sourceSublabel(src)}
                       </div>
                     </div>
@@ -1097,7 +1041,7 @@ export default function Settings() {
               {app.stations.lastError != null && (
                 <div
                   style={{
-                    fontSize: 11.5,
+                    fontSize: TYPE.fact,
                     fontWeight: 600,
                     color: C.warn,
                     padding: '10px 16px',
@@ -1114,7 +1058,7 @@ export default function Settings() {
               <div
                 style={{
                   padding: '12px 16px',
-                  fontSize: 12,
+                  fontSize: TYPE.fact,
                   lineHeight: 1.55,
                   color: C.mut,
                 }}
@@ -1124,7 +1068,7 @@ export default function Settings() {
               {/* The credits of the prices, the addresses, the routes and the map:
                   licence attributions, one line per country */}
               <div
-                style={{ padding: '0 16px 14px', fontSize: 11, lineHeight: 1.7, color: C.mut }}
+                style={{ padding: '0 16px 14px', fontSize: TYPE.caps, lineHeight: 1.7, color: C.mut }}
               >
               {/* Credits, one line per country so each flux is named where it applies */}
               <div>
@@ -1152,8 +1096,22 @@ export default function Settings() {
                 {m.settings_credits_addresses({ source: 'Photon · OpenStreetMap' })}
               </div>
               <div>
-                {m.settings_credits_misc()}{' '}
-                <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer" style={CREDIT_LINK}>OpenStreetMap</a> ·{' '}
+                {m.settings_credits_prices_lux()}{' '}
+                <a href="https://lustat.statec.lu" target="_blank" rel="noreferrer" style={CREDIT_LINK}>lustat.statec.lu</a>
+                {' '}
+                {m.settings_credits_lux_extra({ source: 'OpenStreetMap · Photon' })}
+              </div>
+              <div>
+                {m.settings_credits_routing()}{' '}
+                <a href="https://project-osrm.org" target="_blank" rel="noreferrer" style={CREDIT_LINK}>OSRM</a> ·{' '}
+                <a href="https://valhalla.openstreetmap.de" target="_blank" rel="noreferrer" style={CREDIT_LINK}>Valhalla (FOSSGIS)</a>
+                {' '}{m.settings_credits_search()}{' '}
+                <a href="https://photon.komoot.io" target="_blank" rel="noreferrer" style={CREDIT_LINK}>Photon</a>
+              </div>
+              <div>
+                {m.settings_credits_maps()}{' '}
+                <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer" style={CREDIT_LINK}>OpenStreetMap</a> (
+                <a href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noreferrer" style={CREDIT_LINK}>{m.settings_credits_fix_map()}</a>) ·{' '}
                 <a href="https://openmaptiles.org" target="_blank" rel="noreferrer" style={CREDIT_LINK}>OpenMapTiles</a> ·{' '}
                 <a href="https://openfreemap.org" target="_blank" rel="noreferrer" style={CREDIT_LINK}>OpenFreeMap</a> ·{' '}
                 <a href="https://carto.com/attributions" target="_blank" rel="noreferrer" style={CREDIT_LINK}>CARTO</a>
@@ -1169,7 +1127,7 @@ export default function Settings() {
               attention={forcedOffline || debugOn}
               testId="fold-offline"
             >
-              <CachedData cache={cache} onCleared={() => app.notify(m.toast_cache_cleared())} />
+              <CachedData cache={cache} onCleared={() => showToast(m.toast_cache_cleared())} />
               {/* Neither switch is in the persisted blob, on purpose: force
                   offline lives in sessionStorage (closing the tab releases it),
                   the debug overlay in the URL's `debug=1` (lib/debugMode). */}
@@ -1210,10 +1168,10 @@ export default function Settings() {
                   }}
                 >
                   <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ fontSize: 14.5, fontWeight: 600, color: C.ink }}>{row.title}</div>
+                    <div style={{ fontSize: TYPE.name, fontWeight: 600, color: C.ink }}>{row.title}</div>
                     <div
                       style={{
-                        fontSize: 12,
+                        fontSize: TYPE.fact,
                         color: C.mut,
                         marginTop: 2,
                         fontFamily: row.mono
@@ -1234,9 +1192,9 @@ export default function Settings() {
               <RowChevron to="right" />
             </button>
             {/* Only while the browser can actually offer it */}
-            {app.installReady && (
+            {canInstall && (
               <button
-                onClick={() => app.promptInstall()}
+                onClick={() => void askToInstall()}
                 style={{ ...FOLD_ROW, borderTop: `1px solid ${C.divider}` }}
               >
                 <RowTitle>{m.settings_install_title()}</RowTitle>
@@ -1249,7 +1207,7 @@ export default function Settings() {
           <div
             style={{
               textAlign: 'center',
-              fontSize: 11,
+              fontSize: TYPE.caps,
               color: C.mut,
               marginTop: 20,
               lineHeight: 1.7,

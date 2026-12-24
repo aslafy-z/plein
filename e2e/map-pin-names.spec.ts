@@ -33,12 +33,29 @@ test('a station pin is a button named after its station and price', async ({ pag
   await expect(pin).toHaveAttribute('tabindex', '0')
   await expect(pin).toHaveAttribute(
     'aria-label',
-    /^Station U · Croix-Blanche, \d\.\d\d € per litre$/,
+    /^Station U · Croix-Blanche, \d\.\d\d\s€ per litre$/,
   )
 
   // …and nothing else on the map is a tab stop without a name (the user dot
   // and the reticle are not focusable)
   await expect(page.locator(NAMELESS_TAB_STOP)).toHaveCount(0)
+})
+
+test('Enter and Space on a pin select its station, and the focus stays on it', async ({ page }) => {
+  await gotoMap(page)
+  const card = page.locator('[data-opens-station]').first()
+  await expect(card).toContainText('Station U · Croix-Blanche')
+
+  for (const [key, name] of [
+    ['Enter', 'Carrefour Market'],
+    ['Space', 'Station U · Croix-Blanche'],
+  ]) {
+    const pin = page.locator(`.leaflet-marker-icon[aria-label^="${name}, "]`)
+    await pin.focus()
+    await page.keyboard.press(key)
+    await expect(card).toContainText(name)
+    await expect(pin).toBeFocused()
+  }
 })
 
 test('on the route map only the stop pins are tab stops, and they are named', async ({ page }) => {
@@ -50,7 +67,7 @@ test('on the route map only the stop pins are tab stops, and they are named', as
   const routeMap = page.locator('[aria-label="Map of the route"]')
   // Stop pins: named buttons
   const stops = routeMap.locator('.leaflet-marker-icon[role="button"]')
-  await expect(stops.first()).toHaveAttribute('aria-label', /^.+, \d\.\d\d € per litre$/)
+  await expect(stops.first()).toHaveAttribute('aria-label', /^.+, \d\.\d\d\s€ per litre$/)
   // Endpoints, range limit, user dot: drawn, but neither buttons nor tab stops
   await expect(routeMap.locator('.leaflet-marker-icon:not([role="button"])').first()).toBeAttached()
   await expect(routeMap.locator('.leaflet-marker-icon:not([role="button"])[tabindex]')).toHaveCount(0)

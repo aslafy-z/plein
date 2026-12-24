@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { FuelId, Route, RouteStation, Station } from '../data/types'
+import { fmtPrice } from '../lib/format'
 import {
   beginGeometry,
   beginMatrix,
@@ -24,6 +25,7 @@ import {
   selectAdBlueAnswerable,
   selectRangeLimitKm,
   selectByPrice,
+  selectFocusLeftOut,
   selectFocusStation,
   selectMapStations,
   selectPriceRange,
@@ -97,6 +99,7 @@ function app(over: Partial<AppStore> = {}): AppStore {
     fuel: 'diesel' as FuelId,
     radius: 5,
     brandSel: [],
+    brandDiscounts: {},
     serviceTags: {},
     sort: 'price',
     userPos: BASE,
@@ -168,6 +171,7 @@ describe('selectVisible', () => {
       app({ radius: 5, searchPos: north(4), stations: partial() }),
       // Brands may still be missing from the list
       app({ radius: 5, brandSel: ['Avia'], stations: partial() }),
+      app({ radius: 5, brandDiscounts: { Avia: 5 }, stations: partial() }),
     ]
     for (const a of past) {
       expect(selectVisible(a)).toEqual([])
@@ -926,6 +930,15 @@ describe('selectZoneTag', () => {
     expect(tag({ ...a, hasKnownPos: false }, 'near')).toEqual({ kind: 'cheapest' })
   })
 
+  it('never calls a station the cheapest where the law sets one price', () => {
+    const max = { prices: { diesel: { value: 1.7, maximum: true as const } } }
+    const lu = [at('far', 3, 0, max), at('near', 1, 0, max)]
+    expect(tag(zone(lu), 'near')).toEqual({ kind: 'nearest' })
+    expect(tag(zone(lu), 'far')).toBeNull()
+    // Across the border it is worth saying
+    expect(tag(zone([...lu, at('fr', 2, 1.9)]), 'far')).toEqual({ kind: 'cheapest' })
+  })
+
   it('says nothing without a zone to compare with', () => {
     const lone = zone([at('in', 2, 1.8), at('out', 30, 1.6)])
     expect(tag(lone, 'in')).toBeNull()
@@ -971,6 +984,48 @@ describe('loadedStationTier', () => {
       expect(tiers[s.id]).toBe(stationTier(a, s, selectPriceStats(a)))
     }
     expect(loadedStationTier(a, 'nowhere')).toBe('mid')
+  })
+})
+
+describe('selectFocusStation', () => {
+  const data = [
+    station({ id: 'esso', ...north(1), prices: diesel(1.6), brand: 'Esso' }),
+    station({ id: 'total', ...north(2), prices: diesel(1.8), brand: 'TotalEnergies' }),
+    station({ id: 'lpg', ...north(3), prices: { lpg: { value: 0.9 } }, brand: 'Esso' }),
+  ]
+  const zone = (over: Partial<AppStore>) =>
+    app({
+      stations: { status: 'ready', data, activeSource: 'demo', refreshing: false },
+      brandSel: ['Esso'],
+      ...over,
+    })
+  const drawn = (a: AppStore) => selectMapStations(a).map((s) => s.id)
+
+  it('keeps the station asked for, whatever the filters and the fuel', () => {
+    expect(drawn(zone({}))).toEqual(['esso'])
+    for (const id of ['total', 'lpg']) {
+      const a = zone({ focusStationId: id })
+      expect(selectFocusStation(a)?.id).toBe(id)
+      expect(selectFocusLeftOut(a)?.id).toBe(id)
+      expect(drawn(a)).toEqual(['esso', id])
+      // The zone itself still follows the filters
+      expect(selectVisible(a).map((s) => s.id)).toEqual(['esso'])
+      expect(selectRecommended(a)?.id).toBe('esso')
+    }
+  })
+
+  it('finds it among the areas painted earlier', () => {
+    const a = zone({
+      focusStationId: 'total',
+      stations: { status: 'ready', data: [data[0]], others: [data[1]], activeSource: 'demo', refreshing: false },
+    })
+    expect(drawn(a)).toEqual(['esso', 'total'])
+  })
+
+  it('leaves out nothing that passes, and nothing it does not know', () => {
+    expect(selectFocusLeftOut(zone({ focusStationId: 'esso' }))).toBeNull()
+    expect(drawn(zone({ focusStationId: 'esso' }))).toEqual(['esso'])
+    expect(selectFocusStation(zone({ focusStationId: 'gone' }))).toBeNull()
   })
 })
 
@@ -1406,6 +1461,43 @@ describe('selectRouteAnalysis', () => {
     }
   })
 
+  it('keeping an advised stop changes nothing, a station from outside takes the place it can', () => {
+    const stopsWith = (...ids: string[]) =>
+      selectRouteAnalysis(
+        routeApp({
+          startTankPct: 10,
+          routeMode: 'price',
+          plannedStops: Object.fromEntries(ids.map((id) => [id, true])),
+        }),
+      ).planStops.map((p) => [p.station.id, p.stop.purchasedLitres])
+    const advised = stopsWith()
+    expect(advised.map(([id]) => id)).toEqual(['on-route-pricey', 'balanced'])
+    expect(stopsWith('on-route-pricey')).toEqual(advised)
+    expect(stopsWith('balanced')).toEqual(advised)
+    expect(stopsWith('on-route-pricey', 'balanced')).toEqual(advised)
+    // 'max' is not advised: the kept stop stays, the other one is not needed
+    expect(stopsWith('on-route-pricey', 'max').map(([id]) => id)).toEqual(['on-route-pricey', 'max'])
+  })
+
+  it('tells a picked stop from one the trip needs and from one the strategy advises', () => {
+    const roles = (...ids: string[]) =>
+      Object.fromEntries(
+        selectRouteAnalysis(
+          routeApp({
+            startTankPct: 10,
+            routeMode: 'price',
+            plannedStops: Object.fromEntries(ids.map((id) => [id, true])),
+          }),
+        ).planStops.map((p) => [p.station.id, p.role]),
+      )
+    expect(roles()).toEqual({ 'on-route-pricey': 'advised', balanced: 'advised' })
+    // 'balanced' is out of reach of the tank at departure
+    expect(roles('balanced')).toEqual({ 'on-route-pricey': 'needed', balanced: 'picked' })
+    expect(roles('max')).toEqual({ 'on-route-pricey': 'needed', max: 'picked' })
+    // 'on-route-pricey' would do alone: the other one is only cheaper
+    expect(roles('on-route-pricey')).toEqual({ 'on-route-pricey': 'picked', balanced: 'advised' })
+  })
+
   it('says what a stop costs over the stop of the cheapest plan, and nothing on that one', () => {
     const stations = [corridorStation('on-road', 1.9, 40), corridorStation('off-road', 1.6, 40, 1)]
     const detour = routeApp({ startTankPct: 20, routeMode: 'detour', routeState: readyState(stations) })
@@ -1751,6 +1843,43 @@ describe('priceCents', () => {
     expect(priceCents(1.904)).toBe(190)
     expect(priceCents(1.905)).toBe(191)
   })
+
+  it('agrees with the price on screen for every tenth of a cent', () => {
+    const shown = (v: number) => Number(fmtPrice(v).replace(/\D/g, ''))
+    const apart = Array.from({ length: 2501 }, (_, i) => i / 1000).filter(
+      (v) => priceCents(v) !== shown(v),
+    )
+    expect(apart).toEqual([])
+    // A computed price has more decimals than that
+    expect(priceCents(1.2549)).toBe(shown(1.2549))
+  })
+})
+
+describe('the plan is computed once per set of inputs', () => {
+  const base = routeApp({ startTankPct: 10 })
+
+  it('stands through a change it does not depend on', () => {
+    const { plan } = selectRouteAnalysis(base)
+    expect(plan).not.toBeNull()
+    const typing: AppStore = { ...base, toText: 'Par' }
+    expect(selectRouteAnalysis(typing).plan).toBe(plan)
+    expect(selectRouteOptions(typing)).toBe(selectRouteOptions(base))
+  })
+
+  it.each<Partial<AppStore>>([
+    { routeState: { ...base.routeState } },
+    { sourceId: 'fr' },
+    { fuel: 'e10' },
+    { tank: 40 },
+    { consumption: 7 },
+    { startTankPct: 50 },
+    { arrivalTankPct: 20 },
+    { plannedStops: {} },
+    { hoursAt: base.hoursAt + 300_000 },
+  ])('is computed again with %o', (change) => {
+    const { plan } = selectRouteAnalysis(base)
+    expect(selectRouteAnalysis({ ...base, ...change }).plan).not.toBe(plan)
+  })
 })
 
 describe('selectRouteAnalysis opening hours at arrival', () => {
@@ -1872,6 +2001,12 @@ describe('priceGap', () => {
     expect(gap(a, [c])).toBeNull()
     expect(gap(c, [a])).toBeCloseTo(0.05, 10)
     expect(gap(station({ id: 'dry' }), [a])).toBeNull()
+  })
+
+  it('says nothing among stations held to one legal price', () => {
+    const lu = (id: string) => station({ id, prices: { diesel: { value: 1.7, maximum: true } } })
+    expect(gap(lu('x'), [lu('x'), lu('y')])).toBeNull()
+    expect(gap(lu('x'), [lu('x'), lu('y'), c])).toBe(0)
   })
 
   it('compares E10 with the SP95 that stands in for it', () => {

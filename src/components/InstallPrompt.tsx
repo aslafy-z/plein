@@ -1,7 +1,10 @@
 import { useApp } from '../state/store';
+import { askToInstall, dismissInstallBanner, useInstallBanner } from '../state/installOffer';
 import { useIsDesktop } from '../lib/layout';
 import { m } from '../paraglide/messages.js';
-import { C } from '../theme';
+import { C, TYPE } from '../theme';
+import Chip from './Chip';
+import CrossIcon from './CrossIcon';
 
 /**
  * Offer to add the app to the home screen — the PHONE arrangement.
@@ -19,9 +22,10 @@ import { C } from '../theme';
 export default function InstallPrompt() {
   const app = useApp();
   const desktop = useIsDesktop();
+  const due = useInstallBanner();
   // Never during the walkthrough: someone who hasn't seen the map yet has no
   // reason to install anything (same rule as the fallback banner)
-  if (desktop || !app.installBannerVisible || app.screen === 'onboarding') return null;
+  if (desktop || !due || app.screen === 'onboarding') return null;
 
   return (
     <div
@@ -30,7 +34,7 @@ export default function InstallPrompt() {
         background: C.accentSoft09,
         borderBottom: `1px solid ${C.accentBorder}`,
         color: C.body,
-        fontSize: 12,
+        fontSize: TYPE.fact,
         fontWeight: 600,
         padding: 'calc(8px + var(--safe-top)) 14px 8px',
         display: 'flex',
@@ -41,19 +45,17 @@ export default function InstallPrompt() {
       }}
     >
       <span style={{ flex: 1 }}>{m.install_pitch()}</span>
-      <button
-        onClick={() => app.promptInstall()}
-        style={{ color: C.accent, fontWeight: 800, fontSize: 12, cursor: 'pointer', whiteSpace: 'nowrap' }}
-      >
+      <Chip size="small" onClick={() => void askToInstall()}>
         {m.install_action()}
-      </button>
+      </Chip>
       <button
-        onClick={() => app.dismissInstallBanner()}
+        onClick={dismissInstallBanner}
         aria-label={m.install_dismiss_aria()}
         title={m.install_dismiss_aria()}
-        style={{ color: C.mut, fontWeight: 700, fontSize: 13, padding: '0 2px', flexShrink: 0 }}
+        className="reach"
+        style={{ display: 'flex', padding: 3, flexShrink: 0 }}
       >
-        ✕
+        <CrossIcon color={C.mut} size={12} />
       </button>
     </div>
   );

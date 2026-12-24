@@ -1,5 +1,5 @@
 import { useEffect, useRef, type DOMAttributes, type MutableRefObject, type Ref } from 'react';
-import { C, kicker, mono, panelRowStyle, priceInk, priceTag, sortChipStyle } from '../theme';
+import { C, TYPE, kicker, mono, panelRowStyle, priceInk, priceTag } from '../theme';
 import type { SheetGestures } from './SheetShell';
 import {
   useApp,
@@ -19,12 +19,20 @@ import {
 import { agoLabel, fmtPrice, distLabel } from '../lib/format';
 import { fuelLabel, openStatusShort } from '../lib/labels';
 import { prefersReducedMotion } from '../lib/motion';
+import PriceNote from './PriceNote';
 import { m } from '../paraglide/messages.js';
 import { isOldPrice } from '../lib/priceAge';
 import { stationOpenStatus } from '../lib/hours';
 import BrandAvatar from './BrandAvatar';
+import Chip from './Chip';
 import { LogoGlyph } from './Logo';
 import { useIsDesktop } from '../lib/layout';
+
+/**
+ * Rows that slide in: enough to fill a tall window. Sorting moves the rows, and
+ * the browser replays the entrance of each one it moves, seen or not.
+ */
+const ENTRANCE_ROWS = 30;
 
 /**
  * The stations of the zone under the one its card shows, sorted by effective
@@ -148,9 +156,9 @@ export default function ZoneList({
           ...(staticBarGestures ? { touchAction: 'none', cursor: 'grab' } : null),
         }}
       >
-        <span data-testid="zone-count" style={{ ...kicker(), whiteSpace: 'nowrap' }}>
+        <h2 data-testid="zone-count" style={{ ...kicker(), whiteSpace: 'nowrap', margin: 0 }}>
           {m.sheet_zone_count_compact({ count: selectVisible(app).length })}
-        </span>
+        </h2>
         <div style={{ display: 'flex', gap: 4 }}>
           {(
             [
@@ -162,22 +170,16 @@ export default function ZoneList({
             const active = effectiveSort === k;
             const disabled = k === 'distance' && !tripOrigin;
             return (
-              <button
+              <Chip
                 key={k}
-                className="press"
-                onClick={disabled ? undefined : () => app.setSort(k)}
-                aria-pressed={active}
+                size="small"
+                on={active}
+                onClick={() => app.setSort(k)}
                 disabled={disabled}
-                aria-label={disabled ? m.sheet_sort_distance_unavailable_aria() : undefined}
                 title={disabled ? m.sheet_sort_distance_unavailable_aria() : undefined}
-                style={{
-                  ...sortChipStyle(active),
-                  flexShrink: 0,
-                  ...(disabled ? { opacity: 0.4, cursor: 'default' } : null),
-                }}
               >
                 {label}
-              </button>
+              </Chip>
             );
           })}
         </div>
@@ -214,12 +216,12 @@ export default function ZoneList({
           const identity = (
             <>
               <div style={{ display: 'flex', flexShrink: 0, opacity: shut ? 0.5 : undefined }}>
-                <BrandAvatar label={s.brand ?? s.name} init={s.init} size={38} fontSize={12.5} />
+                <BrandAvatar label={s.brand ?? s.name} init={s.init} size={38} fontSize={TYPE.text} />
               </div>
               <div style={{ flex: 1, minWidth: 0, textAlign: 'left' }}>
                 <div
                   style={{
-                    fontSize: desktop ? 15 : 14.5,
+                    fontSize: TYPE.name,
                     fontWeight: 700,
                     color: shut ? C.mut : C.ink,
                     overflow: 'hidden',
@@ -234,7 +236,7 @@ export default function ZoneList({
                   )}
                   {stationName(app, s)}
                 </div>
-                <div style={{ fontSize: 12, color: C.mut, marginTop: 1 }}>
+                <div style={{ fontSize: TYPE.fact, color: C.mut, marginTop: 1 }}>
                   {[
                     tripOrigin ? distLabel(s.distKm, s.estimated) : undefined,
                     rowStatus ? openStatusShort(rowStatus) : undefined,
@@ -250,13 +252,14 @@ export default function ZoneList({
             <div style={{ textAlign: 'right', flexShrink: 0 }}>
               <div
                 style={{
-                  font: mono(700, 17),
+                  font: mono(700, TYPE.lead),
                   color: old || shut ? C.mut : priceInk[stationTier(app, s, stats)],
                   whiteSpace: 'nowrap',
                 }}
               >
                 {fmtPrice(price)} €
               </div>
+              <PriceNote price={priceInfo} />
               {/* At the displayed precision a zero gap is the same price */}
               {(old || delta > 0) && (
                 <div data-testid="row-note" style={{ ...priceTag, color: old ? C.warn : C.mut }}>
@@ -271,7 +274,8 @@ export default function ZoneList({
           const rowStyle = {
             display: 'flex',
             alignItems: 'center',
-            gap: 12,
+            // Two points less on a phone: the longest names hold at 360 px
+            gap: desktop ? 12 : 10,
             width: '100%',
             flexShrink: 0,
             ...(desktop
@@ -284,8 +288,6 @@ export default function ZoneList({
                 }),
             // A fresh zone's rows cascade in (list-enter, styles.css); the
             // stagger caps at 8 so a long list never queues below the fold.
-            // Re-sorts and refreshes keep their DOM nodes (stable keys), so
-            // the animation only plays when rows actually MOUNT.
             ['--stagger' as string]: `${Math.min(i, 8) * 30}ms`,
           };
 
@@ -293,8 +295,9 @@ export default function ZoneList({
             <button
               key={s.id}
               // Back on the list, the rows are where they were: no entrance
-              className={initialScrollTop == null ? 'list-enter' : undefined}
+              className={initialScrollTop == null && i < ENTRANCE_ROWS ? 'list-enter' : undefined}
               data-station-id={s.id}
+              data-opens-station={s.id}
               data-testid="zone-row"
               onClick={() => {
                 onRowPick?.(listRef.current?.scrollTop ?? 0);
@@ -312,7 +315,7 @@ export default function ZoneList({
         {outageCount > 0 && (
           <div
             data-testid="zone-outage-count"
-            style={{ textAlign: 'center', color: C.mut, fontSize: 12.5, padding: '6px 0 2px' }}
+            style={{ textAlign: 'center', color: C.mut, fontSize: TYPE.text, padding: '6px 0 2px' }}
           >
             {m.sheet_fuel_out_count({ count: outageCount, fuel: fuelLabel(app.fuel) })}
           </div>

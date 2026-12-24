@@ -22,6 +22,10 @@ test('credits name the price source of each covered country', async ({ page }) =
   await expect(page.getByText('Spain prices:')).toBeVisible()
   await expect(page.getByText('Andorra prices:')).toBeVisible()
   await expect(page.getByText('Portugal prices:')).toBeVisible()
+  // The terms of the routing and search servers ask for a link
+  for (const name of ['OSRM', 'Valhalla (FOSSGIS)', 'Photon', 'fix the map']) {
+    await expect(page.getByRole('link', { name, exact: true })).toBeVisible()
+  }
   await expect(page.getByRole('link', { name: 'sig.govern.ad' })).toHaveAttribute(
     'href',
     'https://sig.govern.ad/IPE/PreusCarburants',
@@ -37,7 +41,7 @@ test('tank size setting shows the chosen value', async ({ page }) => {
   // The slider is named by its own label and announces the value with its unit
   await expect(page.getByRole('slider', { name: 'Tank', exact: true })).toHaveAttribute(
     'aria-valuetext',
-    '80 L',
+    '80\u00a0L',
   )
 })
 

@@ -15,11 +15,14 @@ import type {
   FuelId,
   FuelPrice,
   ServiceTag,
+  RouteFetchOptions,
   SourceCapabilities,
   Station,
   StationsFetchOptions,
   StationsProvider,
 } from '../types';
+import { inLanes } from '../lanes';
+import { NEAR_CAP } from '../nearCap';
 import { STALE_MS } from '../stationsCache';
 
 const ENDPOINT =
@@ -33,7 +36,6 @@ const TIMEOUT_MS = 15000;
  * back the download it is trying to replace.
  */
 const CACHE_MS = STALE_MS;
-const NEAR_CAP = 300;
 
 const MIN_PRICE = 0.5;
 const MAX_PRICE = 3.5;
@@ -115,12 +117,13 @@ function toStr(v: unknown): string | undefined {
   return typeof v === 'string' && v.trim() ? v.trim() : undefined;
 }
 
-// Left column: our fuel id. The right one is the flux's own header.
-const FUEL_COLS: ReadonlyArray<readonly [FuelId, string]> = [
+// Left column: our fuel id. Middle: the flux's own header. Right: the premium
+// grade, which stands in when a station sells only that one.
+const FUEL_COLS: ReadonlyArray<readonly [FuelId, string, string?]> = [
   ['diesel', 'Precio Gasoleo A'],
   ['e10', 'Precio Gasolina 95 E10'],
   ['unleaded98', 'Precio Gasolina 98 E5'],
-  ['unleaded95', 'Precio Gasolina 95 E5'],
+  ['unleaded95', 'Precio Gasolina 95 E5', 'Precio Gasolina 95 E5 Premium'],
   ['e85', 'Precio Gasolina 95 E85'],
   ['lpg', 'Precio Gases licuados del petróleo'],
 ];
@@ -131,6 +134,7 @@ const FUEL_COLS: ReadonlyArray<readonly [FuelId, string]> = [
 // names it, so the parse layer translates nothing.
 const EXTRA_PRODUCTS: ReadonlyArray<readonly [string, ExtraProductId]> = [
   ['Precio Gasoleo Premium', 'dieselPremium'],
+  ['Precio Gasolina 95 E5 Premium', 'petrolPremium'],
   ['Precio Gasoleo B', 'agriculturalDiesel'],
   ['Precio Adblue', 'adBlue'],
   ['Precio Gas Natural Comprimido', 'cng'],
@@ -170,10 +174,34 @@ export function fluxDateToIso(stamp: string | undefined): string | undefined {
 /** Day letters of `Horario`, in flux order (L=Monday … D=Sunday) */
 const DAY_LETTERS = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
 
+/** One segment of `Horario`, "L-V: 06:00-22:00"; null when it cannot be read */
+function parseSegment(seg: string): { from: number; to: number; ranges: DayHours['ranges'] } | null {
+  const m = seg.match(/^([LMXJVSD])(?:-([LMXJVSD]))?:\s*(.+)$/i);
+  if (!m) return null;
+  const from = DAY_LETTERS.indexOf(m[1].toUpperCase()) + 1;
+  const to = m[2] ? DAY_LETTERS.indexOf(m[2].toUpperCase()) + 1 : from;
+  if (from < 1 || to < from) return null;
+
+  const ranges: DayHours['ranges'] = [];
+  if (/24\s*H/i.test(m[3])) {
+    ranges.push({ open: 0, close: 24 * 60 });
+  } else {
+    for (const r of m[3].matchAll(/(\d{1,2}):(\d{2})-(\d{1,2}):(\d{2})/g)) {
+      const open = parseInt(r[1], 10) * 60 + parseInt(r[2], 10);
+      const close = parseInt(r[3], 10) * 60 + parseInt(r[4], 10);
+      if (open !== close) ranges.push({ open, close });
+    }
+  }
+  return ranges.length ? { from, to, ranges } : null;
+}
+
 /**
  * `Horario` is compact Spanish notation: "L-D: 24H",
  * "L-V: 06:00-22:00; S-D: 07:00-22:00", "L: 24H"…
  * Unparseable segments are skipped — unknown stays unknown.
+ * A day left out is closed only when Monday to Friday are all given and every
+ * segment was read: some 500 stations name Monday alone, mostly "L: 24H",
+ * which does not close them the six other days.
  * @internal exported for unit tests
  */
 export function parseOpeningHours(v: unknown): StationHours | undefined {
@@ -182,27 +210,34 @@ export function parseOpeningHours(v: unknown): StationHours | undefined {
   if (/^L-D:\s*24\s*H/i.test(s)) return { auto24: true, days: {} };
 
   const days: Partial<Record<number, DayHours>> = {};
-  for (const seg of s.split(';')) {
-    const m = seg.trim().match(/^([LMXJVSD])(?:-([LMXJVSD]))?:\s*(.+)$/i);
-    if (!m) continue;
-    const from = DAY_LETTERS.indexOf(m[1].toUpperCase()) + 1;
-    const to = m[2] ? DAY_LETTERS.indexOf(m[2].toUpperCase()) + 1 : from;
-    if (from < 1 || to < from) continue;
-
-    const ranges: DayHours['ranges'] = [];
-    if (/24\s*H/i.test(m[3])) {
-      ranges.push({ open: 0, close: 24 * 60 });
-    } else {
-      for (const r of m[3].matchAll(/(\d{1,2}):(\d{2})-(\d{1,2}):(\d{2})/g)) {
-        const open = parseInt(r[1], 10) * 60 + parseInt(r[2], 10);
-        const close = parseInt(r[3], 10) * 60 + parseInt(r[4], 10);
-        if (open !== close) ranges.push({ open, close });
-      }
-    }
-    if (!ranges.length) continue;
-    for (let d = from; d <= to; d++) days[d] = { closed: false, ranges };
+  const segments = s.split(';').map((seg) => seg.trim()).filter(Boolean).map(parseSegment);
+  for (const seg of segments) {
+    if (!seg) continue;
+    for (let d = seg.from; d <= seg.to; d++) days[d] = { closed: false, ranges: seg.ranges };
   }
-  return Object.keys(days).length ? { auto24: false, days } : undefined;
+  if (!Object.keys(days).length) return undefined;
+
+  if (segments.every(Boolean) && [1, 2, 3, 4, 5].every((d) => days[d])) {
+    for (const d of [6, 7]) days[d] ??= { closed: true, ranges: [] };
+  }
+  return { auto24: false, days };
+}
+
+/** What stations without a brand write in its place */
+const NO_BRAND =
+  /^(\(?sin r[oó]tulo\)?|sin (determinar|asignar)|no( r[oó]tulo| tiene| hay)?|ninguno|libre|blanca|-+)$/i;
+
+/**
+ * The flux joins street and number with a comma even when one is missing, or
+ * already in the other: « CALLE X, », « CALLE X,, 2 », « X, S/N, S/N ». A comma
+ * between two digits is a decimal one (« KM 7,8 ») and stays.
+ */
+function cleanAddress(raw: string): string {
+  const parts = raw
+    .split(/\s+,|,(?!\d)/)
+    .map((part) => part.trim())
+    .filter(Boolean);
+  return parts.filter((part, i) => part !== parts[i - 1]).join(', ');
 }
 
 // ── Record → Station ─────────────────────────────────────────────────────────
@@ -213,16 +248,16 @@ export function parseRecord(rec: Raw, updatedAt: string | undefined): Station | 
   if (lat == null || lng == null || Math.abs(lat) > 90 || Math.abs(lng) > 180) return null;
 
   const prices: Partial<Record<FuelId, FuelPrice>> = {};
-  for (const [fuel, col] of FUEL_COLS) {
-    const v = toNum(rec[col]);
+  for (const [fuel, col, premium] of FUEL_COLS) {
+    const v = toNum(rec[col]) ?? (premium ? toNum(rec[premium]) : null);
     if (v != null && v >= MIN_PRICE && v <= MAX_PRICE) prices[fuel] = { value: v, updatedAt };
   }
 
   // "ESTACIÓN DE SERVICIO..." rótulos stay readable once title-cased
   const rotulo = toStr(rec['Rótulo']);
-  const brand = rotulo ? titleCase(rotulo) : undefined;
+  const brand = rotulo && !NO_BRAND.test(rotulo) ? titleCase(rotulo) : undefined;
   const city = toStr(rec['Municipio']) ?? toStr(rec['Localidad']) ?? '';
-  const address = toStr(rec['Dirección']) ?? '';
+  const address = cleanAddress(toStr(rec['Dirección']) ?? '');
   const hours = parseOpeningHours(rec['Horario']);
   const tags: ServiceTag[] = hours?.auto24 ? ['open24h'] : [];
   // A price on an extra product means the station sells it — and the flux
@@ -235,8 +270,8 @@ export function parseRecord(rec: Raw, updatedAt: string | undefined): Station | 
     services.push(product);
     extraPrices[product] = { value: v, updatedAt };
   }
-  // AdBlue / Gasóleo Premium are what the « additives » filter looks for
-  if (services.some((s) => s === 'adBlue' || s === 'dieselPremium')) tags.push('additives');
+  // AdBlue and the premium grades are what the « additives » filter looks for
+  if (services.some((s) => s === 'adBlue' || s === 'dieselPremium' || s === 'petrolPremium')) tags.push('additives');
   // …and AdBlue is filterable on its own: this source declares the products on
   // sale, so its silence really does mean the pump isn't there
   if (services.includes('adBlue')) tags.push('adBlue');
@@ -381,9 +416,13 @@ export class EsStationsProvider implements StationsProvider {
     return kept;
   }
 
-  async getStationsAlong(polyline: GeoPoint[], corridorKm: number): Promise<Station[]> {
+  async getStationsAlong(
+    polyline: GeoPoint[],
+    corridorKm: number,
+    opts?: RouteFetchOptions,
+  ): Promise<Station[]> {
     const ids = provincesAlong(polyline, corridorKm);
-    const batches = await Promise.all(ids.map((id) => fetchProvince(id)));
+    const batches = await inLanes(ids, (id) => fetchProvince(id, opts));
     return batches
       .flat()
       .filter(

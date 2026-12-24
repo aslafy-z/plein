@@ -41,6 +41,9 @@ import { registerTileDebugSource, type TileLayerDebug } from './debugState';
 import { isForcedOffline, isOffline, onConnectivityChange } from './connectivity';
 import { pyramidTiles, tileUrl, vectorPyramidZooms, type TileCoords } from './tilePyramid';
 import { cachedTileUrls } from './tileCache';
+import { tileCacheKey } from './swCaches';
+import { keepOffline } from './offlineAssets';
+import { tilesFailed } from './basemapVerdict';
 import { nameIn } from './basemapNames';
 import { DARK_OVERRIDES, restyle } from './basemapTone';
 import { currentLocale, onLocaleChange } from './locale';
@@ -353,8 +356,10 @@ function loadGl(): Promise<GlLayerFactory> {
  * says why).
  */
 function gateRequest(url: string, type?: ResourceType): RequestParameters {
-  if (type === 'Tile' || type === 'Glyphs') return { url: tileUrlFor(url, BLANK_PBF) };
-  return { url };
+  const gated = type === 'Tile' || type === 'Glyphs' ? tileUrlFor(url, BLANK_PBF) : url;
+  // The map's own workers may stay out of the service worker's reach
+  if (!isBlankTile(gated)) keepOffline(gated);
+  return { url: gated };
 }
 
 // ── The offline gate, across every mounted map ───────────────────────────────
@@ -370,15 +375,22 @@ function reload(layer: L.Layer): void {
     return;
   }
   const gl = (layer as GlLayer).getMaplibreMap?.();
-  if (!gl?.style) return;
-  // A vector source keeps its loaded tiles, blanked ones included; clearing
-  // them makes the source ask for every visible tile again, through the gate.
-  for (const id of Object.keys(gl.getStyle()?.sources ?? {})) {
-    (gl.getSource(id) as { reload?: () => void } | undefined)?.reload?.();
-  }
+  // Every visible tile, the blanked and the failed ones included, asked for
+  // again through the gate; what is drawn stays until its answer lands
+  if (gl?.getSource(VECTOR_SOURCE_ID)) gl.refreshTiles(VECTOR_SOURCE_ID);
 }
 
 const liveLayers = new Set<L.Layer>();
+/** Vector layers some tiles of which failed: blank squares on the map */
+const incomplete = new Set<L.Layer>();
+
+// MapLibre does not ask twice for a tile that failed
+window.addEventListener('online', () => {
+  if (isOffline()) return;
+  const layers = [...incomplete];
+  incomplete.clear();
+  layers.forEach(reload);
+});
 
 const reloadAll = (): void => {
   for (const layer of liveLayers) reload(layer);
@@ -386,7 +398,10 @@ const reloadAll = (): void => {
 
 function track(layer: L.Layer): void {
   liveLayers.add(layer);
-  layer.on('remove', () => liveLayers.delete(layer));
+  layer.on('remove', () => {
+    liveLayers.delete(layer);
+    incomplete.delete(layer);
+  });
   // Mounted while the gate holds (a map opened in the mode, or a reload with
   // the session flag still on): anything asked for before the snapshot lands
   // is blanked, so reload once it is in and the cached tiles paint.
@@ -563,14 +578,20 @@ function mountVector(handle: BasemapHandle): void {
         if (previous) map.removeLayer(previous);
       }
     });
-    gl.on('error', (e: { error?: { message: string }; tile?: unknown; sourceId?: string }) => {
+    gl.on('error', (e: { error?: { message: string }; tile?: { actor?: unknown }; sourceId?: string }) => {
       tilesErrored++;
+      if (e.tile && layer) {
+        incomplete.add(layer);
+        // Asked for again, a failed tile that still has its worker waits for
+        // a load that is over (vector_tile_source.ts, loadTile)
+        delete e.tile.actor;
+      }
       if (settled || isForcedOffline()) return;
       const detail = e.error?.message;
       // A tile error only counts once it repeats, like the raster layer's did
       if (e.tile || e.sourceId) {
         errored++;
-        if (loaded === 0 && errored >= 2) swap('tile-errors', detail);
+        if (tilesFailed({ loaded, errored, pending: !gl.areTilesLoaded() })) swap('tile-errors', detail);
         return;
       }
       // Anything else before the style arrived IS the style: nothing will
@@ -608,7 +629,7 @@ function mountVector(handle: BasemapHandle): void {
 
 // ── Preload: start the map before there is one ───────────────────────────────
 // A first visit opens on the onboarding screen, and the map only mounts once
-// it is dismissed — which used to be when the renderer chunk (~270 kB gzip),
+// it is dismissed — which used to be when the renderer chunk (~300 kB gzip),
 // the style, the sprite and the fonts all started downloading, one after the
 // other, in front of a blank stage. The onboarding screen calls this as it
 // mounts, so they download while the pitch is being read: the chunk through
@@ -873,7 +894,7 @@ async function prefetchPyramid(handle: BasemapHandle): Promise<void> {
   if (!handles.has(handle) || isOffline()) return; // both can change during the read
   for (const url of pyramidUrls(handle)) {
     // The cache keys are absolute; the dev proxy's template is relative.
-    if (held.has(new URL(url, location.href).href)) continue;
+    if (held.has(tileCacheKey(new URL(url, location.href).href))) continue;
     // Best effort: a failed warm-up changes nothing on screen, and the next
     // settled move simply tries again. priority:'low' keeps the burst behind
     // anything the page needs even when the idle timeout forced the run

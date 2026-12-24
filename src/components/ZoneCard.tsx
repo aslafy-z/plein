@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { C, accentPill, kicker, mono, priceInk, priceTag } from '../theme';
+import { C, TYPE, accentPill, kicker, mono, priceInk, priceTag } from '../theme';
 import {
   useApp,
   stationName,
@@ -16,8 +16,10 @@ import {
   selectSearchedPlace,
 } from '../state/store';
 import { fmtPrice, distLabel, agoLabel, durationLabel } from '../lib/format';
-import { fuelLabel, openStatusLabel, openStatusShort, zoneTagLabel } from '../lib/labels';
+import { fuelLabel, openStatusLabel, openStatusShort, outageNote, zoneTagLabel } from '../lib/labels';
+import PriceNote from './PriceNote';
 import { m } from '../paraglide/messages.js';
+import { fuelOutage } from '../lib/outages';
 import { isOldPrice } from '../lib/priceAge';
 import { stationOpenStatus } from '../lib/hours';
 import BrandAvatar from './BrandAvatar';
@@ -51,6 +53,7 @@ export default function ZoneCard({ handle }: { handle?: ReactNode }) {
   const zoneTag = selectZoneTag(app, shown);
   const shownPrice = shown ? effectivePrice(shown, app.fuel) : undefined;
   const oldPrice = isOldPrice(shownPrice, app.fuel, app.hoursAt);
+  const outage = shown && fuelOutage(shown, app.fuel);
   const shownFuel = shown ? effectiveFuel(shown, app.fuel) : undefined;
   const shownStatus = shown ? stationOpenStatus(shown, new Date(app.hoursAt)) : null;
   // No trip origin — the searched area is beyond any drive from the user, or
@@ -72,6 +75,21 @@ export default function ZoneCard({ handle }: { handle?: ReactNode }) {
     ? m.sheet_best_choice_nearby()
     : m.sheet_best_choice_in_area();
 
+  const facts =
+    shown &&
+    [
+      tripOrigin ? distLabel(shown.distKm, shown.estimated) : undefined,
+      shownStatus?.open ? openStatusShort(shownStatus) : undefined,
+    ]
+      .filter(Boolean)
+      .join(' · ');
+  // Takes the line of the facts when there is none
+  const age = oldPrice ? (
+    <OldPriceAge ago={agoLabel(shownPrice?.updatedAt)} />
+  ) : (
+    shownPrice?.updatedAt && m.sheet_updated_ago({ ago: agoLabel(shownPrice.updatedAt) })
+  );
+
   const stateKey = shown ? 'card' : selectZoneLoading(app) ? 'loading' : 'empty';
   const { lastError } = app.stations;
 
@@ -86,63 +104,71 @@ export default function ZoneCard({ handle }: { handle?: ReactNode }) {
         >
           {handle}
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 10 }}>
-            {/* The drop of the recommended pin: the card is its legend */}
-            {shown.id === reco?.id && <LogoGlyph size={15} color={C.ink} />}
-            <span style={{ ...kicker(), flex: 1 }}>
-              {focused ? m.sheet_selected_station() : cardHeading}
-            </span>
-            <ActionPills>
-              {focused && (
+          {/* The freshness goes on a line of its own where it does not fit */}
+          <div
+            style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px 10px', marginBottom: 10 }}
+          >
+            <div style={{ flex: 1, display: 'flex', alignItems: 'center', gap: 10 }}>
+              {/* The drop of the recommended pin: the card is its legend */}
+              {shown.id === reco?.id && <LogoGlyph size={15} color={C.ink} />}
+              <h2 style={{ ...kicker(), flex: 1, margin: 0 }}>
+                {focused ? m.sheet_selected_station() : cardHeading}
+              </h2>
+              <ActionPills>
+                {focused && (
+                  <ActionPill
+                    tone="neutral"
+                    onClick={() => app.setFocusStation(null)}
+                    aria-label={m.sheet_deselect_aria()}
+                    icon={<CrossIcon color={actionPillInk('neutral')} />}
+                  />
+                )}
                 <ActionPill
                   tone="neutral"
-                  onClick={() => app.setFocusStation(null)}
-                  aria-label={m.sheet_deselect_aria()}
-                  icon={<CrossIcon color={actionPillInk('neutral')} />}
+                  onClick={() =>
+                    app.toggleFavorite({
+                      id: shown.id,
+                      name: stationName(app, shown),
+                      init: shown.init,
+                      city: shown.city,
+                      lat: shown.lat,
+                      lng: shown.lng,
+                    })
+                  }
+                  aria-label={
+                    app.isFavorite(shown.id)
+                      ? m.sheet_remove_favorite_aria({ station: stationName(app, shown) })
+                      : m.sheet_add_favorite_aria({ station: stationName(app, shown) })
+                  }
+                  icon={
+                    <Star
+                      filled={app.isFavorite(shown.id)}
+                      color={app.isFavorite(shown.id) ? C.accent : actionPillInk('neutral')}
+                      size={16}
+                    />
+                  }
                 />
-              )}
-              <ActionPill
-                tone="neutral"
-                onClick={() =>
-                  app.toggleFavorite({
-                    id: shown.id,
-                    name: stationName(app, shown),
-                    init: shown.init,
-                    city: shown.city,
-                    lat: shown.lat,
-                    lng: shown.lng,
-                  })
-                }
-                aria-label={
-                  app.isFavorite(shown.id)
-                    ? m.sheet_remove_favorite_aria({ station: stationName(app, shown) })
-                    : m.sheet_add_favorite_aria({ station: stationName(app, shown) })
-                }
-                icon={
-                  <Star
-                    filled={app.isFavorite(shown.id)}
-                    color={app.isFavorite(shown.id) ? C.accent : actionPillInk('neutral')}
-                    size={16}
-                  />
-                }
-              />
-            </ActionPills>
+              </ActionPills>
+            </div>
             <Freshness />
           </div>
 
           <button
+            data-opens-station={shown.id}
             onClick={() => app.openStation(shown.id)}
             style={{ display: 'flex', alignItems: 'center', gap: 14, width: '100%' }}
           >
-            <BrandAvatar label={shown.brand ?? shown.name} init={shown.init} size={46} fontSize={15} />
+            <BrandAvatar label={shown.brand ?? shown.name} init={shown.init} size={46} fontSize={TYPE.name} />
             <div style={{ flex: 1, minWidth: 0, textAlign: 'left' }}>
-              <div style={{ display: 'flex', alignItems: 'baseline', gap: 12 }}>
+              {/* The bases are in the text's own size: enlarged, the price and
+                  its tag go under the name instead of squeezing it */}
+              <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', gap: '0 12px' }}>
                 <span
                   style={{
-                    flex: 1,
+                    flex: '1 1 7em',
                     minWidth: 0,
                     color: C.ink,
-                    fontSize: 16,
+                    fontSize: TYPE.lead,
                     fontWeight: 600,
                     overflow: 'hidden',
                     textOverflow: 'ellipsis',
@@ -154,25 +180,31 @@ export default function ZoneCard({ handle }: { handle?: ReactNode }) {
                 <span
                   data-testid="zone-price"
                   style={{
-                    font: mono(700, 22),
-                    color: oldPrice
-                      ? C.mut
-                      : priceInk[stationTier(app, shown, selectPriceStats(app))],
+                    ...(shownPrice
+                      ? {
+                          font: mono(700, TYPE.title),
+                          color: oldPrice
+                            ? C.mut
+                            : priceInk[stationTier(app, shown, selectPriceStats(app))],
+                        }
+                      : { color: outage ? C.warn : C.mut, fontSize: TYPE.text }),
                     whiteSpace: 'nowrap',
                   }}
                 >
-                  {fmtPrice(shownPrice?.value)} €
+                  {shownPrice
+                    ? `${fmtPrice(shownPrice.value)} €`
+                    : outage
+                      ? outageNote(outage)
+                      : m.detail_fuel_not_sold()}
                 </span>
               </div>
-              <div style={{ display: 'flex', alignItems: 'baseline', gap: 12, marginTop: 1 }}>
-                <span style={{ flex: 1, minWidth: 0, color: C.mut, fontSize: 13 }}>
-                  {[
-                    tripOrigin ? distLabel(shown.distKm, shown.estimated) : undefined,
-                    shownStatus?.open ? openStatusShort(shownStatus) : undefined,
-                  ]
-                    .filter(Boolean)
-                    .join(' · ')}
+              <div
+                style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', gap: '0 12px', marginTop: 1 }}
+              >
+                <span style={{ flex: '1 1 7em', minWidth: 0, color: C.mut, fontSize: TYPE.text }}>
+                  {facts || age}
                 </span>
+                <PriceNote price={shownPrice} />
                 {zoneTag && (
                   <span data-testid="zone-tag" style={priceTag}>
                     {zoneTagLabel(zoneTag)}
@@ -182,23 +214,19 @@ export default function ZoneCard({ handle }: { handle?: ReactNode }) {
               {shownStatus && !shownStatus.open && (
                 <div
                   data-testid="zone-closed"
-                  style={{ color: C.warn, fontSize: 13, fontWeight: 700, marginTop: 2 }}
+                  style={{ color: C.warn, fontSize: TYPE.text, fontWeight: 700, marginTop: 2 }}
                 >
                   {openStatusLabel(shownStatus)}
                 </div>
               )}
               <div style={{ display: 'flex', alignItems: 'baseline', gap: 12, marginTop: 1 }}>
-                <div style={{ flex: 1, minWidth: 0, color: C.mut, fontSize: 13 }}>
-                  {oldPrice ? (
-                    <OldPriceAge ago={agoLabel(shownPrice?.updatedAt)} />
-                  ) : (
-                    m.sheet_updated_ago({ ago: agoLabel(shownPrice?.updatedAt) })
-                  )}
+                <div style={{ flex: 1, minWidth: 0, color: C.mut, fontSize: TYPE.text }}>
+                  {facts && age}
                 </div>
                 {/* Only when it is not the fuel asked for: Unleaded 95 when
                     E10 fell back on it */}
                 {shownFuel && shownFuel !== app.fuel && (
-                  <span style={{ color: C.mut, fontSize: 12, whiteSpace: 'nowrap' }}>
+                  <span style={{ color: C.mut, fontSize: TYPE.fact, whiteSpace: 'nowrap' }}>
                     {m.sheet_per_litre({ fuel: fuelLabel(shownFuel) })}
                   </span>
                 )}
@@ -209,7 +237,7 @@ export default function ZoneCard({ handle }: { handle?: ReactNode }) {
           <button
             className="press"
             onClick={() => app.openInMaps(shown)}
-            style={{ ...accentPill(15, '13px 0'), width: '100%', marginTop: 14 }}
+            style={{ ...accentPill(), width: '100%', marginTop: 14 }}
           >
             {tripOrigin
               ? m.sheet_go_there({ duration: durationLabel(shown.driveMin, shown.estimated) })
@@ -233,7 +261,7 @@ export default function ZoneCard({ handle }: { handle?: ReactNode }) {
                   flex: 1,
                   minWidth: 0,
                   color: C.mut,
-                  fontSize: 13,
+                  fontSize: TYPE.text,
                   overflow: 'hidden',
                   textOverflow: 'ellipsis',
                   whiteSpace: 'nowrap',

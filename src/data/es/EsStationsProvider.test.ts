@@ -1,3 +1,4 @@
+import { NEAR_CAP } from '../nearCap'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { fluxDateToIso, parseOpeningHours, parseRecord } from './EsStationsProvider'
 import type { GeoPoint } from '../../lib/geo'
@@ -51,8 +52,24 @@ describe('parseOpeningHours', () => {
         3: { closed: false, ranges: [{ open: 360, close: 1320 }] },
         4: { closed: false, ranges: [{ open: 360, close: 1320 }] },
         5: { closed: false, ranges: [{ open: 360, close: 1320 }] },
+        6: { closed: true, ranges: [] },
+        7: { closed: true, ranges: [] },
       },
     })
+  })
+
+  it('closes the days a full working week leaves out', () => {
+    const closed = (horario: string) =>
+      Object.entries(parseOpeningHours(horario)?.days ?? {}).flatMap(([d, h]) => (h?.closed ? [Number(d)] : []))
+    expect(closed('L-V: 08:00-20:00')).toEqual([6, 7])
+    expect(closed('L-S: 08:30-21:30')).toEqual([7])
+    expect(closed('L-V: 08:00-20:00; S: 09:00-14:00')).toEqual([7])
+    // Monday alone is a typing mistake more often than a one-day station
+    expect(closed('L: 24H')).toEqual([])
+    expect(closed('L-J: 08:00-20:00')).toEqual([])
+    // What was not read may be about the missing day
+    expect(closed('L-V: 08:00-20:00; S: consultar')).toEqual([])
+    expect(closed('L-V: 08:00-20:00; festivos: 09:00-14:00')).toEqual([])
   })
 
   it('reads every segment of a multi-segment horario', () => {
@@ -209,6 +226,50 @@ async function freshProvider() {
 
 const T0 = Date.UTC(2026, 6, 19, 6, 0, 0)
 
+describe('parseRecord fuels and brand', () => {
+  const parse = (over: Record<string, string>) =>
+    parseRecord({ ...BODY.ListaEESSPrecio[0], ...over }, undefined)!
+
+  it.each([
+    ['CALLE JOSE PAULETE, ', 'Calle Jose Paulete'],
+    ['CALLE EBANISTAS,, 2', 'Calle Ebanistas, 2'],
+    ['POLIGONO LA GARENA, AV. EUROPA, S/N, S/N', 'Poligono La Garena, Av. Europa, S/n'],
+    ['CALLE VIRGEN DE LLUC ,14, 14', 'Calle Virgen De Lluc, 14'],
+    [' ALFONSO X EL SABIO, S/N, ', 'Alfonso X El Sabio, S/n'],
+    // A decimal comma is part of the figure
+    ['AUTOVÍA A-92 KM 7,8, ', 'Autovía A-92 Km 7,8'],
+    ['CR N-141D, 3,3', 'Cr N-141d, 3,3'],
+  ])('reads the address « %s »', (raw, address) => {
+    expect(parse({ 'Dirección': raw }).address).toBe(address)
+  })
+
+  it('sells the premium 95 as 95 where it is the only one', () => {
+    const only = parse({ 'Precio Gasolina 95 E5 Premium': '1,729' })
+    expect(only.prices.unleaded95?.value).toBe(1.729)
+    expect(only.services).toEqual(['petrolPremium'])
+    expect(only.tags).toContain('additives')
+    const both = parse({ 'Precio Gasolina 95 E5': '1,589', 'Precio Gasolina 95 E5 Premium': '1,729' })
+    expect(both.prices.unleaded95?.value).toBe(1.589)
+    expect(both.extraPrices?.petrolPremium?.value).toBe(1.729)
+  })
+
+  it.each([
+    '(SIN RÓTULO)', 'SIN ROTULO', 'SIN DETERMINAR', 'SIN ASIGNAR',
+    'NO ROTULO', 'NO TIENE', 'NO HAY', 'NO', 'NINGUNO', 'LIBRE', 'BLANCA', '-',
+  ])(
+    'reads « %s » as no brand',
+    (label) => {
+      const s = parse({ 'Rótulo': label })
+      expect(s.brand).toBeUndefined()
+      expect(s.name).toBe('Station · MADRID')
+    },
+  )
+
+  it('keeps a brand that only starts like one', () => {
+    expect(parse({ 'Rótulo': 'NO TIENE PRISA' }).brand).toBeDefined()
+  })
+})
+
 describe('province fetch memo', () => {
   afterEach(() => {
     vi.unstubAllGlobals()
@@ -230,6 +291,39 @@ describe('province fetch memo', () => {
 
     await settleAll()
     expect(await first).toEqual(await second)
+  })
+
+  it('gives a route the time its download was made', async () => {
+    vi.useFakeTimers({ now: T0, toFake: ['Date'] })
+    const provider = await freshProvider()
+    const { settleAll } = deferredFetch()
+    const zone = provider.getStationsNear(MADRID, 5)
+    await settleAll()
+    await zone
+
+    vi.setSystemTime(T0 + 8 * 60_000)
+    const seen: number[] = []
+    const along = provider.getStationsAlong([MADRID, { lat: 40.42, lng: -3.69 }], 5, {
+      onFetchedAt: (at) => seen.push(at),
+    })
+    await settleAll()
+    await along
+    expect(Math.min(...seen)).toBe(T0)
+    vi.useRealTimers()
+  })
+
+  it('asks again for the one province a route lost', async () => {
+    const provider = await freshProvider()
+    const asked: string[] = []
+    vi.stubGlobal('fetch', async (url: string) => {
+      asked.push(url)
+      if (asked.length === 2) throw new Error('timeout')
+      return { ok: true, status: 200, json: async () => BODY } as Response
+    })
+    // Madrid to Zaragoza
+    const route = [MADRID, { lat: 41.0, lng: -2.3 }, { lat: 41.65, lng: -0.89 }]
+    expect((await provider.getStationsAlong(route, 5)).length).toBeGreaterThan(0)
+    expect(asked).toHaveLength(new Set(asked).size + 1)
   })
 
   it('shares the request between a zone query and a route query', async () => {
@@ -370,7 +464,7 @@ describe('province fetch memo', () => {
 
 // ── Near cap ─────────────────────────────────────────────────────────────────
 // Over a dense city the disc holds more than NEAR_CAP stations: the cut must be
-// reported, or the store records the nearest 300 as complete coverage.
+// reported, or the store records the nearest ones as complete coverage.
 describe('getStationsNear cap', () => {
   afterEach(() => {
     vi.unstubAllGlobals()
@@ -399,23 +493,23 @@ describe('getStationsNear cap', () => {
   }
 
   it('reports the distance of the farthest station kept when it cuts', async () => {
-    stubStations(310)
+    stubStations(NEAR_CAP + 10)
     const provider = await freshProvider()
     const onCapped = vi.fn()
-    const stations = await provider.getStationsNear(MADRID, 5, { onCapped })
-    expect(stations).toHaveLength(300)
-    expect(stations[stations.length - 1]?.id).toBe('es-300')
+    const stations = await provider.getStationsNear(MADRID, 25, { onCapped })
+    expect(stations).toHaveLength(NEAR_CAP)
+    expect(stations[stations.length - 1]?.id).toBe(`es-${NEAR_CAP}`)
     expect(onCapped).toHaveBeenCalledTimes(1)
     const [coveredKm] = onCapped.mock.calls[0] as [number]
-    expect(coveredKm).toBeCloseTo(3.0, 1)
+    expect(coveredKm).toBeCloseTo(10.0, 1)
   })
 
   it('stays silent on a complete result', async () => {
-    stubStations(300)
+    stubStations(657)
     const provider = await freshProvider()
     const onCapped = vi.fn()
-    const stations = await provider.getStationsNear(MADRID, 5, { onCapped })
-    expect(stations).toHaveLength(300)
+    const stations = await provider.getStationsNear(MADRID, 25, { onCapped })
+    expect(stations).toHaveLength(657)
     expect(onCapped).not.toHaveBeenCalled()
   })
 })

@@ -5,7 +5,7 @@
 # Plein.
 
 **A full tank at the right price** — find the cheapest fuel stations around
-you and along your routes, in France, Spain, Andorra and Portugal.
+you and along your routes, in France, Spain, Andorra, Portugal and Luxembourg.
 
 **English** · [Français](README.fr.md) · [Español](README.es.md) · [Català](README.ca.md) · [Português](README.pt.md)
 
@@ -13,7 +13,7 @@ you and along your routes, in France, Spain, Andorra and Portugal.
 
 [![MIT license](https://img.shields.io/badge/license-MIT-3ddc84?labelColor=0f1a14)](LICENSE)
 [![PWA](https://img.shields.io/badge/PWA-installable-3ddc84?labelColor=0f1a14)](#-usage)
-[![Data](https://img.shields.io/badge/data-%F0%9F%87%AB%F0%9F%87%B7%20France%20%C2%B7%20%F0%9F%87%AA%F0%9F%87%B8%20Spain%20%C2%B7%20%F0%9F%87%A6%F0%9F%87%A9%20Andorra%20%C2%B7%20%F0%9F%87%B5%F0%9F%87%B9%20Portugal-blue?labelColor=0f1a14)](#-data-sources)
+[![Data](https://img.shields.io/badge/data-%F0%9F%87%AB%F0%9F%87%B7%20France%20%C2%B7%20%F0%9F%87%AA%F0%9F%87%B8%20Spain%20%C2%B7%20%F0%9F%87%A6%F0%9F%87%A9%20Andorra%20%C2%B7%20%F0%9F%87%B5%F0%9F%87%B9%20Portugal%20%C2%B7%20%F0%9F%87%B1%F0%9F%87%BA%20Luxembourg-blue?labelColor=0f1a14)](#-data-sources)
 [![React 18](https://img.shields.io/badge/React-18-61dafb?labelColor=0f1a14&logo=react)](https://react.dev)
 [![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6?labelColor=0f1a14&logo=typescript)](https://www.typescriptlang.org)
 [![Leaflet](https://img.shields.io/badge/Leaflet-1.9-199900?labelColor=0f1a14)](https://leafletjs.com)
@@ -33,10 +33,10 @@ you and along your routes, in France, Spain, Andorra and Portugal.
 ## ✨ Features
 
 - 🗺️ **Live price map**: the stations around you, pins colored from the cheapest (green) to the priciest (orange).
-- 🇫🇷🇪🇸🇦🇩🇵🇹 **Four countries, one map**: the official feeds of France, Spain, Andorra and Portugal, so border fill-ups compare at a glance.
-- 📋 **The real best choice**: the fuel burned on the detour counts, so a closer station can beat the cheapest one.
+- 🇫🇷🇪🇸🇦🇩🇵🇹🇱🇺 **Five countries, one map**: the official feeds of France, Spain, Andorra, Portugal and Luxembourg, so border fill-ups compare at a glance.
+- 📋 **The real best choice**: the fuel burned on the detour counts, so a closer station can beat the cheapest one. Your own loyalty discounts count too.
 - 🛣️ **A fuel plan for your trip**: where to stop, how many liters and at what cost, under three strategies, and how much is left on arrival.
-- 🔎 **Place search**: towns, addresses and points of interest across the four countries.
+- 🔎 **Place search**: towns, addresses and points of interest across the five countries.
 - ⛽ **Every fuel, every filter**: Diesel, SP95/98, E10, E85 and LPG, filtered by radius, brand, services and AdBlue.
 - 🏷️ **Real brands and hours**: names and logos from the official feeds and OpenStreetMap, opening hours, out-of-stock pumps and price freshness.
 - ⭐ **Favorites and links**: your stations at today's price, and every map or route reopens from its URL.
@@ -90,7 +90,15 @@ Each country brings its own official feeds for prices and geocoding, picked from
 | Fuel prices & brands | [Preços dos combustíveis](https://precoscombustiveis.dgeg.gov.pt) (DGEG, Direção-Geral de Energia e Geologia); the feed carries the brand (*marca*) but no opening hours or E10, and covers the mainland only (the Azores and Madeira have their own regime) | Dados abertos |
 | Geocoding & autocompletion | [Photon](https://photon.komoot.io) (public Komoot instance, OpenStreetMap index), bounded to mainland Portugal (the country publishes no keyless address geocoder) | ODbL |
 
-### Shared by all four countries
+### 🇱🇺 Luxembourg
+
+| Data | Source | License |
+| --- | --- | --- |
+| Fuel prices | [LUSTAT](https://lustat.statec.lu) (STATEC): the state sets one maximum price per fuel for the whole country, shown at every station and labeled "maximum price" | CC0 |
+| Stations | [OpenStreetMap](https://www.openstreetmap.org/) (generated static list), without opening hours unless always open | ODbL |
+| Geocoding & autocompletion | [Photon](https://photon.komoot.io), bounded to Luxembourg | ODbL |
+
+### Shared by all five countries
 
 | Data | Source | License |
 | --- | --- | --- |
@@ -98,6 +106,8 @@ Each country brings its own official feeds for prices and geocoding, picked from
 | Basemaps | [OpenFreeMap](https://openfreemap.org) vector tiles, no API key, Positron / Dark Matter style following the theme (OpenStreetMap raster tiles as fallback when OpenFreeMap is unreachable or the device has no WebGL) | © [OpenMapTiles](https://openmaptiles.org) · © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors · dark style colors © [CARTO](https://carto.com/attributions) (CC BY 4.0) |
 
 The app has **no backend**: the browser queries these public services directly. Offline or when a feed is down, it keeps the last loaded stations with a banner saying so, and retries once the connection returns. When a country's geocoder does not answer, Photon stands in; if that fails too, the search says which countries are missing.
+
+**Your position** reaches these services rounded: to about 1 km for French prices, by province or district for Spanish and Portuguese ones, to about 10 m for routing. Place names go to the geocoders as typed, and the map asks for the tiles on screen. The app collects none of it.
 
 ## 🛠️ Built with
 
@@ -109,4 +119,4 @@ Bug reports, translations and pull requests are welcome: [CONTRIBUTING.md](CONTR
 
 ## 📄 License
 
-Code under the [MIT](LICENSE) license © Zadkiel Aharonian. The data shown stays under its producers' licenses (Licence Ouverte for French public data, MITECO datos abiertos for Spanish prices, © Govern d'Andorra for Andorra, DGEG dados abertos for Portuguese prices, ODbL for OpenStreetMap). The **Archivo** and **Spline Sans Mono** fonts in `public/fonts/` are under the [SIL Open Font License 1.1](public/fonts/) (see the `*-OFL.txt` files there).
+Code under the [MIT](LICENSE) license © Zadkiel Aharonian. The data shown stays under its producers' licenses (Licence Ouverte for French public data, MITECO datos abiertos for Spanish prices, © Govern d'Andorra for Andorra, DGEG dados abertos for Portuguese prices, CC0 for Luxembourg prices, ODbL for OpenStreetMap). The **Archivo** and **Spline Sans Mono** fonts in `public/fonts/` are under the [SIL Open Font License 1.1](public/fonts/) (see the `*-OFL.txt` files there).

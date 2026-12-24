@@ -7,7 +7,8 @@ import { RealRouteProvider } from './fr/OsrmRouteProvider';
 import { EsStationsProvider } from './es/EsStationsProvider';
 import { AdStationsProvider } from './ad/AdStationsProvider';
 import { PtStationsProvider } from './pt/PtStationsProvider';
-import { PhotonGeocodeProvider } from './pt/PhotonGeocodeProvider';
+import { LuStationsProvider } from './lu/LuStationsProvider';
+import { PHOTON_LUXEMBOURG, PhotonGeocodeProvider } from './pt/PhotonGeocodeProvider';
 import {
   AutoGeocodeProvider,
   AutoStationsProvider,
@@ -59,6 +60,14 @@ function createBundle(id: DataSourceId): ProviderBundle {
       stations: new PtStationsProvider(),
       geocode: new PhotonGeocodeProvider(),
       // OSRM / Valhalla public servers cover Portugal too
+      route: new RealRouteProvider(),
+    };
+  }
+  if (id === 'lu') {
+    return {
+      stations: new LuStationsProvider(),
+      geocode: new PhotonGeocodeProvider(PHOTON_LUXEMBOURG),
+      // OSRM / Valhalla public servers cover Luxembourg too
       route: new RealRouteProvider(),
     };
   }

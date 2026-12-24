@@ -1,5 +1,6 @@
-import { lazy, Suspense, useState } from 'react';
-import { useApp, type Screen } from './state/store';
+import { lazy, Suspense, useEffect, useState } from 'react';
+import { m } from './paraglide/messages.js';
+import { stationName, useApp, type AppStore, type Screen } from './state/store';
 import { useIsDesktop } from './lib/layout';
 import { useDebugMode } from './lib/debugMode';
 import { useDesktopKeys } from './lib/desktopKeys';
@@ -8,7 +9,7 @@ import MapScreen from './screens/MapScreen';
 import FavoritesScreen from './screens/FavoritesScreen';
 import RouteScreen from './screens/RouteScreen';
 import Settings from './screens/Settings';
-import StationDetail from './screens/StationDetail';
+import StationDetail, { selectDetailStation } from './screens/StationDetail';
 import FiltersSheet from './screens/FiltersSheet';
 import FuelSheet from './screens/FuelSheet';
 import { ErrorBoundary } from './components/ErrorBoundary';
@@ -28,12 +29,39 @@ const DebugOverlay = lazy(() => import('./components/DebugOverlay'));
 /** Screens the tab bar / side navigation belongs on */
 const NAV_SCREENS: Screen[] = ['map', 'favs', 'route', 'routeSetup', 'settings'];
 
+/** The name of the page on screen; the map is the app itself */
+function pageTitle(app: AppStore): string {
+  const page = (): string | null => {
+    switch (app.screen) {
+      case 'detail': {
+        const s = selectDetailStation(app).station;
+        return s ? stationName(app, s) : null;
+      }
+      case 'favs':
+        return m.nav_favorites();
+      case 'route':
+      case 'routeSetup':
+        return m.nav_route();
+      case 'settings':
+        return m.nav_settings();
+      default:
+        return null;
+    }
+  };
+  const name = page();
+  return name ? m.app_page_title({ page: name }) : m.app_title();
+}
+
 export default function App() {
   const app = useApp();
   const { screen } = app;
   const desktop = useIsDesktop();
   const debug = useDebugMode();
   useDesktopKeys();
+  const title = pageTitle(app);
+  useEffect(() => {
+    document.title = title;
+  }, [title]);
   /** A lazy part did not load: the rest goes on, and the bar says so */
   const [partFailed, setPartFailed] = useState(false);
 
@@ -43,6 +71,12 @@ export default function App() {
   const detailFromRoute = stationPageOnRoute(app.prevScreen);
   // The same for the favorites, in theirs
   const detailFromFavs = app.prevScreen === 'favs';
+
+  // A phone has no card: one open when the window narrows ends there
+  const { closeShareCard } = app;
+  useEffect(() => {
+    if (!desktop) closeShareCard();
+  }, [desktop, closeShareCard]);
 
   // A fiche takes the whole phone screen, tab bar included — there is nothing
   // else to look at on 400px. A window keeps the side navigation up: the fiche
@@ -56,7 +90,7 @@ export default function App() {
           of truth for which arrangement is on screen (see lib/layout.ts) */}
       <div className="app-shell" style={{ flexDirection: desktop ? 'row' : 'column' }}>
         {showSideNav && <SideNav />}
-        <div className="app-main">
+        <main className="app-main" style={{ outline: 'none' }}>
           <UpdatePrompt partFailed={partFailed} />
           <FallbackBanner />
           <InstallPrompt />
@@ -81,7 +115,7 @@ export default function App() {
           {showTabBar && <NavBar />}
           {/* Last so the phone's full-screen fiche covers the tab bar above */}
           {screen === 'detail' && !desktop && <StationDetail />}
-        </div>
+        </main>
         {app.mapSheet === 'filters' && <FiltersSheet />}
         {app.mapSheet === 'fuel' && <FuelSheet />}
         {app.whatsNewOpen && <WhatsNewSheet />}

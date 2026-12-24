@@ -35,7 +35,7 @@ let calls = 0;
 
 // ── curl-backed fetch (proxy-aware) ──────────────────────────────────────────
 globalThis.fetch = async (url) => {
-  // App-relative URLs (only /brands-fr.json today) are bundled assets: serve
+  // App-relative URLs (/brands-fr.json, /stations-lu.json) are bundled assets: serve
   // the local file so OSM enrichment (brands + position snapping) runs too.
   if (String(url).startsWith('/')) {
     const body = readFileSync(join(process.cwd(), 'public', String(url)), 'utf8');
@@ -46,6 +46,7 @@ globalThis.fetch = async (url) => {
   const { stdout } = await pexec(
     'curl',
     ['-sS', '--compressed', '--connect-timeout', '10', '--max-time', '25', '-A', 'plein-live-check/1', '-H', `Origin: ${ORIGIN}`,
+      '-H', 'Accept-Language: fr',
       '-D', headers, '-w', '\n__STATUS__%{http_code}', String(url)],
     { maxBuffer: 64e6 },
   ).catch((err) => {
@@ -84,7 +85,8 @@ export { CartoCiudadGeocodeProvider } from './src/data/es/CartoCiudadGeocodeProv
 export { AdStationsProvider } from './src/data/ad/AdStationsProvider';
 export { AdGeocodeProvider } from './src/data/ad/AdGeocodeProvider';
 export { PtStationsProvider } from './src/data/pt/PtStationsProvider';
-export { PhotonGeocodeProvider } from './src/data/pt/PhotonGeocodeProvider';
+export { LuStationsProvider } from './src/data/lu/LuStationsProvider';
+export { PHOTON_LUXEMBOURG, PhotonGeocodeProvider } from './src/data/pt/PhotonGeocodeProvider';
 export { AutoStationsProvider, AutoGeocodeProvider } from './src/data/auto/AutoProviders';
 export { nearestOnPolyline, polylineLengthKm } from './src/lib/geo';
 export { openStatus } from './src/lib/hours';
@@ -126,6 +128,7 @@ const MADRID = { lat: 40.4168, lng: -3.7038 };
 const LE_PERTHUS = { lat: 42.463, lng: 2.865 }; // French-Spanish border crossing
 const ANDORRA_LA_VELLA = { lat: 42.5063, lng: 1.5218 };
 const LISBOA = { lat: 38.7223, lng: -9.1393 };
+const LUXEMBOURG = { lat: 49.6117, lng: 6.13 };
 const routeBetween = (from, to) => new P.RealRouteProvider().getRoute(from, to);
 const inFrance = (s) => s.lat > 41 && s.lat < 51.5 && s.lng > -5.5 && s.lng < 10;
 
@@ -298,6 +301,18 @@ await section('Automatic source: Andorra', async (ok) => {
   ok('auto: geocoder finds Andorran places',
     autoAdPlaces.some((p) => Math.abs(p.point.lat - 42.577) < 0.1 && Math.abs(p.point.lng - 1.667) < 0.1),
     autoAdPlaces.slice(0, 2).map((p) => p.label).join(' / '));
+});
+
+await section('Luxembourg', async (ok) => {
+  const luNear = await new P.LuStationsProvider().getStationsNear(LUXEMBOURG, 10);
+  ok('lu: stations within 10 km of Luxembourg', luNear.length >= 20, `${luNear.length} stations`);
+  for (const fuel of ['diesel', 'e10', 'unleaded98']) {
+    const value = luNear[0]?.prices[fuel]?.value;
+    ok(`lu: plausible ${fuel} price`, value > 0.8 && value < 3, `${value} €/L`);
+  }
+  const luPlaces = await new P.PhotonGeocodeProvider(P.PHOTON_LUXEMBOURG).search('Esch-sur-Alzette');
+  ok('Photon: geocodes "Esch-sur-Alzette"',
+    luPlaces.some((p) => p.country === 'lu' && Math.abs(p.point.lat - 49.496) < 0.05), luPlaces[0]?.label);
 });
 
 await section('Portugal: prices', async (ok) => {

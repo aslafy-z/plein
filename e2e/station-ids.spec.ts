@@ -41,6 +41,10 @@ test('a French station is reachable under its prefixed id', async ({ page }) => 
 
   await expect(page.getByText('Station · Prefixville').first()).toBeVisible({ timeout: 15_000 })
   await expect(page.getByText('source: prix-carburants.gouv.fr')).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Report a wrong price' })).toHaveAttribute(
+    'href',
+    'https://www.prix-carburants.gouv.fr/station/31000009',
+  )
 })
 
 test('a link made before the prefix still opens the fiche', async ({ page }) => {

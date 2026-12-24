@@ -7,6 +7,7 @@ import {
   commitCorridor,
   commitGeometry,
   commitMatrix,
+  corridorRetryable,
   declineMatrix,
   failCorridor,
   failGeometry,
@@ -333,5 +334,19 @@ describe('a corridor one country is missing from', () => {
   it('does not follow into another trip', () => {
     const next = commitGeometry(beginGeometry(placed, KEY_B), KEY_B, route(465), ENDS_B, TRIP_B)
     expect(next.corridorMissing).toBeUndefined()
+  })
+})
+
+describe('corridorRetryable', () => {
+  it('holds back the stops of a trip about to be replaced', () => {
+    const done = ready()
+    expect(corridorRetryable(done)).toBe(true)
+    expect(corridorRetryable(failCorridor(done, KEY_A, 'down'))).toBe(true)
+    const next = beginGeometry(done, KEY_B)
+    expect(corridorRetryable(next)).toBe(false)
+    // The next trip failed: the old one stands, still under the notice saying so
+    expect(corridorRetryable(failGeometry(next, KEY_B, 'down'))).toBe(false)
+    // The same trip computed again
+    expect(corridorRetryable(beginGeometry(done, KEY_A))).toBe(false)
   })
 })

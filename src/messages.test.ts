@@ -52,6 +52,14 @@ const undeclaredOf = (message: Message): string[] => {
   })
 }
 
+/** Every text of a catalog: a variant message holds several */
+const textsOf = (messages: Catalog): string[] =>
+  Object.values(messages).flatMap((message) =>
+    typeof message === 'string'
+      ? [message]
+      : message.flatMap((variant) => Object.values(variant.match ?? {})),
+  )
+
 const source = catalog(settings.baseLocale)
 const sourceKeys = Object.keys(source).sort()
 const translations = settings.locales.filter((locale) => locale !== settings.baseLocale)
@@ -86,5 +94,15 @@ describe('message catalogs', () => {
       .map(([key, message]) => ({ key, undeclared: undeclaredOf(message) }))
       .filter((entry) => entry.undeclared.length > 0)
     expect(undeclared).toEqual([])
+  })
+
+  // A line breaks neither between a figure and its unit, nor before a French colon
+  it.each(settings.locales)('%s holds a figure and its unit together', (locale) => {
+    const unit = /[\d}] (?:km|min|kB|ko|cts?\/L|€|%|L|m|h)(?![\p{L}\d_])|\bKM \{/u
+    expect(textsOf(catalog(locale)).filter((text) => unit.test(text))).toEqual([])
+  })
+
+  it('fr holds its punctuation to the word', () => {
+    expect(textsOf(catalog('fr')).filter((text) => / [:;?!»]|« /.test(text))).toEqual([])
   })
 })

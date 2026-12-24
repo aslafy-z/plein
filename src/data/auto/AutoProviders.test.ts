@@ -1,3 +1,4 @@
+import { NEAR_CAP } from '../nearCap'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   AutoStationsProvider,
@@ -113,8 +114,8 @@ describe('capNearest', () => {
   })
 
   it('defaults to the same cap as a single source', () => {
-    const stations = Array.from({ length: 660 }, (_, i) => station(`fr-${i}`, (i + 1) * 0.001))
-    expect(capNearest(stations, CENTER)).toHaveLength(300)
+    const stations = Array.from({ length: NEAR_CAP + 60 }, (_, i) => station(`fr-${i}`, (i + 1) * 0.001))
+    expect(capNearest(stations, CENTER)).toHaveLength(NEAR_CAP)
   })
 })
 
@@ -130,14 +131,14 @@ describe('AutoStationsProvider.getStationsNear', () => {
   }
 
   it('reports the radius its own cut covers when the merge overflows the cap', async () => {
-    // 200 French stations out to ~22 km, 200 Spanish ones out to ~11 km
-    const fr = Array.from({ length: 200 }, (_, i) => station(`fr-${i}`, (i + 1) * 0.001))
-    const es = Array.from({ length: 200 }, (_, i) => station(`es-${i}`, -(i + 1) * 0.0005))
+    // 700 French stations out to ~22 km, 700 Spanish ones out to ~11 km
+    const fr = Array.from({ length: 700 }, (_, i) => station(`fr-${i}`, (i + 1) * 0.000286))
+    const es = Array.from({ length: 700 }, (_, i) => station(`es-${i}`, -(i + 1) * 0.000143))
     const onCapped = vi.fn()
 
     const merged = await autoOver({ fr, es, ad: [], pt: [] }).getStationsNear(CENTER, 25, { onCapped })
 
-    expect(merged).toHaveLength(300)
+    expect(merged).toHaveLength(NEAR_CAP)
     const furthestKept = Math.max(
       ...merged.map((st) => haversineKm(CENTER, { lat: st.lat, lng: st.lng })),
     )
@@ -242,7 +243,11 @@ describe('AutoStationsProvider — a failed source', () => {
 
   it('resolves a corridor with every country when all of them answered', async () => {
     stub('getStationsAlong', [station('fr-1', 0)], [station('es-1', 0)])
-    const res = await new AutoStationsProvider().getStationsAlong([TOULOUSE, BARCELONA], 5)
+    const onFetchedAt = vi.fn()
+    const res = await new AutoStationsProvider().getStationsAlong([TOULOUSE, BARCELONA], 5, { onFetchedAt })
+    // The age of a memoized download reaches the caller
+    const [, , sub] = vi.mocked(EsStationsProvider.prototype.getStationsAlong).mock.calls[0]
+    expect(sub?.onFetchedAt).toBe(onFetchedAt)
     expect(res.map((st) => st.id)).toEqual(['fr-1', 'es-1'])
   })
 })
@@ -254,16 +259,19 @@ describe('AutoStationsProvider — stations known so far', () => {
     vi.restoreAllMocks()
   })
 
-  /** France publishes one station, then waits; Spain answers on `land` */
+  /** France publishes one station, then waits for `finish` or `lose`; Spain
+   *  answers on `land` */
   function start() {
     let land!: (stations: Station[]) => void
     let fail!: (reason: Error) => void
     let finish!: () => void
+    let lose!: (reason: Error) => void
     vi.spyOn(FrStationsProvider.prototype, 'getStationsNear').mockImplementation(
       (_center, _radius, opts) => {
         opts?.onPartial?.([station('fr-1', 0)], 8)
-        return new Promise((resolve) => {
+        return new Promise((resolve, reject) => {
           finish = () => resolve([station('fr-1', 0), station('fr-2', 0)])
+          lose = reject
         })
       },
     )
@@ -276,7 +284,7 @@ describe('AutoStationsProvider — stations known so far', () => {
     )
     const onPartial = vi.fn()
     const done = new AutoStationsProvider().getStationsNear(BIARRITZ, 25, { onPartial })
-    return { onPartial, done, land, fail, finish: () => finish() }
+    return { onPartial, done, land, fail, finish: () => finish(), lose: (e: Error) => lose(e) }
   }
 
   it('waits for every country in reach, then publishes what they all cover', async () => {
@@ -294,7 +302,48 @@ describe('AutoStationsProvider — stations known so far', () => {
     expect(onPartial).toHaveBeenCalledTimes(1)
   })
 
-  it('publishes nothing once a country has failed', async () => {
+  it('publishes what a country gave before it failed', async () => {
+    const { onPartial, done, land, lose } = start()
+    lose(new Error('page 2 down'))
+    await Promise.resolve()
+    land([station('es-1', 0)])
+    // The answer itself lacks France: the caller completes it from there
+    expect((await done).map((st) => st.id)).toEqual(['es-1'])
+    expect(onPartial).toHaveBeenCalledTimes(1)
+    const [stations, coveredKm] = onPartial.mock.calls[0] as [Station[], number]
+    expect(stations.map((st) => st.id)).toEqual(['fr-1', 'es-1'])
+    expect(coveredKm).toBe(8)
+  })
+
+  it.each(['fr', 'es', 'ad'])('hands over a first page when another country is down, %s last', async (last) => {
+    const ANDORRA = { lat: 42.5063, lng: 1.5218 }
+    const end: Record<string, () => void> = {}
+    vi.spyOn(FrStationsProvider.prototype, 'getStationsNear').mockImplementation((_center, _radius, opts) => {
+      opts?.onPartial?.([station('fr-1', 0)], 8)
+      return new Promise((_, reject) => (end.fr = () => reject(new Error('page 2 down'))))
+    })
+    vi.spyOn(EsStationsProvider.prototype, 'getStationsNear').mockImplementation(
+      () => new Promise((_, reject) => (end.es = () => reject(new Error('es down')))),
+    )
+    vi.spyOn(AdStationsProvider.prototype, 'getStationsNear').mockImplementation(
+      () => new Promise((resolve) => (end.ad = () => resolve([station('ad-1', 0)]))),
+    )
+    const onPartial = vi.fn()
+    const done = new AutoStationsProvider().getStationsNear(ANDORRA, 25, { onPartial })
+    for (const country of ['fr', 'es', 'ad'].filter((c) => c !== last)) end[country]()
+    await new Promise((resolve) => setTimeout(resolve))
+    expect(onPartial).not.toHaveBeenCalled()
+    end[last]()
+
+    expect((await done).map((st) => st.id)).toEqual(['ad-1'])
+    expect(onPartial).toHaveBeenCalledTimes(1)
+    const [stations, coveredKm] = onPartial.mock.calls[0] as [Station[], number]
+    expect(stations.map((st) => st.id)).toEqual(['fr-1', 'ad-1'])
+    // Nothing is known of Spain: not to be shown as a whole answer
+    expect(coveredKm).toBe(0)
+  })
+
+  it('publishes nothing when a country failed with nothing', async () => {
     const { onPartial, done, fail, finish } = start()
     fail(new Error('es down'))
     finish()

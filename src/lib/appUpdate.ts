@@ -3,9 +3,9 @@
 // The app is installable and lives most of its life backgrounded on a phone, so
 // it can keep running a bundle from days ago: nothing re-requests index.html
 // until the tab is actually reloaded, and no cache header changes that. At
-// startup, on every return to the foreground and when connectivity returns we
-// compare the deployed version against our own and offer a reload when they
-// differ.
+// startup, on every return to the foreground, when connectivity returns and
+// every hour on screen we compare the deployed version against our own and
+// offer a reload when they differ.
 import { IS_DEV } from './env';
 import { isOffline, onConnectivityChange } from './connectivity';
 
@@ -16,6 +16,10 @@ export const REPO_URL: string = __REPO_URL__;
 
 /** Visibility flaps in bursts on mobile; at most one check per interval. */
 const MIN_INTERVAL_MS = 60_000;
+
+/** A window can stay on screen all day: neither hidden nor offline, it would
+    never check again */
+const ON_SCREEN_INTERVAL_MS = 3_600_000;
 
 async function deployedVersion(): Promise<string | null> {
   try {
@@ -44,6 +48,7 @@ export function watchForUpdate(onUpdate: () => void): () => void {
   const stop = () => {
     stopped = true;
     clearTimeout(pending);
+    clearInterval(hourly);
     document.removeEventListener('visibilitychange', schedule);
     window.removeEventListener('vite:preloadError', checkNow);
     unwatchConnectivity();
@@ -91,6 +96,7 @@ export function watchForUpdate(onUpdate: () => void): () => void {
     void check();
   }
 
+  const hourly = setInterval(schedule, ON_SCREEN_INTERVAL_MS);
   document.addEventListener('visibilitychange', schedule);
   window.addEventListener('vite:preloadError', checkNow);
   unwatchConnectivity = onConnectivityChange(schedule);

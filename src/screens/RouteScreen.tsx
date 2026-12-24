@@ -8,13 +8,14 @@
 // route stands (`routeReady` drops the moment an endpoint changes, so picking
 // a new destination over a finished route swaps back to the form, with no
 // silent recompute), the timeline / computing / error states otherwise.
-import { useCallback, useLayoutEffect, useRef, useState } from 'react';
-import type { CSSProperties } from 'react';
-import { C, ctaStyle, kicker, mono, priceInk, priceTag, CHIP_RADIUS } from '../theme';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import type { CSSProperties, ReactNode, RefObject } from 'react';
+import { C, TYPE, chipStyle, ctaStyle, kicker, mono, priceInk, priceTag } from '../theme';
 import type { GeocodeResult } from '../data/types';
 import { fmtPrice, durationLabel } from '../lib/format';
-import { countriesLabel } from '../lib/labels';
+import { countriesLabel, planStopLabel } from '../lib/labels';
 import { useIsDesktop, usePanelInset } from '../lib/layout';
+import PriceNote from '../components/PriceNote';
 import { m } from '../paraglide/messages.js';
 import {
   useApp,
@@ -30,7 +31,9 @@ import { isOldPrice } from '../lib/priceAge';
 import { LogoGlyph } from '../components/Logo';
 import RouteMap from '../components/RouteMap';
 import PlaceField from '../components/PlaceField';
-import SheetShell from '../components/SheetShell';
+import ReverseIcon from '../components/ReverseIcon';
+import SheetShell, { type SheetGestures } from '../components/SheetShell';
+import { forgetListPlace, keepListPlace, listPlace } from '../lib/listPlace';
 import StagePanel from '../components/StagePanel';
 import RouteTimeline, {
   RouteAwaited,
@@ -80,8 +83,53 @@ function RouteFields() {
   // would eat the other's width). The panel of a window stacks them.
   const half: CSSProperties = desktop ? {} : { flex: '1 1 0', minWidth: 0 };
 
-  return (
-    <div style={{ display: 'flex', flexDirection: desktop ? 'column' : 'row', gap: 8 }}>
+  // Between the two ends on a phone, beside them in a window. Its box fills the
+  // gap: the fields lose no more than what a finger needs.
+  const reverse = hasDestination && (
+    <button
+      className="press"
+      onClick={app.reverseTrip}
+      aria-label={m.route_reverse()}
+      title={m.route_reverse()}
+      style={{
+        width: 40,
+        height: 44,
+        flexShrink: 0,
+        alignSelf: 'center',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        cursor: 'pointer',
+        pointerEvents: 'auto',
+      }}
+    >
+      <span
+        style={{
+          width: 32,
+          height: 32,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          borderRadius: '50%',
+          background: C.surface2,
+          border: `1px solid ${C.border09}`,
+        }}
+      >
+        <ReverseIcon color={C.ink} vertical={desktop} />
+      </span>
+    </button>
+  );
+
+  const fields = (
+    <div
+      style={{
+        display: 'flex',
+        flexDirection: desktop ? 'column' : 'row',
+        gap: desktop || !reverse ? 8 : 0,
+        flex: 1,
+        minWidth: 0,
+      }}
+    >
       <div data-testid="route-endpoint-from" style={half}>
         <PlaceField
           target="routeFrom"
@@ -107,6 +155,7 @@ function RouteFields() {
           emptyHint={m.route_search_hint()}
         />
       </div>
+      {!desktop && reverse}
       <div data-testid="route-endpoint-to" style={half}>
         <PlaceField
           target="routeTo"
@@ -149,23 +198,20 @@ function RouteFields() {
       </div>
     </div>
   );
+  return desktop ? (
+    <div style={{ display: 'flex', gap: 4 }}>
+      {fields}
+      {reverse}
+    </div>
+  ) : (
+    fields
+  );
 }
 
 /** Tighter in the panel of a window, where four of them hold on one line */
-const chipSkin = (desktop: boolean, on = false): CSSProperties => ({
-  display: 'flex',
-  alignItems: 'center',
-  gap: 4,
-  background: on ? C.accent : 'transparent',
-  color: on ? C.onAccent : C.body,
-  fontSize: desktop ? 12 : 12.5,
-  fontWeight: 700,
-  padding: desktop ? '9px 6px' : '9px 10px',
-  borderRadius: CHIP_RADIUS,
-  border: `1px solid ${on ? C.accent : C.border15}`,
-  whiteSpace: 'nowrap',
-  transition:
-    'background .25s var(--ease-snap), border-color .25s var(--ease-snap), color .25s var(--ease-snap)',
+const optionStyle = (desktop: boolean, on = false): CSSProperties => ({
+  ...chipStyle('small', on),
+  ...(desktop ? { gap: 4, padding: '0 6px' } : null),
 });
 
 /** A setup control of the trip. The press area runs past the pill, to a full
@@ -202,7 +248,7 @@ function RouteChip({
         cursor: 'pointer',
       }}
     >
-      <span style={chipSkin(desktop, on)}>
+      <span style={optionStyle(desktop, on)}>
         {label}
       </span>
     </button>
@@ -239,9 +285,9 @@ function TripOptions() {
     <div style={{ padding: '4px 16px 16px' }}>
       <div
         data-testid="route-pref-chips"
-        style={{ display: 'flex', flexWrap: 'wrap', columnGap: 4, rowGap: 4 }}
+        style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', columnGap: 4, rowGap: 4 }}
       >
-        <FuelButton style={chipSkin(true)} />
+        <FuelButton style={optionStyle(true)} />
         <RouteChip
           label={m.route_tank_chip({ percent: app.startTankPct })}
           title={m.route_start_tank()}
@@ -291,10 +337,10 @@ function TankForm() {
         }}
       >
         <div style={{ display: 'flex', alignItems: 'baseline', marginBottom: 6 }}>
-          <span style={{ fontSize: 13, fontWeight: 700, color: C.ink, flex: 1 }}>
+          <span style={{ fontSize: TYPE.text, fontWeight: 700, color: C.ink, flex: 1 }}>
             {m.route_start_tank()}
           </span>
-          <span style={{ font: mono(700, 14), color: C.accent }}>{m.unit_percent({ percent: app.startTankPct })}</span>
+          <span style={{ font: mono(700, TYPE.name), color: C.accent }}>{m.unit_percent({ percent: app.startTankPct })}</span>
         </div>
         <input
           type="range"
@@ -307,7 +353,7 @@ function TankForm() {
           aria-valuetext={m.unit_percent({ percent: app.startTankPct })}
           style={{ width: '100%', cursor: 'pointer' }}
         />
-        <div style={{ fontSize: 11.5, color: C.mut, marginTop: 4 }}>
+        <div style={{ fontSize: TYPE.fact, color: C.mut, marginTop: 4 }}>
           {m.route_start_tank_hint()}
         </div>
       </div>
@@ -325,10 +371,10 @@ function TankForm() {
         }}
       >
         <div style={{ display: 'flex', alignItems: 'baseline', marginBottom: 6 }}>
-          <span style={{ fontSize: 13, fontWeight: 700, color: C.ink, flex: 1 }}>
+          <span style={{ fontSize: TYPE.text, fontWeight: 700, color: C.ink, flex: 1 }}>
             {m.route_arrival_tank()}
           </span>
-          <span style={{ font: mono(700, 14), color: C.accent }}>
+          <span style={{ font: mono(700, TYPE.name), color: C.accent }}>
             {m.unit_percent({ percent: app.arrivalTankPct })}
           </span>
         </div>
@@ -343,7 +389,7 @@ function TankForm() {
           aria-valuetext={m.unit_percent({ percent: app.arrivalTankPct })}
           style={{ width: '100%', cursor: 'pointer' }}
         />
-        <div style={{ fontSize: 11.5, color: C.mut, marginTop: 4 }}>
+        <div style={{ fontSize: TYPE.fact, color: C.mut, marginTop: 4 }}>
           {m.route_arrival_tank_hint({
             litres: litresLabel((app.tank * app.arrivalTankPct) / 100),
           })}
@@ -363,7 +409,7 @@ function TankForm() {
           gap: 12,
         }}
       >
-        <div style={{ flex: 1, fontSize: 12.5, color: C.mut, lineHeight: 1.45 }}>
+        <div style={{ flex: 1, fontSize: TYPE.text, color: C.mut, lineHeight: 1.45 }}>
           {m.route_settings_recap({ tank })}
         </div>
         <ActionPill onClick={() => app.go('settings')} label={m.route_settings_link()} />
@@ -378,7 +424,7 @@ function RouteError() {
   const app = useApp();
   return (
     <div style={{ padding: '40px 22px', textAlign: 'center' }}>
-      <div style={{ fontSize: 13.5, color: C.mut, lineHeight: 1.5 }}>
+      <div style={{ fontSize: TYPE.text, color: C.mut, lineHeight: 1.5 }}>
         {app.routeState.geometryError ?? m.ribbon_error_fallback()}
       </div>
       <div style={{ display: 'flex', justifyContent: 'center', marginTop: 14 }}>
@@ -412,40 +458,26 @@ function RouteLead({
       onClick={onTank}
       title={m.route_start_tank()}
       style={{
-        position: 'absolute',
-        top: -15,
-        right: 0,
+        position: 'relative',
+        flexShrink: 0,
         height: 44,
+        margin: '-15px 0',
         display: 'flex',
         alignItems: 'center',
         cursor: 'pointer',
       }}
     >
-      <span
-        style={{
-          height: 28,
-          boxSizing: 'border-box',
-          display: 'flex',
-          alignItems: 'center',
-          padding: '0 12px',
-          borderRadius: CHIP_RADIUS,
-          background: C.surface2,
-          border: `1px solid ${C.border12}`,
-          color: C.body,
-          fontSize: 12,
-          fontWeight: 600,
-          whiteSpace: 'nowrap',
-        }}
-      >
+      <span style={chipStyle('small')}>
         {m.route_tank_chip({ percent: app.startTankPct })}
       </span>
     </button>
   );
 
   const kickerLine = (text: string, recommended = false) => (
-    <div style={{ ...kicker(), display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
+    <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
       {recommended && <LogoGlyph size={15} color={C.ink} />}
-      {text}
+      <div style={{ ...kicker(), flex: 1, minWidth: 0 }}>{text}</div>
+      {phase === 'ready' && tankChip}
     </div>
   );
 
@@ -462,19 +494,17 @@ function RouteLead({
       const detourMin = analysis.detourMinById[first.station.id] ?? first.station.detourMin;
       const closed = analysis.hoursAtArrivalById[first.station.id]?.status.open === false;
       return (
-        <div style={{ position: 'relative' }}>
-          {tankChip}
+        <div>
           {kickerLine(
-            count > 1
-              ? m.ribbon_plan_stop_index({ index: 1, count })
-              : m.ribbon_recommended_stop(),
+            planStopLabel(first.role, 0, count),
             true,
           )}
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-            <div style={{ flex: 1, minWidth: 0 }}>
+          {/* The base is in the text's own size: enlarged, the price goes under */}
+          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '4px 12px' }}>
+            <div style={{ flex: '1 1 10em', minWidth: 0 }}>
               <div
                 style={{
-                  fontSize: 17,
+                  fontSize: TYPE.lead,
                   fontWeight: 700,
                   color: C.ink,
                   overflow: 'hidden',
@@ -486,14 +516,16 @@ function RouteLead({
               </div>
               <div
                 data-testid="route-lead-where"
-                style={{ fontSize: 13, color: C.body, marginTop: 2 }}
+                style={{ fontSize: TYPE.text, color: C.body, marginTop: 2 }}
               >
                 {m.ribbon_km_marker({ km: Math.round(first.station.kmAlong) })} ·{' '}
                 {detourLabel(detourMin)} ·{' '}
                 {closed ? (
                   <span style={{ color: C.warn, fontWeight: 700 }}>{m.ribbon_closed_short()}</span>
-                ) : (
+                ) : first.stop.purchasedLitres > 0 ? (
                   m.ribbon_litres_short({ litres: litresLabel(first.stop.purchasedLitres) })
+                ) : (
+                  m.ribbon_plan_buy_none()
                 )}
               </div>
             </div>
@@ -501,7 +533,7 @@ function RouteLead({
               <div
                 data-testid="route-lead-price"
                 style={{
-                  font: mono(700, 22),
+                  font: mono(700, TYPE.title),
                   color: isOldPrice(price, app.fuel, app.hoursAt)
                     ? C.mut
                     : priceInk[routeStationTier(app, first.station)],
@@ -510,6 +542,7 @@ function RouteLead({
               >
                 {fmtPrice(price?.value)} €
               </div>
+              <PriceNote price={price} />
               {gap != null && (
                 <div data-testid="route-lead-tag" style={priceTag}>
                   {m.sheet_row_delta({ delta: fmtPrice(gap) })}
@@ -523,15 +556,14 @@ function RouteLead({
     if (plan?.status === 'direct' || plan?.status === 'infeasible') {
       const infeasible = plan.status === 'infeasible';
       return (
-        <div style={{ position: 'relative' }}>
-          {tankChip}
+        <div>
           {kickerLine(m.ribbon_header())}
-          <div style={{ fontSize: 17, fontWeight: 700, color: C.ink }}>
+          <div style={{ fontSize: TYPE.lead, fontWeight: 700, color: C.ink }}>
             {app.routeState.endpoints.from} → {app.routeState.endpoints.to}
           </div>
           <div
             style={{
-              fontSize: 12,
+              fontSize: TYPE.fact,
               color: infeasible ? C.warn : C.accent,
               fontWeight: 700,
               marginTop: 2,
@@ -546,15 +578,14 @@ function RouteLead({
     // and corridor commits, labelled with the endpoints the geometry was
     // computed for (a recompute keeps the previous trip under its own labels).
     return (
-      <div style={{ position: 'relative' }}>
-        {tankChip}
+      <div>
         {kickerLine(m.ribbon_header())}
-        <div style={{ fontSize: 17, fontWeight: 700, color: C.ink }}>
+        <div style={{ fontSize: TYPE.lead, fontWeight: 700, color: C.ink }}>
           {route ? app.routeState.endpoints.from : routeFromLabel(app)} →{' '}
           {route ? app.routeState.endpoints.to : routeToLabel(app)}
         </div>
         {route && (
-          <div style={{ fontSize: 12, color: C.mut, marginTop: 2 }}>
+          <div style={{ fontSize: TYPE.fact, color: C.mut, marginTop: 2 }}>
             {m.ribbon_distance_duration({
               km: Math.round(route.distanceKm),
               duration: durationLabel(route.durationMin),
@@ -572,10 +603,10 @@ function RouteLead({
     return (
       <div>
         {kickerLine(m.route_setup_title())}
-        <div style={{ fontSize: 17, fontWeight: 700, color: C.ink }}>
+        <div style={{ fontSize: TYPE.lead, fontWeight: 700, color: C.ink }}>
           {routeFromLabel(app)} → {routeToLabel(app)}
         </div>
-        <div style={{ fontSize: 12, color: C.mut, marginTop: 2 }}>
+        <div style={{ fontSize: TYPE.fact, color: C.mut, marginTop: 2 }}>
           {m.ribbon_departure_tank({ percent: app.startTankPct, km: analysis.limitKm })}
         </div>
       </div>
@@ -589,7 +620,7 @@ function RouteLead({
         <FuelButton style={tripFuelStyle} />
       </div>
       {phase === 'error' ? (
-        <div style={{ fontSize: 13.5, color: C.warn }}>
+        <div style={{ fontSize: TYPE.text, color: C.warn }}>
           {app.routeState.geometryError ?? m.ribbon_error_fallback()}
         </div>
       ) : (
@@ -608,6 +639,53 @@ function RouteLead({
           <RoutePrefChips />
         </div>
       )}
+    </div>
+  );
+}
+
+/** What the phone's sheet holds, which starts where a station page left it */
+function SheetBody({
+  scrollerRef,
+  gestures,
+  startAt = 0,
+  children,
+}: {
+  scrollerRef: RefObject<HTMLDivElement>;
+  gestures: SheetGestures;
+  startAt?: number;
+  children: ReactNode;
+}) {
+  useLayoutEffect(() => {
+    const scroller = scrollerRef.current;
+    if (!scroller || !startAt) return;
+    // It scrolls once the sheet has given it a height
+    const ro = new ResizeObserver(() => {
+      if (!scroller.clientHeight) return;
+      scroller.scrollTop = startAt;
+      ro.disconnect();
+    });
+    ro.observe(scroller);
+    return () => ro.disconnect();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  return (
+    <div
+      ref={scrollerRef}
+      {...gestures}
+      onClick={(e) => {
+        const row = e.target instanceof Element && e.target.closest('[data-opens-station]');
+        if (row) keepListPlace('trip', e.currentTarget.scrollTop);
+      }}
+      data-testid="route-sheet-body"
+      style={{
+        flex: 1,
+        minHeight: 0,
+        overflowY: 'auto',
+        overscrollBehavior: 'contain',
+        WebkitOverflowScrolling: 'touch',
+      }}
+    >
+      {children}
     </div>
   );
 }
@@ -643,7 +721,10 @@ export default function RouteScreen() {
   const stageRef = useRef<HTMLDivElement>(null);
   const [stageH, setStageH] = useState(0);
   const [sheetInset, setSheetInset] = useState(0);
-  const [sheetOpen, setSheetOpen] = useState(false);
+  // Open on the way back from a station picked in the sheet
+  const [returnPlace] = useState(() => listPlace('trip'));
+  const [sheetOpen, setSheetOpen] = useState(returnPlace != null);
+  useEffect(forgetListPlace, []);
 
   useLayoutEffect(() => {
     const el = stageRef.current;
@@ -772,6 +853,7 @@ export default function RouteScreen() {
 
   return (
     <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
+      {app.screen !== 'detail' && <h1 className="sr-only">{m.route_setup_title()}</h1>}
       {/* One polite region for the whole pipeline, whole catalog sentences,
           announced once per stage transition. Focus never moves. */}
       <div className="sr-only" role="status" aria-live="polite">
@@ -792,12 +874,12 @@ export default function RouteScreen() {
       </div>
       <div
         ref={stageRef}
+        className="map-stage"
         style={{
           position: 'relative',
           flex: 1,
           minWidth: 0,
           minHeight: 0,
-          overflow: 'hidden',
           background: C.mapBg,
         }}
       >
@@ -903,20 +985,9 @@ export default function RouteScreen() {
               </div>
             )}
             body={(scrollerRef, gestures) => (
-              <div
-                ref={scrollerRef}
-                {...gestures}
-                data-testid="route-sheet-body"
-                style={{
-                  flex: 1,
-                  minHeight: 0,
-                  overflowY: 'auto',
-                  overscrollBehavior: 'contain',
-                  WebkitOverflowScrolling: 'touch',
-                }}
-              >
+              <SheetBody scrollerRef={scrollerRef} gestures={gestures} startAt={returnPlace?.scrollTop}>
                 {content}
-              </div>
+              </SheetBody>
             )}
             footer={
               footerCta ? <div style={{ padding: '4px 16px 14px' }}>{footerCta}</div> : undefined

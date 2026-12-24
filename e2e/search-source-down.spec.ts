@@ -1,4 +1,4 @@
-import { test, expect, gotoMap, GEOPF_ADDRESS, GEOPF_POI } from './fixtures'
+import { test, expect, gotoMap, phoneOnly, GEOPF_ADDRESS, GEOPF_POI } from './fixtures'
 
 // A geocoder that is down used to look exactly like a search that matched
 // nothing there: the rows of the sources that did answer were shown alone, and
@@ -86,11 +86,50 @@ test('a list one source is missing from says so', async ({ page }) => {
     'Some sources did not answer: the list may be incomplete.',
   )
 
-  // Above the rows: read without scrolling past a dozen suggestions, and on a
-  // phone never behind the keyboard's accessory bar.
   const notice = await page.getByTestId('search-incomplete').boundingBox()
   const row = await page.getByRole('button', { name: 'Directions to Bayonne' }).boundingBox()
-  expect(notice!.y + notice!.height).toBeLessThanOrEqual(row!.y)
+  expect(notice!.y).toBeGreaterThanOrEqual(row!.y + row!.height)
+})
+
+test.describe('phone', () => {
+  phoneOnly('only a phone keyboard hides the end of the list')
+
+  // Under a dozen rows, the notice is read without scrolling to the last one
+  test('a long list keeps its notice above the keyboard', async ({ page }) => {
+    const features = Array.from({ length: 12 }, (_, i) => ({
+      geometry: { coordinates: [-1.4756, 43.4929] },
+      properties: { label: `${i + 1} rue de Bayonne`, context: '64', type: 'housenumber' },
+    }))
+    await page.setViewportSize({ width: 411, height: 791 })
+    await page.route(GEOPF_ADDRESS, (route) =>
+      route.fulfill({ json: { type: 'FeatureCollection', features } }),
+    )
+    await page.route(GEOPF_POI, (route) => route.fulfill(DOWN))
+    await search(page, 'Bayonne')
+    const notice = page.getByTestId('search-incomplete')
+    await expect(notice).toBeVisible({ timeout: 10_000 })
+
+    await page.evaluate(() => {
+      const viewport = window.visualViewport!
+      Object.defineProperty(viewport, 'height', { get: () => 435 })
+      viewport.dispatchEvent(new Event('resize'))
+    })
+    const bottom = async (of: typeof notice) => {
+      const box = (await of.boundingBox())!
+      return Math.round(box.y + box.height)
+    }
+    await expect.poll(() => bottom(notice)).toBe(435)
+    // Nothing of the list shows under it, in what the browser leaves unannounced
+    expect(
+      await page.evaluate(() => document.elementFromPoint(200, 460)?.closest('[data-place-line]')),
+    ).toBeNull()
+
+    // At the end of the list it lets the last row go
+    const list = page.getByTestId('search-suggestions')
+    await list.evaluate((el) => el.scrollTo({ top: el.scrollHeight }))
+    const top = (await notice.boundingBox())!.y
+    expect(await bottom(page.getByTestId('place-row').last())).toBeLessThanOrEqual(top)
+  })
 })
 
 test('a complete list carries no notice', async ({ page }) => {
@@ -170,18 +209,19 @@ test.describe('several countries', () => {
     })
     await search(page, 'Bayonne')
 
-    // Same slot as the failure notice: above the rows already landed
     await expect(page.getByTestId('search-waiting')).toHaveText('Waiting for: Andorra.', {
       timeout: 10_000,
     })
     const notice = await page.getByTestId('search-waiting').boundingBox()
-    const row = await page.getByRole('button', { name: 'Directions to Bayonne' }).boundingBox()
-    expect(notice!.y + notice!.height).toBeLessThanOrEqual(row!.y)
+    const first = page.getByRole('button', { name: 'Directions to Bayonne' })
+    const row = await first.boundingBox()
+    expect(notice!.y).toBeGreaterThanOrEqual(row!.y + row!.height)
 
     release()
     await expect(page.getByRole('status', { name: 'Searching…' })).toHaveCount(0)
     await expect(page.getByTestId('search-waiting')).toHaveCount(0)
     await expect(page.getByTestId('search-incomplete')).toHaveCount(0)
-    await expect(page.getByRole('button', { name: 'Directions to Bayonne' })).toBeVisible()
+    // A finger on its way to a row still finds it there
+    expect(await first.boundingBox()).toEqual(row)
   })
 })

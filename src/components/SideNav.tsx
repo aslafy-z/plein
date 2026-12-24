@@ -1,11 +1,13 @@
 import type { CSSProperties, ReactNode } from 'react';
-import { C } from '../theme';
+import { C, TYPE } from '../theme';
+import CrossIcon from './CrossIcon';
 import { APP_VERSION } from '../lib/appUpdate';
 import { m } from '../paraglide/messages.js';
 import { LogoGlyph, Wordmark } from './Logo';
 import LocateIcon from './LocateIcon';
 import { UnreadDot, WhatsNewGlyph } from './WhatsNewButton';
 import { geoNoticeLabel } from '../lib/labels';
+import { askToInstall, dismissInstallBanner, useInstallBanner } from '../state/installOffer';
 import { selectGeoNotice, useApp } from '../state/store';
 import { TABS, TabIcon, stationPageOnRoute, tabIsActive, tabLabel, tabTarget } from './NavBar';
 
@@ -20,7 +22,7 @@ const itemStyle: CSSProperties = {
   width: 76,
   height: 58,
   borderRadius: 14,
-  fontSize: 11.5,
+  fontSize: TYPE.caps,
   lineHeight: 1.1,
   cursor: 'pointer',
   transition: 'background .25s var(--ease-snap), color .25s var(--ease-snap)',
@@ -71,13 +73,12 @@ function Notice({
             right: 0,
             width: 24,
             height: 24,
-            color: C.mut,
-            fontSize: 11,
-            fontWeight: 700,
+            display: 'grid',
+            placeItems: 'center',
             cursor: 'pointer',
           }}
         >
-          ✕
+          <CrossIcon color={C.mut} size={10} />
         </button>
       )}
     </div>
@@ -97,6 +98,7 @@ export default function SideNav() {
   const app = useApp();
 
   const geoNotice = selectGeoNotice(app);
+  const installDue = useInstallBanner();
   // A station page opens inside one of the tabs, which stays lit
   const shown =
     app.screen !== 'detail'
@@ -212,14 +214,14 @@ export default function SideNav() {
           />
         )}
 
-        {app.installBannerVisible && (
+        {installDue && (
           <Notice
             icon={<InstallIcon />}
             word={m.nav_install()}
             sentence={m.install_pitch()}
             color={C.accent}
-            onClick={() => app.promptInstall()}
-            onDismiss={() => app.dismissInstallBanner()}
+            onClick={() => void askToInstall()}
+            onDismiss={dismissInstallBanner}
             dismissAria={m.install_dismiss_aria()}
           />
         )}
@@ -227,7 +229,7 @@ export default function SideNav() {
         <div
           style={{
             width: 76,
-            fontSize: 9.5,
+            fontSize: TYPE.note,
             color: C.mut,
             textAlign: 'center',
             overflowWrap: 'anywhere',

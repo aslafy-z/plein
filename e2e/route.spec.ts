@@ -1,4 +1,4 @@
-import { test, expect, gotoMap, openRouteSheet, pickRoutePlace, tripForm } from './fixtures'
+import { test, expect, closeRouteSheet, gotoMap, openRouteSheet, pickRoutePlace, tripForm } from './fixtures'
 
 // A 20 % departure tank forces a plan on the Toulouse → Bordeaux demo
 // corridor, so the whole flow — plan card, tour, fiche, history — has a
@@ -47,6 +47,8 @@ test('route comparison: map-first shell, tour, station detail and history', asyn
   const stop = page.getByTestId('plan-stop')
   await stop.getByRole('button', { name: /^Keep this stop: / }).click()
   await expect(stop.getByRole('button', { name: /^Kept: / })).toHaveText('Kept')
+  await expect(stop).toContainText('Chosen stop')
+  await expect(page.getByText('Recommended stop')).toHaveCount(0)
   await expect(startTrip).toHaveText('Start the trip · 1 stop')
   await page.evaluate(() => {
     const w = window as unknown as { __opened: string[] }
@@ -99,4 +101,46 @@ test('a trip dropped by another avoid option does not come back with Back', asyn
   await expect(page).toHaveURL(/x=toll/)
   await expect(page.getByRole('button', { name: 'Compare the stations along the route' })).toBeVisible()
   await expect(page.getByTestId('route-start-trip')).toHaveCount(0)
+})
+
+test('another vehicle asks for the trip to be computed again', async ({ page }) => {
+  await page.goto('/route/results?d=44.8378,-0.5792&dl=Bordeaux')
+  const trip = page.getByTestId('route-start-trip')
+  await expect(trip).toBeVisible({ timeout: 30_000 })
+  const choose = async (vehicle: string) => {
+    await page.getByRole('button', { name: 'Settings', exact: true }).click()
+    await page.getByRole('button', { name: vehicle, exact: true }).click()
+    await page.getByRole('button', { name: 'Route', exact: true }).click()
+  }
+
+  // The one already chosen changes nothing
+  await choose('Car')
+  await expect(trip).toBeVisible()
+
+  await choose('Motorcycle')
+  await expect(page.getByRole('button', { name: 'Compare the stations along the route' })).toBeVisible()
+  await expect(trip).toHaveCount(0)
+})
+
+test.describe('with a full tank', () => {
+  test.use({
+    seed: {
+      sourceId: 'demo',
+      onboarded: true,
+      lastFix: { lat: 43.6047, lng: 1.4442 },
+      startTankPct: 100,
+    },
+  })
+
+  test('a stop added without need says there is nothing to buy', async ({ page }) => {
+    await page.goto('/route/results?d=44.8378,-0.5792&dl=Bordeaux')
+    await expect(page.getByTestId('route-start-trip')).toBeVisible({ timeout: 30_000 })
+    await openRouteSheet(page)
+    await page.getByRole('button', { name: /^Add .+ to the trip$/ }).first().click()
+
+    await expect(page.getByTestId('plan-stop')).toContainText('nothing to buy')
+    await closeRouteSheet(page)
+    await expect(page.getByText('Chosen stop').first()).toBeVisible()
+    await expect(page.getByText(/≈ 0\.0\sL/)).toHaveCount(0)
+  })
 })

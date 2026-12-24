@@ -77,7 +77,12 @@ export const EXTRA_PRODUCT_IDS: ExtraProductId[] = [
 ];
 
 export interface FuelPrice {
-  value: number; // €/L
+  /** €/L, what the driver pays: a loyalty discount entered in Settings is off */
+  value: number;
+  /** €/L on the station's sign, only where `value` has a discount taken off */
+  listed?: number;
+  /** The highest price the law allows, not one the station published */
+  maximum?: true;
   updatedAt?: string; // ISO timestamp
 }
 
@@ -214,6 +219,18 @@ export interface StationsFetchOptions {
   onPartial?: (stations: Station[], coveredRadiusKm: number) => void;
 }
 
+/** What a query by id can be asked and can report */
+export interface StationsByIdOptions extends Pick<StationsFetchOptions, 'lowPriority'> {
+  /**
+   * Asks for names and brands too, which cost a source more than the prices.
+   * Called with the stations before they have them.
+   */
+  onUnbranded?: (stations: Station[]) => void;
+}
+
+/** What a route query can report; the rest only makes sense for a disc */
+export type RouteFetchOptions = Pick<StationsFetchOptions, 'onMissing' | 'onFetchedAt'>;
+
 export interface StationsProvider {
   readonly id: DataSourceId;
   readonly capabilities: SourceCapabilities;
@@ -223,7 +240,7 @@ export interface StationsProvider {
   getStationsAlong(
     polyline: GeoPoint[],
     corridorKm: number,
-    opts?: Pick<StationsFetchOptions, 'onMissing'>,
+    opts?: RouteFetchOptions,
   ): Promise<Station[]>;
   /**
    * Stations by exact id, for a source that can answer cheaper than any geo
@@ -234,7 +251,7 @@ export interface StationsProvider {
    * cannot express are ignored, and a station missing upstream is simply
    * absent from the result.
    */
-  getStationsByIds?(ids: readonly string[], opts?: StationsFetchOptions): Promise<Station[]>;
+  getStationsByIds?(ids: readonly string[], opts?: StationsByIdOptions): Promise<Station[]>;
 }
 
 /**
@@ -257,12 +274,12 @@ export interface GeocodeResult {
    * Portuguese one an OSM district, so the country is the app's own word and
    * belongs to the catalog.
    */
-  country?: 'ad' | 'pt';
+  country?: 'ad' | 'pt' | 'lu';
   kind: PlaceKind;
 }
 
 /** A national source of the merged search — what a notice can name */
-export type GeocodeCountry = 'fr' | 'es' | 'ad' | 'pt';
+export type GeocodeCountry = 'fr' | 'es' | 'ad' | 'pt' | 'lu';
 
 export interface GeocodeSearchOptions {
   /**
@@ -362,7 +379,7 @@ export class TravelMatrixUnsupportedError extends Error {
 }
 
 // ── Source selection ─────────────────────────────────────────────────────────
-export type DataSourceId = 'auto' | 'fr' | 'es' | 'ad' | 'pt' | 'demo';
+export type DataSourceId = 'auto' | 'fr' | 'es' | 'ad' | 'pt' | 'lu' | 'demo';
 
 export interface ProviderBundle {
   stations: StationsProvider;

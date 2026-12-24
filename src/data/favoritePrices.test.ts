@@ -96,6 +96,14 @@ describe('favoritePrices store', () => {
     expect(entries.get('fr-1')?.fetchedAt).toBe(5_000);
   });
 
+  it('lets a refresh replace a price stamped by a clock that was ahead', async () => {
+    const mod = await freshModule(memoryStore());
+    const ids = new Set(['fr-1']);
+    mod.recordFavoritePrices(ids, [station('fr-1', 1.5)], Date.now() + 30 * 24 * 3_600_000);
+    mod.recordFavoritePrices(ids, [station('fr-1', 1.9)], Date.now());
+    expect((await mod.readFavoritePrices(['fr-1'])).get('fr-1')?.prices.diesel?.value).toBe(1.9);
+  });
+
   it('drops an entry past the hard age ceiling instead of painting it', async () => {
     const mod = await freshModule(memoryStore());
     const { MAX_CACHE_AGE_MS } = await import('./stationsCache');

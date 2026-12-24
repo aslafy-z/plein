@@ -5,7 +5,7 @@
 # Plein.
 
 **El dipòsit ple al preu just** — trobeu les benzineres més barates al vostre
-voltant i al llarg dels vostres trajectes, a França, Espanya, Andorra i Portugal.
+voltant i al llarg dels vostres trajectes, a França, Espanya, Andorra, Portugal i Luxemburg.
 
 [English](README.md) · [Français](README.fr.md) · [Español](README.es.md) · **Català** · [Português](README.pt.md)
 
@@ -13,7 +13,7 @@ voltant i al llarg dels vostres trajectes, a França, Espanya, Andorra i Portuga
 
 [![Llicència MIT](https://img.shields.io/badge/llic%C3%A8ncia-MIT-3ddc84?labelColor=0f1a14)](LICENSE)
 [![PWA](https://img.shields.io/badge/PWA-instal%C2%B7lable-3ddc84?labelColor=0f1a14)](#-ús)
-[![Dades](https://img.shields.io/badge/dades-%F0%9F%87%AB%F0%9F%87%B7%20Fran%C3%A7a%20%C2%B7%20%F0%9F%87%AA%F0%9F%87%B8%20Espanya%20%C2%B7%20%F0%9F%87%A6%F0%9F%87%A9%20Andorra%20%C2%B7%20%F0%9F%87%B5%F0%9F%87%B9%20Portugal-blue?labelColor=0f1a14)](#-fonts-de-dades)
+[![Dades](https://img.shields.io/badge/dades-%F0%9F%87%AB%F0%9F%87%B7%20Fran%C3%A7a%20%C2%B7%20%F0%9F%87%AA%F0%9F%87%B8%20Espanya%20%C2%B7%20%F0%9F%87%A6%F0%9F%87%A9%20Andorra%20%C2%B7%20%F0%9F%87%B5%F0%9F%87%B9%20Portugal%20%C2%B7%20%F0%9F%87%B1%F0%9F%87%BA%20Luxemburg-blue?labelColor=0f1a14)](#-fonts-de-dades)
 [![React 18](https://img.shields.io/badge/React-18-61dafb?labelColor=0f1a14&logo=react)](https://react.dev)
 [![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6?labelColor=0f1a14&logo=typescript)](https://www.typescriptlang.org)
 [![Leaflet](https://img.shields.io/badge/Leaflet-1.9-199900?labelColor=0f1a14)](https://leafletjs.com)
@@ -33,10 +33,10 @@ voltant i al llarg dels vostres trajectes, a França, Espanya, Andorra i Portuga
 ## ✨ Funcionalitats
 
 - 🗺️ **Mapa de preus en directe**: les benzineres al vostre voltant, amb xinxetes acolorides de la més barata (verd) a la més cara (taronja).
-- 🇫🇷🇪🇸🇦🇩🇵🇹 **Quatre països, un sol mapa**: els fluxos oficials de França, Espanya, Andorra i Portugal, perquè els proveïments a la frontera es comparin d'un cop d'ull.
-- 📋 **La millor tria de debò**: el combustible cremat en el desviament també compta, i una estació més propera pot guanyar la més barata.
+- 🇫🇷🇪🇸🇦🇩🇵🇹🇱🇺 **Cinc països, un sol mapa**: els fluxos oficials de França, Espanya, Andorra, Portugal i Luxemburg, perquè els proveïments a la frontera es comparin d'un cop d'ull.
+- 📋 **La millor tria de debò**: el combustible cremat en el desviament també compta, i una estació més propera pot guanyar la més barata. Els vostres descomptes de fidelitat també compten.
 - 🛣️ **Un pla de proveïment per al viatge**: on parar, quants litres i a quin preu, amb tres estratègies, i quant en queda en arribar.
-- 🔎 **Cerca de llocs**: ciutats, adreces i punts d'interès als quatre països.
+- 🔎 **Cerca de llocs**: ciutats, adreces i punts d'interès als cinc països.
 - ⛽ **Tots els combustibles, tots els filtres**: Dièsel, SP95/98, E10, E85 i GLP, filtrats per radi, marca, serveis i AdBlue.
 - 🏷️ **Marques i horaris reals**: noms i logotips de les dades oficials i d'OpenStreetMap, horaris d'obertura, sortidors esgotats i frescor dels preus.
 - ⭐ **Preferides i enllaços**: les vostres estacions al preu del dia, i cada mapa o trajecte es reobre des del seu URL.
@@ -90,7 +90,15 @@ Cada país aporta els seus propis fluxos oficials de preus i de geocodificació,
 | Preus dels carburants i marques | [Preços dos combustíveis](https://precoscombustiveis.dgeg.gov.pt) (DGEG, Direção-Geral de Energia e Geologia); el flux aporta la marca (*marca*) però no els horaris ni l'E10, i només cobreix el continent (les Açores i Madeira tenen el seu propi règim) | Dados abertos |
 | Geocodificació i autocompleció | [Photon](https://photon.komoot.io) (instància pública de Komoot, índex OpenStreetMap), limitat al Portugal continental (el país no publica cap geocodificador d'adreces sense clau) | ODbL |
 
-### Comuns als quatre països
+### 🇱🇺 Luxemburg
+
+| Dada | Font | Llicència |
+| --- | --- | --- |
+| Preus dels carburants | [LUSTAT](https://lustat.statec.lu) (STATEC): l'Estat fixa un preu màxim per carburant per a tot el país, mostrat a cada benzinera amb la menció «preu màxim» | CC0 |
+| Benzineres | [OpenStreetMap](https://www.openstreetmap.org/) (llista estàtica generada), sense horaris tret que la benzinera sigui sempre oberta | ODbL |
+| Geocodificació i autocompleció | [Photon](https://photon.komoot.io), limitat a Luxemburg | ODbL |
+
+### Comuns als cinc països
 
 | Dada | Font | Llicència |
 | --- | --- | --- |
@@ -98,6 +106,8 @@ Cada país aporta els seus propis fluxos oficials de preus i de geocodificació,
 | Mapes base | Tessel·les vectorials d'[OpenFreeMap](https://openfreemap.org), sense clau d'API, estil Positron / Dark Matter segons el tema (tessel·les ràster d'OpenStreetMap com a recurs si OpenFreeMap no respon o el dispositiu no té WebGL) | © [OpenMapTiles](https://openmaptiles.org) · © col·laboradors d'[OpenStreetMap](https://www.openstreetmap.org/copyright) · colors de l'estil fosc © [CARTO](https://carto.com/attributions) (CC BY 4.0) |
 
 L'app no té **cap backend**: el navegador consulta directament aquests serveis públics. Sense connexió o amb un flux caigut, conserva les últimes estacions carregades amb un bàner que ho indica, i ho torna a provar quan torna la connexió. Quan el geocodificador d'un país no respon, Photon el substitueix; si també falla, la cerca indica quins països falten.
+
+**La teva posició** arriba arrodonida a aquests serveis: a 1 km aproximadament per als preus francesos, per província o districte per als espanyols i portuguesos, a uns 10 m per a les rutes. Els llocs cercats arriben tal qual als geocodificadors, i el mapa demana les tessel·les en pantalla. L'app no en recull res.
 
 ## 🛠️ Construït amb
 
@@ -109,4 +119,4 @@ Els informes d'errors, les traduccions i les pull requests són benvinguts: [CON
 
 ## 📄 Llicència
 
-Codi sota llicència [MIT](LICENSE) © Zadkiel Aharonian. Les dades mostrades continuen subjectes a les llicències dels seus productors (Licence Ouverte per a les dades públiques franceses, datos abiertos del MITECO per als preus espanyols, © Govern d'Andorra per a Andorra, dados abertos de la DGEG per als preus portuguesos, ODbL per a OpenStreetMap). Les tipografies **Archivo** i **Spline Sans Mono** de `public/fonts/` estan sota la [SIL Open Font License 1.1](public/fonts/) (vegeu-hi els fitxers `*-OFL.txt`).
+Codi sota llicència [MIT](LICENSE) © Zadkiel Aharonian. Les dades mostrades continuen subjectes a les llicències dels seus productors (Licence Ouverte per a les dades públiques franceses, datos abiertos del MITECO per als preus espanyols, © Govern d'Andorra per a Andorra, dados abertos de la DGEG per als preus portuguesos, CC0 per als preus luxemburguesos, ODbL per a OpenStreetMap). Les tipografies **Archivo** i **Spline Sans Mono** de `public/fonts/` estan sota la [SIL Open Font License 1.1](public/fonts/) (vegeu-hi els fitxers `*-OFL.txt`).

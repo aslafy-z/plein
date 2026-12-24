@@ -26,6 +26,9 @@ const TYPES: Record<string, string> = {
 export async function serveBuild() {
   if (!existsSync(join(DIST, 'index.html'))) throw new Error('dist/ is missing: npm run build')
   let root = DIST
+  // As the host sends it, so that a spec fails on what it would break
+  const policy = /^\s*Content-Security-Policy:\s*(.+)$/m.exec(readFileSync(join(DIST, '_headers'), 'utf8'))?.[1]
+  if (!policy) throw new Error('dist/_headers has no Content-Security-Policy')
   const temporary: string[] = []
   const state = {
     /** The host does not answer at all */
@@ -42,6 +45,7 @@ export async function serveBuild() {
     const asked = join(root, path)
     const file = existsSync(asked) && statSync(asked).isFile() ? asked : join(root, 'index.html')
     res.writeHead(200, {
+      'content-security-policy': policy,
       'content-type': TYPES[extname(file)] ?? 'application/octet-stream',
       'cache-control': path.startsWith('/assets/')
         ? 'public, max-age=31536000, immutable'
@@ -55,8 +59,8 @@ export async function serveBuild() {
     url: `http://localhost:${(server.address() as AddressInfo).port}`,
     state,
     /**
-     * Deploys a next version: the same app under other file names, the previous
-     * ones gone. That is all a deploy changes for the browser, without the
+     * Deploys a next version: the same app under another version and other file
+     * names, the previous ones gone. That is all a deploy changes for the browser, without the
      * thirty seconds of a second build.
      */
     deployNext() {
@@ -65,13 +69,15 @@ export async function serveBuild() {
       cpSync(DIST, next, { recursive: true })
       const assets = join(next, 'assets')
       const names = readdirSync(assets)
+      const { version } = JSON.parse(readFileSync(join(next, 'version.json'), 'utf8')) as { version: string }
       const renamed = (name: string) => name.replace(/(\.[^.]+)$/, 'next$1')
       for (const dir of [next, assets]) {
         for (const name of readdirSync(dir)) {
-          if (!/\.(html|js|mjs|css)$/.test(name)) continue
+          if (!/\.(html|js|json|mjs|css)$/.test(name)) continue
           const file = join(dir, name)
           const text = readFileSync(file, 'utf8')
-          writeFileSync(file, names.reduce((t, n) => t.replaceAll(n, renamed(n)), text))
+          const moved = names.reduce((t, n) => t.replaceAll(n, renamed(n)), text)
+          writeFileSync(file, moved.replaceAll(version, `${version}-next`))
         }
       }
       for (const name of names) renameSync(join(assets, name), join(assets, renamed(name)))

@@ -6,7 +6,7 @@
 import { IS_DEV } from '../../lib/env';
 import { enrichWithBrands, fuelPoisAlong, fuelPoisNear, LINK_KM, type FuelPoi } from './osmBrands';
 import type { GeoPoint } from '../../lib/geo';
-import { haversineKm, nearestOnPolyline, samplePolyline } from '../../lib/geo';
+import { haversineKm, nearestOnPolyline, samplePolyline, roundPoint } from '../../lib/geo';
 import type { DayHours, StationHours } from '../../lib/hours';
 import { titleCase } from '../../lib/text';
 import type {
@@ -16,6 +16,7 @@ import type {
   ServiceTag,
   SourceCapabilities,
   Station,
+  StationsByIdOptions,
   StationsFetchOptions,
   StationsProvider,
 } from '../types';
@@ -29,7 +30,15 @@ const ENDPOINT = DATASET + '/records';
 const EXPORT_ENDPOINT = DATASET + '/exports/json';
 
 const PAGE = 100;
-const NEAR_CAP = 300;
+/** Rows asked page by page when the export does not answer */
+const PAGED_CAP = 300;
+/**
+ * The zone asked for is centred on a coarser point, and wider by more than the
+ * rounding can move it: the feed never gets the exact position. The stations
+ * of the real zone are picked here.
+ */
+const ASKED_DECIMALS = 2;
+const ASKED_MARGIN_KM = 1;
 const TIMEOUT_MS = 9000;
 
 // ── Corridor fetch ───────────────────────────────────────────────────────────
@@ -537,15 +546,15 @@ async function fetchPage(url: string, lowPriority = false): Promise<unknown[]> {
 }
 
 /**
- * The columns `parseRecord` reads — an export carries only these, which more
- * than halves the payload (the flux repeats every price and every shortage in
- * four or five derived columns).
+ * The columns an export carries: what `parseRecord` needs, once. The flux
+ * repeats every price and every shortage in four or five derived columns.
+ * `geom` and `prix`, which `parseRecord` also reads, say what `latitude`,
+ * `longitude` and the price columns do, and weigh a quarter of the answer.
  */
 const EXPORT_COLUMNS = [
   'id',
   'latitude',
   'longitude',
-  'geom',
   'cp',
   'pop',
   'adresse',
@@ -553,7 +562,6 @@ const EXPORT_COLUMNS = [
   'horaires',
   'horaires_automate_24_24',
   'services',
-  'prix',
   ...FUEL_COLS.flatMap(([, priceCol, updatedCol]) => [priceCol, updatedCol]),
   // The raw `rupture` list is only read where these columns are absent
   ...OUTAGE_COL.flatMap(([, col]) => [`${col}_rupture_type`, `${col}_rupture_debut`]),
@@ -574,20 +582,24 @@ const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, 
 
 /**
  * Every row matching `where`, in one answer. Transport failures, timeouts,
- * 429 and 5xx are retried once; any other refusal is final. A 400 on the
+ * 429 and 5xx are retried, once by default; any other refusal is final. A 400 on the
  * column list (the flux renaming one of them) falls back to whole records
  * rather than lose the corridor to a `select`.
  */
-async function fetchExport(where: string): Promise<unknown[]> {
+async function fetchExport(
+  where: string,
+  { attempts = ALONG_ATTEMPTS, lowPriority = false } = {},
+): Promise<unknown[]> {
   let select: string | null = EXPORT_COLUMNS;
   let lastError: unknown;
-  for (let attempt = 0; attempt < ALONG_ATTEMPTS; attempt++) {
+  for (let attempt = 0; attempt < attempts; attempt++) {
     if (attempt > 0) await wait(ALONG_RETRY_DELAY_MS);
     const params = new URLSearchParams({ where });
     if (select) params.set('select', select);
     try {
       const res = await fetch(`${EXPORT_ENDPOINT}?${params.toString()}`, {
         signal: AbortSignal.timeout(TIMEOUT_MS),
+        priority: lowPriority ? 'low' : 'auto',
       });
       if (res.status === 400 && select) {
         select = null;
@@ -630,29 +642,32 @@ export class FrStationsProvider implements StationsProvider {
     const poisPromise = fuelPoisNear(center, radiusKm)
       .catch(() => [])
       .then((found) => (pois = found));
+    const asked = roundPoint(center, ASKED_DECIMALS);
+    const askedKm = radiusKm + ASKED_MARGIN_KM;
     // Keyed by id: a row the flux moves between two pages must not show twice
     const byId = new Map<string, Station>();
-    const collect = (page: Page) => {
-      for (const r of page.results) {
+    const collect = (rows: unknown[]) => {
+      for (const r of rows) {
         if (r && typeof r === 'object') {
           const st = parseRecord(r as Raw);
           if (st && !byId.has(st.id)) byId.set(st.id, st);
         }
       }
     };
-    /** Distance of the farthest station so far: what a nearest-first answer covers */
-    const reachKm = () =>
-      Math.min(
-        radiusKm,
-        Math.max(0, ...[...byId.values()].map((st) => haversineKm(center, st))),
-      );
+    /** What a nearest-first answer covers around `center`: up to the farthest
+        station so far, less the way between the two centres */
+    const reachKm = () => {
+      const farthest = Math.max(0, ...[...byId.values()].map((st) => haversineKm(asked, st)));
+      return Math.min(radiusKm, Math.max(0, farthest - haversineKm(asked, center)));
+    };
+    const inZone = () => [...byId.values()].filter((st) => haversineKm(center, st) <= radiusKm);
     const publish = (coveredKm: number) =>
-      opts?.onPartial?.(enrichWithBrands([...byId.values()], pois ?? []), coveredKm);
+      opts?.onPartial?.(enrichWithBrands(inZone(), pois ?? []), coveredKm);
 
     let nearestFirst = true;
     const fetchAt = (offset: number) =>
       fetchPageWithTotal(
-        buildUrl(center, radiusKm, PAGE, offset, nearestFirst),
+        buildUrl(asked, askedKm, PAGE, offset, nearestFirst),
         opts?.lowPriority,
       );
     let first: Page;
@@ -666,41 +681,49 @@ export class FrStationsProvider implements StationsProvider {
       nearestFirst = false;
       first = await fetchAt(0);
     }
-    collect(first);
+    collect(first.results);
 
-    // More rows upstream than the cap lets through
+    // More rows upstream than the pages asked for
     let capped = false;
     if (first.results.length >= PAGE) {
       if (nearestFirst) publish(reachKm());
-      const offsets: number[] = [];
-      for (let offset = PAGE; offset < Math.min(NEAR_CAP, first.total ?? NEAR_CAP); offset += PAGE) {
-        offsets.push(offset);
+      // The whole disc in one answer: 507 stations around Paris weigh what three
+      // pages do. No retry, the pages are the second chance.
+      const whole = await fetchExport(discsClause([asked], askedKm), {
+        attempts: 1,
+        lowPriority: opts?.lowPriority,
+      }).catch(() => null);
+      // An answer shorter than the page before it is not the whole disc
+      if (whole && whole.length >= Math.max(PAGE, first.total ?? 0)) {
+        collect(whole);
+      } else {
+        const total = first.total;
+        const offsets: number[] = [];
+        for (let offset = PAGE; offset < Math.min(PAGED_CAP, total ?? PAGED_CAP); offset += PAGE) {
+          offsets.push(offset);
+        }
+        const rest = await Promise.all(offsets.map(fetchAt));
+        rest.forEach((page) => collect(page.results));
+        capped = total == null ? rest.every((p) => p.results.length >= PAGE) : total > PAGED_CAP;
       }
-      const rest = await Promise.all(offsets.map(fetchAt));
-      rest.forEach(collect);
-      const total = first.total;
-      capped = total == null ? rest.every((p) => p.results.length >= PAGE) : total > NEAR_CAP;
     }
     // The disc is only complete up to the farthest station kept — and not at
     // all when the rows could not be asked for nearest first.
     const coveredKm = !capped ? radiusKm : nearestFirst ? reachKm() : 0;
     if (capped) opts?.onCapped?.(coveredKm);
     if (pois === null) publish(coveredKm);
-    const stations = [...byId.values()];
-    return enrichWithBrands(stations, await poisPromise);
+    return enrichWithBrands(inZone(), await poisPromise);
   }
 
   /**
    * Exact and single-request (per PAGE ids): the flux answers `id in (…)`
    * server-side, so favorites spread over the whole country cost one small
-   * page — no geo circle at all. Brands are NOT enriched here: the OSM POI
-   * index is loaded by proximity and these ids share none; the callers (the
-   * favorite-price refresh) consume prices alone, and the Favorites row renders
-   * its own pinned snapshot.
+   * page — no geo circle at all. Brands come on request only: the refresh of
+   * the favorite prices has no use for the index they are read from.
    */
   async getStationsByIds(
     ids: readonly string[],
-    opts?: StationsFetchOptions,
+    opts?: StationsByIdOptions,
   ): Promise<Station[]> {
     const numeric = ids
       .map(frDatasetId)
@@ -720,19 +743,26 @@ export class FrStationsProvider implements StationsProvider {
         }
       }
     }
-    return stations;
+    if (!opts?.onUnbranded || !stations.length) return stations;
+    opts.onUnbranded(stations);
+    // Each around its own position: these ids share no area
+    const branded = await Promise.all(
+      stations.map(async (st) => enrichWithBrands([st], await fuelPoisNear(st, LINK_KM).catch(() => []))),
+    );
+    return branded.flat();
   }
 
   async getStationsAlong(polyline: GeoPoint[], corridorKm: number): Promise<Station[]> {
-    const discs = samplePolyline(polyline, ALONG_STEP_KM);
+    // Coarser points here too: the first one is where the trip starts
+    const discs = samplePolyline(polyline, ALONG_STEP_KM).map((p) => roundPoint(p, ASKED_DECIMALS));
     if (!discs.length) return [];
 
     // The discs must cover the whole corridor, so their radius is measured
     // rather than assumed from the spacing (a polyline's vertices are not
     // evenly spaced, and a long straight segment has none for km): the
     // farthest any route vertex sits from its nearest disc centre, plus the
-    // corridor width. The corridor filter below is vertex-based too, so this
-    // is exactly its reach. Centres follow the route, so the nearest one is
+    // corridor width. Between two vertices far apart, the edge of the corridor
+    // can fall outside the discs. Centres follow the route, so the nearest one is
     // found walking forward — never a scan of every disc per vertex.
     let reachKm = 0;
     let near = 0;

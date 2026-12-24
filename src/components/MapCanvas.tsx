@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
-import { C, pillGlass, BUTTON_RADIUS } from '../theme';
+import { C, TYPE, pillGlass } from '../theme';
 import { m } from '../paraglide/messages.js';
 import { fmtPrice } from '../lib/format';
 import { haversineKm, radiusBounds, type GeoPoint } from '../lib/geo';
@@ -21,7 +21,7 @@ import { readAllCachedAreas } from '../data/stationsCache';
 import { shareButton } from './ShareCard';
 import ShareIcon from './ShareIcon';
 import LocateIcon from './LocateIcon';
-import MapColumn, { MapColumnButton, MapColumnLine } from './MapColumn';
+import MapColumn, { MapColumnButton, MapColumnLine, MapColumnZoom } from './MapColumn';
 import {
   useApp,
   stationName,
@@ -150,11 +150,12 @@ function pricedIds(app: AppStore, map: L.Map, bounds: L.LatLngBounds | null): Se
   const recoId = selectRecommended(app)?.id;
   const zoom = map.getZoom() ?? FIRST_PASS_ZOOM;
   const pins = selectMapStations(app).map((s) => {
-    const price = effectivePrice(s, app.fuel)!;
+    // Only the selected one may lack a price
+    const price = effectivePrice(s, app.fuel);
     return {
       s,
-      cents: priceCents(price.value),
-      label: fmtPrice(price.value),
+      cents: price ? priceCents(price.value) : Infinity,
+      label: fmtPrice(price?.value),
       old: isOldPrice(price, app.fuel, app.hoursAt),
       inView: bounds == null || bounds.contains([s.lat, s.lng]),
       // Selected first: nothing may cover it
@@ -743,7 +744,7 @@ export default function MapCanvas({
       const focused = app.focusStationId === s.id;
       if (area && !best && !focused && !area.contains([s.lat, s.lng])) continue;
       const dot = !priced.has(s.id);
-      const price = effectivePrice(s, app.fuel)!.value;
+      const price = effectivePrice(s, app.fuel)?.value;
       const tier = stationTier(app, s, stats);
       const deal = tier === 'deal';
       const old = isOldPrice(effectivePrice(s, app.fuel), app.fuel, app.hoursAt);
@@ -769,8 +770,8 @@ export default function MapCanvas({
       const z = focused ? 2000 : best ? 1000 : dot ? (deal ? -200 : -400) : deal ? 500 : 0;
       // A pin is a focusable button: name it with the station, not the bare
       // price its bubble shows (and a dot shows nothing at all)
-      const label = m.map_pin_label({ name, price: fmtPrice(price) });
-      const station = { id: s.id, name, price: `${fmtPrice(price)} €` };
+      const label = price == null ? name : m.map_pin_label({ name, price: fmtPrice(price) });
+      const station = { id: s.id, name, price: price == null ? undefined : `${fmtPrice(price)} €` };
 
       if (existing) {
         existing.marker.setIcon(icon);
@@ -1137,7 +1138,7 @@ export default function MapCanvas({
             style={{
               ...pillGlass,
               color: C.body,
-              fontSize: 12.5,
+              fontSize: TYPE.text,
               fontWeight: 600,
               padding: '8px 16px',
               borderRadius: 18,
@@ -1159,14 +1160,7 @@ export default function MapCanvas({
           circles riding the sheet. */}
       {desktop ? (
         <MapColumn>
-          <MapColumnButton label={m.map_zoom_in()} onClick={() => mapRef.current?.zoomIn()}>
-            +
-          </MapColumnButton>
-          <MapColumnLine />
-          <MapColumnButton label={m.map_zoom_out()} onClick={() => mapRef.current?.zoomOut()}>
-            −
-          </MapColumnButton>
-          <MapColumnLine />
+          <MapColumnZoom mapRef={mapRef} />
           <MapColumnButton
             label={m.map_share_view()}
             onClick={() => app.shareMapView()}
@@ -1208,7 +1202,7 @@ export default function MapCanvas({
               bottom: bottomEdge.bottom + 52,
               width: 44,
               height: 44,
-              borderRadius: BUTTON_RADIUS,
+              borderRadius: '50%',
               ...pillGlass,
               boxShadow: `inset 0 1px 0 ${C.glassEdge}, 0 6px 18px ${C.shadow45}`,
               display: 'flex',
@@ -1238,7 +1232,7 @@ export default function MapCanvas({
               ...bottomEdge,
               width: 44,
               height: 44,
-              borderRadius: BUTTON_RADIUS,
+              borderRadius: '50%',
               ...pillGlass,
               border: `1px solid ${locateActive ? C.accentBorderStrong : C.glassBorder}`,
               boxShadow: `inset 0 1px 0 ${C.glassEdge}, 0 6px 18px ${C.shadow45}`,

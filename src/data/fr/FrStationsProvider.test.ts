@@ -598,14 +598,33 @@ describe('getStationsNear', () => {
 
     expect(calls).toHaveLength(1);
     expect(calls[0].searchParams.get('where')).toBe(
-      "within_distance(geom, geom'POINT(2.3522 48.8566)', 25km)",
+      "within_distance(geom, geom'POINT(2.35 48.86)', 26km)",
     );
     expect(calls[0].searchParams.get('order_by')).toBe(
-      "distance(geom, geom'POINT(2.3522 48.8566)'), id",
+      "distance(geom, geom'POINT(2.35 48.86)'), id",
     );
     expect(stations.map((s) => s.id)).toEqual(['fr-75000001', 'fr-75000002']);
     // A complete disc reports nothing: the caller records what it asked for
     expect(onCapped).not.toHaveBeenCalled();
+  });
+
+  it('asks around a coarser point, and keeps the stations of the real zone', async () => {
+    const at = { lat: 44.837789, lng: -0.579183 };
+    // Almost every kilometre to the north and to the south, past both edges
+    const all = Array.from({ length: 13 }, (_, i) => ({
+      id: 33000000 + i,
+      geom: { lat: at.lat + (i - 6) * 0.0089, lon: at.lng },
+      gazole_prix: '1.80',
+    }));
+    const calls = stubFlux(all);
+
+    const stations = await new FrStationsProvider().getStationsNear(at, 5);
+
+    for (const param of ['where', 'order_by'])
+      expect(calls[0].searchParams.get(param)).toContain("POINT(-0.58 44.84)'");
+    expect(calls[0].searchParams.get('where')).toContain('6km');
+    // Exactly the five on each side
+    expect(stations.map((st) => haversineKm(at, st) <= 5)).toEqual(Array(11).fill(true));
   });
 
   it('keeps one station per id when a row comes back on two pages', async () => {
@@ -618,9 +637,10 @@ describe('getStationsNear', () => {
     expect(new Set(stations.map((s) => s.id)).size).toBe(101);
   });
 
-  it('reports the radius actually covered when the disc overflows the cap', async () => {
+  it('without the export, reports the radius the pages cover', async () => {
     // Central Paris: 509 stations within 25 km, 300 let through — here packed
-    // 11 m apart, so the 300th sits ~3.3 km out
+    // 11 m apart, so the 300th sits ~3.3 km out, less twice
+    // the 0.4 km between Paris and the point asked for
     const calls = stubFlux(rows(509, 0.0001));
     const onCapped = vi.fn();
 
@@ -631,8 +651,57 @@ describe('getStationsNear', () => {
     expect(stations[299].id).toBe('fr-75000300');
     expect(onCapped).toHaveBeenCalledTimes(1);
     const [coveredKm] = onCapped.mock.calls[0] as [number];
-    expect(coveredKm).toBeGreaterThan(3.2);
-    expect(coveredKm).toBeLessThan(3.5);
+    expect(coveredKm).toBeGreaterThan(2.5);
+    expect(coveredKm).toBeLessThan(3.34);
+  });
+
+  /** The export of the disc, beside the pages of `stubFlux` */
+  function stubExport(answer: Record<string, unknown>[] | number) {
+    const pages = globalThis.fetch as unknown as (url: string) => Promise<unknown>;
+    const asked: URL[] = [];
+    vi.stubGlobal('fetch', async (input: string) => {
+      const url = new URL(String(input), 'http://localhost');
+      if (!url.pathname.endsWith('/exports/json')) return pages(input);
+      asked.push(url);
+      return typeof answer === 'number'
+        ? { ok: false, status: answer }
+        : { ok: true, status: 200, json: async () => answer };
+    });
+    return asked;
+  }
+
+  it('takes a dense disc whole, in one more request', async () => {
+    const all = rows(509, 0.0001);
+    const calls = stubFlux(all);
+    const asked = stubExport([...all].reverse());
+    const onCapped = vi.fn();
+    const onPartial = vi.fn();
+
+    const stations = await new FrStationsProvider().getStationsNear(PARIS, 25, { onCapped, onPartial });
+
+    expect(stations).toHaveLength(509);
+    expect(onCapped).not.toHaveBeenCalled();
+    // The nearest hundred still show first
+    expect(onPartial.mock.calls[0][0]).toHaveLength(100);
+    expect(calls).toHaveLength(1);
+    expect(asked.map((u) => u.searchParams.get('where'))).toEqual([
+      "within_distance(geom, geom'POINT(2.35000 48.86000)', 26km)",
+    ]);
+  });
+
+  it('asks page by page when the export fails or comes back short', async () => {
+    for (const answer of [503, rows(150)]) {
+      const calls = stubFlux(rows(509, 0.0001));
+      const asked = stubExport(answer);
+      const onCapped = vi.fn();
+
+      const stations = await new FrStationsProvider().getStationsNear(PARIS, 25, { onCapped });
+
+      expect(asked).toHaveLength(1);
+      expect(calls).toHaveLength(3);
+      expect(stations).toHaveLength(300);
+      expect(onCapped).toHaveBeenCalledTimes(1);
+    }
   });
 
   it('never claims more than the radius it was asked for', async () => {
@@ -664,7 +733,7 @@ describe('getStationsNear', () => {
   });
 
   it('falls back to the plain query when the flux refuses the ordering, and then claims nothing', async () => {
-    const calls = stubFlux(rows(509), { rejectOrder: true });
+    const calls = stubFlux(rows(509, 0.0001), { rejectOrder: true });
     const onCapped = vi.fn();
 
     const stations = await new FrStationsProvider().getStationsNear(PARIS, 25, { onCapped });
@@ -706,9 +775,9 @@ describe('getStationsNear', () => {
     expect(onPartial).toHaveBeenCalledTimes(1);
     const [stations, coveredKm] = onPartial.mock.calls[0] as [{ id: string }[], number];
     expect(stations).toHaveLength(100);
-    // As far as the hundredth station, and no farther
-    expect(coveredKm).toBeGreaterThan(1);
-    expect(coveredKm).toBeLessThan(1.3);
+    // Never farther than the hundredth station, 1.1 km away
+    expect(coveredKm).toBeGreaterThan(0.3);
+    expect(coveredKm).toBeLessThan(1.12);
 
     release();
     expect(await done).toHaveLength(300);
@@ -919,7 +988,7 @@ describe('getStationsAlong', () => {
         expect(covered).toBe(true);
       }
       const dest = route[route.length - 1];
-      expect(flux.discs.some((d) => haversineKm(dest, d.center) < 0.001)).toBe(true);
+      expect(flux.discs.some((d) => haversineKm(dest, d.center) < 1)).toBe(true);
       // The discs hug the road: none reaches tens of km off it
       for (const d of flux.discs) expect(d.radiusKm).toBeLessThanOrEqual(20);
 
@@ -936,7 +1005,10 @@ describe('getStationsAlong', () => {
     await new FrStationsProvider().getStationsAlong(route, 5);
 
     const select = flux.requests[0].searchParams.get('select')?.split(',') ?? [];
-    expect(select).toEqual(expect.arrayContaining(['id', 'geom', 'gazole_prix', 'gazole_maj', 'horaires']));
+    expect(select).toEqual(expect.arrayContaining(['id', 'latitude', 'longitude', 'gazole_prix', 'gazole_maj', 'horaires']));
+    // Both repeat what other columns say
+    expect(select).not.toContain('geom');
+    expect(select).not.toContain('prix');
     // The export answers whole: no paging parameters at all
     expect(flux.requests[0].searchParams.has('limit')).toBe(false);
     expect(flux.requests[0].searchParams.has('offset')).toBe(false);
