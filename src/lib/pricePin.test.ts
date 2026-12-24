@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { pricePinDotHtml, pricePinHtml } from './pricePin'
+import { pricePinDotHtml, pricePinHtml, pricePinSize } from './pricePin'
 
 // One pin markup for both maps — the builder is what keeps the zone map's
 // pins and the route map's corridor stops from drifting apart again.
@@ -46,6 +46,17 @@ describe('pricePinHtml', () => {
       'background:var(--c-accent)',
     )
     expect(pricePinHtml('1,70', { tier: 'deal' })).not.toContain('<svg')
+  })
+
+  it('gives a favorite a star in the ink of the price, after the drop', () => {
+    const html = pricePinHtml('1,80', { favorite: true })
+    expect(html).toContain('class="pin-star"')
+    expect(html).toContain('fill="currentColor"')
+    expect(html).not.toContain('--c-accent')
+    const both = pricePinHtml('1,70', { tier: 'deal', recommended: true, favorite: true })
+    expect(both.match(/<svg/g)).toHaveLength(2)
+    expect(both.indexOf('viewBox="0 0 64 64"')).toBeLessThan(both.indexOf('pin-star'))
+    expect(pricePinSize('1,80', { favorite: true }).width).toBe(pricePinSize('1,80').width + 15)
   })
 
   it('rings the focused pin, in green for a good price only', () => {

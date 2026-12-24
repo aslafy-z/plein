@@ -10,6 +10,7 @@
 
 import { C, TYPE, mono } from '../theme';
 import { LOGO_PATH } from './logoPath';
+import { STAR_PATH } from './starPath';
 
 export type PinTier = 'deal' | 'mid' | 'high';
 
@@ -20,16 +21,24 @@ export interface PricePinOptions {
   recommended?: boolean;
   /** Selected pin: ringed, lifted, and the big type too */
   focused?: boolean;
+  /** One of the reader's favorites: a small star before the price, in its ink */
+  favorite?: boolean;
   /** The price is too old to rely on: greyed, as everywhere else */
   old?: boolean;
 }
 
 const TIP_PX = 7;
 const DROP_PX = 15;
+const STAR_PX = 11;
+/** Between the drop, the star and the price */
+const MARK_GAP_PX = 4;
 
 const drop =
   `<svg viewBox="0 0 64 64" width="${DROP_PX}" height="${DROP_PX}" aria-hidden="true">` +
   `<path fill="currentColor" fill-rule="evenodd" d="${LOGO_PATH}"/></svg>`;
+const star =
+  `<svg class="pin-star" viewBox="0 0 16 16" width="${STAR_PX}" height="${STAR_PX}" aria-hidden="true">` +
+  `<path fill="currentColor" d="${STAR_PATH}"/></svg>`;
 
 /**
  * Full price bubble + tip. The colors only say how good the price is; the
@@ -40,6 +49,7 @@ export function pricePinHtml(label: string, opts: PricePinOptions = {}): string 
   const tier = opts.tier ?? 'mid';
   const recommended = opts.recommended ?? false;
   const focused = opts.focused ?? false;
+  const favorite = opts.favorite ?? false;
   const deal = tier === 'deal';
   const big = recommended || focused;
 
@@ -70,8 +80,8 @@ export function pricePinHtml(label: string, opts: PricePinOptions = {}): string 
     `<div style="transform:translate(-50%,-100%);display:flex;flex-direction:column;` +
     `align-items:center;cursor:pointer;filter:${shadow}">` +
     `<div class="pin-bubble${tierClass}${recoClass}" style="background:${bg};color:${fg};font:${font};` +
-    `padding:${pad};border:${border}${recommended ? ';display:flex;align-items:center;gap:5px' : ''}">` +
-    `${recommended ? drop : ''}${label}</div>` +
+    `padding:${pad};border:${border}${recommended || favorite ? `;display:flex;align-items:center;gap:${MARK_GAP_PX}px` : ''}">` +
+    `${recommended ? drop : ''}${favorite ? star : ''}${label}</div>` +
     `<div class="pin-tip" style="border-top:${TIP_PX}px solid ${tip}"></div></div>`
   );
 }
@@ -86,7 +96,9 @@ export function pricePinSize(
 ): { width: number; height: number } {
   const big = opts.recommended || opts.focused;
   const px = big ? 15 : 13;
-  const padding = opts.recommended ? 19 + DROP_PX + 5 : big ? 22 : 18;
+  const padding =
+    (opts.recommended ? 19 + DROP_PX + MARK_GAP_PX : big ? 22 : 18) +
+    (opts.favorite ? STAR_PX + MARK_GAP_PX : 0);
   return {
     width: label.length * 0.6 * px + padding + 3,
     height: px * 1.2 + (big ? 14 : 10) + 3 + TIP_PX,

@@ -40,4 +40,14 @@ describe('placeLabels', () => {
     ]
     expect(ids(spots, 3)).toEqual(['selected', 'recommended', 'third'])
   })
+
+  it('labels a favorite past the cap and over a dot, unless a better label hides it', () => {
+    const best = spot('best', 100, 100, { always: true })
+    const dot = spot('dot', 130, 100)
+    expect(ids([best, dot, spot('fav', 160, 110, { favorite: true })], 1)).toEqual(['best', 'fav'])
+    // Edges touching
+    expect(ids([best, spot('fav', 148, 100, { favorite: true })])).toEqual(['best', 'fav'])
+    // Half under the best one
+    expect(ids([best, spot('fav', 125, 100, { favorite: true })])).toEqual(['best'])
+  })
 })

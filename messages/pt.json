@@ -183,6 +183,8 @@
     }
   ],
   "map_pin_label": "{name}, {price} € por litro",
+  "map_pin_favorite_label": "{name}, favorito, {price} € por litro",
+  "station_favorite_mark": "favorito",
   "map_place_pin_label": "Voltar a {place}",
   "map_loading_stations": "À procura de postos…",
   "map_locating": "A procurar a sua posição…",

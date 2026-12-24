@@ -25,6 +25,7 @@ import { isOldPrice } from '../lib/priceAge';
 import { stationOpenStatus } from '../lib/hours';
 import BrandAvatar from './BrandAvatar';
 import Chip from './Chip';
+import MarkedName from './MarkedName';
 import { LogoGlyph } from './Logo';
 import { useSideways } from '../lib/layout';
 
@@ -231,7 +232,7 @@ export default function ZoneList({
                       <LogoGlyph size={13} color={C.ink} />
                     </span>
                   )}
-                  {stationName(app, s)}
+                  <MarkedName id={s.id} name={stationName(app, s)} />
                 </div>
                 <div style={{ fontSize: TYPE.fact, color: C.mut, marginTop: 1 }}>
                   {[

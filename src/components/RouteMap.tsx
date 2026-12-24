@@ -15,6 +15,7 @@ import { fmtPrice } from '../lib/format';
 import { cumulativeKm, radiusBounds, type GeoPoint } from '../lib/geo';
 import { useIsDesktop } from '../lib/layout';
 import { useLeafletMap } from '../lib/leafletMap';
+import { pinLabel } from '../lib/labels';
 import { setMarkerLabel } from '../lib/markerLabel';
 import { isOldPrice } from '../lib/priceAge';
 import { pricePinDotHtml, pricePinHtml } from '../lib/pricePin';
@@ -300,6 +301,7 @@ export default function RouteMap({
         tier: routeStationTier(app, st),
         recommended,
         focused,
+        favorite: app.isFavorite(st.id),
         old: isOldPrice(effectivePrice(st, app.fuel), app.fuel, app.hoursAt),
       });
       const marker = L.marker([st.lat, st.lng], {
@@ -309,7 +311,7 @@ export default function RouteMap({
         zIndexOffset: focused ? 2000 : recommended ? 1000 : 0,
       });
       marker.on('click', () => app.openStation(st.id));
-      setMarkerLabel(marker, m.map_pin_label({ name: st.name, price: fmtPrice(price) }), {
+      setMarkerLabel(marker, pinLabel(st.name, fmtPrice(price), app.isFavorite(st.id)), {
         id: st.id,
         name: st.name,
         price: `${fmtPrice(price)} €`,
@@ -329,6 +331,7 @@ export default function RouteMap({
         ? pricePinHtml(fmtPrice(price), {
             tier: routeStationTier(app, st),
             focused,
+            favorite: app.isFavorite(st.id),
             old: isOldPrice(effectivePrice(st, app.fuel), app.fuel, app.hoursAt),
           })
         : pricePinDotHtml(routeStationTier(app, st));
@@ -337,7 +340,7 @@ export default function RouteMap({
         zIndexOffset: focused ? 2000 : -400,
       });
       marker.on('click', () => app.openStation(st.id));
-      setMarkerLabel(marker, m.map_pin_label({ name: st.name, price: fmtPrice(price) }), {
+      setMarkerLabel(marker, pinLabel(st.name, fmtPrice(price), app.isFavorite(st.id)), {
         id: st.id,
         name: st.name,
         price: `${fmtPrice(price)} €`,
@@ -354,7 +357,7 @@ export default function RouteMap({
       shell.fitBounds(box, { pad: 26 });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [route, app.routeState.stations, app.fuel, app.routeMode, planKey, analysis.limitKm, app.screen, app.detailId]);
+  }, [route, app.routeState.stations, app.fuel, app.routeMode, planKey, analysis.limitKm, app.screen, app.detailId, app.favorites]);
 
   // The covers move after that fit: on a phone the collapsed sheet grows when
   // the corridor lands and its « Start the trip » CTA appears, so a route
