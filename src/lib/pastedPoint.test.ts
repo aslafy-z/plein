@@ -36,6 +36,14 @@ describe('pastedPoint', () => {
     expect(pastedPoint(link)).toEqual(CAPITOLE)
   })
 
+  it('takes the destination of directions, not the centre of their map', () => {
+    const dir = 'https://www.google.com/maps/dir/Toulouse/Bordeaux/@44.2123,0.3456,9z'
+    const stops = '/data=!4m14!4m13!1m5!1m1!1s0x12a!2m2!1d1.4440!2d43.6045!1m5!1m1!1s0xd5!2m2!1d-0.5792!2d44.8378!3e0'
+    expect(pastedPoint(dir + stops)).toEqual({ lat: 44.8378, lng: -0.5792 })
+    expect(pastedPoint('https://www.google.com/maps/dir/?api=1&destination=43.6045,1.4440')).toEqual(CAPITOLE)
+    expect(pastedPoint(dir)).toBeNull()
+  })
+
   it.each([
     ['38.7223, -9.1393', { lat: 38.7223, lng: -9.1393 }],
     ['38.7223 −9.1393', { lat: 38.7223, lng: -9.1393 }],

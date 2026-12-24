@@ -78,6 +78,39 @@ describe('towns of one name', () => {
   })
 })
 
+describe('a town typed by another of its names', () => {
+  const at = (label: string, lat: number, lng: number, kind: GeocodeResult['kind'] = 'locality') => ({
+    label,
+    sublabel: '',
+    point: { lat, lng },
+    kind,
+  })
+  const oporto = at('Oporto', 41.1502, -8.6103)
+  const village = at('Porto', 42.17, -6.89)
+  const havre = at('Le Havre', 49.4938, 0.1077)
+  const avenue = at('Avenue du Havre', 49.44, 1.08, 'street')
+  const first = (history: SearchedPlace[], suggestions: GeocodeResult[], query: string) => {
+    const rows = searchRows(history, suggestions, query)
+    expect(enterChoice(history, suggestions, query, query, false)).toEqual({ kind: 'pick', place: rows[0].place })
+    return rows.map((row) => row.place.label)
+  }
+
+  it('keeps the order of the geocoder', () => {
+    expect(first([], [oporto, village], 'porto')).toEqual(['Oporto', 'Porto'])
+  })
+
+  it('passes a street of the history', () => {
+    expect(first([{ ...avenue, at: 1 }], [havre], 'havre')).toEqual(['Le Havre', 'Avenue du Havre'])
+    const estacion = { ...at('Estación de Porto', 41.14, -8.6, 'poi'), at: 1 }
+    expect(first([estacion], [oporto, village], 'porto')[0]).toBe('Oporto')
+  })
+
+  it('stands for the town searched before', () => {
+    const history = [{ ...avenue, at: 2 }, { ...havre, at: 1 }]
+    expect(first(history, [havre], 'havre')).toEqual(['Le Havre', 'Avenue du Havre'])
+  })
+})
+
 describe('searchRows', () => {
   it('offers the whole history, most recent first, on an empty query', () => {
     const history = [searched('Albi', 1), searched('Pau', 3), searched('Foix', 2)]
