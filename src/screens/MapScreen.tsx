@@ -57,7 +57,7 @@ export default function MapScreen() {
   const [sheetInset, setSheetInset] = useState(0);
   // Open state lives here so the map can dim & close the sheet on tap. It
   // starts open on the way back from a station picked in the list
-  const [returnPlace] = useState(listPlace);
+  const [returnPlace] = useState(() => listPlace('zone'));
   const [sheetOpen, setSheetOpen] = useState(returnPlace != null);
   useEffect(forgetListPlace, []);
 
