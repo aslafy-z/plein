@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import {
   C,
   TYPE,
@@ -32,6 +32,7 @@ import { m } from '../paraglide/messages.js';
 import { DAY_MS } from '../lib/priceAge';
 import { stationOpenStatus } from '../lib/hours';
 import OldPriceAge from '../components/OldPriceAge';
+import DottedLine from '../components/DottedLine';
 import BrandAvatar from '../components/BrandAvatar';
 import Chip from '../components/Chip';
 import FavoritesMap from '../components/FavoritesMap';
@@ -294,17 +295,7 @@ function Facts({ row, opens }: { row: FavoriteRow; opens?: boolean }) {
                 ? m.favorites_no_price()
                 : m.favorites_tap_to_load(),
   ].filter(Boolean);
-  return (
-    <>
-      {/* The line breaks between two facts, not inside one */}
-      {facts.map((fact, i) => (
-        <Fragment key={i}>
-          {i > 0 && ' · '}
-          <span style={{ whiteSpace: 'nowrap' }}>{fact}</span>
-        </Fragment>
-      ))}
-    </>
-  );
+  return <DottedLine gap={10}>{facts}</DottedLine>;
 }
 
 function NoFavorites() {

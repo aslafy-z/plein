@@ -553,12 +553,6 @@ export const selectZoneOutageCount = cached((app: AppStore): number => {
 });
 
 /**
- * Stations drawn on the map: every loaded station passing the fuel/brand/
- * service filters, NOT limited to the radius circle. Restricting pins to the
- * radius makes them pop in and out while panning; the circle stays a visual
- * indicator of the « cheapest near you » zone.
- */
-/**
  * Pins of the painted area: the population the tier scale is computed over.
  * Kept apart from the retained areas' pins so a pin's color never depends on
  * where the user panned before.
@@ -612,7 +606,11 @@ export const selectFocusLeftOut = cached((app: AppStore): NearbyStation | null =
   );
 });
 
-/** Every pin the map draws: those the filters keep, and the selected one */
+/**
+ * Every pin the map draws: those the filters keep, and the selected one. NOT
+ * limited to the radius circle, which would make them pop in and out while
+ * panning; the circle only shows where « the cheapest near you » is looked for.
+ */
 export const selectMapStations = cached((app: AppStore): NearbyStation[] => {
   const leftOut = selectFocusLeftOut(app);
   return leftOut ? [...selectFilteredPins(app), leftOut] : selectFilteredPins(app);
