@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { mergeByKind, queryCoverage, rankByKind } from './geocodeRank';
+import { mergeByKind, queryCoverage, rankByKind, samePlace } from './geocodeRank';
 import type { GeocodeResult, PlaceKind } from './types';
 
 const at = (label: string, kind: PlaceKind): GeocodeResult => ({
@@ -26,6 +26,15 @@ describe('rankByKind', () => {
       at('Bayonne', 'locality'),
     ]);
     expect(out.map((r) => r.kind)).toEqual(['locality', 'poi', 'street']);
+  });
+
+  it('puts a hamlet after every town and before the points of interest', () => {
+    const out = rankByKind([
+      at('Gare de Saint-Malo', 'poi'),
+      at('Saint-Malo 56800 Loyat', 'hamlet'),
+      at('Saint-Malo', 'locality'),
+    ]);
+    expect(out.map((r) => r.kind)).toEqual(['locality', 'hamlet', 'poi']);
   });
 
   it('keeps the source relevance order inside one kind', () => {
@@ -76,6 +85,12 @@ describe('homonymous places', () => {
     const fr = [town('Le Perthus', '66, Pyrénées-Orientales, Occitanie', 42.464, 2.863)];
     const es = [town('Le Perthus', 'Girona', 42.4645, 2.8635)];
     expect(mergeByKind([fr, es])).toEqual(fr);
+  });
+
+  it('reads a name whatever its accents, hyphens and abbreviations', () => {
+    const ban = town('Saint-Étienne', '42, Loire, Auvergne-Rhône-Alpes', 45.4339, 4.3897)
+    expect(samePlace(ban, town('ST ETIENNE', '', 45.434, 4.39))).toBe(true)
+    expect(samePlace(ban, town('Sainte-Étienne', '', 45.434, 4.39))).toBe(false)
   });
 
   it('keeps a label two countries share', () => {
@@ -131,6 +146,25 @@ describe('queryCoverage', () => {
     expect(queryCoverage('aeroport toul', said('Aéroport de Toulouse-Blagnac'))).toBe(1);
     // « paste » is finished: it is not the start of « Pasteur »
     expect(queryCoverage('rue paste albi', said('Rua Doutor Pasteur'))).toBe(0);
+  });
+
+  it('reads « st » and « ste » as « saint » and « sainte », on both sides', () => {
+    expect(queryCoverage('st malo', said('Saint-Malo'))).toBe(1);
+    expect(queryCoverage('saint malo', said('Route de St-Malo'))).toBe(1);
+    expect(queryCoverage('ste maxime', said('Sainte-Maxime'))).toBe(1);
+    expect(queryCoverage('st maxime', said('Sainte-Maxime'))).toBe(0.5);
+    expect(queryCoverage('ste malo', said('Saint-Malo'))).toBe(0.5);
+  });
+
+  it('lets « st » still be the start of another word while it is typed', () => {
+    expect(queryCoverage('rue st', said('Rue Strasbourg'))).toBe(1);
+    expect(queryCoverage('rue st', said('Rue Saint-Malo'))).toBe(1);
+    expect(queryCoverage('rue ste', said('Rue Stephenson'))).toBe(1);
+  });
+
+  it('counts the postcode the row does not show', () => {
+    expect(queryCoverage('31000', { ...said('Toulouse'), postcode: '31000' })).toBe(1);
+    expect(queryCoverage('310', { ...said('Toulouse'), postcode: '31000' })).toBe(1);
   });
 
   it('is zero for an empty query', () => {

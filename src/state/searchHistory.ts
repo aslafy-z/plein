@@ -10,6 +10,7 @@
 //
 // Pure functions returning data: the panel turns rows into markup, and nothing
 // here reaches the network or the clock.
+import { nameContains, samePlace } from '../data/geocodeRank';
 import type { GeocodeResult } from '../data/types';
 import type { SearchedPlace } from './persist';
 
@@ -18,28 +19,16 @@ import type { SearchedPlace } from './persist';
 export const MAX_SEARCH_HISTORY = 8;
 
 /**
- * Comparison key of a place label. Accents and case must not split one town in
- * two, and someone typing « chateauroux » means Châteauroux.
- */
-function key(label: string): string {
-  return label
-    .normalize('NFD')
-    .replace(/\p{Diacritic}/gu, '')
-    .toLowerCase()
-    .trim();
-}
-
-/**
  * Remember a picked place. A place already in the history moves back to the
  * top instead of being duplicated, and the oldest entries fall off the end.
+ * Two towns of one name are two places (`samePlace`).
  */
 export function pushSearchIn(
   prev: SearchedPlace[],
   place: GeocodeResult,
   at: number,
 ): SearchedPlace[] {
-  const k = key(place.label);
-  return [{ ...place, at }, ...prev.filter((p) => key(p.label) !== k)].slice(0, MAX_SEARCH_HISTORY);
+  return [{ ...place, at }, ...prev.filter((p) => !samePlace(p, place))].slice(0, MAX_SEARCH_HISTORY);
 }
 
 /** One row of the suggestion panel, and where it comes from */
@@ -62,15 +51,13 @@ export function searchRows(
   suggestions: GeocodeResult[],
   query: string,
 ): SearchRow[] {
-  const q = key(query);
   const recent = [...history]
     .sort((a, b) => b.at - a.at)
-    .filter((p) => !q || key(p.label).includes(q));
-  const taken = new Set(recent.map((p) => key(p.label)));
+    .filter((p) => nameContains(p.label, query));
   return [
     ...recent.map((place) => ({ place, fromHistory: true })),
     ...suggestions
-      .filter((r) => !taken.has(key(r.label)))
+      .filter((r) => !recent.some((p) => samePlace(p, r)))
       .map((place) => ({ place, fromHistory: false })),
   ];
 }

@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { BAN_ANSWERS } from './banAnswers.testdata'
 import { BanGeocodeProvider } from './BanGeocodeProvider'
 
 const feature = (label: string, type: string, extra: Record<string, unknown> = {}) => ({
@@ -58,5 +59,45 @@ describe('BanGeocodeProvider', () => {
       vi.fn(async () => ({ ok: false, status: 503, json: async () => ({}) }) as Response),
     )
     await expect(provider.search('bayonne')).rejects.toThrow(/503/)
+  })
+})
+
+describe('a town and its namesakes, as the BAN answers them', () => {
+  const search = async (query: string) => {
+    stubFetch(BAN_ANSWERS[query])
+    return provider.search(query)
+  }
+
+  it.each([
+    ['st malo', 'Saint-Malo'],
+    ['ste maxime', 'Sainte-Maxime'],
+    ['st etienne', 'Saint-Étienne'],
+    ['31000', 'Toulouse'],
+  ])('answers « %s » with %s first', async (query, town) => {
+    const [first] = await search(query)
+    expect([first.label, first.kind]).toEqual([town, 'locality'])
+  })
+
+  it('puts the hamlets after the town, and the streets after them', async () => {
+    const out = await search('st malo')
+    expect(out.slice(0, 6).map((r) => [r.label, r.kind])).toEqual([
+      ['Saint-Malo', 'locality'],
+      ['Saint-Malo 56800 Loyat', 'hamlet'],
+      ['Saint Malo 35620 Teillay', 'hamlet'],
+      ['Route de St-Malo 61210 Putanges-le-Lac', 'street'],
+      ['Allée de St Malo 29180 Guengat', 'street'],
+      ['Rue de St Malo 22270 Jugon-les-Lacs', 'street'],
+    ])
+    expect(out.map((r) => r.label)).toContain('Rue Saint-Malo 29200 Brest')
+  })
+
+  it('keeps a full address first', async () => {
+    const [first] = await search('12 rue st malo rennes')
+    expect([first.label, first.kind]).toEqual(['12 Rue de Saint-Malo 35000 Rennes', 'address'])
+  })
+
+  it('does not show the postcode of a town', async () => {
+    const [toulouse] = await search('31000')
+    expect(toulouse.sublabel).toBe('31, Haute-Garonne, Occitanie')
   })
 })

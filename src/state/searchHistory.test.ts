@@ -50,6 +50,34 @@ describe('pushSearchIn', () => {
   })
 })
 
+describe('towns of one name', () => {
+  const drome: GeocodeResult = {
+    label: 'Valence',
+    sublabel: '26, Drôme, Auvergne-Rhône-Alpes',
+    point: { lat: 44.93, lng: 4.89 },
+    kind: 'locality',
+  }
+  const tarn: GeocodeResult = {
+    label: 'Valence',
+    sublabel: '82, Tarn-et-Garonne, Occitanie',
+    point: { lat: 44.11, lng: 0.89 },
+    kind: 'locality',
+  }
+
+  it('offers the remembered one first, then the others', () => {
+    const rows = searchRows([{ ...drome, at: 1 }], [drome, tarn], 'valence')
+    expect(rows.map((row) => [row.place.sublabel, row.fromHistory])).toEqual([
+      [drome.sublabel, true],
+      [tarn.sublabel, false],
+    ])
+  })
+
+  it('remembers both', () => {
+    const next = pushSearchIn([{ ...drome, at: 1 }], tarn, 2)
+    expect(next.map((p) => p.sublabel)).toEqual([tarn.sublabel, drome.sublabel])
+  })
+})
+
 describe('searchRows', () => {
   it('offers the whole history, most recent first, on an empty query', () => {
     const history = [searched('Albi', 1), searched('Pau', 3), searched('Foix', 2)]
@@ -76,6 +104,12 @@ describe('searchRows', () => {
 
   it('matches a query typed without accents', () => {
     expect(labels(searchRows([searched('Nîmes', 1)], [], 'nimes'))).toEqual(['Nîmes'])
+  })
+
+  it('matches « st » with the « Saint » of a remembered place, and the reverse', () => {
+    expect(labels(searchRows([searched('Saint-Malo', 1)], [], 'st malo'))).toEqual(['Saint-Malo'])
+    expect(labels(searchRows([searched('Rue St Malo', 1)], [], 'saint-ma'))).toEqual(['Rue St Malo'])
+    expect(labels(searchRows([searched('Strasbourg', 1)], [], 'st'))).toEqual(['Strasbourg'])
   })
 
   it('shows a place the geocoder repeats only once, as a remembered one', () => {

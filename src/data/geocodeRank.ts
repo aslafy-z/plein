@@ -13,13 +13,16 @@ import { haversineKm } from '../lib/geo';
 import type { GeocodeResult, PlaceKind } from './types';
 
 /**
- * Most useful first. A point of interest sits between the town and the
- * streets: « Bayonne » still offers the town first, and « Gare de Bayonne » is
- * a destination in its own right, where « Rue de la Gare » rarely is. `other`
- * catches anything a source can't classify.
+ * Most useful first. A hamlet comes after every town: the BAN knows a dozen
+ * places named Saint-Étienne, and one of them is a city. A point of interest
+ * sits between the places and the streets: « Bayonne » still offers the town
+ * first, and « Gare de Bayonne » is a destination in its own right, where
+ * « Rue de la Gare » rarely is. `other` catches anything a source can't
+ * classify.
  */
 export const PLACE_KIND_ORDER: readonly PlaceKind[] = [
   'locality',
+  'hamlet',
   'poi',
   'street',
   'address',
@@ -36,12 +39,41 @@ function words(text: string): string[] {
     .filter(Boolean);
 }
 
+/** « St Malo » and « Ste Maxime » are how people type, and how some streets are spelled */
+const ABBREVIATIONS: ReadonlyMap<string, string> = new Map([
+  ['st', 'saint'],
+  ['ste', 'sainte'],
+]);
+
+const spellOut = (word: string): string => ABBREVIATIONS.get(word) ?? word;
+
+/** One spelling for a name: case, accents, hyphens and « St » aside */
+export function placeKey(name: string): string {
+  return words(name).map(spellOut).join(' ');
+}
+
+/**
+ * Whether `name` contains the text typed. The last word is still being typed:
+ * « st » alone is the start of « Strasbourg » as much as it is « Saint ».
+ */
+export function nameContains(name: string, typed: string): boolean {
+  const asked = words(typed);
+  const last = asked.pop();
+  if (last === undefined) return true;
+  const start = asked.map(spellOut);
+  const key = placeKey(name);
+  return [last, spellOut(last)].some((word) => key.includes([...start, word].join(' ')));
+}
+
 /**
  * Share of the query's words a result says, 0 to 1 — in its label or in the
  * line under it, since sources split a place differently (« Bayonne 64 » is a
  * label and a context for the BAN). The last word is still being typed, so it
  * matches as a prefix; the others must be whole words, or « paste » would
- * credit every « Pasteur ».
+ * credit every « Pasteur ». « St » and « Ste » count as « Saint » and « Sainte »,
+ * except that the word being typed is also read as it stands (« st » may
+ * become « Strasbourg »). The postcode counts too, although no row shows it:
+ * « 31000 » is how some people name Toulouse.
  *
  * This is deliberately not a similarity score. The sources have already done
  * the fuzzy matching — a typo that matches no word leaves every result at 0
@@ -52,12 +84,15 @@ function words(text: string): string[] {
 export function queryCoverage(query: string, result: GeocodeResult): number {
   const asked = words(query);
   if (asked.length === 0) return 0;
-  const said = words(`${result.label} ${result.sublabel}`);
+  const said = words(`${result.label} ${result.sublabel} ${result.postcode ?? ''}`).map(spellOut);
   const whole = new Set(said);
   let matched = 0;
   asked.forEach((word, i) => {
+    const full = spellOut(word);
     const typing = i === asked.length - 1;
-    if (whole.has(word) || (typing && said.some((w) => w.startsWith(word)))) matched++;
+    if (whole.has(full) || (typing && said.some((w) => w.startsWith(word) || w.startsWith(full)))) {
+      matched++;
+    }
   });
   return matched / asked.length;
 }
@@ -71,17 +106,17 @@ const SAME_PLACE_KM = 1;
  * towns (Drôme, Tarn-et-Garonne, Charente) told apart by their context only.
  * Same label and same line under it is a row the user could not tell from the
  * first; same label at the same spot is one place two sources describe in
- * their own words.
+ * their own words. The history of searched places follows the same rule.
  */
-function samePlace(a: GeocodeResult, b: GeocodeResult): boolean {
-  if (a.label !== b.label) return false;
+export function samePlace(a: GeocodeResult, b: GeocodeResult): boolean {
+  if (placeKey(a.label) !== placeKey(b.label)) return false;
   if (a.sublabel === b.sublabel && a.country === b.country) return true;
   return haversineKm(a.point, b.point) <= SAME_PLACE_KM;
 }
 
 /**
- * Merge several geocoders' lists into one suggestion list: all localities
- * first, then points of interest, streets and house numbers, and inside one
+ * Merge several geocoders' lists into one suggestion list: all towns first,
+ * then hamlets, points of interest, streets and house numbers, and inside one
  * kind the sources are interleaved in the order given so every country stays
  * visible near the top. Each source's own relevance order is preserved within
  * its kind, and a place already emitted is skipped (the sources overlap near
@@ -107,10 +142,11 @@ export function mergeByKind(
   const seen = new Map<string, GeocodeResult[]>();
   const emit = (r: GeocodeResult | undefined) => {
     if (!r) return;
-    const twins = seen.get(r.label);
+    const key = placeKey(r.label);
+    const twins = seen.get(key);
     if (twins?.some((kept) => samePlace(kept, r))) return;
     if (twins) twins.push(r);
-    else seen.set(r.label, [r]);
+    else seen.set(key, [r]);
     out.push(r);
   };
   for (const kind of PLACE_KIND_ORDER) {

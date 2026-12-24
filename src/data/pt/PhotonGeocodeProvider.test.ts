@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { PHOTON_LA_JUNQUERA } from './photonAnswers.testdata'
 import { PHOTON_ANDORRA, PHOTON_FRANCE, PHOTON_SPAIN, PhotonGeocodeProvider } from './PhotonGeocodeProvider'
 
 // Photon answers GeoJSON: one feature per hit, `type` saying what it denotes
@@ -51,6 +52,32 @@ describe('PhotonGeocodeProvider', () => {
       ['Rua de Coimbra', 'street'],
       ['3 Rua de Coimbra', 'address'],
     ])
+  })
+
+  it('tells a town or a village from the smaller places', async () => {
+    stubFetch([
+      feature({ name: 'Aire de Berchem', type: 'locality', osm_key: 'place', osm_value: 'locality' }),
+      feature({ name: 'Berchem', type: 'district', osm_key: 'place', osm_value: 'village' }),
+      feature({ name: 'Berchem', type: 'city', osm_key: 'boundary', osm_value: 'administrative', county: 'Porto' }, [-8.6, 41.1]),
+    ])
+    expect((await provider.search('berchem')).map((r) => [r.label, r.kind])).toEqual([
+      ['Berchem', 'locality'],
+      ['Berchem', 'locality'],
+      ['Aire de Berchem', 'hamlet'],
+    ])
+
+    stubFetch(PHOTON_LA_JUNQUERA)
+    const es = await new PhotonGeocodeProvider(PHOTON_SPAIN).search('la junquera')
+    expect(new Set(es.map((r) => r.kind))).toEqual(new Set(['hamlet']))
+  })
+
+  it('finds a French town by its postcode without showing it', async () => {
+    stubFetch([
+      feature({ countrycode: 'FR', type: 'street', name: 'Rue des 06000', city: 'Nice' }),
+      feature({ countrycode: 'FR', type: 'city', name: 'Nice', postcode: '06000', county: 'Alpes-Maritimes' }),
+    ])
+    const [first] = await new PhotonGeocodeProvider(PHOTON_FRANCE).search('06000')
+    expect([first.label, first.sublabel]).toEqual(['Nice', 'Alpes-Maritimes'])
   })
 
   it('keeps the station and drops the stops and entrances mapped around it', async () => {
