@@ -23,12 +23,10 @@
 // on OSM after one blip. A device without WebGL stays on the fallback.
 //
 // The service worker caches every tile the map loads (sw.js, cache-first),
-// but only at the zooms actually visited: offline, zooming used to fall off
-// the cached slice onto a blank background within a level or two. So after
-// each settled move the prefetcher warms the ~4 tiles per OTHER zoom that
-// cover the visible center (src/lib/tilePyramid.ts). Vector tiles stop at
-// z14 and are overzoomed past it, so the whole pyramid, world view to street
-// level, is a dozen levels at most.
+// but only at the zooms actually visited: offline, zooming would fall off the
+// cached slice onto a blank background at once. So after each settled move
+// the prefetcher warms the tiles of the nearest levels around the visible
+// center (src/lib/tilePyramid.ts), of the vector map only.
 import L from 'leaflet';
 import type {
   Map as GlMap,
@@ -39,8 +37,9 @@ import { IS_DEV } from './env';
 import { currentTheme, onThemeChange } from './colorScheme';
 import { registerTileDebugSource, type TileLayerDebug } from './debugState';
 import { isForcedOffline, isOffline, onConnectivityChange } from './connectivity';
-import { pyramidTiles, tileUrl, vectorPyramidZooms, type TileCoords } from './tilePyramid';
+import { pyramidTiles, tileUrl, vectorPyramidZooms } from './tilePyramid';
 import { cachedTileUrls } from './tileCache';
+import { canWarm, onPricesSettled } from './warmGate';
 import { tileCacheKey } from './swCaches';
 import { keepOffline } from './offlineAssets';
 import { tilesFailed } from './basemapVerdict';
@@ -793,11 +792,12 @@ async function attemptRecovery(): Promise<void> {
 
 // ── Offline zoom pyramid ─────────────────────────────────────────────────────
 // After each settled move, warm the service-worker tile cache with the ~4
-// tiles per OTHER zoom that cover the map center — down to the world view so
-// zooming out never falls off the cached slice, and up to the deepest level
-// so zooming in on the center keeps drawing too. For the vector map that is
-// the deepest level the planet serves (z14): past it the tiles are
-// overzoomed, and street level costs nothing more. The fetches take the
+// tiles per level that cover the map center, two levels out and one in, so a
+// small zoom keeps drawing without a network. It is the reader's data: nothing
+// is warmed when they save it, on a slow link, or before the prices are there
+// (lib/warmGate.ts). The OpenStreetMap fallback warms nothing at all: its
+// policy forbids fetching tiles nobody looks at, short of a small look-ahead
+// (https://operations.osmfoundation.org/policies/tiles/). The fetches take the
 // exact URLs the map requests (tilePyramid.ts, on the build the live map's
 // TileJSON named) in CORS mode, so
 // sw.js caches them on its normal lazy path — successes only.
@@ -809,10 +809,6 @@ async function attemptRecovery(): Promise<void> {
 // requests through the worker per settled move and re-write every one of
 // them to refresh its recency.
 
-/** Below this zoom the whole world is a handful of tiles — nothing to warm */
-const PREFETCH_MIN_ZOOM = 5;
-/** The map's maxZoom (lib/leafletMap.ts) — the deepest a zoom-in can go */
-const PREFETCH_MAX_ZOOM = 19;
 /** A pan mid-gesture fires moveend repeatedly; only the settled view counts */
 const PREFETCH_DEBOUNCE_MS = 2000;
 /** An idle slot is a preference, not a precondition: on a busy mobile page
@@ -822,43 +818,19 @@ const PREFETCH_DEBOUNCE_MS = 2000;
     bounds the extra politeness wait. */
 const IDLE_TIMEOUT_MS = 2000;
 
-/** Every other raster level, nearest first — the first tiles to land are the
-    ones a small zoom gesture (either direction) hits. The visited level
-    itself is already cached by the normal tile loads. */
-function rasterPyramidZooms(current: number): number[] {
-  const zooms: number[] = [];
-  for (let d = 1; current - d >= PREFETCH_MIN_ZOOM || current + d <= PREFETCH_MAX_ZOOM; d += 1) {
-    if (current - d >= PREFETCH_MIN_ZOOM) zooms.push(current - d);
-    if (current + d <= PREFETCH_MAX_ZOOM) zooms.push(current + d);
-  }
-  return zooms;
-}
-
-/** The URLs one prefetch run wants in the cache, for whichever basemap the
-    map is on */
+/** The URLs one prefetch run wants in the cache */
 function pyramidUrls(handle: BasemapHandle): string[] {
+  // No TileJSON resolved yet: nothing to name the tiles by, the next
+  // settled move tries again
+  if (handle.onFallback || !vectorTemplate) return [];
   // The VISIBLE center, not the raw one: the floating panel (desktop) and the
   // bottom sheet (phone) cover part of the stage, and every fit centers its
   // content in what remains — a pyramid on the raw center would sit half a
   // panel off what the user is actually looking at.
   const center = handle.center();
-  const zoom = handle.map.getZoom();
-  const expand = (template: string, tiles: TileCoords[]) => tiles.map((t) => tileUrl(template, t));
-  if (handle.onFallback) {
-    const tiles = pyramidTiles(center.lat, center.lng, rasterPyramidZooms(Math.round(zoom)));
-    return expand(FALLBACK_URL, tiles);
-  }
-  // No TileJSON resolved yet: nothing to name the tiles by, the next
-  // settled move tries again
-  if (!vectorTemplate) return [];
-  return expand(
-    vectorTemplate,
-    pyramidTiles(
-      center.lat,
-      center.lng,
-      vectorPyramidZooms(zoom, PREFETCH_MIN_ZOOM, PREFETCH_MAX_ZOOM, VECTOR_MAX_ZOOM),
-    ),
-  );
+  const zooms = vectorPyramidZooms(handle.map.getZoom(), VECTOR_MAX_ZOOM);
+  const template = vectorTemplate;
+  return pyramidTiles(center.lat, center.lng, zooms).map((t) => tileUrl(template, t));
 }
 
 /** The prefetch must never compete with visible tiles for the connection */
@@ -880,7 +852,11 @@ function installPyramidPrefetch(handle: BasemapHandle): void {
     );
   };
   handle.map.on('moveend zoomend', schedule);
-  handle.map.on('unload', () => clearTimeout(timer));
+  const offSettled = onPricesSettled(schedule);
+  handle.map.on('unload', () => {
+    clearTimeout(timer);
+    offSettled();
+  });
 }
 
 async function prefetchPyramid(handle: BasemapHandle): Promise<void> {
@@ -889,10 +865,13 @@ async function prefetchPyramid(handle: BasemapHandle): Promise<void> {
   // Offline is when the cache is SPENT, not fed — and « Force offline mode »
   // means no request at all: these fetches are raw, so the map's own gate
   // never sees them and cannot decline them for us.
-  if (isOffline()) return;
+  // Until the prices settle, `onPricesSettled` runs this again.
+  if (isOffline() || !canWarm()) return;
+  const urls = pyramidUrls(handle);
+  if (urls.length === 0) return;
   const held = await cachedTileUrls();
   if (!handles.has(handle) || isOffline()) return; // both can change during the read
-  for (const url of pyramidUrls(handle)) {
+  for (const url of urls) {
     // The cache keys are absolute; the dev proxy's template is relative.
     if (held.has(tileCacheKey(new URL(url, location.href).href))) continue;
     // Best effort: a failed warm-up changes nothing on screen, and the next

@@ -102,29 +102,23 @@ export function vectorTileZoom(leafletZoom: number, sourceMaxZoom: number): numb
   return z < 0 ? null : z;
 }
 
+/** Levels warmed on each side: out is where a reader goes for the way there */
+const LEVELS_OUT = 2;
+const LEVELS_IN = 1;
+
 /**
- * The vector tile levels worth warming around a view at `leafletZoom`: every
- * level a gesture between `minLeafletZoom` and `maxLeafletZoom` would draw,
- * nearest first, the one on screen left out (the map loads it itself). The
- * overzoom collapses every street-level Leaflet zoom onto `sourceMaxZoom`, so
- * the list is short — and so is the pyramid.
+ * The vector tile levels worth warming around a view at `leafletZoom`, nearest
+ * first, the one on screen left out (the map loads it itself). Few on purpose:
+ * each is four tiles on the reader's data plan. Past them, a held tile is
+ * drawn larger. At street level the overzoom needs nothing deeper.
  */
-export function vectorPyramidZooms(
-  leafletZoom: number,
-  minLeafletZoom: number,
-  maxLeafletZoom: number,
-  sourceMaxZoom: number,
-): number[] {
+export function vectorPyramidZooms(leafletZoom: number, sourceMaxZoom: number): number[] {
   const current = vectorTileZoom(leafletZoom, sourceMaxZoom);
+  if (current == null) return [];
   const zooms: number[] = [];
-  const add = (lz: number) => {
-    const z = vectorTileZoom(lz, sourceMaxZoom);
-    if (z != null && z !== current && !zooms.includes(z)) zooms.push(z);
-  };
-  const base = Math.round(leafletZoom);
-  for (let d = 1; base - d >= minLeafletZoom || base + d <= maxLeafletZoom; d += 1) {
-    if (base - d >= minLeafletZoom) add(base - d);
-    if (base + d <= maxLeafletZoom) add(base + d);
+  for (let d = 1; d <= Math.max(LEVELS_OUT, LEVELS_IN); d += 1) {
+    if (d <= LEVELS_OUT && current - d >= 0) zooms.push(current - d);
+    if (d <= LEVELS_IN && current + d <= sourceMaxZoom) zooms.push(current + d);
   }
   return zooms;
 }
