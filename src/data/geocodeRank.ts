@@ -70,6 +70,16 @@ export function nameContains(name: string, typed: string): boolean {
   return typedKeys(typed).some((text) => key.includes(text));
 }
 
+const hasEnye = (text: string): boolean => /ñ/i.test(text.normalize('NFC'));
+
+/** Accents are optional, but a typed « ñ » asks for one: « iruñ » is the start of Iruña, not Irun */
+export const allowsEnye = (name: string, typed: string): boolean => !hasEnye(typed) || hasEnye(name);
+
+/** Whether `text` is the name itself, whole */
+export function isName(name: string, text: string): boolean {
+  return placeKey(name) === placeKey(text) && allowsEnye(name, text);
+}
+
 /** Whether `name` begins with the text typed */
 export function nameBegins(name: string, typed: string): boolean {
   const key = placeKey(name);
