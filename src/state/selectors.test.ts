@@ -746,6 +746,13 @@ describe('roadReachOf', () => {
     // A pump across the street still reads as a minute away
     expect(roadReachOf(0.1).driveMin).toBe(1)
   })
+
+  it('gives no time for a far station nobody measured, and keeps its distance', () => {
+    expect(roadReachOf(25).driveMin).toBe(49)
+    expect(roadReachOf(26).driveMin).toBeNull()
+    expect(roadReachOf(210).distKm).toBeCloseTo(273, 0)
+    expect(roadReachOf(210, { distanceKm: 245, durationMin: 150 }).driveMin).toBe(150)
+  })
 })
 
 describe('selectReachCandidates', () => {
