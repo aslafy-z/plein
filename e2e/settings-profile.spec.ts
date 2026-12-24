@@ -35,3 +35,26 @@ test('changing the default fuel in Settings retargets the whole map', async ({ p
   // Cheapest E85 of the zone: Station U at 0.84 €
   await expect(page.getByText('0.84 €').first()).toBeVisible()
 })
+
+test('a van sets its tank and its consumption, a motorcycle keeps its own limits', async ({ page }) => {
+  await gotoMap(page)
+  await page.getByText('Settings', { exact: true }).click()
+  const tank = page.getByRole('slider', { name: 'Tank', exact: true })
+  const consumption = page.getByRole('slider', { name: 'Average consumption', exact: true })
+
+  await tank.press('End')
+  await consumption.press('End')
+  await expect(page.getByText('100 L', { exact: true })).toBeVisible()
+  await expect(page.getByText('20.0 L/100 km', { exact: true })).toBeVisible()
+
+  // Saved values that high are kept, and the reload stays on this screen
+  await page.reload()
+  await expect(tank).toHaveValue('100')
+  await expect(consumption).toHaveValue('20')
+
+  await page.getByRole('button', { name: 'Motorcycle', exact: true }).click()
+  await tank.press('End')
+  await consumption.press('End')
+  await expect(tank).toHaveValue('30')
+  await expect(consumption).toHaveValue('12')
+})

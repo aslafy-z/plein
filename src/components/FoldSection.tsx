@@ -1,4 +1,4 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { C, TYPE } from '../theme';
 
 /** The mark at the end of a row: down to unfold it, up to fold it back, right
@@ -50,6 +50,12 @@ export function RowTitle({ open = false, children }: { open?: boolean; children:
     </span>
   );
 }
+
+const SectionOpen = createContext(true);
+
+/** Whether the section around is unfolded. Its content stays mounted when it is
+    not, so whatever reads on a timer asks first. */
+export const useSectionOpen = (): boolean => useContext(SectionOpen);
 
 /**
  * A section folded under a row that says what is in use. One that needs
@@ -112,7 +118,9 @@ export default function FoldSection({
       </button>
       {/* No style of its own: an inline display would beat `hidden` */}
       <div ref={bodyRef} id={id}>
-        <div style={{ borderTop: `1px solid ${C.divider}` }}>{children}</div>
+        <div style={{ borderTop: `1px solid ${C.divider}` }}>
+          <SectionOpen.Provider value={open}>{children}</SectionOpen.Provider>
+        </div>
       </div>
     </div>
   );
