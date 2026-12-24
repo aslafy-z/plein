@@ -21,6 +21,7 @@ describe('frenchAddress', () => {
     ['RD 902', 'RD 902'],
     ['D 20 LES ARCS', 'D 20 les Arcs'],
     ['N20', 'N20'],
+    ['RN 86 - LES SEPT CHEMINS', 'RN 86 - Les Sept Chemins'],
     ['AUTOROUTE A10 - AIRE DE LIMOURS', 'Autoroute A10 - Aire de Limours'],
   ])('%s', (raw, printed) => {
     expect(frenchAddress(raw)).toBe(printed)

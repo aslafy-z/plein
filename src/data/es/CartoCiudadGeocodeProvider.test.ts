@@ -72,7 +72,7 @@ describe('CartoCiudadGeocodeProvider', () => {
     expect((await search('qqq')).map(([label]) => label)).toEqual([
       'Hospital La Paz, Madrid',
       'Estación de servicio REPSOL [ZONA AEROPUERTO DE BARAJAS, T4, S/N], Madrid',
-      'Svenson S.l. [Calle Mayor 3], Madrid',
+      'Svenson S.L. [Calle Mayor 3], Madrid',
     ])
   })
 
