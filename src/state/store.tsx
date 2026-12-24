@@ -1364,17 +1364,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
     savePersisted({ consumption: v });
   }, []);
 
-  const setVehicle = useCallback((v: VehicleId) => {
-    setVehicleState(v);
-    const preset = VEHICLE_PRESETS[v];
-    setTankState(preset.tank);
-    setConsumptionState(preset.consumption);
-    // A motorcycle runs on SP95-E10, not diesel — the fuel follows the profile
-    setFuel(preset.fuel);
-    // `fuel` rides along through `usePersisted`
-    savePersisted({ vehicle: v, tank: preset.tank, consumption: preset.consumption });
-  }, []);
-
   const setStartTankPct = useCallback((v: number) => {
     setStartTankPctState(v);
     savePersisted({ startTankPct: v });
@@ -1527,6 +1516,21 @@ export function AppProvider({ children }: { children: ReactNode }) {
     dropStart();
     setRouteReady(false);
   }, [dropStart]);
+
+  const setVehicle = useCallback((v: VehicleId) => {
+    setVehicleState(v);
+    const preset = VEHICLE_PRESETS[v];
+    setTankState(preset.tank);
+    setConsumptionState(preset.consumption);
+    // A motorcycle runs on SP95-E10, not diesel — the fuel follows the profile
+    setFuel(preset.fuel);
+    // `fuel` rides along through `usePersisted`
+    savePersisted({ vehicle: v, tank: preset.tank, consumption: preset.consumption });
+    // The road depends on it, like the avoid options above
+    if (v === vehicle) return;
+    dropStart();
+    setRouteReady(false);
+  }, [dropStart, vehicle]);
 
   const startRoute = useCallback(async (
     toPick?: RouteDestinationPick,

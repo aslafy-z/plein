@@ -100,3 +100,22 @@ test('a trip dropped by another avoid option does not come back with Back', asyn
   await expect(page.getByRole('button', { name: 'Compare the stations along the route' })).toBeVisible()
   await expect(page.getByTestId('route-start-trip')).toHaveCount(0)
 })
+
+test('another vehicle asks for the trip to be computed again', async ({ page }) => {
+  await page.goto('/route/results?d=44.8378,-0.5792&dl=Bordeaux')
+  const trip = page.getByTestId('route-start-trip')
+  await expect(trip).toBeVisible({ timeout: 30_000 })
+  const choose = async (vehicle: string) => {
+    await page.getByRole('button', { name: 'Settings', exact: true }).click()
+    await page.getByRole('button', { name: vehicle, exact: true }).click()
+    await page.getByRole('button', { name: 'Route', exact: true }).click()
+  }
+
+  // The one already chosen changes nothing
+  await choose('Car')
+  await expect(trip).toBeVisible()
+
+  await choose('Motorcycle')
+  await expect(page.getByRole('button', { name: 'Compare the stations along the route' })).toBeVisible()
+  await expect(trip).toHaveCount(0)
+})
