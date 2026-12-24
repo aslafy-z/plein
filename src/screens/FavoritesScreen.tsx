@@ -1,4 +1,4 @@
-import { Fragment, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { Fragment, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import {
   C,
   TYPE,
@@ -50,7 +50,7 @@ const FAV_GRID = 'repeat(auto-fill, minmax(min(440px, 100%), 1fr))';
 /** Two roomy columns rather than four cramped ones */
 const FAV_MAX_WIDTH = 1000;
 
-/** Where the phone's list was when one of its rows was last opened */
+/** Where the phone's list was when a row opened a page, for the way back only */
 let leftAt = 0;
 
 /**
@@ -103,8 +103,12 @@ export default function FavoritesScreen() {
       : m.sheet_locate_aria({ station: row.f.name });
 
   const scrollRef = useRef<HTMLDivElement>(null);
+  const [startAt] = useState(() => leftAt);
   useLayoutEffect(() => {
-    if (scrollRef.current) scrollRef.current.scrollTop = leftAt;
+    if (scrollRef.current) scrollRef.current.scrollTop = startAt;
+  }, [startAt]);
+  useEffect(() => {
+    leftAt = 0;
   }, []);
 
   const sortChips = <SortChips sort={effectiveFavSort(sort, originKnown)} onSort={setSort} />;
