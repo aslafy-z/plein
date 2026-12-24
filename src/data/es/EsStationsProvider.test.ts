@@ -257,12 +257,12 @@ describe('parseRecord fuels and brand', () => {
   it.each([
     ['CALLE JOSE PAULETE, ', 'Calle Jose Paulete'],
     ['CALLE EBANISTAS,, 2', 'Calle Ebanistas, 2'],
-    ['POLIGONO LA GARENA, AV. EUROPA, S/N, S/N', 'Poligono La Garena, Av. Europa, S/n'],
-    ['CALLE VIRGEN DE LLUC ,14, 14', 'Calle Virgen De Lluc, 14'],
-    [' ALFONSO X EL SABIO, S/N, ', 'Alfonso X El Sabio, S/n'],
+    ['POLIGONO LA GARENA, AV. EUROPA, S/N, S/N', 'Poligono La Garena, Av. Europa, s/n'],
+    ['CALLE VIRGEN DE LLUC ,14, 14', 'Calle Virgen de Lluc, 14'],
+    [' ALFONSO X EL SABIO, S/N, ', 'Alfonso X El Sabio, s/n'],
     // A decimal comma is part of the figure
-    ['AUTOVÍA A-92 KM 7,8, ', 'Autovía A-92 Km 7,8'],
-    ['CR N-141D, 3,3', 'Cr N-141d, 3,3'],
+    ['AUTOVÍA A-92 KM 7,8, ', 'Autovía A-92 km 7,8'],
+    ['CR N-141D, 3,3', 'Cr N-141D, 3,3'],
   ])('reads the address « %s »', (raw, address) => {
     expect(parse({ 'Dirección': raw }).address).toBe(address)
   })

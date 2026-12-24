@@ -25,6 +25,7 @@ import type {
 import { inLanes } from '../lanes';
 import { NEAR_CAP } from '../nearCap';
 import { STALE_MS } from '../stationsCache';
+import { iberianLabel } from './address';
 
 const ENDPOINT =
   (IS_DEV ? '/proxy/es' : 'https://energia.serviciosmin.gob.es') +
@@ -299,7 +300,7 @@ export function parseRecord(rec: Raw, updatedAt: string | undefined): Station | 
     brand,
     lat,
     lng,
-    address: titleCase(address),
+    address: iberianLabel(address),
     city,
     postalCode: toStr(rec['C.P.']),
     prices,

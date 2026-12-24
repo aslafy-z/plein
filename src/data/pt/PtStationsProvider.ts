@@ -10,7 +10,7 @@ import { priceRequest } from '../priceRequest';
 import { IS_DEV } from '../../lib/env';
 import type { GeoPoint } from '../../lib/geo';
 import { haversineKm, nearestOnPolyline } from '../../lib/geo';
-import { initialsOf, titleCase } from '../../lib/text';
+import { initialsOf } from '../../lib/text';
 import { zonedTimeToMs } from '../../lib/time';
 import type {
   ExtraProductId,
@@ -23,6 +23,7 @@ import type {
   StationsFetchOptions,
   StationsProvider,
 } from '../types';
+import { iberianLabel } from '../es/address';
 import { inLanes } from '../lanes';
 import { NEAR_CAP } from '../nearCap';
 import { STALE_MS } from '../stationsCache';
@@ -163,9 +164,9 @@ export function fluxDateToIso(stamp: unknown): string | undefined {
   return Number.isFinite(ms) ? new Date(ms).toISOString() : undefined;
 }
 
-/** "SITIO DA REPRESA" → "Sitio Da Represa"; a mixed-case label is left alone */
+/** "SITIO DA REPRESA" → "Sitio da Represa"; a mixed-case label is left alone */
 function tidy(s: string): string {
-  return s === s.toUpperCase() && /[A-ZÀ-Ü]{3}/.test(s) ? titleCase(s) : s;
+  return /[A-ZÀ-Ü]{3}/.test(s) ? iberianLabel(s) : s;
 }
 
 /**

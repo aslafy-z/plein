@@ -105,7 +105,7 @@ describe('groupStations', () => {
     expect(st.prices.diesel?.updatedAt).toBe('2026-07-22T07:40:00.000Z')
     expect(st.city).toBe('Almeida')
     expect(st.postalCode).toBe('6355-289')
-    expect(st.address).toBe('Sitio Da Represa')
+    expect(st.address).toBe('Sitio da Represa')
     expect(st.highway).toBe(false)
     expect(st.hours).toBe(undefined)
     expect(st.tags).toEqual([])
