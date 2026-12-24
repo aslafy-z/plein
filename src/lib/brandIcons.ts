@@ -60,7 +60,7 @@ const BRAND_GROUPS: ReadonlyArray<BrandGroupDef> = [
   { label: 'Esso', match: words('esso'), icon: 'esso' },
   { label: 'Shell', match: words('shell'), icon: 'shell' },
   { label: 'BP', match: words('bp') },
-  { label: 'Gulf', match: words('gulf') },
+  { label: 'Gulf', match: words('gulf'), icon: 'gulf' },
   { label: 'Texaco', match: words('texaco') },
   { label: 'Lukoil', match: words('lukoil') },
   { label: 'Eni / Agip', match: words('eni(?:live)?|agip'), icon: 'eni' },
@@ -82,7 +82,7 @@ const BRAND_GROUPS: ReadonlyArray<BrandGroupDef> = [
   { label: 'Cepsa', match: words('cepsa') },
   { label: 'Moeve', match: words('moeve'), icon: 'moeve' },
   { label: 'Galp', match: words('galp'), icon: 'galp' },
-  { label: 'Ballenoil', match: words('ballenoil') },
+  { label: 'Ballenoil', match: words('ballenoil'), icon: 'ballenoil' },
   { label: 'Plenergy', match: words('plenergy|plenoil') },
   { label: 'Petroprix', match: words('petroprix'), icon: 'petroprix' },
   { label: 'Q8', match: words('q8'), icon: 'q8' },
@@ -104,12 +104,16 @@ const BRAND_GROUPS: ReadonlyArray<BrandGroupDef> = [
   // Andorran banners (source sig.govern.ad) — Elf, Cepsa, Repsol, Shell, BP,
   // TotalEnergies, Meroil and Dyneff already match above.
   { label: 'Gasopas', match: words('gasopas') },
+  // Luxembourgish banners (source STATEC, brands from OpenStreetMap): the others
+  // already match above.
+  { label: 'Aral', match: words('aral') },
+  { label: 'Goedert', match: words('goedert') },
   // Portuguese banners (source precoscombustiveis.dgeg.gov.pt) — Galp, BP,
   // Repsol, Cepsa, Moeve, Intermarché, Auchan, E.Leclerc, Shell, Petroprix,
   // Plenergy, Q8 and Avia already match above; the tail below the Pingo Doce
   // network is made of regional distributors that read as independents.
   { label: 'Prio', match: words('prio'), icon: 'prio' },
-  { label: 'Alves Bandeira', match: words('alves\\s?bandeira') },
+  { label: 'Alves Bandeira', match: words('alves\\s?bandeira'), icon: 'alvesbandeira' },
   { label: 'Freitas', match: words('freitas') },
   { label: 'Pingo Doce', match: words('pingo\\s?doce'), icon: 'pingodoce' },
   { label: 'OZ Energia', match: words('oz\\s?energia') },

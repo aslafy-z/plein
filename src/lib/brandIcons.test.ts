@@ -43,6 +43,9 @@ describe('brandGroup', () => {
     ['BONAREA', 'BonÀrea'],
     ['BonÀrea', 'BonÀrea'],
     ['Petronor', 'Repsol'],
+    ['Aral', 'Aral'],
+    ['Aral · Luxembourg', 'Aral'],
+    ['Goedert', 'Goedert'],
     // punctuation and hyphens are boundaries
     ['Primagaz-Avia', 'Avia'],
     ['Esso-Express', 'Esso'],
@@ -73,6 +76,8 @@ describe('brandGroup', () => {
     'Station Ulysse',
     'Gas 24',
     'Hamburgo',
+    'Garage Aralin',
+    'Mineral Oil',
     'Disagrup',
     'Veni Vidi',
     'Prioritaire',
