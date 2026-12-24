@@ -1461,6 +1461,24 @@ describe('selectRouteAnalysis', () => {
     }
   })
 
+  it('keeping an advised stop changes nothing, a station from outside takes the place it can', () => {
+    const stopsWith = (...ids: string[]) =>
+      selectRouteAnalysis(
+        routeApp({
+          startTankPct: 10,
+          routeMode: 'price',
+          plannedStops: Object.fromEntries(ids.map((id) => [id, true])),
+        }),
+      ).planStops.map((p) => [p.station.id, p.stop.purchasedLitres])
+    const advised = stopsWith()
+    expect(advised.map(([id]) => id)).toEqual(['on-route-pricey', 'balanced'])
+    expect(stopsWith('on-route-pricey')).toEqual(advised)
+    expect(stopsWith('balanced')).toEqual(advised)
+    expect(stopsWith('on-route-pricey', 'balanced')).toEqual(advised)
+    // 'max' is not advised: the kept stop stays, the other one is not needed
+    expect(stopsWith('on-route-pricey', 'max').map(([id]) => id)).toEqual(['on-route-pricey', 'max'])
+  })
+
   it('says what a stop costs over the stop of the cheapest plan, and nothing on that one', () => {
     const stations = [corridorStation('on-road', 1.9, 40), corridorStation('off-road', 1.6, 40, 1)]
     const detour = routeApp({ startTankPct: 20, routeMode: 'detour', routeState: readyState(stations) })

@@ -684,6 +684,62 @@ describe('required stops', () => {
     expect(plan.stops.some((s) => s.stationId === 'c-on-route-pricey')).toBe(true)
   })
 
+  // 550 km on 70 % of a tank, 5 L asked for on arrival: one stop is enough
+  const long = (required: string[], strategy: RouteStrategy, over: Partial<Spec> = {}) =>
+    planRoute(
+      buildInput({
+        routeKm: 550,
+        startFuel: 35,
+        minDestinationFuel: 5,
+        strategy,
+        required,
+        stations: [
+          { id: 'cheapest', km: 110, price: 1.6, off: 1 },
+          { id: 'handy', km: 200, price: 1.7 },
+          { id: 'dear', km: 260, price: 1.95, off: 2 },
+          { id: 'past-range', km: 540, price: 1.8 },
+        ],
+        ...over,
+      }),
+    )
+  const ids = (p: ReturnType<typeof planRoute>) => p.stops.map((s) => s.stationId)
+  const STRATEGIES = ['balanced', 'price', 'detour'] as const
+
+  it.each(STRATEGIES)('%s: a pick that is enough takes the place of the advised stop', (mode) => {
+    expect(ids(long([], mode))).not.toContain('dear')
+    const plan = long(['dear'], mode)
+    expect(ids(plan)).toEqual(['dear'])
+    expect(plan.stops[0].purchasedLitres).toBeGreaterThan(0)
+    // What puts it alone never reaches the figures on screen
+    expect(plan.totalPurchaseCostCents).toBe(plan.stops[0].purchaseCostCents)
+  })
+
+  it.each(STRATEGIES)('%s: a pick past the range keeps the one stop it needs before it', (mode) => {
+    const plan = long(['past-range'], mode, { startFuel: 25 })
+    expect(plan.status).toBe('planned')
+    expect(plan.stops).toHaveLength(2)
+    expect(ids(plan)[1]).toBe('past-range')
+  })
+
+  it.each(STRATEGIES)('%s: a pick too early to be enough keeps the fewest others', (mode) => {
+    const plan = long(['early'], mode, {
+      routeKm: 900,
+      stations: [
+        { id: 'early', km: 20, price: 1.7 },
+        { id: 'a', km: 300, price: 1.75 },
+        { id: 'b', km: 500, price: 1.6 },
+        { id: 'c', km: 700, price: 1.5 },
+      ],
+    })
+    expect(plan.status).toBe('planned')
+    expect(plan.stops).toHaveLength(2)
+    expect(ids(plan)[0]).toBe('early')
+  })
+
+  it.each(STRATEGIES)('%s: two picks give two stops', (mode) => {
+    expect(ids(long(['handy', 'dear'], mode))).toEqual(['handy', 'dear'])
+  })
+
   it('rejects a manual sequence the tank cannot honour', () => {
     const plan = planRoute(
       buildInput({
@@ -838,6 +894,24 @@ describe('planRouteOpenFirst', () => {
       { required: ['picked'] },
     )
     expect(ids(planRouteOpenFirst(input, (id) => id === 'picked'))).toContain('picked')
+  })
+
+  it('adds two open stops to a pick rather than a closed one', () => {
+    const input = trip(
+      [
+        { id: 'picked', km: 50, price: 1.7 },
+        { id: 'open-1', km: 300, price: 1.7 },
+        { id: 'closed', km: 650, price: 1.7 },
+        { id: 'open-2', km: 900, price: 1.7 },
+      ],
+      { routeKm: 1400, required: ['picked'] },
+    )
+    expect(ids(planRoute(input))).toEqual(['picked', 'closed'])
+    expect(ids(planRouteOpenFirst(input, (id) => id === 'closed'))).toEqual([
+      'picked',
+      'open-1',
+      'open-2',
+    ])
   })
 
   it('holds the fewest closed stops when everything is closed', () => {

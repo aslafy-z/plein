@@ -97,7 +97,10 @@ export interface OptimizerInput {
    */
   minDestinationFuelLitres?: number;
   strategy: RouteStrategy;
-  /** Stations the plan MUST stop at (user-picked), by id */
+  /**
+   * Stations the plan MUST stop at (user-picked), by id. With one, any other
+   * station is stopped at only when no plan does without.
+   */
   requiredStationIds?: readonly string[];
   /**
    * Stations closed when the trip reaches them, by id: stopped at only when
@@ -174,6 +177,15 @@ const PRICE_STOP_COST = REFUEL_STOP_MIN * VALUE_OF_TIME_CENTS_PER_MIN * 20;
  * Never displayed, never part of totalPurchaseCostCents.
  */
 const CLOSED_STOP_COST = 1_000_000_000;
+
+/**
+ * Objective cost of a stop the user did not pick once they picked one, in
+ * 1/20-cent money units (10 000 €): above any trip's fuel and time together,
+ * so their pick takes the place of the advised stops and others stay only when
+ * the trip needs them. Below CLOSED_STOP_COST: several open stops still come
+ * before a closed one. Never displayed, never part of totalPurchaseCostCents.
+ */
+const UNPICKED_STOP_COST = 20_000_000;
 
 /**
  * Cents per minute of travel time each strategy charges. This weight is the
@@ -386,7 +398,10 @@ export function planRoute(input: OptimizerInput): RoutePlan {
     const arriveRow = arrive[k];
     const price = stationAt(k).priceMilli;
     const isRequired = requiredIds.has(stationAt(k).id);
-    const closedCost = !isRequired && closedIds.has(stationAt(k).id) ? CLOSED_STOP_COST : 0;
+    const heldBackCost = isRequired
+      ? 0
+      : (closedIds.has(stationAt(k).id) ? CLOSED_STOP_COST : 0) +
+        (requiredNodes.length ? UNPICKED_STOP_COST : 0);
     // Visiting a node IS stopping there: the graph carries a direct leg for
     // every forward pair, so nothing ever needs to pass through a station —
     // and a free pass-through would reset the rolling reserve without the
@@ -395,7 +410,7 @@ export function planRoute(input: OptimizerInput): RoutePlan {
     const stopAt = (a: ArriveState, f: number): DepartState => ({
       // The price strategy pays the stop in money (see PRICE_STOP_COST);
       // balanced and detour pay it through the time term below.
-      money: a.money + (strategy === 'price' ? PRICE_STOP_COST : 0) + closedCost,
+      money: a.money + (strategy === 'price' ? PRICE_STOP_COST : 0) + heldBackCost,
       timeTenths: a.timeTenths + REFUEL_STOP_MIN * 10,
       distHundredths: a.distHundredths,
       stops: a.stops + 1,
