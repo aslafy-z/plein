@@ -266,6 +266,17 @@ export function setFavoriteIn(
   return pinned ? [...prev, s] : prev.filter((f) => f.id !== s.id);
 }
 
+/** The prices shown for the favorites, with those just read. A star taken off
+    drops its record: its price stays for the star put back, without what it
+    had seen. */
+export function withPricesRead(
+  shown: Record<string, FavoritePriceEntry>,
+  read: ReadonlyMap<string, FavoritePriceEntry>,
+): Record<string, FavoritePriceEntry> {
+  const kept = Object.entries(shown).map(([id, { seen: _, ...entry }]) => [id, entry] as const);
+  return { ...Object.fromEntries(kept), ...Object.fromEntries(read) };
+}
+
 /** Give their address to the favorites that miss it, as their prices are read.
     No change when there is none to give. */
 export function addressFavorites(
@@ -1363,6 +1374,19 @@ export function AppProvider({ children }: { children: ReactNode }) {
     if (screen !== 'favs') return;
     void refreshFavoritePrices();
   }, [screen, refreshFavoritePrices]);
+
+  // The page of a favorite says how its price moved: read from what is held,
+  // the area just loaded included
+  useEffect(() => {
+    if (screen !== 'detail') return;
+    let stale = false;
+    void readFavoritePrices(favorites.map((f) => f.id)).then((entries) => {
+      if (!stale) setFavoritePrices((shown) => withPricesRead(shown, entries));
+    });
+    return () => {
+      stale = true;
+    };
+  }, [screen, favorites, stations.data]);
 
   // ── Actions ────────────────────────────────────────────────────────────────
   const go = useCallback((s: Screen) => {

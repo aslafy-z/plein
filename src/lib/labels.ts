@@ -18,16 +18,19 @@ import type { Accent, Theme } from './colorScheme';
 import {
   calendarDay,
   clockLabel,
+  dayMonthLabel,
   fmtPrice,
   listLabel,
   minutesLabel,
   pastDayLabel,
   weekdayClockLabel,
+  weekdayLabel,
 } from './format';
 import type { PlanStopRole } from '../state/selectors';
 import type { GeoNotice, ZoneTag } from '../state/store';
 import type { OpenStatus } from './hours';
 import { outageStart } from './outages';
+import type { PriceMove } from './priceMoves';
 
 export function fuelLabel(id: FuelId): string {
   switch (id) {
@@ -392,4 +395,13 @@ export function zoneTagLabel(tag: ZoneTag): string {
     default:
       return m.sheet_row_delta({ delta });
   }
+}
+
+/** « −0,03 € depuis lundi » */
+export function priceMoveLabel({ delta, since, days }: PriceMove): string {
+  const signed = `${delta < 0 ? '−' : '+'}${fmtPrice(Math.abs(delta))}`;
+  if (days === 0) return m.price_moved_today({ delta: signed });
+  return days < 7
+    ? m.price_moved_since_weekday({ delta: signed, day: weekdayLabel(since) })
+    : m.price_moved_since_date({ delta: signed, day: dayMonthLabel(since) });
 }
