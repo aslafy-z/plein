@@ -29,6 +29,7 @@ import {
   beginGeometry,
   beginMatrix,
   commitCorridor,
+  corridorRetryable,
   commitGeometry,
   commitMatrix,
   declineMatrix,
@@ -120,14 +121,14 @@ export function useRoute({
   }, []);
 
   const runCorridor = useCallback(
-    async (key: string, route: Route, reqId: number) => {
+    async (key: string, route: Route, source: DataSourceId, reqId: number) => {
       try {
         // Forced offline: the stage fails where it failed, like any fetch —
         // and its retry answers again once the switch is released.
-        if (isForcedOffline() && sourceId !== 'demo') throw new Error('forced offline');
+        if (isForcedOffline() && source !== 'demo') throw new Error('forced offline');
         let missing: StationCountry[] | undefined;
         let sourcedAt = Infinity;
-        const raw = await getProviders(sourceId).stations.getStationsAlong(route.polyline, 5, {
+        const raw = await getProviders(source).stations.getStationsAlong(route.polyline, 5, {
           onMissing: (countries) => {
             missing = countries;
           },
@@ -152,7 +153,7 @@ export function useRoute({
         setRouteState((s) => failCorridor(s, key, m.ribbon_corridor_failed()));
       }
     },
-    [favoriteIds, placeAlongRoute, sourceId],
+    [favoriteIds, placeAlongRoute],
   );
 
   const computeRoute = useCallback(
@@ -188,7 +189,7 @@ export function useRoute({
         }),
       );
 
-      await runCorridor(key, route, reqId);
+      await runCorridor(key, route, sourceId, reqId);
     },
     [avoidMotorway, avoidToll, onCompute, runCorridor, sourceId, vehicle],
   );
@@ -304,12 +305,14 @@ export function useRoute({
   }, [routeState, fuel, tank, consumption, startTankPct, plannedStops, hoursAt]);
 
   const retryCorridor = useCallback(() => {
-    const { route, key } = routeState;
-    if (!route || !key) return;
+    const { route, key, trip } = routeState;
+    // While another trip is computed, a retry for the one still on screen
+    // would take its place as the latest request, and the new one be dropped
+    if (!route || !key || !trip || !corridorRetryable(routeState)) return;
     const reqId = ++routeReq.current;
     beginRouteTiming();
     setRouteState((s) => beginCorridor(s, key));
-    void runCorridor(key, route, reqId);
+    void runCorridor(key, route, trip.source, reqId);
   }, [routeState, runCorridor]);
 
   return { routeState, computeRoute, retryCorridor };

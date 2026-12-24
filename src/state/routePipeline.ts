@@ -182,6 +182,11 @@ export function failGeometry(state: RouteState, key: string, message: string): R
   };
 }
 
+/** Can the stops be asked for again? Not those of a trip about to be replaced. */
+export function corridorRetryable(state: RouteState): boolean {
+  return state.geometry !== 'loading' && !state.provisional;
+}
+
 export function beginCorridor(state: RouteState, key: string): RouteState {
   if (state.key !== key) return state;
   return { ...state, corridor: 'loading', corridorError: undefined };
