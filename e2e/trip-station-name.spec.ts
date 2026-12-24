@@ -45,3 +45,25 @@ test('the page of a trip station keeps the street of its row', async ({ page }) 
     page.evaluate(() => JSON.parse(localStorage.getItem('plein.settings.v1')!).favorites?.map((f: { name: string }) => f.name))
   await expect.poll(kept).toEqual([expect.stringMatching(/Agen/)])
 })
+
+test('the star of the zone card keeps the plain name too', async ({ page }) => {
+  const row = (id: string, lat: number, adresse: string, prix: string) => ({
+    id, ville: 'Agen', adresse, geom: { lat, lon: FROM.lng }, gazole_prix: prix,
+  })
+  await page.route('**/brands-fr.json', (r) => r.fulfill({ json: { v: 1, labels: [], pois: [] } }))
+  await page.route('**/proxy/fr/**', (r) =>
+    r.fulfill({
+      json: {
+        total_count: 2,
+        results: [row('47000001', FROM.lat, '1 rue du Pont', '1.80'), row('47000002', FROM.lat + 0.005, '9 avenue de la Gare', '1.70')],
+      },
+    }),
+  )
+  await page.goto(`/?ll=${FROM.lat},${FROM.lng}&z=13&f=diesel&r=5`)
+  // Its label tells it from its neighbor, by the street
+  await page.getByRole('button', { name: /^Add .*Gare.* to favorites/ }).click()
+  const kept = () =>
+    page.evaluate(() => JSON.parse(localStorage.getItem('plein.settings.v1')!).favorites?.map((f: { name: string }) => f.name))
+  await expect.poll(async () => (await kept())?.length).toBe(1)
+  expect((await kept())[0]).not.toMatch(/Gare/)
+})
