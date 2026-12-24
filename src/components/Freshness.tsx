@@ -57,6 +57,7 @@ export default function Freshness() {
   return (
     <button
       onClick={() => app.reloadStations()}
+      className="reach"
       title={
         lastError != null
           ? m.freshness_offline()

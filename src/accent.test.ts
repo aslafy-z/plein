@@ -124,6 +124,11 @@ describe('accent presets', () => {
           }
         })
 
+        it('keeps the prices of the selected row readable', () => {
+          for (const text of ['--c-accent', '--c-warn'])
+            expect(contrast(hex(p[text]), hex(p['--c-surface-2'])), text).toBeGreaterThanOrEqual(4.5)
+        })
+
         it('keeps the price of an expensive pin readable', () => {
           const high = p[/^var\((.+)\)$/.exec(p['--c-pin-high'])?.[1] ?? '--c-pin-high']
           expect(contrast(hex(high), hex(p['--c-surface-3']))).toBeGreaterThanOrEqual(4.5)
