@@ -32,6 +32,15 @@ test('the last trip is taken up again from the form, then forgotten', async ({ p
   await expect(row).toBeHidden()
 })
 
+test('a destination cleared by mistake comes back at once', async ({ page }) => {
+  await page.goto(TRIP)
+  await expectTrip(page, 'Toulouse', 'Bordeaux')
+  await expect.poll(() => saved(page)).not.toBeNull()
+  await page.getByRole('button', { name: 'Clear the destination' }).click()
+  await page.keyboard.press('Escape')
+  await expect(page.getByTestId('last-trip')).toContainText('Toulouse → Bordeaux')
+})
+
 test.describe('a trip of the day before', () => {
   test.use({
     seed: {
