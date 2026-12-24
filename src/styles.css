@@ -180,6 +180,15 @@
     --panel-w: 316px;
   }
 }
+/* The phone's sheets and columns (lib/layout.ts, SHEET_WIDTH) */
+:root {
+  --sheet-w: 100%;
+}
+@media (min-width: 700px) {
+  :root {
+    --sheet-w: 600px;
+  }
+}
 
 :root {
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
