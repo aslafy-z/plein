@@ -244,6 +244,23 @@ describe('stationOpenStatus', () => {
       expect(status('fr-1', shut, 2026, 11, 25, 10)).toEqual({ open: false, kind: 'closedToday' })
     })
 
+    it('takes the hours of the holiday when the source has them, in the nights around it too', () => {
+      const own = (open: number, close: number): StationHours => ({
+        ...staffed(8 * 60, 2 * 60),
+        holiday: { closed: false, ranges: [{ open, close }] },
+      })
+      const hours = own(10 * 60, 13 * 60)
+      expect(status('pt-1', hours, 2026, 11, 25, 12)).toEqual({ open: true, kind: 'openUntil', atMinutes: 13 * 60 })
+      expect(status('pt-1', hours, 2026, 11, 25, 9)).toEqual({ open: false, kind: 'opensAt', atMinutes: 10 * 60 })
+      // The night of the 24th runs into the holiday, the holiday's own does not
+      expect(status('pt-1', hours, 2026, 11, 25, 1)?.open).toBe(true)
+      expect(status('pt-1', hours, 2026, 11, 26, 1)?.open).toBe(false)
+      const shut: StationHours = { ...staffed(8 * 60, 21 * 60), holiday: { closed: true, ranges: [] } }
+      expect(status('pt-1', shut, 2026, 11, 25, 12)).toEqual({ open: false, kind: 'closedToday' })
+      // Without them, those of the week, marked
+      expect(status('pt-1', shop, 2026, 11, 25, 12)).toMatchObject({ open: true, holiday: true })
+    })
+
     it('begins at midnight on the clock of the station, in a night range too', () => {
       const night = staffed(22 * 60, 6 * 60)
       // 23:30 on the 24th in Toulouse, then 00:30 on the 25th

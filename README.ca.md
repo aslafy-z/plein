@@ -87,7 +87,7 @@ Cada país aporta els seus propis fluxos oficials de preus i de geocodificació,
 
 | Dada | Font | Llicència |
 | --- | --- | --- |
-| Preus dels carburants i marques | [Preços dos combustíveis](https://precoscombustiveis.dgeg.gov.pt) (DGEG, Direção-Geral de Energia e Geologia); el flux aporta la marca (*marca*) però no els horaris ni l'E10, i només cobreix el continent (les Açores i Madeira tenen el seu propi règim) | Dados abertos |
+| Preus dels carburants, horaris i marques | [Preços dos combustíveis](https://precoscombustiveis.dgeg.gov.pt) (DGEG, Direção-Geral de Energia e Geologia); el flux aporta la marca (*marca*) però no l'E10, els horaris i serveis venen de la pàgina de cada benzinera (llista estàtica generada), i només cobreix el continent (les Açores i Madeira tenen el seu propi règim) | Dados abertos |
 | Geocodificació i autocompleció | [Photon](https://photon.komoot.io) (instància pública de Komoot, índex OpenStreetMap), limitat al Portugal continental (el país no publica cap geocodificador d'adreces sense clau) | ODbL |
 
 ### 🇱🇺 Luxemburg

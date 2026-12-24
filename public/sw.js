@@ -336,7 +336,7 @@ self.addEventListener('fetch', (event) => {
 
   if (url.origin !== self.location.origin) return; // other APIs: straight to network
 
-  if (url.pathname === '/brands-fr.json' || url.pathname === '/stations-lu.json') {
+  if (['/brands-fr.json', '/stations-lu.json', '/hours-pt.json'].includes(url.pathname)) {
     event.respondWith(staticDataFromCache(event, req));
     return;
   }

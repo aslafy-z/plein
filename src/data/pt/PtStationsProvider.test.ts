@@ -2,6 +2,7 @@ import { NEAR_CAP } from '../nearCap'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { fluxDateToIso, groupStations, ptCoversNear, tidyBrand, toPrice } from './PtStationsProvider'
 import type { GeoPoint } from '../../lib/geo'
+import type { Station } from '../types'
 
 // Browser-typed project, Node-run tests — see src/lib/time.test.ts
 declare const process: { env: { TZ?: string } }
@@ -247,6 +248,10 @@ describe('district coverage', () => {
 const LISBOA: GeoPoint = { lat: 38.7223, lng: -9.1393 }
 const BODY = { status: true, resultado: [row(67360, 'Gasóleo simples', '1,719 €')] }
 
+/** A `fetch` for the lists of prices, where the file of the hours is missing */
+const withoutHours = (lists: (url: string) => Promise<Response>) => (url: string) =>
+  url === '/hours-pt.json' ? Promise.resolve(new Response('', { status: 404 })) : lists(url)
+
 /** A `fetch` whose responses only land when the test says so. */
 function deferredFetch() {
   const pending: Array<{ settle: (fail?: boolean) => void }> = []
@@ -261,7 +266,7 @@ function deferredFetch() {
         })
       }),
   )
-  vi.stubGlobal('fetch', mock)
+  vi.stubGlobal('fetch', withoutHours(mock))
   return {
     mock,
     /** Settle every request issued so far (and let the awaiting code run). */
@@ -421,6 +426,48 @@ describe('district fetch memo', () => {
   })
 })
 
+describe('opening hours', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  const file = { weeks: [['24', '24', '24', '24']], stations: { 67360: [0, 1] } }
+  const near = { ...BODY, resultado: [row(67360, 'Gasóleo simples', '1,719 €', { Latitude: LISBOA.lat, Longitude: LISBOA.lng })] }
+  const json = (body: unknown) => new Response(JSON.stringify(body))
+
+  it('do not hold the prices back', async () => {
+    const provider = await freshProvider()
+    let land = (_: Response) => {}
+    const hours = new Promise<Response>((resolve) => (land = resolve))
+    vi.stubGlobal('fetch', (url: string) => (url === '/hours-pt.json' ? hours : Promise.resolve(json(near))))
+    const shown = new Promise<Station[]>((resolve) => {
+      void provider.getStationsNear(LISBOA, 5, { onPartial: resolve }).then((stations) => {
+        expect(stations[0].hours?.auto24).toBe(true)
+        expect(stations[0].tags).toContain('carWash')
+      })
+    })
+    expect((await shown)[0]).toMatchObject({ id: 'pt-67360', prices: { diesel: { value: 1.719 } } })
+    expect((await shown)[0].hours).toBeUndefined()
+    land(json(file))
+    expect((await provider.getStationsNear(LISBOA, 5))[0].hours?.auto24).toBe(true)
+  })
+
+  it('are on the stations of a trip', async () => {
+    const provider = await freshProvider()
+    vi.stubGlobal('fetch', async (url: string) => json(url === '/hours-pt.json' ? file : near))
+    const [station] = await provider.getStationsAlong([LISBOA, { lat: 38.75, lng: -9.1 }], 5)
+    expect(station.hours?.auto24).toBe(true)
+  })
+
+  it('stay unknown when the file does not come', async () => {
+    const provider = await freshProvider()
+    vi.stubGlobal('fetch', withoutHours(async () => json(near)))
+    const [station] = await provider.getStationsNear(LISBOA, 5)
+    expect(station.id).toBe('pt-67360')
+    expect(station.hours).toBeUndefined()
+  })
+})
+
 // ── Near cap ─────────────────────────────────────────────────────────────────
 // Over a dense city the disc holds more than NEAR_CAP stations: the cut must be
 // reported, or the store records the nearest ones as complete coverage.
@@ -442,7 +489,7 @@ describe('getStationsNear cap', () => {
     let served = false
     vi.stubGlobal(
       'fetch',
-      vi.fn(async () => {
+      withoutHours(async () => {
         const body = { status: true, resultado: served ? [] : rows }
         served = true
         return { ok: true, status: 200, json: async () => body } as Response

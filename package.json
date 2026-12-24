@@ -23,6 +23,7 @@
     "verify:live": "node scripts/live-providers.mjs",
     "build:brands": "node scripts/build-brand-index.mjs",
     "build:stations-lu": "node scripts/build-lu-stations.mjs",
+    "build:hours-pt": "node scripts/build-hours-pt.mjs",
     "build:icons": "node scripts/build-brand-icons.mjs",
     "build:link-preview": "node scripts/build-link-preview.mjs",
     "build:screenshots": "node scripts/build-screenshots.mjs",

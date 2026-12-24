@@ -87,7 +87,7 @@ Each country brings its own official feeds for prices and geocoding, picked from
 
 | Data | Source | License |
 | --- | --- | --- |
-| Fuel prices & brands | [Preços dos combustíveis](https://precoscombustiveis.dgeg.gov.pt) (DGEG, Direção-Geral de Energia e Geologia); the feed carries the brand (*marca*) but no opening hours or E10, and covers the mainland only (the Azores and Madeira have their own regime) | Dados abertos |
+| Fuel prices, hours & brands | [Preços dos combustíveis](https://precoscombustiveis.dgeg.gov.pt) (DGEG, Direção-Geral de Energia e Geologia); the feed carries the brand (*marca*) but no E10, the opening hours and services come from the page of each station (generated static list), and it covers the mainland only (the Azores and Madeira have their own regime) | Dados abertos |
 | Geocoding & autocompletion | [Photon](https://photon.komoot.io) (public Komoot instance, OpenStreetMap index), bounded to mainland Portugal (the country publishes no keyless address geocoder) | ODbL |
 
 ### 🇱🇺 Luxembourg

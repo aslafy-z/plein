@@ -778,7 +778,7 @@ describe('service worker — tiles and activation', () => {
 })
 
 describe('service worker — a full phone', () => {
-  it.each(['/stations-lu.json', '/brands-fr.json', 'https://tiles.openfreemap.org/styles/dark'])(
+  it.each(['/stations-lu.json', '/hours-pt.json', '/brands-fr.json', 'https://tiles.openfreemap.org/styles/dark'])(
     'gives the page the answer for %s when no copy can be kept',
     async (url) => {
       const sw = loadSw(async () => new Response('{}', { status: 200 }))

@@ -15,6 +15,7 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { build } from 'esbuild';
 import { corsProblem, failures, lastHeader, markdownReport, runSection } from './liveChecks.mjs';
+import { readStation } from './ptHours.mjs';
 
 const pexec = promisify(execFile);
 
@@ -35,8 +36,9 @@ let calls = 0;
 
 // ── curl-backed fetch (proxy-aware) ──────────────────────────────────────────
 globalThis.fetch = async (url) => {
-  // App-relative URLs (/brands-fr.json, /stations-lu.json) are bundled assets: serve
-  // the local file so OSM enrichment (brands + position snapping) runs too.
+  // App-relative URLs (/brands-fr.json, /stations-lu.json, /hours-pt.json) are
+  // bundled assets: serve the local file so OSM enrichment (brands + position
+  // snapping) runs too.
   if (String(url).startsWith('/')) {
     const body = readFileSync(join(process.cwd(), 'public', String(url)), 'utf8');
     return { ok: true, status: 200, json: async () => JSON.parse(body), text: async () => body };
@@ -337,6 +339,17 @@ await section('Portugal: prices', async (ok) => {
   const ptServed = ptNear.filter((s) => s.services.length > 0);
   ok('pt: extra products exposed as services', ptServed.length > 0,
     `${ptServed.length}/${ptNear.length} · ex: ${ptServed[0]?.services.slice(0, 3).join(' / ')}`);
+  const ptTimed = ptNear.filter((s) => s.hours);
+  ok('pt: opening hours from the built file', ptTimed.length >= ptNear.length * 0.5,
+    `${ptTimed.length}/${ptNear.length}`);
+});
+
+// What scripts/build-hours-pt.mjs reads, on one station: a change of form there
+// would only show at the next build
+await section('Portugal: page of a station', async (ok) => {
+  const res = await fetch('https://precoscombustiveis.dgeg.gov.pt/api/PrecoComb/GetDadosPosto?id=65123&f=json');
+  const { week, unread } = readStation((await res.json()).resultado);
+  ok('pt: hours of a known station are read', week !== null && unread.length === 0, week?.join(' / '));
 });
 
 await section('Portugal: geocoding', async (ok) => {

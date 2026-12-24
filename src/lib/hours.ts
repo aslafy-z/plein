@@ -5,7 +5,7 @@
 
 import { stationCountry } from '../data/stationIds';
 import type { GeoPoint } from './geo';
-import { isPublicHoliday, type CalendarDate } from './holidays';
+import { dateAfter, isPublicHoliday, type CalendarDate, type HolidayCountry } from './holidays';
 
 export interface HoursRange {
   /** Minutes from midnight, local time */
@@ -23,6 +23,9 @@ export interface StationHours {
   auto24: boolean;
   /** ISO day (1 = Monday … 7 = Sunday); missing entry = unknown */
   days: Partial<Record<number, DayHours>>;
+  /** Of public holidays, which take the place of the day of the week. Only
+      Portugal publishes them. */
+  holiday?: DayHours;
 }
 
 /**
@@ -45,8 +48,8 @@ export interface OpenStatus {
   kind: OpenStatusKind;
   /** Boundary time in minutes from midnight — only for `openUntil` / `opensAt` */
   atMinutes?: number;
-  /** Said from the hours of an ordinary week, on a public holiday: no source
-      publishes the hours of those days */
+  /** Said from the hours of an ordinary week, on a public holiday whose own
+      hours are unknown */
   holiday?: true;
 }
 
@@ -284,6 +287,19 @@ export function arrivalClockZone(
   return zone && inBritishIsles(point) && wallClockFormat('Europe/London') ? 'Europe/London' : zone;
 }
 
+/** The hours of the days around `clock`, those of the public holidays in their place */
+function withHolidays(hours: StationHours, country: HolidayCountry, clock: WallClock): StationHours {
+  if (!hours.holiday) return hours;
+  const days = { ...hours.days };
+  // From the day before, whose night can run on, to the end of the week
+  for (let offset = -1; offset < 6; offset++) {
+    if (isPublicHoliday(country, dateAfter(clock.date, offset))) {
+      days[isoDayAfter(clock.day, offset + 7)] = hours.holiday;
+    }
+  }
+  return { ...hours, days };
+}
+
 /** `openStatus` of a station, on the wall clock its hours are written in, with
     the public holidays of its country marked */
 export function stationOpenStatus(
@@ -293,11 +309,12 @@ export function stationOpenStatus(
   const { hours } = station;
   if (!hours || hours.auto24) return openStatus(hours, now);
   const clock = wallClock(now, stationTimeZone(station));
-  const status = weekStatus(hours, clock);
   const country = stationCountry(station.id);
+  if (country !== 'fr' && country !== 'es' && country !== 'pt') return weekStatus(hours, clock);
+  const status = weekStatus(withHolidays(hours, country, clock), clock);
   // A station said to be shut that day, or never to shut, says so on a holiday too
   const ordinary = status?.kind === 'open' || status?.kind === 'openUntil' || status?.kind === 'opensAt';
-  return ordinary && (country === 'fr' || country === 'es') && isPublicHoliday(country, clock.date)
+  return ordinary && !hours.holiday && isPublicHoliday(country, clock.date)
     ? { ...status, holiday: true }
     : status;
 }
