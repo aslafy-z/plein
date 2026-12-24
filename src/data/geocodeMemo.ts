@@ -31,7 +31,8 @@ export function withGeocodeMemo(
       // of the question — to ~11 km, which is finer than any border matters.
       const near = opts?.near;
       const where = near ? `|${near.lat.toFixed(1)},${near.lng.toFixed(1)}` : '';
-      const key = query.trim().toLowerCase() + where + `|${context()}`;
+      const key =
+        query.trim().toLowerCase() + where + `|${context()}` + (opts?.abroad ? '|abroad' : '');
       const hit = memo.get(key);
       if (hit) {
         opts?.onPartial?.(hit);
@@ -43,6 +44,9 @@ export function withGeocodeMemo(
         onIncomplete: (missing) => {
           complete = false;
           opts?.onIncomplete?.(missing);
+        },
+        onAbroadFailed: () => {
+          complete = false;
         },
       });
       if (complete) memo.set(key, results);

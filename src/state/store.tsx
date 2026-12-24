@@ -1709,7 +1709,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       // of it.
       let unanswered = false;
       const lookUp = (text: string) =>
-        geocode.search(text).then(
+        geocode.search(text, { abroad: true }).then(
           (hits) => hits[0] ?? null,
           () => {
             unanswered = true;

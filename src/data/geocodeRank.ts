@@ -108,6 +108,40 @@ export function queryCoverage(query: string, result: GeocodeResult): number {
   return matched / asked.length;
 }
 
+/** How closely a town's name follows the text typed: the text itself, a name
+    beginning with it, one that only says it, or none of these */
+function nameLevel(town: GeocodeResult, query: string): number {
+  if (placeKey(town.label) === placeKey(query)) return 3;
+  if (nameBegins(town.label, query)) return 2;
+  return queryCoverage(query, town) === 1 ? 1 : 0;
+}
+
+/**
+ * Put the towns of the countries without prices into a ranked list: each comes
+ * after the towns that answer the text as well as it does, so before the
+ * streets. One known by another name than the text (« München » is « Munich »
+ * in French) comes after every result that says the whole text.
+ */
+export function placeAbroad(
+  results: GeocodeResult[],
+  abroad: readonly GeocodeResult[],
+  query: string,
+): GeocodeResult[] {
+  const out = [...results];
+  let from = 0;
+  for (const town of abroad) {
+    const level = nameLevel(town, query);
+    out.forEach((r, i) => {
+      const before = level
+        ? r.kind === 'locality' && nameLevel(r, query) >= level
+        : queryCoverage(query, r) === 1;
+      if (before) from = Math.max(from, i + 1);
+    });
+    out.splice(from++, 0, town);
+  }
+  return out;
+}
+
 /** Two same-label results closer than this are one place told by two sources */
 const SAME_PLACE_KM = 1;
 
@@ -121,7 +155,7 @@ const SAME_PLACE_KM = 1;
  */
 export function samePlace(a: GeocodeResult, b: GeocodeResult): boolean {
   if (placeKey(a.label) !== placeKey(b.label)) return false;
-  if (a.sublabel === b.sublabel && a.country === b.country) return true;
+  if (a.sublabel === b.sublabel && a.country === b.country && a.abroad === b.abroad) return true;
   return haversineKm(a.point, b.point) <= SAME_PLACE_KM;
 }
 
