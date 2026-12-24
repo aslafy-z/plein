@@ -110,6 +110,7 @@ import { reversedTrip } from '../lib/reverseTrip';
 import {
   MAX_RADIUS_KM,
   effectiveFuel,
+  selectFocusLeftOut,
   selectReachCandidates,
   reachFrom,
   type MeasuredReach,
@@ -2109,6 +2110,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
       whatsNew, whatsNewOpen, setWhatsNewOpenNav, markChangelogSeen,
     ],
   );
+
+  // A filter or a fuel changed under a selected station it leaves out: the
+  // reader now asks for something else. Its open page keeps it.
+  useEffect(() => {
+    if (screen !== 'detail' && selectFocusLeftOut(store)) setFocusStationId(null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fuel, brandSel, serviceTags]);
 
   return <Ctx.Provider value={store}>{children}</Ctx.Provider>;
 }
