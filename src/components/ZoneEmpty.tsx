@@ -2,6 +2,7 @@ import type { CSSProperties, ReactNode } from 'react';
 import { C, TYPE, accentPill, secondButton } from '../theme';
 import { SERVICE_TAGS } from '../data/types';
 import type { NearbyStation } from '../data/types';
+import { STATION_COUNTRIES } from '../data/stationIds';
 import { useIsDesktop } from '../lib/layout';
 import {
   useApp,
@@ -15,7 +16,7 @@ import {
 } from '../state/store';
 import { agoLabel, distLabel, fmtPrice } from '../lib/format';
 import { isOldPrice } from '../lib/priceAge';
-import { brandGroupLabel, countriesLabel, fuelLabel, serviceTagLabel } from '../lib/labels';
+import { brandGroupLabel, countriesLabel, fuelLabel, serviceTagLabel, sourceTitle } from '../lib/labels';
 import Chip from './Chip';
 import PriceNote from './PriceNote';
 import { m } from '../paraglide/messages.js';
@@ -116,13 +117,18 @@ export default function ZoneEmpty() {
     );
   }
 
-  // Nothing loaded around here at all: the radius is the only lever, and it
-  // lives in the filters like the rest
+  // Nothing within the largest radius: a place without data, that no filter
+  // can help
   if (app.stations.data.length === 0) {
     return (
-      <Block title={m.sheet_empty_radius()}>
-        <button className="press" onClick={() => app.setMapSheet('filters')} style={actionStyle}>
-          {m.sheet_adjust_filters()}
+      <Block title={m.sheet_empty_area()}>
+        <div style={{ color: C.mut, fontSize: TYPE.text, lineHeight: 1.5, textWrap: 'balance' }}>
+          {app.sourceId === 'auto'
+            ? m.sheet_empty_area_covers({ countries: countriesLabel(STATION_COUNTRIES) })
+            : m.sheet_empty_area_source({ source: sourceTitle(app.sourceId) })}
+        </div>
+        <button className="press" onClick={() => app.setSearchOpen('area')} style={actionStyle}>
+          {m.sheet_search_place()}
         </button>
       </Block>
     );

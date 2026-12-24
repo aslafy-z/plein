@@ -6,11 +6,12 @@
 
 export type StationCountry = 'fr' | 'es' | 'ad' | 'pt' | 'lu';
 
-const PREFIXES: StationCountry[] = ['fr', 'es', 'ad', 'pt', 'lu'];
+/** Every country the app has prices for */
+export const STATION_COUNTRIES: readonly StationCountry[] = ['fr', 'es', 'ad', 'pt', 'lu'];
 
 /** Country that issued the id, or null for ids outside the scheme (demo) */
 export function stationCountry(id: string): StationCountry | null {
-  return PREFIXES.find((c) => id.startsWith(`${c}-`)) ?? null;
+  return STATION_COUNTRIES.find((c) => id.startsWith(`${c}-`)) ?? null;
 }
 
 /** Prefixes written by builds that used ISO 3166-1 alpha-3 country codes */
