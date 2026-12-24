@@ -31,6 +31,7 @@ import {
   type ReactNode,
   type RefObject,
 } from 'react';
+import { SHEET_WIDTH } from '../lib/layout';
 import { C } from '../theme';
 
 /** Share of the map stage the expanded sheet covers by default */
@@ -663,6 +664,8 @@ export default function SheetShell({
         left: 0,
         right: 0,
         bottom: 0,
+        maxWidth: SHEET_WIDTH,
+        margin: '0 auto',
         zIndex: 1100,
         display: 'flex',
         flexDirection: 'column',

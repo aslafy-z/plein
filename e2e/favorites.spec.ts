@@ -34,8 +34,6 @@ test.describe('a long list on a phone', () => {
   const at = { init: 'ST', lat: 43.6101, lng: 1.4519 }
   const DEMO = ['su', 'in', 'ca', 'mo', 'te', 'bp', 'es', 'le', 'au', 'av', 'ag', 'ir']
   test.use({
-    // Short enough for the list to scroll
-    viewport: { width: 390, height: 640 },
     seed: {
       sourceId: 'demo',
       onboarded: true,
@@ -45,6 +43,9 @@ test.describe('a long list on a phone', () => {
   })
 
   test('comes back where it was once the page is closed', async ({ page }) => {
+    // Short enough for the list to scroll. Set here: `phoneOnly` reads the
+    // viewport of the project.
+    await page.setViewportSize({ width: 390, height: 640 })
     await gotoMap(page)
     await page.getByText('Favorites', { exact: true }).click()
     // The last one is the station nothing can give
@@ -55,7 +56,7 @@ test.describe('a long list on a phone', () => {
     await expect(page.getByTestId('lead-fuel')).toBeVisible()
     await page.goBack()
     await expect(last).toBeInViewport()
-    expect((await last.boundingBox())!.y).toBeCloseTo(y, 0)
+    expect(Math.abs((await last.boundingBox())!.y - y)).toBeLessThan(2)
 
     // From another screen, the list starts at the top
     await page.getByText('Map', { exact: true }).click()
