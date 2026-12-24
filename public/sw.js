@@ -169,7 +169,8 @@ async function basemapAssetFromCache(event, req) {
   const cache = await caches.open(BASEMAP_CACHE);
   const hit = await cache.match(req.url);
   const fromNetwork = fetch(req).then(async (res) => {
-    if (res.ok) await cache.put(req.url, res.clone());
+    // A full phone refuses the copy; the page still gets the answer
+    if (res.ok) await cache.put(req.url, res.clone()).catch(() => {});
     return res;
   });
   if (!hit) return fromNetwork;
@@ -185,7 +186,8 @@ async function staticDataFromCache(event, req) {
   const cache = await caches.open(DATA_CACHE);
   const hit = await cache.match(req);
   const fromNetwork = fetch(req).then(async (res) => {
-    if (res.ok) await cache.put(req, res.clone());
+    // A full phone refuses the copy; the page still gets the answer
+    if (res.ok) await cache.put(req, res.clone()).catch(() => {});
     return res;
   });
   if (!hit) return fromNetwork;
