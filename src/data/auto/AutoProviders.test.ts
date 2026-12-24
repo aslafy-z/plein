@@ -315,6 +315,34 @@ describe('AutoStationsProvider — stations known so far', () => {
     expect(coveredKm).toBe(8)
   })
 
+  it.each(['fr', 'es', 'ad'])('hands over a first page when another country is down, %s last', async (last) => {
+    const ANDORRA = { lat: 42.5063, lng: 1.5218 }
+    const end: Record<string, () => void> = {}
+    vi.spyOn(FrStationsProvider.prototype, 'getStationsNear').mockImplementation((_center, _radius, opts) => {
+      opts?.onPartial?.([station('fr-1', 0)], 8)
+      return new Promise((_, reject) => (end.fr = () => reject(new Error('page 2 down'))))
+    })
+    vi.spyOn(EsStationsProvider.prototype, 'getStationsNear').mockImplementation(
+      () => new Promise((_, reject) => (end.es = () => reject(new Error('es down')))),
+    )
+    vi.spyOn(AdStationsProvider.prototype, 'getStationsNear').mockImplementation(
+      () => new Promise((resolve) => (end.ad = () => resolve([station('ad-1', 0)]))),
+    )
+    const onPartial = vi.fn()
+    const done = new AutoStationsProvider().getStationsNear(ANDORRA, 25, { onPartial })
+    for (const country of ['fr', 'es', 'ad'].filter((c) => c !== last)) end[country]()
+    await new Promise((resolve) => setTimeout(resolve))
+    expect(onPartial).not.toHaveBeenCalled()
+    end[last]()
+
+    expect((await done).map((st) => st.id)).toEqual(['ad-1'])
+    expect(onPartial).toHaveBeenCalledTimes(1)
+    const [stations, coveredKm] = onPartial.mock.calls[0] as [Station[], number]
+    expect(stations.map((st) => st.id)).toEqual(['fr-1', 'ad-1'])
+    // Nothing is known of Spain: not to be shown as a whole answer
+    expect(coveredKm).toBe(0)
+  })
+
   it('publishes nothing when a country failed with nothing', async () => {
     const { onPartial, done, fail, finish } = start()
     fail(new Error('es down'))
