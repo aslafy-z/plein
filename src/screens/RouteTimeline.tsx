@@ -52,6 +52,7 @@ import {
   effectiveFuel,
   effectivePrice,
   type ArrivalEstimate,
+  type FullTankTip,
   type PlanStopView,
   type RouteMode,
   type RouteState,
@@ -77,6 +78,27 @@ export const detourLabel = (detourMin: number) =>
 
 /** Litres with locale decimals — one digit under 10 L, whole litres above */
 export const litresLabel = (litres: number) => fmtDecimal(litres, litres < 10 ? 1 : 0);
+
+const eurosLabel = (cents: number) => fmtDecimal(cents / 100, 0);
+
+/** « Fill up at KM 4: ≈ 10 € less than at the arrival » */
+export const fullTankTipLabel = ({ station, savingCents }: FullTankTip) =>
+  m.ribbon_full_tank_at({ km: Math.round(station.kmAlong), euros: eurosLabel(savingCents) });
+
+/** Under this, the tank is full */
+const FULL_WITHIN_LITRES = 1;
+
+/** What there is to buy where the plan buys nothing */
+const fillLabel = ({ fill }: PlanStopView) =>
+  fill.litres < FULL_WITHIN_LITRES
+    ? m.ribbon_plan_buy_none()
+    : m.ribbon_fill({ litres: litresLabel(fill.litres), cost: fmtPrice(fill.costCents / 100) });
+
+/** The same, without the cost */
+export const fillShortLabel = ({ fill }: PlanStopView) =>
+  fill.litres < FULL_WITHIN_LITRES
+    ? m.ribbon_plan_buy_none()
+    : m.ribbon_fill_short({ litres: litresLabel(fill.litres) });
 
 /** « No prices after KM 25 », and where the next fill has to come before when
     the plan ends there. Null for a trip whose arrival has prices. */
@@ -597,7 +619,7 @@ export default function RouteTimeline() {
                       litres: litresLabel(view.stop.purchasedLitres),
                       cost: fmtPrice(view.stop.purchaseCostCents / 100),
                     })
-                  : m.ribbon_plan_buy_none()}
+                  : fillLabel(view)}
               </div>
               {isOld(st) && <OldPriceAge ago={agoLabel(effectivePrice(st, fuel)?.updatedAt)} />}
               {hoursLine(st)}
@@ -621,6 +643,14 @@ export default function RouteTimeline() {
               )}
             </div>
           </button>
+          {view.fullTankSavingCents != null && (
+            <div
+              data-testid="stop-full-tank"
+              style={{ fontSize: TYPE.fact, fontWeight: 700, color: C.accent, marginTop: 6 }}
+            >
+              {m.ribbon_full_tank({ euros: eurosLabel(view.fullTankSavingCents) })}
+            </div>
+          )}
           {/* « Go there » is the station alone — a secondary action now
               that « Start the trip » (the sheet's CTA) hands over the whole
               itinerary, this stop included */}
@@ -1055,6 +1085,30 @@ export default function RouteTimeline() {
                         litres: litresLabel(analysis.destinationFuelLitres),
                       })}
                     </div>
+                  )}
+                  {analysis.fullTankTip && (
+                    <button
+                      className="reach"
+                      data-testid="full-tank-tip"
+                      onClick={() => app.togglePlannedStop(analysis.fullTankTip!.station.id)}
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 8,
+                        width: '100%',
+                        marginTop: 8,
+                        fontSize: TYPE.fact,
+                        fontWeight: 700,
+                        color: C.accent,
+                        textAlign: 'left',
+                        cursor: 'pointer',
+                      }}
+                    >
+                      <span style={{ flex: 1 }}>{fullTankTipLabel(analysis.fullTankTip)}</span>
+                      <span aria-hidden style={{ fontSize: TYPE.name, fontWeight: 800 }}>
+                        +
+                      </span>
+                    </button>
                   )}
                 </div>
               </div>

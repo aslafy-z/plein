@@ -17,6 +17,9 @@ import {
   CROW_ROAD_FACTOR,
   VALUE_OF_TIME_CENTS_PER_MIN,
   effectiveLiterPrice,
+  legIsFeasible,
+  litresForKm,
+  priceMilliPerLitre,
   speedConsumptionFactor,
   usableRangeKm,
 } from '../lib/fuelEconomics';
@@ -39,6 +42,7 @@ import {
   type TravelLeg,
 } from '../lib/routeOptimizer';
 import { travelMatrixKey, type RouteState } from './routePipeline';
+import { ARRIVAL_STRETCH_KM, fullTankSavingCents } from '../lib/fullTank';
 import { fuelOutage, isLiveOutage } from '../lib/outages';
 import { distinctNames } from '../lib/stationNames';
 import { isOldPrice, isOutdatedPrice } from '../lib/priceAge';
@@ -1538,6 +1542,16 @@ export interface PlanStopView {
   station: RouteStation;
   stop: PlannedFuelStop;
   role: PlanStopRole;
+  /** What the tank still takes after what the plan buys there */
+  fill: { litres: number; costCents: number };
+  /** Cents a full tank there saves on the price of the arrival, when worth saying */
+  fullTankSavingCents: number | null;
+}
+
+/** A station where a trip without a stop would do well to fill up */
+export interface FullTankTip {
+  station: RouteStation;
+  savingCents: number;
 }
 
 export interface RouteAnalysis {
@@ -1546,6 +1560,8 @@ export interface RouteAnalysis {
   priceEdges: PriceEdges;
   /** Plan stops in driving order, resolved to their stations */
   planStops: PlanStopView[];
+  /** For a trip that needs no stop: the one a full tank saves the most at */
+  fullTankTip: FullTankTip | null;
   /** Best candidates OUTSIDE the plan, km order — browsing, never « the » plan */
   alternatives: RouteStation[];
   /**
@@ -1689,6 +1705,50 @@ function alternativeScore(
   return effective * app.tank + (VALUE_OF_TIME_CENTS_PER_MIN / 100) * detour.min;
 }
 
+/** The cheapest price near the arrival, that of no station held back. Null
+    without one: past the last price, nothing can be compared. */
+const selectArrivalPriceMilli = cachedOnPlan((app): number | null => {
+  const { route, stations } = app.routeState;
+  if (!route) return null;
+  let lowest: number | null = null;
+  for (const s of stations) {
+    if (s.kmAlong < route.distanceKm - ARRIVAL_STRETCH_KM) continue;
+    const price = effectivePrice(s, app.fuel);
+    if (!price || heldBackAt(s, app.fuel, app, route.durationMin)) continue;
+    const milli = priceMilliPerLitre(price.value);
+    if (lowest == null || milli < lowest) lowest = milli;
+  }
+  return lowest;
+});
+
+/** `RouteAnalysis.fullTankTip` */
+const selectFullTankTip = cachedOnPlan((app): FullTankTip | null => {
+  const { route } = app.routeState;
+  const legs = selectPlanLegs(app);
+  const arrivalMilli = selectArrivalPriceMilli(app);
+  if (!route || !legs || arrivalMilli == null) return null;
+  const startLitres = (app.tank * app.startTankPct) / 100;
+  let best: (FullTankTip & { netCents: number }) | null = null;
+  selectPlanCandidates(app).forEach((c, i) => {
+    const there = legs.origin[i];
+    const detour = alternativeDetour(legs, i);
+    if (!there || !detour || heldBackAt(c.station, app.fuel, app, there.durationMin)) return;
+    const burnt = litresForKm(there.distanceKm, app.consumption) * routeConsumptionFactor(route);
+    // Out of reach without a stop before it
+    if (!legIsFeasible(startLitres, burnt)) return;
+    const savingCents = fullTankSavingCents({
+      roomLitres: app.tank - startLitres + burnt,
+      priceMilli: c.priceMilli,
+      arrivalMilli,
+      extraStopMin: detour.min,
+    });
+    if (savingCents == null) return;
+    const netCents = savingCents - detour.min * VALUE_OF_TIME_CENTS_PER_MIN;
+    if (!best || netCents > best.netCents) best = { station: c.station, savingCents, netCents };
+  });
+  return best;
+});
+
 /** The role of each stop of the plan. A stop the user did not pick is needed
     only when no plan through the picked ones has fewer of these: beside a
     picked stop the strategy advises as well, the other one may only be cheaper. */
@@ -1713,9 +1773,22 @@ export function selectRouteAnalysis(app: AppStore): RouteAnalysis {
   const planStops: PlanStopView[] = [];
   if (plan) {
     const roleOf = planStopRoles(app, plan);
+    const arrivalMilli = selectArrivalPriceMilli(app);
     for (const stop of plan.stops) {
       const station = byId.get(stop.stationId);
-      if (station) planStops.push({ station, stop, role: roleOf(station.id) });
+      if (!station) continue;
+      const litres = Math.max(0, app.tank - stop.departureFuelLitres);
+      const heldBack = heldBackAt(station, app.fuel, app, stop.arrivalAtMinute);
+      planStops.push({
+        station,
+        stop,
+        role: roleOf(station.id),
+        fill: { litres, costCents: Math.round((litres * stop.priceMilli) / 10) },
+        fullTankSavingCents:
+          arrivalMilli == null || heldBack
+            ? null
+            : fullTankSavingCents({ roomLitres: litres, priceMilli: stop.priceMilli, arrivalMilli }),
+      });
     }
   }
   const planIds = new Set(plan?.stops.map((s) => s.stationId) ?? []);
@@ -1827,6 +1900,7 @@ export function selectRouteAnalysis(app: AppStore): RouteAnalysis {
     plan,
     priceEdges: selectPriceEdges(app),
     planStops,
+    fullTankTip: plan?.status === 'direct' ? selectFullTankTip(app) : null,
     names,
     alternatives,
     otherCandidates,

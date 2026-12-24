@@ -504,6 +504,10 @@
   "ribbon_plan_stop_index_needed": "Arrêt {index}/{count} · nécessaire",
   "ribbon_plan_buy": "≈ {litres} L à acheter · {cost} €",
   "ribbon_plan_buy_none": "rien à acheter",
+  "ribbon_fill": "≈ {litres} L pour le plein · {cost} €",
+  "ribbon_fill_short": "≈ {litres} L pour le plein",
+  "ribbon_full_tank_at": "Plein au KM {km} : ≈ {euros} € de moins qu'à l'arrivée",
+  "ribbon_full_tank": "Plein complet : ≈ {euros} € de moins qu'à l'arrivée",
   "ribbon_litres_short": "≈ {litres} L",
   "ribbon_stop_open": "Ouvert à votre arrivée (≈ {time})",
   "ribbon_stop_open_until": [

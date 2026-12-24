@@ -508,6 +508,10 @@
   "ribbon_plan_stop_index_needed": "Paragem {index}/{count} · necessária",
   "ribbon_plan_buy": "≈ {litres} L a abastecer · {cost} €",
   "ribbon_plan_buy_none": "nada a abastecer",
+  "ribbon_fill": "≈ {litres} L para atestar · {cost} €",
+  "ribbon_fill_short": "≈ {litres} L para atestar",
+  "ribbon_full_tank_at": "Atestar no KM {km}: ≈ {euros} € a menos do que à chegada",
+  "ribbon_full_tank": "Depósito cheio: ≈ {euros} € a menos do que à chegada",
   "ribbon_litres_short": "≈ {litres} L",
   "ribbon_stop_open": "Aberto quando chegar (≈ {time})",
   "ribbon_stop_open_until": [

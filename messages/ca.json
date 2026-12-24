@@ -508,6 +508,10 @@
   "ribbon_plan_stop_index_needed": "Parada {index}/{count} · necessària",
   "ribbon_plan_buy": "≈ {litres} L per comprar · {cost} €",
   "ribbon_plan_buy_none": "res per comprar",
+  "ribbon_fill": "≈ {litres} L per omplir · {cost} €",
+  "ribbon_fill_short": "≈ {litres} L per omplir",
+  "ribbon_full_tank_at": "Ple al KM {km}: ≈ {euros} € menys que a l'arribada",
+  "ribbon_full_tank": "Dipòsit ple: ≈ {euros} € menys que a l'arribada",
   "ribbon_litres_short": "≈ {litres} L",
   "ribbon_stop_open": "Obert quan hi arribis (≈ {time})",
   "ribbon_stop_open_until": [
