@@ -760,3 +760,22 @@ describe('service worker — tiles and activation', () => {
     ])
   })
 })
+
+describe('service worker — a full phone', () => {
+  it.each(['/stations-lu.json', '/brands-fr.json', 'https://tiles.openfreemap.org/styles/dark'])(
+    'gives the page the answer for %s when no copy can be kept',
+    async (url) => {
+      const sw = loadSw(async () => new Response('{}', { status: 200 }))
+      const open = sw.caches.open
+      sw.caches.open = async (name) => {
+        const cache = await open(name)
+        cache.put = async () => {
+          throw new DOMException('No room left', 'QuotaExceededError')
+        }
+        return cache
+      }
+      const { res } = await sw.fetchEvent(request(url))
+      expect(res?.status).toBe(200)
+    },
+  )
+})
