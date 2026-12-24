@@ -83,7 +83,7 @@ test('a list one source is missing from says so', async ({ page }) => {
     timeout: 10_000,
   })
   await expect(page.getByTestId('search-incomplete')).toHaveText(
-    'Some sources did not answer: the list may be incomplete.',
+    'The list may be incomplete.',
   )
 
   const notice = await page.getByTestId('search-incomplete').boundingBox()
@@ -190,8 +190,14 @@ test.describe('several countries', () => {
       timeout: 10_000,
     })
     await expect(page.getByTestId('search-incomplete')).toHaveText(
-      'No answer for: France, Spain. The list may be incomplete.',
+      'No answer: France, Spain.',
     )
+    // Whole at any width: a long list of countries goes to the line
+    await page.getByTestId('search-incomplete').evaluate((el) => (el.style.width = '120px'))
+    const { shown, said } = await page
+      .getByTestId('search-incomplete')
+      .evaluate((el) => ({ shown: el.clientWidth, said: el.scrollWidth }))
+    expect(said).toBeLessThanOrEqual(shown)
   })
   test('a running search names the countries it is still waiting for', async ({ page }) => {
     // France, Spain and Portugal answer at once; Andorra is held back until
