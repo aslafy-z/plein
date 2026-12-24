@@ -9,7 +9,7 @@
 // for the phone sheet — insets move the framing, never the rendering.
 import { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
-import { C, TYPE, glassBlur, pillGlass } from '../theme';
+import { BUTTON_RADIUS, C, TYPE, glassBlur, pillGlass } from '../theme';
 import { m } from '../paraglide/messages.js';
 import { fmtPrice } from '../lib/format';
 import { cumulativeKm, radiusBounds, type GeoPoint } from '../lib/geo';
@@ -539,7 +539,7 @@ export default function RouteMap({
             transition: 'bottom var(--dur-shift) var(--ease-in-out), transform .16s var(--ease-snap)',
             width: 44,
             height: 44,
-            borderRadius: '50%',
+            borderRadius: BUTTON_RADIUS,
             ...pillGlass,
             border: `1px solid ${userView.onScreen ? C.accentBorderStrong : C.glassBorder}`,
             boxShadow: `inset 0 1px 0 ${C.glassEdge}, 0 6px 18px ${C.shadow45}`,

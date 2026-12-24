@@ -10,7 +10,7 @@
 // `setSearchArea` side effect — which also pins the place on the map, so it
 // stays findable once the zone is dragged off it — and the route shortcut
 // per row.
-import { C, TYPE } from '../theme';
+import { C, FIELD_RADIUS, TYPE } from '../theme';
 import CrossIcon from './CrossIcon';
 import { m } from '../paraglide/messages.js';
 import type { GeocodeResult } from '../data/types';
@@ -33,7 +33,7 @@ export default function PlaceSearch() {
     alignItems: 'center',
     background: C.surface2,
     border: `1px solid ${C.border09}`,
-    borderRadius: 28,
+    borderRadius: FIELD_RADIUS,
     // On the panel's glass there is no map to stand out from
     ...(desktop ? { height: 44 } : { boxShadow: `0 8px 24px ${C.shadow40}` }),
     pointerEvents: 'auto' as const,

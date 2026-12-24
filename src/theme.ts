@@ -171,6 +171,14 @@ export const kicker = (color: string = C.mut): CSSProperties => ({
   color,
 });
 
+/** What is pressed has these square corners; what only informs stays round.
+    A field to type in, and the list that hangs under it. */
+export const FIELD_RADIUS = 12;
+/** A button a finger high or more */
+export const BUTTON_RADIUS = 12;
+/** A chip, and a button no higher than one */
+export const CHIP_RADIUS = 9;
+
 /**
  * Compact accent pill — ctaStyle's smaller relatives (the zone card's « Go
  * there », the empty states' way out). One skin and one height, a finger's.
@@ -182,7 +190,7 @@ export const accentPill = (): CSSProperties => ({
   fontSize: TYPE.name,
   fontWeight: 800,
   letterSpacing: '.01em',
-  borderRadius: 22,
+  borderRadius: BUTTON_RADIUS,
   minHeight: 44,
   padding: '10px 22px',
   textAlign: 'center',
@@ -211,7 +219,7 @@ export const chipStyle = (size: ChipSize, on = false): CSSProperties => ({
   flexShrink: 0,
   height: size === 'small' ? 28 : 36,
   padding: size === 'small' ? '0 10px' : '0 13px',
-  borderRadius: size === 'small' ? 14 : 18,
+  borderRadius: CHIP_RADIUS,
   border: `1px solid ${on ? C.accent : C.border12}`,
   background: on ? C.accent : C.surface2,
   color: on ? C.onAccent : C.body,
@@ -317,7 +325,7 @@ export const ctaStyle = (enabled = true): CSSProperties => ({
   fontSize: TYPE.name,
   fontWeight: 800,
   letterSpacing: '.01em',
-  borderRadius: 26,
+  borderRadius: BUTTON_RADIUS,
   padding: '16px 0',
   textAlign: 'center',
   cursor: enabled ? 'pointer' : 'default',
