@@ -26,7 +26,7 @@ async function expectFieldValue(
   if ((await input.count()) > 0) await expect(input).toHaveValue(value)
   else {
     const trigger = name === 'From' ? 'Departure' : 'Destination'
-    await expect(page.getByRole('button', { name: trigger, exact: true })).toContainText(value)
+    await expect(page.getByRole('button', { name: new RegExp(`^${trigger}(: |$)`) })).toContainText(value)
   }
 }
 

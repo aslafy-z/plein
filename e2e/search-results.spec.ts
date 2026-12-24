@@ -126,7 +126,7 @@ test.describe('phone', () => {
       if (field === 'map') await page.getByLabel('Search for a place').click()
       else {
         await page.goto('/route')
-        await page.getByRole('button', { name: 'Destination', exact: true }).click()
+        await page.getByRole('button', { name: /^Destination(: |$)/ }).click()
       }
       const panel = page.getByTestId('search-panel')
       await panel.getByRole('textbox').fill('Bayonne')

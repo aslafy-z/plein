@@ -202,6 +202,7 @@
   "map_route_loading_geometry": "S'està calculant la ruta…",
   "map_route_loading_stations": "S'estan cercant benzineres a la ruta…",
   "map_close_list": "Tanca la llista",
+  "search_field_with_place": "{field}: {place}",
   "search_open_aria": "Cerca un lloc",
   "search_prompt": "Cerca un lloc o una ruta…",
   "search_reset_aria": "Torna a la meva posició",

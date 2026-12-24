@@ -70,7 +70,7 @@ async function startFromTypedAlbi(
   } else {
     // A phone keeps no text left in the search: a link holds one
     await page.goto('/route?al=Albi')
-    await expect(page.getByRole('button', { name: 'Departure', exact: true })).toHaveText('Albi')
+    await expect(page.getByRole('button', { name: /^Departure(: |$)/ })).toHaveText('Albi')
   }
   await pickRoutePlace(page, 'to', 'Bordeaux', 'Bordeaux')
   await expect(page.locator('.spin').first()).toBeVisible()

@@ -240,7 +240,7 @@ export async function pickRoutePlace(
   const trigger = field === 'from' ? 'Departure' : 'Destination'
   const input = page.getByPlaceholder(placeholder)
   if ((await input.count()) === 0) {
-    await page.getByRole('button', { name: trigger, exact: true }).click()
+    await page.getByRole('button', { name: new RegExp(`^${trigger}(: |$)`) }).click()
     await expect(input).toBeVisible()
   }
   await input.fill(text)

@@ -744,7 +744,11 @@ export default function PlaceField(props: PlaceFieldProps) {
         <button
           className="search-box-hit"
           onClick={() => app.setSearchOpen(props.target)}
-          aria-label={props.title ?? props.placeholder}
+          aria-label={
+            props.value
+              ? m.search_field_with_place({ field: props.title ?? props.placeholder, place: props.value })
+              : (props.title ?? props.placeholder)
+          }
           style={{
             display: 'flex',
             alignItems: 'center',
