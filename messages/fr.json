@@ -351,7 +351,7 @@
   "fuel_list_close_overlay_aria": "Fermer la liste des carburants",
   "filters_radius_section": "Rayon de recherche",
   "filters_brands_section": "Enseignes",
-  "filters_brands_all": "Tous",
+  "filters_brands_all": "Toutes",
   "filters_brands_more": "+{count}",
   "filters_brands_hint": "Aucune sélection = toutes les enseignes.",
   "filters_brands_out_of_zone": "Absentes d'ici",
