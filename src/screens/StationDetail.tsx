@@ -41,7 +41,7 @@ import { fmtPrice, distLabel, agoLabel, durationLabel, pastDayLabel } from '../l
 import { fuelLabel, openStatusLabel, outageNote, priceMoveLabel, serviceList } from '../lib/labels';
 import { dormantSince, fuelOutage } from '../lib/outages';
 import { SHEET_WIDTH, useIsDesktop } from '../lib/layout';
-import { returnFocus } from '../lib/focus';
+import { byKeyboard, returnFocus } from '../lib/focus';
 import { forgetListPlace } from '../lib/listPlace';
 import { pinInitialsHtml } from '../lib/text';
 import PriceNote from '../components/PriceNote';
@@ -244,11 +244,12 @@ export default function StationDetail() {
   }, [desktop, nearbyId]);
 
   // The phone's page replaces the screen: reading starts at its name. In a
-  // window the list stays beside it, and keeps the focus of its reader.
+  // window the list stays beside it: only the keyboard, which would have to
+  // go through the rest of the list, is taken to the page.
   const titleRef = useRef<HTMLHeadingElement>(null);
   const shownStation = s?.id;
   useEffect(() => {
-    if (!desktop && shownStation) titleRef.current?.focus({ preventScroll: true });
+    if (shownStation && (!desktop || byKeyboard())) titleRef.current?.focus({ preventScroll: true });
   }, [desktop, shownStation]);
   // Closed, the focus goes to what opens this station on the screen under it
   const detailId = useRef(app.detailId);

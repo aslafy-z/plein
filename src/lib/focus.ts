@@ -6,6 +6,21 @@ import { useEffect, useRef, type RefObject } from 'react';
 const TABBABLE =
   'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
+let keyboard = false;
+if (typeof window !== 'undefined') {
+  const from = (value: boolean) => () => {
+    keyboard = value;
+  };
+  window.addEventListener('keydown', from(true), true);
+  window.addEventListener('pointerdown', from(false), true);
+  // A screen reader presses a button without a key or a pointer: no count of clicks
+  window.addEventListener('click', (e) => (keyboard = e.detail === 0), true);
+}
+
+/** Did the last action come from the keyboard, or a screen reader? A mouse
+    must not see the focus move under it. */
+export const byKeyboard = (): boolean => keyboard;
+
 /** Keeps Tab inside `el`, which hides the rest of the screen */
 export function trapTab(e: { key: string; shiftKey: boolean; preventDefault(): void }, el: HTMLElement | null): void {
   if (e.key !== 'Tab' || !el) return;
