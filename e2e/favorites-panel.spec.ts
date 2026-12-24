@@ -90,7 +90,7 @@ test.describe('favorites without a price', () => {
     await page.goto('/favorites')
     const row = (name: string) => page.getByTestId('favorite-row').filter({ hasText: name })
     await expect(row('Croix-Blanche')).toContainText('not sold here')
-    await expect(row('Station du Port')).toContainText('no price yet, tap to load the area')
+    await expect(row('Station du Port')).toContainText('no price yet · see the area')
   })
 })
 
