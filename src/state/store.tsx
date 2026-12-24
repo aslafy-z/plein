@@ -43,6 +43,7 @@ import {
 import type { GeoPoint } from '../lib/geo';
 import { m } from '../paraglide/messages.js';
 import { haversineKm, roundPoint } from '../lib/geo';
+import { FIX_JITTER_KM } from '../lib/positionAge';
 import {
   SERVICE_TAGS,
   type VehicleId,
@@ -836,11 +837,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
     persisted,
     fallback: initialPos,
     watching: screen !== 'onboarding',
-    onFix: (p, settled) => {
+    onFix: (p, auto) => {
       // Following the user → the zone lands on the fix, and the name of
       // wherever it sat goes with it: a first fix can take over an area the
       // recentre control armed while it was still out.
-      if (searchMovedRef.current || settled) return;
+      if (searchMovedRef.current) return;
+      // Already there: a refresh nobody asked for must not shift the map
+      if (auto && haversineKm(p, searchPos) < FIX_JITTER_KM) return;
       setSearchPos(p);
       setSearchLabel(null);
       setSearchPin(null);
