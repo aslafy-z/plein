@@ -1,0 +1,61 @@
+import { test, expect, openRouteSheet } from './fixtures'
+import type { Page } from '@playwright/test'
+
+// A trip that ends, or starts, in a country without prices: the timeline says
+// where the prices stop, and the plan goes as far as they do.
+
+const NICE = { lat: 43.7102, lng: 7.262 }
+const NAPLES = { lat: 40.8518, lng: 14.2681 }
+const DOWN = { status: 503, json: {} }
+const trip = (from: typeof NICE, to: typeof NICE) =>
+  `/route/results?a=${from.lat},${from.lng}&al=From&d=${to.lat},${to.lng}&dl=To&f=diesel&m=price&tp=50&t=50&c=6&ap=10`
+
+test.use({ seed: { sourceId: 'fr', onboarded: true, fuel: 'diesel' } })
+
+/** 890 km of road, and one station near Nice */
+async function stubs(page: Page, from: typeof NICE, to: typeof NICE) {
+  const at = (t: number) => [from.lng + (to.lng - from.lng) * t, from.lat + (to.lat - from.lat) * t]
+  const near = { lat: NICE.lat + (NAPLES.lat - NICE.lat) * 0.02, lon: NICE.lng + (NAPLES.lng - NICE.lng) * 0.02 }
+  await page.route('**/brands-fr.json', (r) => r.fulfill({ json: { v: 1, labels: [], pois: [] } }))
+  await page.route('**/proxy/valhalla/**', (r) => r.fulfill(DOWN))
+  await page.route('**/proxy/osrm/table/**', (r) => r.fulfill(DOWN))
+  await page.route('**/proxy/osrm/route/**', (r) =>
+    r.fulfill({
+      json: {
+        code: 'Ok',
+        routes: [{
+          distance: 890_000,
+          duration: 34_000,
+          geometry: { type: 'LineString', coordinates: Array.from({ length: 51 }, (_, i) => at(i / 50)) },
+        }],
+      },
+    }),
+  )
+  await page.route('**/proxy/fr/**', (r) =>
+    r.fulfill({
+      json: {
+        total_count: 1,
+        results: [{ id: '06000001', ville: 'Menton', adresse: '1 rue du Test', geom: near, gazole_prix: '1.70' }],
+      },
+    }),
+  )
+  await page.goto(trip(from, to))
+}
+
+test('a trip abroad fills up before the last price, and says how far that goes', async ({ page }) => {
+  await stubs(page, NICE, NAPLES)
+  await openRouteSheet(page)
+  await expect(page.getByTestId('plan-stop')).toContainText('1.70')
+  await expect(page.getByTestId('prices-edge')).toHaveText(/^No prices after KM\s17 · next fill before ≈\sKM\s\d+0$/)
+  await expect(page.getByTestId('plan-infeasible')).toHaveCount(0)
+  // No time it cannot know
+  await expect(page.getByTestId('route-arrival')).toHaveText('Arrival · To')
+  await expect(page.getByTestId('route-start-trip')).toBeVisible()
+})
+
+test('a trip from abroad says where the prices begin', async ({ page }) => {
+  await stubs(page, NAPLES, NICE)
+  await openRouteSheet(page)
+  await expect(page.getByTestId('plan-infeasible')).toHaveText(/^No prices before KM\s873$/)
+  await expect(page.getByTestId('prices-edge')).toHaveCount(0)
+})
