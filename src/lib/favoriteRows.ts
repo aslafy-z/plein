@@ -8,6 +8,7 @@ import {
 } from '../state/store';
 import type { Station } from '../data/types';
 import { haversineKm } from './geo';
+import { knownClosed } from './hours';
 import { fuelOutage } from './outages';
 import { netPrices } from './brandDiscounts';
 import { isOldPrice } from './priceAge';
@@ -26,6 +27,8 @@ export interface FavoriteRow {
   updatedAt?: string;
   /** Too old to be compared */
   old: boolean;
+  /** Known to be closed now: only the loaded area gives the hours */
+  closed: boolean;
   tier: PinTier;
   /** Read, and out of the selected fuel: not a price still to load */
   outOfStock: boolean;
@@ -65,6 +68,7 @@ export function favoriteRows(app: AppStore): FavoriteRow[] {
       maximum: info?.maximum,
       updatedAt,
       old: info != null && isOldPrice({ ...info, updatedAt }, app.fuel, app.hoursAt),
+      closed: live != null && knownClosed(live, new Date(app.hoursAt)),
       tier: loadedStationTier(app, f.id),
       outOfStock,
       notSold: priced != null && price == null && !outOfStock,

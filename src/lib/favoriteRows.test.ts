@@ -36,6 +36,24 @@ describe('favoriteRows', () => {
     expect(rows[1]).toMatchObject({ price: null, old: false, outOfStock: false, notSold: false });
   });
 
+  it('knows a favorite is closed from the loaded area only', () => {
+    // NOW is a Wednesday
+    const live = {
+      ...fav('fr-1'),
+      prices: { diesel: { value: 1.7 } },
+      services: [],
+      tags: [],
+      hours: { auto24: false, days: { 3: { closed: true, ranges: [] } } },
+    };
+    const rows = favoriteRows(
+      app({
+        favorites: [fav('fr-1'), fav('fr-2')],
+        stations: { data: [live], status: 'ready' } as unknown as AppStore['stations'],
+      }),
+    );
+    expect(rows.map((r) => r.closed)).toEqual([true, false]);
+  });
+
   it('tells a fuel the station does not sell from a price not read yet', () => {
     const rows = favoriteRows(
       app({

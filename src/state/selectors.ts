@@ -651,6 +651,16 @@ function rankPrice(app: AppStore, s: NearbyStation): number {
 }
 
 /**
+ * What comes after the others in a list, the zone's as well as Favorites: an
+ * old price, which may not be the one at the pump any more, then, for « Best
+ * choice », a station known to be closed. The crown follows the same rule
+ * (`selectRecommended`).
+ */
+function heldBack(row: { closed?: boolean; old?: boolean }, sort: 'recommended' | 'price'): number {
+  return (sort === 'recommended' && row.closed ? 2 : 0) + (row.old ? 1 : 0);
+}
+
+/**
  * Zone stations in the order the active sort chip asks for. « Recommended »
  * (the default) ranks on the effective per-litre price — the comparator the
  * Favorites « Recommended » sort uses (`sortFavoriteRows`), with the same
@@ -658,21 +668,29 @@ function rankPrice(app: AppStore, s: NearbyStation): number {
  * round trip exceeds the tank (effective price Infinity) sinks to the
  * bottom. It is a plain ordering of `effectiveLiterPrice`, without
  * `selectRecommended`'s tie margin — inside that margin the crowned row may
- * sit second, still wearing its « recommended » flag. A station known to be
- * closed comes after the others, whatever its price.
+ * sit second, still wearing its « recommended » flag. Old prices and
+ * closed stations come after the others (`heldBack`).
  */
 export const selectSorted = cached((app: AppStore): NearbyStation[] => {
   const sort = selectEffectiveSort(app);
-  if (sort === 'price') return selectByPrice(app);
   if (sort === 'distance')
     return [...selectVisible(app)].sort((a, b) => a.distKm - b.distKm);
-  const eff = (s: NearbyStation) => rankPrice(app, s);
   const at = new Date(app.hoursAt);
-  const visible = selectVisible(app);
+  const stations = sort === 'price' ? selectByPrice(app) : selectVisible(app);
+  const fresh = new Set(freshlyPriced(stations, app.fuel, app.hoursAt));
   // Told once per station: the clock of its zone is too slow for a comparison
-  const shut = new Set(visible.filter((s) => knownClosed(s, at)));
-  return [...visible].sort((a, b) => {
-    if (shut.has(a) !== shut.has(b)) return shut.has(a) ? 1 : -1;
+  const back = new Map(
+    stations.map((s) => [
+      s,
+      heldBack({ closed: sort === 'recommended' && knownClosed(s, at), old: !fresh.has(s) }, sort),
+    ]),
+  );
+  const behind = (a: NearbyStation, b: NearbyStation) => back.get(a)! - back.get(b)!;
+  if (sort === 'price') return [...stations].sort(behind);
+  const eff = (s: NearbyStation) => rankPrice(app, s);
+  return [...stations].sort((a, b) => {
+    const after = behind(a, b);
+    if (after) return after;
     const ea = eff(a);
     const eb = eff(b);
     if (ea === eb) return a.distKm - b.distKm;
@@ -702,7 +720,8 @@ export function effectiveFavSort(sort: FavSort, originKnown: boolean): FavSort {
 /**
  * Order the Favorites rows. « Recommended » ranks on the effective per-litre
  * price (fuel burnt to get there included — same notion as the map card);
- * « Price » keeps the raw sticker order; rows without any known price (never
+ * « Price » keeps the raw sticker order. Old prices and closed stations come
+ * after the others (`heldBack`), as on the map; rows without any known price (never
  * seen in an area or route fetch yet) and rows out of a full tank's round
  * trip (no effective price) sink to the bottom, sorted by distance.
  *
@@ -712,7 +731,9 @@ export function effectiveFavSort(sort: FavSort, originKnown: boolean): FavSort {
  * « Distance » falls back to it (`effectiveFavSort`), and ties keep the
  * order the favorites were given in.
  */
-export function sortFavoriteRows<T extends { price: number | null; distKm: number }>(
+export function sortFavoriteRows<
+  T extends { price: number | null; distKm: number; closed?: boolean; old?: boolean },
+>(
   rows: T[],
   sort: FavSort,
   app: Pick<AppStore, 'consumption' | 'tank'>,
@@ -722,14 +743,14 @@ export function sortFavoriteRows<T extends { price: number | null; distKm: numbe
   const km = (r: T) => (originKnown ? r.distKm : 0);
   return [...rows].sort((a, b) => {
     if (mode === 'distance') return km(a) - km(b);
-    if (mode === 'price') {
-      if (a.price == null && b.price == null) return km(a) - km(b);
-      if (a.price == null) return 1;
-      if (b.price == null) return -1;
-      return a.price - b.price;
-    }
-    const ea = a.price != null ? effectiveLiterPrice(app, a.price, km(a)) : Infinity;
-    const eb = b.price != null ? effectiveLiterPrice(app, b.price, km(b)) : Infinity;
+    if (a.price == null && b.price == null) return km(a) - km(b);
+    if (a.price == null) return 1;
+    if (b.price == null) return -1;
+    const after = heldBack(a, mode) - heldBack(b, mode);
+    if (after) return after;
+    if (mode === 'price') return a.price - b.price;
+    const ea = effectiveLiterPrice(app, a.price, km(a));
+    const eb = effectiveLiterPrice(app, b.price, km(b));
     if (ea === eb) return km(a) - km(b);
     return ea - eb;
   });
