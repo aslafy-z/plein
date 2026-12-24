@@ -19,7 +19,7 @@
 // (« Directions › ») and the wording of the empty state.
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { C, TYPE, kicker } from '../theme';
+import { BUTTON_RADIUS, C, CHIP_RADIUS, FIELD_RADIUS, TYPE, kicker } from '../theme';
 import BackIcon from './BackIcon';
 import CrossIcon from './CrossIcon';
 import { m } from '../paraglide/messages.js';
@@ -688,7 +688,7 @@ export default function PlaceField(props: PlaceFieldProps) {
                 fontWeight: 700,
                 color: C.accent,
                 border: `1px solid ${C.accentBorder}`,
-                borderRadius: 14,
+                borderRadius: CHIP_RADIUS,
                 padding: phone ? '8px 12px' : '6px 10px',
                 cursor: 'pointer',
                 whiteSpace: 'nowrap',
@@ -732,7 +732,7 @@ export default function PlaceField(props: PlaceFieldProps) {
           alignItems: 'center',
           background: C.surface,
           border: `1px solid ${C.border09}`,
-          borderRadius: 22,
+          borderRadius: FIELD_RADIUS,
           boxShadow: `0 8px 24px ${C.shadow40}`,
           pointerEvents: 'auto',
         }}
@@ -858,7 +858,7 @@ export default function PlaceField(props: PlaceFieldProps) {
                   flexShrink: 0,
                   width: 40,
                   height: 40,
-                  borderRadius: '50%',
+                  borderRadius: BUTTON_RADIUS,
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
@@ -876,7 +876,7 @@ export default function PlaceField(props: PlaceFieldProps) {
                   gap: 10,
                   background: C.surface2,
                   border: `1px solid ${C.border09}`,
-                  borderRadius: 22,
+                  borderRadius: FIELD_RADIUS,
                   padding: '11px 14px',
                 }}
               >
@@ -965,7 +965,7 @@ export default function PlaceField(props: PlaceFieldProps) {
     background: C.surface,
     border: `1px solid ${C.border09}`,
     borderTop: `1px solid ${C.border}`,
-    borderRadius: '0 0 22px 22px',
+    borderRadius: `0 0 ${FIELD_RADIUS}px ${FIELD_RADIUS}px`,
     boxShadow: `0 14px 40px ${C.shadow55}`,
     maxHeight: 'min(46vh, 320px)',
     overflowY: 'auto',
@@ -1020,7 +1020,7 @@ export default function PlaceField(props: PlaceFieldProps) {
           background: C.surface,
           border: `1px solid ${props.wanted ? C.accent : C.border09}`,
           // The attached list squares the bar's bottom so the two read as one
-          borderRadius: showBox ? '22px 22px 0 0' : 22,
+          borderRadius: showBox ? `${FIELD_RADIUS}px ${FIELD_RADIUS}px 0 0` : FIELD_RADIUS,
           boxShadow: props.onClose ? undefined : `0 14px 40px ${C.shadow55}`,
           pointerEvents: 'auto',
         }}

@@ -18,7 +18,7 @@ import {
   useRef,
   useState,
 } from 'react';
-import { C, TYPE, display, kicker, mono, priceInk, priceTag } from '../theme';
+import { BUTTON_RADIUS, C, CHIP_RADIUS, TYPE, display, kicker, mono, priceInk, priceTag } from '../theme';
 import { agoLabel, clockLabel, fmtDecimal, fmtPrice, durationLabel } from '../lib/format';
 import type { StationCountry } from '../data/stationIds';
 import { countriesLabel, fuelLabel, planStopLabel, stopHoursLabel } from '../lib/labels';
@@ -396,7 +396,7 @@ export default function RouteTimeline() {
     return {
       width: size,
       height: size,
-      borderRadius: '50%',
+      borderRadius: CHIP_RADIUS,
       background: inRun ? C.accent : 'transparent',
       color: inRun ? C.onAccent : C.mut,
       border: inRun ? `1.5px solid ${C.accent}` : `1.5px solid ${C.controlRing}`,
@@ -812,7 +812,7 @@ export default function RouteTimeline() {
                     background: active ? C.accent : 'transparent',
                     color: active ? C.onAccent : C.ink,
                     padding: narrow ? '8px 8px 9px 10px' : '8px 12px 9px',
-                    borderRadius: 16,
+                    borderRadius: BUTTON_RADIUS,
                     border: `1px solid ${active ? C.accent : C.border15}`,
                     cursor: 'pointer',
                     textAlign: 'left',
