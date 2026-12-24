@@ -182,6 +182,18 @@ describe('enterChoice', () => {
     expect(choice).toEqual({ kind: 'pick', place: searched('Toulon', 1) })
   })
 
+  it('waits for the town when a remembered place only contains the text', () => {
+    const history = [searched('Gare de Lyon', 1)]
+    expect(enterChoice(history, [], null, 'Lyon', true)).toEqual({ kind: 'wait' })
+    expect(enterChoice(history, [place('Lyonnaise', 'street')], 'Lyon', 'Lyon', true)).toEqual({ kind: 'wait' })
+    expect(enterChoice(history, [place('Lyon')], 'Lyon', 'Lyon', true)).toEqual({ kind: 'pick', place: place('Lyon') })
+  })
+
+  it('takes that place once the search has ended without the town', () => {
+    const history = [searched('Gare de Lyon', 1)]
+    expect(enterChoice(history, [], null, 'Lyon', false)).toEqual({ kind: 'pick', place: history[0] })
+  })
+
   it('takes the most recent remembered place on an empty query', () => {
     const choice = enterChoice([searched('Albi', 1), searched('Pau', 2)], [], null, '', false)
     expect(choice).toEqual({ kind: 'pick', place: searched('Pau', 2) })

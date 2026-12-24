@@ -85,7 +85,10 @@ export type EnterChoice =
  * « Toulon » over the answer to « Tou » and pressing Enter at once must not go
  * to Toul. Stale suggestions are left out; the history rows are filtered by
  * the current text already and stay pickable. With nothing left to take while
- * a search is under way, the pick waits for its answer.
+ * a search is under way, the pick waits for its answer. So does a remembered
+ * place that only contains the text: « Lyon » must not go to the « Gare de Lyon »
+ * because the town has not landed yet. It is taken if the search ends without
+ * a better one.
  */
 export function enterChoice(
   history: SearchedPlace[],
@@ -96,6 +99,7 @@ export function enterChoice(
 ): EnterChoice {
   const current = answeredQuery != null && answeredQuery.trim() === query.trim();
   const top = searchRows(history, current ? suggestions : [], query)[0];
-  if (top) return { kind: 'pick', place: top.place };
-  return searching ? { kind: 'wait' } : { kind: 'none' };
+  const settled = top && (!top.fromHistory || placeKey(top.place.label) === placeKey(query));
+  if (searching && !settled) return { kind: 'wait' };
+  return top ? { kind: 'pick', place: top.place } : { kind: 'none' };
 }
