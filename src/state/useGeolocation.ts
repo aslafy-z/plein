@@ -1,9 +1,8 @@
 // Where the user is: the requests to the browser, how old the answer is, and
 // when to ask again.
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { haversineKm, type GeoPoint } from '../lib/geo';
+import type { GeoPoint } from '../lib/geo';
 import {
-  FIX_JITTER_KM,
   FIX_MAX_CACHED_MS,
   FIX_OLD_MS,
   FIX_REFRESH_MS,
@@ -37,8 +36,8 @@ export function useGeolocation({
   fallback: GeoPoint;
   /** Keep the position fresh while the app stays open */
   watching: boolean;
-  /** `settled`: a refresh nobody asked for, of a user who has not moved */
-  onFix: (p: GeoPoint, settled: boolean) => void;
+  /** `auto`: a refresh nobody asked for */
+  onFix: (p: GeoPoint, auto: boolean) => void;
   /** A request ended, with a fix or without */
   onAnswer: () => void;
 }) {
@@ -93,8 +92,7 @@ export function useGeolocation({
     },
     [stopAsking],
   );
-  // `auto` marks a refresh nobody tapped for: it must not move the map for a
-  // user who has not moved. `asked` marks a tap, which is owed an answer when
+  // `auto` marks a refresh nobody tapped for. `asked` marks a tap, which is owed an answer when
   // the browser refuses without a prompt.
   const locate = useCallback((auto: boolean, asked = false) => {
     if (!('geolocation' in navigator)) {
@@ -118,13 +116,12 @@ export function useGeolocation({
         if (req !== geoReq.current) return;
         const p = { lat: pos.coords.latitude, lng: pos.coords.longitude };
         const at = fixTime(pos.timestamp, Date.now());
-        const settled = auto && haversineKm(p, userPosRef.current) < FIX_JITTER_KM;
         setUserPos(p);
         setGeoFixed(true);
         lastFixAtRef.current = at;
         setLastFixAt(at);
         geoGrantedRef.current = true;
-        onFixRef.current(p, settled);
+        onFixRef.current(p, auto);
         setGeoStatus('granted');
         onAnswerRef.current();
         endGeoRequest(p);

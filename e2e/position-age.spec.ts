@@ -119,6 +119,40 @@ test.describe('coming back to the foreground', () => {
   })
 })
 
+test.describe('a user at home whose last search was in another town', () => {
+  test.use({
+    seed: { sourceId: 'demo', onboarded: true, geoGranted: true, lastPos: LYON, lastFix: TOULOUSE },
+  })
+
+  test('a late position brings the zone home', async ({ page, context }) => {
+    await context.grantPermissions(['geolocation'])
+    await page.clock.install()
+    await mockDevice(page, 'timeout')
+    await page.goto('/')
+    await expect.poll(() => asks(page)).toBeGreaterThan(0)
+    await expect.poll(() => new URL(page.url()).searchParams.get('ll')).toMatch(/^45\.76/)
+
+    await setDevice(page, TOULOUSE)
+    await toForeground(page)
+    await expect.poll(() => new URL(page.url()).searchParams.get('ll')).toMatch(/^43\.60/)
+  })
+
+  test('a late position leaves the area of a link alone', async ({ page, context }) => {
+    await context.grantPermissions(['geolocation'])
+    await page.clock.install()
+    await mockDevice(page, 'timeout')
+    await page.goto('/?ll=44.8378,-0.5792&z=12')
+    await expect.poll(() => asks(page)).toBeGreaterThan(0)
+    const before = await asks(page)
+
+    await setDevice(page, TOULOUSE)
+    await toForeground(page)
+    await expect.poll(() => asks(page)).toBeGreaterThan(before)
+    await page.clock.runFor(1_000)
+    expect(new URL(page.url()).searchParams.get('ll')).toBe('44.8378,-0.5792')
+  })
+})
+
 test.describe('a fix from last week', () => {
   test.use({
     seed: {
