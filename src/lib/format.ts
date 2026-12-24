@@ -104,6 +104,37 @@ export function clockLabel(d: Date, timeZone?: string): string {
   return f.format(d);
 }
 
+const weekdayClockFormats = new Map<string, Intl.DateTimeFormat>();
+
+/** `clockLabel` with the short day before it: « sam. 02:10 » in French */
+export function weekdayClockLabel(d: Date, timeZone?: string): string {
+  const key = `${getLocale()} ${timeZone}`;
+  let f = weekdayClockFormats.get(key);
+  if (!f) {
+    f = new Intl.DateTimeFormat(getLocale(), {
+      weekday: 'short',
+      hour: 'numeric',
+      minute: '2-digit',
+      timeZone,
+    });
+    weekdayClockFormats.set(key, f);
+  }
+  return f.format(d);
+}
+
+/** Calendar days since 1970 of instant `ms`, on the clock of `timeZone` (the device's when undefined) */
+export function calendarDay(ms: number, timeZone?: string): number {
+  const f: Partial<Record<Intl.DateTimeFormatPartTypes, string>> = {};
+  const format = new Intl.DateTimeFormat('en-US', {
+    timeZone,
+    year: 'numeric',
+    month: 'numeric',
+    day: 'numeric',
+  });
+  for (const { type, value } of format.formatToParts(ms)) f[type] = value;
+  return Date.UTC(Number(f.year), Number(f.month) - 1, Number(f.day)) / 86_400_000;
+}
+
 /** Minutes from midnight as the same wall-clock label, wrapping past a day */
 export function minutesLabel(minutesFromMidnight: number): string {
   return clockLabel(new Date(minutesFromMidnight * 60_000), 'UTC');

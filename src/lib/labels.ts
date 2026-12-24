@@ -15,7 +15,15 @@ import type {
 import { EXTRA_PRODUCT_IDS, SERVICE_TAGS } from '../data/types';
 import { INDEPENDENT_BRAND_ID } from './brandIcons';
 import type { Accent, Theme } from './colorScheme';
-import { clockLabel, fmtPrice, listLabel, minutesLabel, pastDayLabel } from './format';
+import {
+  calendarDay,
+  clockLabel,
+  fmtPrice,
+  listLabel,
+  minutesLabel,
+  pastDayLabel,
+  weekdayClockLabel,
+} from './format';
 import type { PlanStopRole } from '../state/selectors';
 import type { GeoNotice, ZoneTag } from '../state/store';
 import type { OpenStatus } from './hours';
@@ -260,9 +268,18 @@ export function openStatusLabel(status: OpenStatus): string {
   }
 }
 
-/** Opening status of a trip stop when the trip gets there, `arrivalMinutes` from midnight */
-export function stopHoursLabel(status: OpenStatus, arrivalMinutes: number): string {
-  const time = minutesLabel(arrivalMinutes);
+/** When a trip gets somewhere, on the clock of that place, with the day when
+    it is not the reader's today */
+export function arrivalTimeLabel(at: number, timeZone?: string, now = Date.now()): string {
+  const date = new Date(at);
+  const days = calendarDay(at, timeZone) - calendarDay(now);
+  if (days === 0) return clockLabel(date, timeZone);
+  if (days === 1) return m.time_tomorrow({ time: clockLabel(date, timeZone) });
+  return weekdayClockLabel(date, timeZone);
+}
+
+/** Opening status of a trip stop when the trip gets there, at `time` (`arrivalTimeLabel`) */
+export function stopHoursLabel(status: OpenStatus, time: string): string {
   const { label: boundary, hour } = clockTime(status);
   switch (status.kind) {
     case 'open24h':

@@ -1906,7 +1906,8 @@ describe('selectRouteAnalysis opening hours at arrival', () => {
     expect(a.planStops.map((p) => p.station.id)).toEqual(['closing'])
     const hours = a.hoursAtArrivalById.closing
     expect(hours.status).toEqual({ open: false, kind: 'closed' })
-    expect(hours.arrivalMinutes).toBe(20 * 60 + Math.floor(a.planStops[0].stop.arrivalAtMinute))
+    expect(hours.at).toBe(Date.now() + a.planStops[0].stop.arrivalAtMinute * 60_000)
+    expect(hours.timeZone).toBeUndefined()
   })
 
   it('covers the alternatives and says nothing of unknown hours', () => {
@@ -1931,9 +1932,16 @@ describe('selectRouteAnalysis opening hours at arrival', () => {
     const hours = daily(7, 22)
     const inSpain = { ...corridorStation('es-1', 1.5, 130), hours }
     const inPortugal = { ...corridorStation('pt-1', 1.5, 130), hours }
-    const minutes = (s: RouteStation) =>
-      at([s], { plannedStops: { [s.id]: true } }).hoursAtArrivalById[s.id].arrivalMinutes
-    expect(minutes(inSpain) - minutes(inPortugal)).toBe(60)
+    const zone = (s: RouteStation) =>
+      at([s], { plannedStops: { [s.id]: true } }).hoursAtArrivalById[s.id].timeZone
+    expect(zone(inSpain)).toBe('Europe/Madrid')
+    expect(zone(inPortugal)).toBe('Europe/Lisbon')
+  })
+
+  it('tells the arrival of the trip on the clock of the station nearest to it', () => {
+    const a = at([corridorStation('pt-1', 1.5, 230), corridorStation('es-1', 1.5, 60)])
+    expect(a.arrivalTimeZone).toBe('Europe/Lisbon')
+    expect(at([corridorStation('demo', 1.5, 60)]).arrivalTimeZone).toBeUndefined()
   })
 })
 
