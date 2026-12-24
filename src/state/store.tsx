@@ -74,7 +74,7 @@ import {
   type SearchedPlace,
   type LastTrip,
 } from './persist';
-import { pushSearchIn } from './searchHistory';
+import { enterChoice, pushSearchIn } from './searchHistory';
 import {
   CHANGELOG,
   latestChangelogId,
@@ -1711,15 +1711,19 @@ export function AppProvider({ children }: { children: ReactNode }) {
       // instead of two, and the form stays on screen, busy, for the whole
       // of it.
       let unanswered = false;
-      const lookUp = (text: string) =>
-        // The order of the list under the field: its first row is what is meant
-        geocode.search(text, { abroad: true, near: searchPosRef.current }).then(
-          (hits) => hits[0] ?? null,
-          () => {
+      // The first row of the list under the field, as Enter takes it. Not for a
+      // link: the places of its reader say nothing of what its sender meant.
+      const history = fixAwaited ? [] : searchHistory;
+      const lookUp = async (text: string) => {
+        const hits = await geocode
+          .search(text, { abroad: true, near: searchPosRef.current })
+          .catch(() => {
             unanswered = true;
-            return null;
-          },
-        );
+            return [];
+          });
+        const choice = enterChoice(history, hits, text, text, false);
+        return choice.kind === 'pick' ? choice.place : null;
+      };
       const [fromHit, toHit] = await Promise.all([
         from ? null : lookUp(fromText),
         to ? null : lookUp(toText),
@@ -1770,6 +1774,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     go,
     rememberSearchedPlace,
     requestGeolocation,
+    searchHistory,
     sourceId,
     toIsCurrentPosition,
     toPoint,
