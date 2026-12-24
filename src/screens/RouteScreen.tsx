@@ -978,38 +978,26 @@ export default function RouteScreen() {
           background: C.mapBg,
         }}
       >
-        {/* Map area: always the full stage; the sheet (phone) and the
-            floating panel (desktop) overlay it. The map is mounted once for
-            the whole flow: setup handing over to the results must not throw
-            the view away. */}
-        <div style={{ position: 'absolute', inset: 0 }}>
-          <RouteMap
-            bottomInset={desktop ? 0 : sheetInset}
-            leftInset={desktop ? panelInset : 0}
-            topInset={topInset}
-          />
-
-          {/* A phone's endpoint fields, under the status bar. 1010: the
-              dropdowns cover the map's floating controls (1000) while staying
-              under the scrim (1050) and the sheet (1100). */}
-          {!desktop && (
-            <div
-              style={{
-                position: 'absolute',
-                left: 16,
-                right: 16,
-                top: 'calc(14px + var(--safe-top))',
-                maxWidth: OVERLAY_MAX_WIDTH,
-                zIndex: 1010,
-                pointerEvents: 'none',
-              }}
-            >
-              <div ref={fieldsRef}>
-                <RouteFields />
-              </div>
+        {/* A phone's endpoint fields, under the status bar. 1010: the
+            dropdowns cover the map's floating controls (1000) while staying
+            under the scrim (1050) and the sheet (1100). */}
+        {!desktop && (
+          <div
+            style={{
+              position: 'absolute',
+              left: 16,
+              right: 16,
+              top: 'calc(14px + var(--safe-top))',
+              maxWidth: OVERLAY_MAX_WIDTH,
+              zIndex: 1010,
+              pointerEvents: 'none',
+            }}
+          >
+            <div ref={fieldsRef}>
+              <RouteFields />
             </div>
-          )}
-        </div>
+          </div>
+        )}
 
         {/* Desktop: the trip, and the page of the stop picked in it */}
         {desktop && (
@@ -1089,6 +1077,18 @@ export default function RouteScreen() {
             }
           />
         )}
+
+        {/* Always the full stage, the rest lies over it. Last in the page: each
+            pin is a stop of Tab, and the fields and the stops come before them.
+            Mounted once for the whole flow: setup handing over to the results
+            must not throw the view away. */}
+        <div style={{ position: 'absolute', inset: 0 }}>
+          <RouteMap
+            bottomInset={desktop ? 0 : sheetInset}
+            leftInset={desktop ? panelInset : 0}
+            topInset={topInset}
+          />
+        </div>
       </div>
     </div>
   );
