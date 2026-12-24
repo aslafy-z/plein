@@ -1,4 +1,4 @@
-import { test, expect, ZONE_HEADING } from './fixtures'
+import { test, expect, desktopOnly, ZONE_HEADING } from './fixtures'
 
 // Locale resolution: an explicit choice in Settings wins, the browser's
 // language decides otherwise, French (the source locale) is the last resort.
@@ -34,6 +34,20 @@ test('the chosen language reaches the map chips and the sheet card', async ({ pa
   await expect(page.getByRole('button', { name: 'Carburant : Gazole, changer' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Filtres', exact: true })).toBeVisible()
   await expect(page.getByText('Le meilleur choix dans cette zone')).toBeVisible()
+})
+
+test.describe('window', () => {
+  desktopOnly('the map stays beside Settings')
+
+  test('the prices on the map take the language at once', async ({ page }) => {
+    await page.goto('/')
+    const price = page.locator('.pin-bubble').first()
+    await expect(price).toHaveText(/^\d\.\d\d$/, { timeout: 15_000 })
+    await page.getByRole('button', { name: 'Settings', exact: true }).click()
+    await page.getByRole('button', { name: 'Français', exact: true }).click()
+    await expect(price).toHaveText(/^\d,\d\d$/)
+    await expect(page.locator('.leaflet-marker-icon[aria-label$="le litre"]').first()).toBeAttached()
+  })
 })
 
 test('Catalan — the language of Andorra — reaches every screen', async ({ page }) => {
