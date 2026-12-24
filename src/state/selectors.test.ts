@@ -1412,25 +1412,24 @@ describe('selectRouteAnalysis at the geometry stage', () => {
 describe('a trip in a country without prices', () => {
   const long = (km: number): Route => ({ ...ROUTE, distanceKm: km, durationMin: km / 1.5 })
   /** Stations at these km of a road of `km`, with 50 L and 6 L/100 km */
-  const trip = (km: number, stations: RouteStation[], over: Partial<AppStore> = {}, missing?: ['it']) => {
+  const tripApp = (km: number, stations: RouteStation[], over: Partial<AppStore> = {}, missing?: ['it']) => {
     const state = commitCorridor(
       commitGeometry(beginGeometry(initialRouteState, 'k'), 'k', long(km), ENDS, TRIP),
       'k',
       stations,
     )
-    return selectRouteAnalysis(
-      app({
-        routeState: missing ? { ...state, corridorMissing: missing as never } : state,
-        fromPoint: BASE,
-        toPoint: north(ROUTE_KM),
-        tank: 50,
-        consumption: 6,
-        startTankPct: 50,
-        arrivalTankPct: 10,
-        ...over,
-      }),
-    )
+    return app({
+      routeState: missing ? { ...state, corridorMissing: missing as never } : state,
+      fromPoint: BASE,
+      toPoint: north(ROUTE_KM),
+      tank: 50,
+      consumption: 6,
+      startTankPct: 50,
+      arrivalTankPct: 10,
+      ...over,
+    })
   }
+  const trip = (...args: Parameters<typeof tripApp>) => selectRouteAnalysis(tripApp(...args))
   const near = [corridorStation('a', 1.7, 5, 0), corridorStation('b', 1.65, 25, 0)]
 
   it('says where the prices end, and plans the trip as usual when it is possible', () => {
@@ -1452,6 +1451,44 @@ describe('a trip in a country without prices', () => {
     // Nothing is known past the border: neither the time nor what is left
     expect(naples.arrival).toBeNull()
     expect(naples.destinationFuelLitres).toBeNull()
+  })
+
+  it('makes the last station pay its own detour', () => {
+    // The farther one is four times as far off the road, and no cheaper
+    const ends = [corridorStation('onTheWay', 1.7, 213, 2), corridorStation('aside', 1.7, 218, 8)]
+    for (const routeMode of ['price', 'balanced', 'detour'] as const) {
+      const a = trip(1050, ends, { routeMode, startTankPct: 60 })
+      expect(a.priceEdges.toKm).toBe(218)
+      expect(a.planStops.map((v) => v.station.id), routeMode).toEqual(['onTheWay'])
+      expect(a.plan?.nextFillKm).toBeGreaterThan(800)
+      expect(a.plan?.nextFillKm).toBeLessThan(1050)
+    }
+  })
+
+  it('compares the last stations exactly when the trip starts slower than it goes on', () => {
+    const ends = [corridorStation('dearer', 1.7, 213, 1), corridorStation('cheaper', 1.69, 218, 1)]
+    const base = tripApp(1050, ends, { routeMode: 'balanced', startTankPct: 60 })
+    expect(selectPlanCandidates(base).map((c) => c.station.id)).toEqual(['dearer', 'cheaper'])
+    // 700 min in all, 160 of them for the first 218 km: the 832 km left take
+    // 540, where the average speed says 555. Half a minute more of detour.
+    const minutes = [
+      [0, 160, 163.2, 700],
+      [160, 0, 9, 546],
+      [163.2, 9, 0, 543.2],
+      [700, 546, 543.2, 0],
+    ]
+    const kms = [0, 213, 218, 1050]
+    const cells = minutes.map((row, i) =>
+      row.map((durationMin, j) => ({ distanceKm: Math.abs(kms[j] - kms[i]), durationMin })),
+    )
+    const { source, from, to, ...options } = TRIP
+    const key = travelMatrixKey(source, from, to, ['dearer', 'cheaper'], options)
+    const a = selectRouteAnalysis({
+      ...base,
+      routeState: commitMatrix(beginMatrix(base.routeState, key), key, cells),
+    })
+    expect(a.quality).toBe('routed')
+    expect(a.planStops.map((v) => v.station.id)).toEqual(['cheaper'])
   })
 
   it('stays silent when the last station is near the arrival', () => {

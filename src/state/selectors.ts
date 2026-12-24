@@ -34,6 +34,7 @@ import {
   type PlanQuality,
   type PlannedFuelStop,
   type RoutePlan,
+  type TravelLeg,
 } from '../lib/routeOptimizer';
 import { travelMatrixKey, type RouteState } from './routePipeline';
 import { fuelOutage, isLiveOutage } from '../lib/outages';
@@ -1293,7 +1294,8 @@ const LEAVE_PRICES_WITH = 0.9;
 
 /**
  * The plan of a trip too long to end on the prices known: up to the last
- * station, left with a full tank or nearly. Null when no country without
+ * station, passed with a full tank or nearly. It ends on the road at that
+ * station's km, not at the station, whose detour would then be free. Null when no country without
  * prices explains it, or when even that station is out of reach.
  */
 function planToLastPrice(
@@ -1309,18 +1311,30 @@ function planToLastPrice(
     if (last < 0 || s.positionKm > input.stations[last].positionKm) last = i;
   });
   if (last < 0) return null;
+  const endKm = input.stations[last].positionKm;
+  // Every leg to the destination, less the road past that point. That road is
+  // timed at the average speed of the trip, which can be more than a station
+  // needs to the destination: all of them lose the same, so that what sets
+  // them apart stays exact.
+  const past = 1 - endKm / route.distanceKm;
+  const cut = (of: keyof TravelLeg) =>
+    Math.min(input.direct[of] * past, ...input.destinationLegs.flatMap((leg) => (leg ? [leg[of]] : [])));
+  const cutKm = cut('distanceKm');
+  const cutMin = cut('durationMin');
+  const upToEnd = (leg: TravelLeg): TravelLeg => ({
+    distanceKm: leg.distanceKm - cutKm,
+    durationMin: leg.durationMin - cutMin,
+  });
   const plan = solve({
     ...input,
-    direct: input.originLegs[last]!,
-    destinationLegs: input.stations.map((_, i) =>
-      i === last ? { distanceKm: 0, durationMin: 0 } : (input.stationLegs[i]?.[last] ?? null),
-    ),
+    direct: upToEnd(input.direct),
+    destinationLegs: input.destinationLegs.map((leg) => leg && upToEnd(leg)),
     minDestinationFuelLitres: app.tank * LEAVE_PRICES_WITH,
   });
   if (plan.status === 'infeasible') return null;
   const reachKm =
     usableRangeKm(plan.destinationFuelLitres, app.consumption) / routeConsumptionFactor(route);
-  const nextFillKm = Math.floor((input.stations[last].positionKm + reachKm) / 10) * 10;
+  const nextFillKm = Math.floor((endKm + reachKm) / 10) * 10;
   return nextFillKm < route.distanceKm ? { ...plan, nextFillKm } : null;
 }
 
