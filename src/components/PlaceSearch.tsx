@@ -73,7 +73,11 @@ export default function PlaceSearch() {
         <button
           className="search-box-hit"
           onClick={() => app.setSearchOpen('area')}
-          aria-label={m.search_open_aria()}
+          aria-label={
+            app.searchLabel
+              ? m.search_field_with_place({ field: m.search_open_aria(), place: app.searchLabel })
+              : m.search_open_aria()
+          }
           {...SEARCH_KEY}
           style={{
             display: 'flex',

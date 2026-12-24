@@ -202,6 +202,7 @@
   "map_route_loading_geometry": "A calcular a viagem…",
   "map_route_loading_stations": "À procura de postos na viagem…",
   "map_close_list": "Fechar a lista",
+  "search_field_with_place": "{field}: {place}",
   "search_open_aria": "Procurar um local",
   "search_prompt": "Procurar um local ou uma viagem…",
   "search_reset_aria": "Voltar à minha posição",

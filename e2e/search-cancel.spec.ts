@@ -20,7 +20,7 @@ test('leaving the search half typed keeps the trip', async ({ page }) => {
   const start = page.getByTestId('route-start-trip')
   await expect(start).toBeVisible({ timeout: 30_000 })
 
-  const destination = page.getByRole('button', { name: 'Destination', exact: true })
+  const destination = page.getByRole('button', { name: /^Destination(: |$)/ })
   const input = page.getByRole('dialog', { name: 'Destination' }).getByRole('textbox')
   for (const leave of [
     () => page.goBack(),
@@ -39,7 +39,7 @@ test('leaving the search half typed keeps the trip', async ({ page }) => {
 
 test('the search key confirms a text too short to search', async ({ page }) => {
   await page.goto('/route')
-  const destination = page.getByRole('button', { name: 'Destination', exact: true })
+  const destination = page.getByRole('button', { name: /^Destination(: |$)/ })
   await destination.click()
   const input = page.getByRole('dialog', { name: 'Destination' }).getByRole('textbox')
   await input.fill('Eu')

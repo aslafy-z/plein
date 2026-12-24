@@ -108,7 +108,7 @@ test.describe('with places already searched', () => {
     await page.getByLabel('Search for a place').click()
     await page.getByTestId('search-suggestions').getByText('Bordeaux centre').click()
 
-    await expect(page.getByLabel('Search for a place')).toContainText('Bordeaux centre')
+    await expect(page.getByRole('button', { name: 'Search for a place: Bordeaux centre', exact: true })).toBeVisible()
   })
 })
 
