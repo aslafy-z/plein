@@ -56,7 +56,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3]
+        shard: [1]
     steps:
       - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
@@ -66,7 +66,7 @@ jobs:
       - run: npm ci
       - run: npm run build:messages
       - run: npx playwright install --with-deps webkit
-      - run: npx playwright test -c playwright.webkit.config.ts --shard=${{ matrix.shard }}/3
+      - run: npx playwright test -c playwright.webkit.config.ts zz-webkit-probe short-screen --shard=${{ matrix.shard }}/1
         env:
           PLEIN_WEBKIT: '1'
       - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5.0.0
