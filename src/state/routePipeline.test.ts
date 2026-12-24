@@ -1,19 +1,24 @@
 import { describe, expect, it } from 'vitest'
+import type { StationCountry } from '../data/stationIds'
 import type { Route, RouteStation } from '../data/types'
 import {
   beginCorridor,
   beginGeometry,
   beginMatrix,
+  beginRefresh,
   commitCorridor,
   commitGeometry,
   commitMatrix,
+  commitRefresh,
   corridorRetryable,
   declineMatrix,
   failCorridor,
   failGeometry,
   failMatrix,
+  failRefresh,
   initialRouteState,
   matrixBlocked,
+  refreshDue,
   routeBusy,
   routeKey,
   travelMatrixKey,
@@ -203,6 +208,45 @@ describe('corridor stage', () => {
     expect(commitCorridor(s, KEY_B, [station('z', 10)])).toEqual(s)
     expect(failCorridor(s, KEY_B, 'boom')).toEqual(s)
     expect(beginCorridor(s, KEY_B)).toEqual(s)
+  })
+})
+
+describe('a trip left open', () => {
+  const HOUR = 3_600_000
+  const read = (at: number, missing?: StationCountry[]) =>
+    commitCorridor(ready(), KEY_A, [station('a', 120)], missing, at)
+
+  it('is due past the limit, once, and only when it stands whole', () => {
+    expect(refreshDue(read(0), HOUR - 1, HOUR)).toBe(false)
+    expect(refreshDue(read(0), HOUR, HOUR)).toBe(true)
+    expect(refreshDue(beginRefresh(read(0), KEY_A), HOUR, HOUR)).toBe(false)
+    expect(refreshDue(beginCorridor(read(0), KEY_A), HOUR, HOUR)).toBe(false)
+    expect(refreshDue(beginGeometry(read(0), KEY_B), HOUR, HOUR)).toBe(false)
+  })
+
+  it('shows its stops until the new prices land', () => {
+    const asked = beginRefresh(read(0), KEY_A)
+    expect(asked.corridor).toBe('ready')
+    expect(asked.stations).toHaveLength(1)
+    const s = commitRefresh(asked, KEY_A, [station('a', 120), station('b', 300)], undefined, HOUR)
+    expect(s.stations).toHaveLength(2)
+    expect(s).toMatchObject({ sourcedAt: HOUR, refreshing: false, refreshFailed: false })
+  })
+
+  it('keeps its stops and their age when the new prices do not come', () => {
+    const s = failRefresh(beginRefresh(read(0), KEY_A), KEY_A)
+    expect(s.stations).toHaveLength(1)
+    expect(s).toMatchObject({ corridor: 'ready', sourcedAt: 0, refreshing: false, refreshFailed: true })
+    // Read again by hand or on the next way back
+    expect(refreshDue(s, HOUR, HOUR)).toBe(true)
+  })
+
+  it('does not lose the stops of a country that no longer answers', () => {
+    const lost = commitRefresh(beginRefresh(read(0), KEY_A), KEY_A, [], ['es'], HOUR)
+    expect(lost.stations).toHaveLength(1)
+    expect(lost.refreshFailed).toBe(true)
+    const already = commitRefresh(beginRefresh(read(0, ['es']), KEY_A), KEY_A, [], ['es'], HOUR)
+    expect(already.refreshFailed).toBe(false)
   })
 })
 

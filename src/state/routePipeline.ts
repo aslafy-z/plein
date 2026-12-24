@@ -64,6 +64,12 @@ export interface RouteState {
   stations: RouteStation[];
   /** Countries whose stations `stations` lacks, their source being down */
   corridorMissing?: StationCountry[];
+  /** When the oldest of their prices was read at its source */
+  sourcedAt?: number;
+  /** The prices are read again behind the ones on screen */
+  refreshing?: boolean;
+  /** The last try at that failed: their age is then worth saying */
+  refreshFailed?: boolean;
   geometry: StageStatus;
   corridor: StageStatus;
   /**
@@ -132,6 +138,7 @@ export function beginGeometry(state: RouteState, key: string): RouteState {
     geometry: 'loading',
     corridor: sameTrip ? state.corridor : 'idle',
     pendingKey: key,
+    refreshing: false,
     provisional: state.route != null && !sameTrip,
     geometryError: undefined,
     corridorError: sameTrip ? state.corridorError : undefined,
@@ -157,6 +164,8 @@ export function commitGeometry(
     // are dropped and the list shows placeholders until the corridor answers.
     stations: sameTrip ? state.stations : [],
     corridorMissing: sameTrip ? state.corridorMissing : undefined,
+    sourcedAt: sameTrip ? state.sourcedAt : undefined,
+    refreshFailed: sameTrip && state.refreshFailed,
     geometry: 'ready',
     corridor: 'loading',
     // The matrix answers for a candidate set drawn from those stops — a new
@@ -189,7 +198,7 @@ export function corridorRetryable(state: RouteState): boolean {
 
 export function beginCorridor(state: RouteState, key: string): RouteState {
   if (state.key !== key) return state;
-  return { ...state, corridor: 'loading', corridorError: undefined };
+  return { ...state, corridor: 'loading', refreshing: false, corridorError: undefined };
 }
 
 export function commitCorridor(
@@ -197,12 +206,16 @@ export function commitCorridor(
   key: string,
   stations: RouteStation[],
   missing?: StationCountry[],
+  sourcedAt?: number,
 ): RouteState {
   if (state.key !== key) return state;
   return {
     ...state,
     stations,
     corridorMissing: missing,
+    sourcedAt,
+    refreshing: false,
+    refreshFailed: false,
     corridor: 'ready',
     corridorError: undefined,
     provisional: false,
@@ -213,6 +226,46 @@ export function commitCorridor(
 export function failCorridor(state: RouteState, key: string, message: string): RouteState {
   if (state.key !== key) return state;
   return { ...state, corridor: 'error', corridorError: message };
+}
+
+// ── Prices of a trip left open ───────────────────────────────────────────────
+
+/** Are the prices on screen past `limitMs`, with nothing under way to replace them? */
+export function refreshDue(state: RouteState, now: number, limitMs: number): boolean {
+  return refreshable(state) && state.sourcedAt != null && now - state.sourcedAt >= limitMs;
+}
+
+/** A trip that stands whole, and is not being read again already */
+export function refreshable(state: RouteState): boolean {
+  return (
+    state.geometry === 'ready' &&
+    state.corridor === 'ready' &&
+    !state.provisional &&
+    !state.refreshing
+  );
+}
+
+/** The stops stay on screen, and the picked ones picked, until the answer lands. */
+export function beginRefresh(state: RouteState, key: string): RouteState {
+  if (state.key !== key) return state;
+  return { ...state, refreshing: true };
+}
+
+/** An answer without a country the trip had would take its stops away: a failure. */
+export function commitRefresh(
+  state: RouteState,
+  key: string,
+  stations: RouteStation[],
+  missing: StationCountry[] | undefined,
+  sourcedAt: number,
+): RouteState {
+  if (missing?.some((c) => !state.corridorMissing?.includes(c))) return failRefresh(state, key);
+  return commitCorridor(state, key, stations, missing, sourcedAt);
+}
+
+export function failRefresh(state: RouteState, key: string): RouteState {
+  if (state.key !== key) return state;
+  return { ...state, refreshing: false, refreshFailed: true };
 }
 
 // ── Matrix stage ─────────────────────────────────────────────────────────────

@@ -1,7 +1,7 @@
-// Data-freshness indicator for the station cache:
+// Data-freshness indicator, for the station cache and for a trip left open:
 // – spinning arrow while cached data refreshes in the background
 // – amber clock pictogram when the shown prices are outdated
-import { useEffect, useReducer } from 'react';
+import { useEffect, useReducer, type CSSProperties } from 'react';
 import { C, CHIP_RADIUS, TYPE } from '../theme';
 import { freshnessLevel } from '../data/stationsCache';
 import { agoLabelFrom, dayMonthLabel } from '../lib/format';
@@ -10,17 +10,54 @@ import { useApp } from '../state/store';
 
 export default function Freshness() {
   const app = useApp();
+  const { status, refreshing, fetchedAt, missing, lastError } = app.stations;
+  if (status !== 'ready') return null;
+  return (
+    <FreshnessChip
+      refreshing={refreshing}
+      fetchedAt={fetchedAt}
+      // A country that did not answer is the notice's to name: the others did
+      // refresh, and the age already counts any price kept from before.
+      failing={!missing && lastError != null}
+      onReload={() => app.reloadStations()}
+    />
+  );
+}
+
+/** The same for the trip's prices: nothing to say until reading them again failed */
+export function TripFreshness({ style }: { style?: CSSProperties }) {
+  const app = useApp();
+  const { corridor, refreshing, refreshFailed, sourcedAt } = app.routeState;
+  if (corridor !== 'ready' || !refreshFailed) return null;
+  return (
+    <div style={style} data-testid="trip-freshness">
+      <FreshnessChip
+        refreshing={!!refreshing}
+        fetchedAt={sourcedAt}
+        failing
+        onReload={() => app.refreshTripPrices()}
+      />
+    </div>
+  );
+}
+
+function FreshnessChip({
+  refreshing,
+  fetchedAt,
+  failing,
+  onReload,
+}: {
+  refreshing: boolean;
+  fetchedAt: number | undefined;
+  failing: boolean;
+  onReload: () => void;
+}) {
   // Re-render periodically so the age label (and staleness) stay truthful
   const [, tick] = useReducer((x: number) => x + 1, 0);
   useEffect(() => {
     const iv = setInterval(tick, 30_000);
     return () => clearInterval(iv);
   }, []);
-  const { status, refreshing, fetchedAt, missing } = app.stations;
-  // A country that did not answer is the notice's to name: the others did
-  // refresh, and the age below already counts any price kept from before.
-  const lastError = missing ? undefined : app.stations.lastError;
-  if (status !== 'ready') return null;
 
   if (refreshing) {
     return (
@@ -48,7 +85,7 @@ export default function Freshness() {
   // then it has to SAY the refresh failed. « just now » under a banner
   // announcing the source is down reads as reassurance, which is the one thing
   // the chip must never be.
-  const level = freshnessLevel(fetchedAt, lastError != null);
+  const level = freshnessLevel(fetchedAt, failing);
   if (level === 'fresh' || !fetchedAt) return null;
 
   const day = dayMonthLabel(fetchedAt);
@@ -56,10 +93,10 @@ export default function Freshness() {
 
   return (
     <button
-      onClick={() => app.reloadStations()}
+      onClick={onReload}
       className="reach"
       title={
-        lastError != null
+        failing
           ? m.freshness_offline()
           : level === 'dated'
             ? m.freshness_old_title({ date: day })

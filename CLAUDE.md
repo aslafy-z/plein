@@ -338,6 +338,12 @@ shows placeholders meanwhile).
   backend, by design) is a distinct status from `error` — collapsing them
   would make a real outage invisible. Plan-only inputs (strategy, departure
   tank, pinned stops) re-key at most this stage, never geometry or corridor.
+- **The prices of a trip left open are read again on the way back to it**
+  (the app in front again, the Route tab reopened, the connection back), past
+  the map's `STALE_MS`, behind the stops on screen (`beginRefresh` /
+  `commitRefresh`). The stage stays `ready`, so nothing is blanked and picked
+  stops stay picked. A failure, or an answer that lost a country, keeps the
+  old stops and shows their age (`TripFreshness`).
 - The corridor is projected ONCE, at its commit (`projectCorridor` —
   `kmAlong`/`offRouteKm` on `RouteStation`): the projection is
   O(stations × polyline vertices), far too expensive for a selector.
