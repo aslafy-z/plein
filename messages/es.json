@@ -662,7 +662,7 @@
   "settings_source_down": "La fuente en tiempo real no está disponible actualmente, así que los precios mostrados pueden estar desactualizados.",
   "settings_price_disclaimer": "Precios declarados por las gasolineras, sin garantía.",
   "settings_discounts_section": "Descuentos de fidelidad",
-  "settings_discounts_add": "Añadir una distribuidora",
+  "settings_discounts_add": "Añadir una marca",
   "settings_discounts_cents": "−{cents} cts/L",
   "settings_discounts_hint": "Se restan de los precios, las clasificaciones y el coste de las rutas.",
   "settings_discounts_less_aria": "Reducir el descuento de {brand}",
