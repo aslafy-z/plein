@@ -1297,11 +1297,18 @@ function planToLastPrice(
   });
   if (last < 0) return null;
   const endKm = input.stations[last].positionKm;
-  // Every leg to the destination, less the road past that point, on their scale
+  // Every leg to the destination, less the road past that point. That road is
+  // timed at the average speed of the trip, which can be more than a station
+  // needs to the destination: all of them lose the same, so that what sets
+  // them apart stays exact.
   const past = 1 - endKm / route.distanceKm;
+  const cut = (of: keyof TravelLeg) =>
+    Math.min(input.direct[of] * past, ...input.destinationLegs.flatMap((leg) => (leg ? [leg[of]] : [])));
+  const cutKm = cut('distanceKm');
+  const cutMin = cut('durationMin');
   const upToEnd = (leg: TravelLeg): TravelLeg => ({
-    distanceKm: Math.max(0, leg.distanceKm - input.direct.distanceKm * past),
-    durationMin: Math.max(0, leg.durationMin - input.direct.durationMin * past),
+    distanceKm: leg.distanceKm - cutKm,
+    durationMin: leg.durationMin - cutMin,
   });
   const plan = solve({
     ...input,
