@@ -625,7 +625,7 @@ export default function Settings() {
             alignItems: 'center',
             justifyContent: 'space-between',
             padding: '0 14px 0 20px',
-            borderBottom: `1px solid ${C.border08}`,
+            borderBottom: `1px solid ${C.border}`,
           }}
         >
           <h1 style={{ ...display(TYPE.title), margin: 0 }}>{m.settings_title()}</h1>

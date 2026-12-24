@@ -401,7 +401,7 @@ export default function ModalSheet({
                 width: 36,
                 height: 4,
                 borderRadius: 2,
-                background: C.border20,
+                background: C.faint,
                 margin: '0 auto',
               }}
             />

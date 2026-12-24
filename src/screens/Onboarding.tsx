@@ -135,7 +135,7 @@ export default function Onboarding() {
                   textWrap: 'balance',
                   background: on ? C.accent : C.surface2,
                   color: on ? C.onAccent : C.ink,
-                  border: `1px solid ${on ? C.accent : C.border15}`,
+                  border: `1px solid ${on ? C.accent : C.border12}`,
                 }}
               >
                 {fuelLabel(f)}

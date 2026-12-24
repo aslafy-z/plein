@@ -123,7 +123,7 @@ export default function NavBar() {
                 width: 34,
                 height: 22,
                 borderRadius: CHIP_RADIUS,
-                background: active ? C.accentSoft15 : 'transparent',
+                background: active ? C.accentSoft : 'transparent',
                 margin: '0 auto 4px',
                 display: 'flex',
                 alignItems: 'center',

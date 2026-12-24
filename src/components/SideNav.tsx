@@ -143,7 +143,7 @@ export default function SideNav() {
           alignSelf: 'stretch',
           margin: '0 13px 10px',
           padding: '2px 0 16px',
-          borderBottom: `1px solid ${C.border15}`,
+          borderBottom: `1px solid ${C.border12}`,
           cursor: 'pointer',
         }}
       >
@@ -164,7 +164,7 @@ export default function SideNav() {
               // Lower before the menu has to scroll, never under a finger's size
               flexShrink: sideways ? 1 : 0,
               minHeight: 48,
-              background: active ? C.accentSoft15 : 'transparent',
+              background: active ? C.accentSoft : 'transparent',
               color: active ? C.accent : C.mut,
               fontWeight: active ? 700 : 600,
             }}

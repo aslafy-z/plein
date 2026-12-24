@@ -1,6 +1,8 @@
 // Provider registry — resolves a DataSourceId to a memoized bundle of providers.
 import { withGeocodeMemo } from './geocodeMemo';
 import { isForcedOffline } from '../lib/connectivity';
+import { getLocale } from '../paraglide/runtime.js';
+import { findTown } from './townNames';
 import type { DataSourceId, GeocodeProvider, ProviderBundle } from './types';
 import { FrStationsProvider } from './fr/FrStationsProvider';
 import { RealRouteProvider } from './fr/OsrmRouteProvider';
@@ -28,7 +30,7 @@ function createBundle(id: DataSourceId): ProviderBundle {
   if (id === 'auto') {
     return {
       stations: new AutoStationsProvider(),
-      geocode: new AutoGeocodeProvider(),
+      geocode: new AutoGeocodeProvider((query) => findTown(query, getLocale())),
       route: new RealRouteProvider(),
     };
   }
@@ -101,7 +103,7 @@ export function getProviders(id: DataSourceId): ProviderBundle {
     const built = createBundle(id);
     // The demo source resolves its places locally — nothing to take offline
     const geocode = id === 'demo' ? built.geocode : withOfflineGate(built.geocode);
-    bundle = { ...built, geocode: withGeocodeMemo(geocode) };
+    bundle = { ...built, geocode: withGeocodeMemo(geocode, () => getLocale()) };
     cache.set(id, bundle);
   }
   return bundle;

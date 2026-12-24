@@ -38,25 +38,14 @@ export const C = {
   mut: 'var(--c-mut)', // muted text
   faint: 'var(--c-faint)', // icons and rings, never text
   warn: 'var(--c-warn)', // orange, for problems only (expensive, out of range, closed, error)
-  border: 'var(--c-border)',
-  border08: 'var(--c-border-08)',
-  border09: 'var(--c-border-09)',
-  border12: 'var(--c-border-12)',
-  border15: 'var(--c-border-15)',
-  border18: 'var(--c-border-18)', // sheet drag handles
-  border20: 'var(--c-border-20)',
+  border: 'var(--c-border)', // edge of a card, a line across a panel
+  border12: 'var(--c-border-12)', // edge of what is pressed or typed in
   controlRing: 'var(--c-control-ring)', // checkbox, radio and « + » outlines
   divider: 'var(--c-divider)', // hairline between list rows
   accentBorder: 'var(--c-accent-border)',
   accentBorderStrong: 'var(--c-accent-border-strong)',
-  accentBorder30: 'var(--c-accent-border-30)',
-  accentBorder40: 'var(--c-accent-border-40)',
-  accentSoft: 'var(--c-accent-soft)',
-  accentSoft05: 'var(--c-accent-soft-05)',
-  accentSoft09: 'var(--c-accent-soft-09)',
-  accentSoft10: 'var(--c-accent-soft-10)',
-  accentSoft14: 'var(--c-accent-soft-14)',
-  accentSoft15: 'var(--c-accent-soft-15)',
+  accentSoft: 'var(--c-accent-soft)', // ground of what is selected or offered
+  accentSoft05: 'var(--c-accent-soft-05)', // ground of a whole block
   accentSoft30: 'var(--c-accent-soft-30)', // halo of the user dot
   accentPale: 'var(--c-accent-pale)', // ring of a focused deal pin
   accentDeep: 'var(--c-accent-deep)', // ring around the geolocation dot
@@ -299,7 +288,7 @@ export const panelRowStyle = (selected: boolean): CSSProperties => ({
   minHeight: 52,
   background: selected ? C.surface2 : 'transparent',
   borderRadius: selected ? 12 : 0,
-  borderBottom: `1px solid ${selected ? 'transparent' : C.border08}`,
+  borderBottom: `1px solid ${selected ? 'transparent' : C.border}`,
   boxShadow: selected ? `inset 0 0 0 1px ${C.accent}` : undefined,
 });
 

@@ -430,7 +430,7 @@ export default function PlaceField(props: PlaceFieldProps) {
         position: 'sticky',
         bottom: 0,
         background: phone ? C.bg : C.surface,
-        borderTop: `1px solid ${C.border08}`,
+        borderTop: `1px solid ${C.border}`,
         paddingBottom: phone
           ? `max(${viewport.below}px, env(safe-area-inset-bottom, 0px))`
           : 0,
@@ -615,7 +615,7 @@ export default function PlaceField(props: PlaceFieldProps) {
             ...(i === historyCount && historyCount > 0
               ? { borderTop: `1px solid ${C.border}`, marginTop: 4, paddingTop: 8 }
               : phone && i > 0
-                ? { borderTop: `1px solid ${C.border08}` }
+                ? { borderTop: `1px solid ${C.border}` }
                 : null),
           }}
         >
@@ -734,7 +734,7 @@ export default function PlaceField(props: PlaceFieldProps) {
           display: 'flex',
           alignItems: 'center',
           background: C.surface,
-          border: `1px solid ${C.border09}`,
+          border: `1px solid ${C.border12}`,
           borderRadius: FIELD_RADIUS,
           boxShadow: `0 8px 24px ${C.shadow40}`,
           pointerEvents: 'auto',
@@ -879,7 +879,7 @@ export default function PlaceField(props: PlaceFieldProps) {
                   alignItems: 'center',
                   gap: 10,
                   background: C.surface2,
-                  border: `1px solid ${C.border09}`,
+                  border: `1px solid ${C.border12}`,
                   borderRadius: FIELD_RADIUS,
                   padding: '11px 14px',
                 }}
@@ -967,7 +967,7 @@ export default function PlaceField(props: PlaceFieldProps) {
     right: -1,
     zIndex: 1,
     background: C.surface,
-    border: `1px solid ${C.border09}`,
+    border: `1px solid ${C.border12}`,
     borderTop: `1px solid ${C.border}`,
     borderRadius: `0 0 ${FIELD_RADIUS}px ${FIELD_RADIUS}px`,
     boxShadow: `0 14px 40px ${C.shadow55}`,
@@ -1022,7 +1022,7 @@ export default function PlaceField(props: PlaceFieldProps) {
           // wide enough to reach the list hanging below this one.
           zIndex: showBox ? 2 : undefined,
           background: C.surface,
-          border: `1px solid ${props.wanted ? C.accent : C.border09}`,
+          border: `1px solid ${props.wanted ? C.accent : C.border12}`,
           // The attached list squares the bar's bottom so the two read as one
           borderRadius: showBox ? `${FIELD_RADIUS}px ${FIELD_RADIUS}px 0 0` : FIELD_RADIUS,
           boxShadow: props.onClose ? undefined : `0 14px 40px ${C.shadow55}`,

@@ -31,7 +31,7 @@ export default function InstallPrompt() {
     <div
       className="app-bar"
       style={{
-        background: C.accentSoft09,
+        background: C.accentSoft,
         borderBottom: `1px solid ${C.accentBorder}`,
         color: C.body,
         fontSize: TYPE.fact,

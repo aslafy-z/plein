@@ -22,8 +22,8 @@ test('suggestions do not wait for the slowest source', async ({ page }) => {
         type: 'FeatureCollection',
         features: [
           {
-            geometry: { coordinates: [1.4442, 43.6047] },
-            properties: { label: 'Toulouse', context: '31, Haute-Garonne, Occitanie' },
+            geometry: { coordinates: [2.1486, 43.9258] },
+            properties: { label: 'Albi', context: '81, Tarn, Occitanie', type: 'municipality' },
           },
         ],
       },
@@ -42,9 +42,9 @@ test('suggestions do not wait for the slowest source', async ({ page }) => {
   await page.goto('/')
   await expect(page.getByLabel('Search for a place')).toBeVisible({ timeout: 15_000 })
   await page.getByLabel('Search for a place').click()
-  await page.getByPlaceholder('Town, address…').fill('Toulouse')
+  await page.getByPlaceholder('Town, address…').fill('Albi')
 
-  // BAN answers at once: its results show without waiting for Spain, well
+  // The BAN answers at once: its results show without waiting for Spain, well
   // before its 20 s.
   await expect(page.getByTestId('place-row').first()).toBeVisible({ timeout: 6_000 })
 

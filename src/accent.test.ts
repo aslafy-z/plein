@@ -100,7 +100,7 @@ describe('accent presets', () => {
             const own = tokens(`:root[data-theme='light'][data-accent='${accent}']`)
             // The base light block's neutrals are the ones the preset must carry
             const neutrals = Object.keys(own).filter((k) => !SOLID.includes(k))
-            for (const name of ['--c-bg', '--c-surface-2', '--c-ink', '--c-border-09', '--c-glass-bg']) {
+            for (const name of ['--c-bg', '--c-surface-2', '--c-ink', '--c-border-12', '--c-glass-bg']) {
               expect(neutrals, name).toContain(name)
             }
             for (const name of neutrals) {
