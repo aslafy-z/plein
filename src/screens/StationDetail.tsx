@@ -359,7 +359,7 @@ export default function StationDetail() {
   const onToggleFavorite = () =>
     app.toggleFavorite({
       id: s.id,
-      name: detailName(app) ?? s.name,
+      name: s.name,
       init: s.init,
       city: s.city,
       address: s.address,

@@ -38,4 +38,10 @@ test('the page of a trip station keeps the street of its row', async ({ page }) 
   await twin.click()
   await expect(page.getByRole('heading', { level: 1, name: /Gare/ })).toBeVisible()
   await expect(page).toHaveTitle(/Gare/)
+
+  // Favorites tells its own stations apart: the star keeps the plain name
+  await page.getByRole('button', { name: 'Add to favorites' }).click()
+  const kept = () =>
+    page.evaluate(() => JSON.parse(localStorage.getItem('plein.settings.v1')!).favorites?.map((f: { name: string }) => f.name))
+  await expect.poll(kept).toEqual([expect.stringMatching(/Agen/)])
 })
