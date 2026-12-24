@@ -119,6 +119,7 @@ import {
   selectReachCandidates,
   reachFrom,
   type MeasuredReach,
+  selectDepartAt,
   selectNeedsBrands,
 } from './selectors';
 import {
@@ -366,6 +367,12 @@ export interface AppStore {
    * picked from and what the cards say of them agree. Moves every few minutes.
    */
   hoursAt: number;
+  /**
+   * When the trip leaves, epoch ms, null for now. It moves the clock of the
+   * plan alone; one that has gone by is read as now (`selectDepartAt`).
+   */
+  departAt: number | null;
+  setDepartAt(at: number | null): void;
   /**
    * true when geolocation has actually located the user — this session, or a
    * past one (`lastFix`, persisted). False on a first visit refused or still
@@ -747,6 +754,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setToIsCurrentPosition(false);
     setToPoint(ends.toPoint);
     if (trip.mode) setRouteMode(trip.mode);
+    setDepartAt(trip.departAt);
     const untouched = (key: keyof typeof assumptions) => assumptions[key] === loadedWith[key];
     if (trip.fuel && untouched('fuel')) {
       savedFuel.current = trip.fuel;
@@ -789,6 +797,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   // Start from the last centered position so the per-area cache hits instantly
   const initialPos = persisted.lastPos ?? DEFAULT_POS;
   const [hoursAt, setHoursAt] = useState(() => Date.now());
+  const [departAt, setDepartAt] = useState<number | null>(initialRoute.departAt);
   const readHoursNow = useCallback(() => setHoursAt(Date.now()), []);
   // Search area: follows the user's position until they search elsewhere on
   // the map — or until a shared link says which area to open on.
@@ -894,6 +903,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     plannedStops,
     brandDiscounts,
     hoursAt,
+    departAt,
     onScreen: screen === 'route' || (screen === 'detail' && prevScreen === 'route'),
     onCompute: readHoursNow,
     favoriteIds,
@@ -1078,6 +1088,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   // one view feeds both, so the share action produces exactly the link the
   // address bar shows. Route params change on user input, not several times
   // a second: the shared throttle below is a no-op here, but costs nothing.
+  const leavesAt = selectDepartAt({ hoursAt, departAt });
   const routeView = useMemo<RouteUrlView>(
     () => ({
       fromPoint,
@@ -1099,13 +1110,16 @@ export function AppProvider({ children }: { children: ReactNode }) {
       arrivalTankPct,
       avoidMotorway,
       avoidToll,
+      departAt: leavesAt,
     }),
     [
       arrivalTankPct, avoidMotorway, avoidToll, consumption, fromIsCurrentPosition, fromPoint, fromText, fuel,
-      routeMode, startTankPct, tank, toIsCurrentPosition, toPoint, toText, vehicle,
+      leavesAt, routeMode, startTankPct, tank, toIsCurrentPosition, toPoint, toText, vehicle,
     ],
   );
   const routeQuery = useMemo(() => routeUrlQuery(routeView), [routeView]);
+  /** The trip to take up another day, without the time it was to leave at */
+  const resumeQuery = useMemo(() => routeUrlQuery({ ...routeView, departAt: null }), [routeView]);
   // The debug overlay's flag rides along in every address while it is on
   const debugMode = useDebugMode();
   // Browsers cap history writes (Safari: ~100 per 30 s) — a live pan would
@@ -1909,8 +1923,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, []);
   const tripStands = routeReady && routeState.geometry === 'ready' && !routeState.provisional;
   useEffect(() => {
-    if (tripStands && routeQuery) keepLastTrip({ query: routeQuery, at: Date.now() });
-  }, [keepLastTrip, routeQuery, tripStands]);
+    if (tripStands && resumeQuery) keepLastTrip({ query: resumeQuery, at: Date.now() });
+  }, [keepLastTrip, resumeQuery, tripStands]);
   const forgetLastTrip = useCallback(() => keepLastTrip(null), [keepLastTrip]);
   const resumeLastTrip = useCallback(() => {
     if (!lastTrip) return;
@@ -2141,6 +2155,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
       geoStatus,
       geoLocating,
       hoursAt,
+      departAt,
+      setDepartAt,
       hasKnownPos: geoFixed,
       posIsOld: geoFixed && fixIsOld && !geoAsking,
       requestGeolocation,
@@ -2241,7 +2257,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     [
       screen, prevScreen, go, back, openStation, fuel, chooseFuel, sort, radius, setRadius,
       brandSel, toggleBrand, brandDiscounts, setBrandDiscount, serviceTags, mapSheet, resetFilters, userPos, geoStatus,
-      geoLocating, hoursAt, requestGeolocation, searchPos, searchLabel, searchPin, setSearchArea, resetSearchToUser,
+      geoLocating, hoursAt, departAt, requestGeolocation, searchPos, searchLabel, searchPin, setSearchArea, resetSearchToUser,
       searchOpen, setSearchOpenNav,
       focusStationId, mapZoom, setMapZoom,
       favorites, toggleFavorite, favoritePrices, stations, roadReach, loadStations,

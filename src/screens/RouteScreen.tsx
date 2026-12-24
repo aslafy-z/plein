@@ -23,7 +23,7 @@ import {
 } from '../theme';
 import type { GeocodeResult } from '../data/types';
 import { fmtPrice, durationLabel } from '../lib/format';
-import { countriesLabel, planStopLabel } from '../lib/labels';
+import { arrivalTimeLabel, countriesLabel, planStopLabel } from '../lib/labels';
 import { useIsDesktop, usePanelInset, useTopInset } from '../lib/layout';
 import { TripFreshness } from '../components/Freshness';
 import Chip from '../components/Chip';
@@ -39,6 +39,7 @@ import {
   routeStationTier,
   selectStopGap,
   tripName,
+  selectDepartAt,
 } from '../state/store';
 import { lastTripAt } from '../state/persist';
 import { corridorRetryable } from '../state/routePipeline';
@@ -61,6 +62,7 @@ import RouteTimeline, {
 } from './RouteTimeline';
 import ActionPill, { actionPillStyle } from '../components/ActionPill';
 import CrossIcon from '../components/CrossIcon';
+import DepartureTime from '../components/DepartureTime';
 import FuelButton, { tripFuelStyle } from '../components/FuelButton';
 
 /** Same cap as the map screen's overlay: fields dragged across a window are
@@ -273,10 +275,12 @@ function RouteChip({
   );
 }
 
-/** The no-motorway / no-toll toggles: under the fields in a window, in the
-    head of the phone's sheet. Picking a destination starts the comparison, so they
-    are within reach before that pick. */
-function RoutePrefChips() {
+function DepartureChip() {
+  const desktop = useIsDesktop();
+  return <DepartureTime chip={(set) => optionStyle(desktop, set)} />;
+}
+
+function AvoidChips() {
   const app = useApp();
   return (
     <>
@@ -294,17 +298,16 @@ function RoutePrefChips() {
   );
 }
 
-/** What a window has under the two fields: the options of the trip on one
-    line, and what the plan knows of the tank one click behind its chip */
+/** What a window has under the two fields: the car and the hour on one line,
+    the roads to avoid on the next, and what the plan knows of the tank one
+    click behind its chip */
 function TripOptions() {
   const app = useApp();
   const [tankOpen, setTankOpen] = useState(false);
+  const line: CSSProperties = { display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 4 };
   return (
     <div style={{ padding: '4px 16px 16px' }}>
-      <div
-        data-testid="route-pref-chips"
-        style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', columnGap: 4, rowGap: 4 }}
-      >
+      <div data-testid="route-pref-chips" style={line}>
         <FuelButton style={optionStyle(true)} />
         <RouteChip
           label={m.route_tank_chip({ percent: app.startTankPct })}
@@ -313,7 +316,10 @@ function TripOptions() {
           expanded={tankOpen}
           onClick={() => setTankOpen(!tankOpen)}
         />
-        <RoutePrefChips />
+        <DepartureChip />
+      </div>
+      <div data-testid="route-avoid-chips" style={{ ...line, marginTop: 4 }}>
+        <AvoidChips />
       </div>
       {tankOpen && <TankForm />}
     </div>
@@ -541,6 +547,7 @@ function RouteLead({
 }) {
   const app = useApp();
   const analysis = selectRouteAnalysis(app);
+  const departAt = selectDepartAt(app);
 
   // The plan rests on the departure level, so it stays in view next to it. The
   // press area runs past the pill, over the handle's end, to a full touch target.
@@ -569,7 +576,20 @@ function RouteLead({
   const kickerLine = (text: string, recommended = false) => (
     <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
       {recommended && <LogoGlyph size={15} color={C.ink} />}
-      <div style={{ ...kicker(), flex: 1, minWidth: 0 }}>{text}</div>
+      <div style={{ ...kicker(), flex: 1, minWidth: 0 }}>
+        {text}
+        {departAt != null && (phase === 'ready' || phase === 'computing') && (
+          <>
+            {' · '}
+            <span
+              data-testid="route-lead-departure"
+              style={{ color: C.accent, textTransform: 'none', letterSpacing: 'normal' }}
+            >
+              {arrivalTimeLabel(departAt)}
+            </span>
+          </>
+        )}
+      </div>
       {phase === 'ready' && tankChip}
     </div>
   );
@@ -752,7 +772,8 @@ function RouteLead({
               onClick={onTank}
             />
           )}
-          <RoutePrefChips />
+          <DepartureChip />
+          <AvoidChips />
         </div>
       )}
     </div>

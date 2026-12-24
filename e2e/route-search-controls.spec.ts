@@ -93,15 +93,20 @@ test.describe('window', () => {
     expect(panel.x + panel.width - from.x - from.width).toBeCloseTo(16, 0)
     expect(to.x).toBe(from.x)
     expect(to.y - (from.y + from.height)).toBeCloseTo(8, 0)
-    // The options on one line, and the glass stops under them
-    const chips = page.getByTestId('route-pref-chips')
-    const middles = await chips.getByRole('button').evaluateAll((els) => els.map((e) => {
+    // The car and the hour on one line, the roads to avoid on the next, and
+    // the glass stops under them
+    const middles = (id: string) =>
+      page.getByTestId(id).locator('button, input').evaluateAll((els) => els.map((e) => {
         const b = e.getBoundingClientRect()
         return Math.round((b.top + b.bottom) / 2)
       }))
-    expect(middles).toHaveLength(4)
-    expect(new Set(middles).size).toBe(1)
-    expect(panel.height).toBeLessThan(200)
+    const car = await middles('route-pref-chips')
+    expect(car).toHaveLength(3)
+    expect(new Set(car).size).toBe(1)
+    const roads = await middles('route-avoid-chips')
+    expect(roads).toHaveLength(2)
+    expect(new Set(roads).size).toBe(1)
+    expect(panel.height).toBeLessThan(230)
 
     // The tank is one click behind its level
     const tank = page.getByRole('button', { name: 'Tank 70 %' })

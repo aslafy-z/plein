@@ -9,6 +9,7 @@
 // the path alone rebuilds the right screen, so a departure shared as « My
 // position » (whose link carries no coordinates on purpose) still reopens on
 // the ribbon.
+import { localDateTime, parseDeparture } from './departure';
 import type { GeoPoint } from './geo';
 import { CONSUMPTION_RANGE, TANK_RANGE } from './vehicleRanges';
 import type { FuelId, VehicleId } from '../data/types';
@@ -31,6 +32,7 @@ const K = {
   startTankPct: 'tp',
   arrivalTankPct: 'ap',
   avoid: 'x',
+  departAt: 'h',
 } as const;
 
 const MODES: RouteUrlMode[] = ['balanced', 'price', 'detour'];
@@ -61,6 +63,8 @@ export interface RouteUrlView {
   arrivalTankPct: number;
   avoidMotorway: boolean;
   avoidToll: boolean;
+  /** Epoch ms, null for a departure now */
+  departAt: number | null;
 }
 
 /** Everything the URL could say — `null` for « absent or unusable » */
@@ -79,6 +83,8 @@ export interface ParsedRouteUrl {
   /** null when the link says nothing about avoids (`x` absent) */
   avoidMotorway: boolean | null;
   avoidToll: boolean | null;
+  /** null for a time gone by or too far ahead as well */
+  departAt: number | null;
 }
 
 const EMPTY: ParsedRouteUrl = {
@@ -95,6 +101,7 @@ const EMPTY: ParsedRouteUrl = {
   arrivalTankPct: null,
   avoidMotorway: null,
   avoidToll: null,
+  departAt: null,
 };
 
 function num(v: string | null | undefined): number | null {
@@ -121,7 +128,7 @@ function label(v: string | null): string | null {
 }
 
 /** Read a shared link. Never throws — anything unusable simply reads `null`. */
-export function parseRouteUrl(search: string): ParsedRouteUrl {
+export function parseRouteUrl(search: string, now = Date.now()): ParsedRouteUrl {
   let q: URLSearchParams;
   try {
     q = new URLSearchParams(search);
@@ -181,6 +188,7 @@ export function parseRouteUrl(search: string): ParsedRouteUrl {
     arrivalTankPct,
     avoidMotorway: avoid == null ? null : avoid.has('motorway'),
     avoidToll: avoid == null ? null : avoid.has('toll'),
+    departAt: parseDeparture(q.get(K.departAt), now),
   };
 }
 
@@ -226,6 +234,8 @@ export function routeUrlQuery(view: RouteUrlView): string {
     .filter(Boolean)
     .join(',');
   if (avoid) add(K.avoid, avoid);
+  // On the reader's clock; the colon stays literal, like the commas
+  if (view.departAt != null) parts.push(`${K.departAt}=${localDateTime(view.departAt)}`);
 
   return `?${parts.join('&')}`;
 }

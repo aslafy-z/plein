@@ -57,6 +57,7 @@ import {
   tripName,
 } from '../state/store';
 import { corridorRetryable } from '../state/routePipeline';
+import DepartureTime from '../components/DepartureTime';
 
 /** `narrow`: three options share the width of a phone */
 function strategyLabel(mode: RouteMode, narrow: boolean): string {
@@ -294,8 +295,11 @@ const departureNode = (place: string, sub: string) => (
     >
       <div style={{ width: 6, height: 6, borderRadius: '50%', background: C.onAccent }} />
     </div>
-    <div style={{ fontSize: TYPE.text, fontWeight: 700, color: C.ink }}>
-      {m.ribbon_departure({ place })}
+    <div style={{ display: 'flex', alignItems: 'baseline', gap: 12 }}>
+      <div style={{ flex: 1, minWidth: 0, fontSize: TYPE.text, fontWeight: 700, color: C.ink }}>
+        {m.ribbon_departure({ place })}
+      </div>
+      <DepartureTime />
     </div>
     <div style={{ fontSize: TYPE.fact, color: C.mut, marginTop: 1 }}>{sub}</div>
   </div>
