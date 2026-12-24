@@ -162,7 +162,7 @@
   "onboarding_location": "Localisation : uniquement pour trouver les stations proches",
   "onboarding_start": "Commencer",
   "onboarding_skip_location": "Continuer sans localisation",
-  "map_radius_chip": "< {km} km",
+  "map_radius_chip": "Rayon {km} km",
   "map_fuel_aria": "Carburant : {fuel}, changer",
   "map_filters_chip": "Filtres · {count}",
   "map_filters_aria": [
@@ -363,7 +363,7 @@
   "filters_brands_unknown": "La source publique ne fournit pas les enseignes des stations.",
   "filters_services_section": "Services",
   "filters_adblue_hint": "AdBlue n'est publié qu'en Espagne et en Andorre. Les stations françaises, portugaises et luxembourgeoises restent affichées.",
-  "filters_adblue_unknown": "Aucune source chargée ici ne publie la vente d'AdBlue.",
+  "filters_adblue_unknown": "AdBlue : non publié ici",
   "filters_apply": [
     {
       "declarations": [
@@ -625,7 +625,7 @@
   "settings_brand_tagline": "Le plein au juste prix.",
   "settings_vehicle_section": "Véhicule",
   "settings_profile": "Profil",
-  "settings_profile_hint": "changer de profil applique {fuel} · réservoir {tank} L · {consumption} L/100 km",
+  "settings_profile_hint": "{vehicle} : {fuel} · {tank} L · {consumption} L/100 km",
   "settings_default_fuel": "Carburant par défaut",
   "settings_tank": "Réservoir",
   "settings_consumption": "Consommation moyenne",
@@ -645,7 +645,7 @@
   "settings_location_privacy": "Les services de prix et d'itinéraire reçoivent une position arrondie. Plein ne la collecte pas.",
   "settings_appearance_section": "Apparence",
   "settings_theme_title": "Thème",
-  "settings_theme_auto": "Thème du navigateur",
+  "settings_theme_auto": "Automatique",
   "settings_theme_dark": "Sombre",
   "settings_theme_light": "Clair",
   "settings_accent_title": "Couleur d’accent",
@@ -655,7 +655,7 @@
   "settings_accent_violet": "Violet",
   "settings_accent_hint": "Colore aussi les prix les plus bas, sur la carte comme dans les listes.",
   "settings_language_section": "Langue",
-  "settings_language_auto": "Langue du navigateur",
+  "settings_language_auto": "Automatique",
   "locale_name_fr": "Français",
   "locale_name_en": "English",
   "locale_name_es": "Español",

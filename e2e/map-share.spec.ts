@@ -33,7 +33,7 @@ test('a shared link opens on its area, fuel and radius', async ({ page }) => {
 
   await expect(page.getByText('in this area')).toBeVisible({ timeout: 15_000 })
   await expect(fuelChip(page, 'E85')).toBeVisible()
-  await expect(page.getByRole('button', { name: '< 3 km' })).toBeVisible()
+  await expect(page.getByRole('button', { name: '3\u00a0km radius' })).toBeVisible()
   // The shared area survives the geolocation fix landing right after boot
   await page.waitForTimeout(1000)
   expect(params(page).get('ll')).toBe('43.615,1.455')

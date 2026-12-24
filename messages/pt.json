@@ -164,7 +164,7 @@
   "onboarding_location": "Localização: apenas para encontrar os postos próximos",
   "onboarding_start": "Começar",
   "onboarding_skip_location": "Continuar sem localização",
-  "map_radius_chip": "< {km} km",
+  "map_radius_chip": "Raio {km} km",
   "map_fuel_aria": "Combustível: {fuel}, mudar",
   "map_filters_chip": "Filtros · {count}",
   "map_filters_aria": [
@@ -365,7 +365,7 @@
   "filters_brands_unknown": "A fonte pública não indica as marcas dos postos.",
   "filters_services_section": "Serviços",
   "filters_adblue_hint": "O AdBlue só é publicado em Espanha e Andorra. Os postos franceses, portugueses e luxemburgueses continuam listados.",
-  "filters_adblue_unknown": "Nenhuma fonte carregada aqui publica a venda de AdBlue.",
+  "filters_adblue_unknown": "AdBlue: não publicado aqui",
   "filters_apply": [
     {
       "declarations": [
@@ -629,7 +629,7 @@
   "settings_brand_tagline": "Abasteça ao preço justo.",
   "settings_vehicle_section": "Veículo",
   "settings_profile": "Perfil",
-  "settings_profile_hint": "mudar de perfil aplica {fuel} · depósito {tank} L · {consumption} L/100 km",
+  "settings_profile_hint": "{vehicle}: {fuel} · {tank} L · {consumption} L/100 km",
   "settings_default_fuel": "Combustível predefinido",
   "settings_tank": "Depósito",
   "settings_consumption": "Consumo médio",
@@ -649,7 +649,7 @@
   "settings_location_privacy": "Os serviços de preços e de itinerários recebem uma posição arredondada. O Plein não a recolhe.",
   "settings_appearance_section": "Aparência",
   "settings_theme_title": "Tema",
-  "settings_theme_auto": "Tema do navegador",
+  "settings_theme_auto": "Automático",
   "settings_theme_dark": "Escuro",
   "settings_theme_light": "Claro",
   "settings_accent_title": "Cor de destaque",
@@ -659,7 +659,7 @@
   "settings_accent_violet": "Violeta",
   "settings_accent_hint": "Também colore os preços mais baixos, no mapa e nas listas.",
   "settings_language_section": "Idioma",
-  "settings_language_auto": "Idioma do navegador",
+  "settings_language_auto": "Automático",
   "locale_name_fr": "Francês",
   "locale_name_en": "Inglês",
   "locale_name_es": "Espanhol",

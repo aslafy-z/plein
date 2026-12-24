@@ -104,7 +104,7 @@ test.describe('widening the circle past the first page', () => {
       await filtersChip(page).click()
       await page.locator('input[type=range]').fill('12')
       await page.getByText(/^Show \d+ stations?$/).click()
-      await expect(page.getByText('< 12 km')).toBeVisible()
+      await expect(page.getByText('12\u00a0km radius')).toBeVisible()
 
       await expect(card).toHaveCount(0)
       if (down) {

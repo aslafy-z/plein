@@ -12,7 +12,7 @@ test.describe('stations around, none with the fuel', () => {
     await page.goto('/')
     await expect(page.getByTestId('zone-nearest')).toHaveText('Nearest LPG: 1.02 €, ≈ 6.1 km')
     await page.getByRole('button', { name: 'Widen to 7 km' }).click()
-    await expect(page.getByText('< 7 km')).toBeVisible()
+    await expect(page.getByText('7\u00a0km radius')).toBeVisible()
     await expect(page.getByText(/^The (cheapest|best choice)/)).toBeVisible()
   })
 })

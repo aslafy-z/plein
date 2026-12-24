@@ -77,7 +77,7 @@ test.describe('with a country down', () => {
     await page.locator('input[type=range]').fill('8')
     await page.clock.runFor(1_000)
     await page.getByText(/^Show \d+ stations?$/).click()
-    await expect(page.getByText('< 8 km')).toBeVisible()
+    await expect(page.getByText('8\u00a0km radius')).toBeVisible()
     release()
     await expect(missing).toHaveCount(0)
   })

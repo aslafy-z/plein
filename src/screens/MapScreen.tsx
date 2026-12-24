@@ -165,13 +165,11 @@ export default function MapScreen() {
             >
               <PlaceSearch />
 
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
                 {controls}
                 {/* Unread news: pushed to the row's far end, away from the
                     thumb's way to the chips */}
-                <div style={{ marginLeft: 'auto', display: 'flex' }}>
-                  <WhatsNewButton size={36} />
-                </div>
+                <WhatsNewButton size={36} style={{ marginLeft: 'auto' }} />
               </div>
 
               {/* On desktop this notice lives at the bottom of the side rail —

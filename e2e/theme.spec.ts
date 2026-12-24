@@ -36,8 +36,8 @@ test('an explicit choice re-colors in place and survives a reload', async ({ pag
     timeout: 15_000,
   })
 
-  // « Browser theme » drops the override — back to the browser's dark
-  await page.getByRole('button', { name: 'Browser theme', exact: true }).click()
+  // « Automatic » drops the override — back to the browser's dark
+  await page.getByRole('group', { name: 'Theme' }).getByRole('button', { name: 'Automatic' }).click()
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
 })
 

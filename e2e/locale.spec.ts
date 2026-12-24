@@ -59,7 +59,7 @@ test.describe('browser detection', () => {
     await expect(page.locator('html')).toHaveAttribute('lang', 'es')
   })
 
-  test('« Browser language » gives detection back after an override', async ({ page }) => {
+  test('« Automatic » gives detection back after an override', async ({ page }) => {
     await page.goto('/')
     await expect(page.getByText('La mejor opción de esta zona')).toBeVisible({ timeout: 15_000 })
 
@@ -69,7 +69,7 @@ test.describe('browser detection', () => {
     await page.getByRole('button', { name: 'Français', exact: true }).click()
     await expect(page.getByText('Réglages', { exact: true }).first()).toBeVisible()
 
-    await page.getByRole('button', { name: 'Langue du navigateur', exact: true }).click()
+    await page.getByRole('group', { name: 'Langue' }).getByRole('button', { name: 'Automatique' }).click()
     await expect(page.getByText('Ajustes', { exact: true }).first()).toBeVisible()
     await expect(page.locator('html')).toHaveAttribute('lang', 'es')
 
