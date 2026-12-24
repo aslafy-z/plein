@@ -123,13 +123,14 @@ export function useStationBeside(): boolean {
 
 /** What `visualViewport` reports: the part of the window actually on screen */
 export interface VisualViewport {
-  /** visible height in CSS pixels, 0 when the API is missing */
-  height: number;
+  /** what lies under the visible part, the keyboard first of all: CSS pixels
+      of the window, 0 when the API is missing */
+  below: number;
   /** how far the visible part has slid down the layout viewport */
   offsetTop: number;
 }
 
-const NO_VIEWPORT: VisualViewport = { height: 0, offsetTop: 0 };
+const NO_VIEWPORT: VisualViewport = { below: 0, offsetTop: 0 };
 let viewport = NO_VIEWPORT;
 
 // One cached object: `useSyncExternalStore` calls this on every render and
@@ -138,8 +139,12 @@ function readViewport(): VisualViewport {
   if (typeof window === 'undefined') return NO_VIEWPORT;
   const vv = window.visualViewport;
   if (!vv) return NO_VIEWPORT;
-  if (viewport.height !== vv.height || viewport.offsetTop !== vv.offsetTop) {
-    viewport = { height: vv.height, offsetTop: vv.offsetTop };
+  // Safari shrinks `innerHeight` with its keyboard, not the root element; Chrome
+  // leaves out of the root element the room its folded bar gives back.
+  const windowHeight = Math.max(window.innerHeight, document.documentElement.clientHeight);
+  const below = Math.max(0, Math.round(windowHeight - vv.offsetTop - vv.height));
+  if (viewport.below !== below || viewport.offsetTop !== vv.offsetTop) {
+    viewport = { below, offsetTop: vv.offsetTop };
   }
   return viewport;
 }
@@ -150,9 +155,11 @@ function readViewport(): VisualViewport {
  * A phone keyboard does NOT shrink the layout viewport — Chrome's
  * `interactive-widget` defaults to `resizes-visual` — so a
  * `position: fixed; inset: 0` overlay keeps its full height and lays half its
- * content behind the keys. Anything that opens WITH a keyboard (the map's
- * place search) sizes itself on this instead, and `height: 0` means the API
- * is missing: fall back to `100dvh` rather than collapsing.
+ * content behind the keys. Anything that opens WITH a keyboard (the place
+ * search) starts at `offsetTop` and keeps `below` free under its last row.
+ *
+ * `below` is a room to leave, never an edge to paint to: with its bar at the
+ * bottom, Chrome on Android announces some 50 px less than it shows.
  */
 export function useVisualViewport(): VisualViewport {
   const subscribe = useCallback((onChange: () => void) => {
