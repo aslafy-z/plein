@@ -51,6 +51,7 @@ import StagePanel from '../components/StagePanel';
 import RouteTimeline, {
   RouteAwaited,
   infeasibleTitle,
+  pricesEndLabel,
   litresLabel,
   stageSentence,
   detourLabel,
@@ -657,7 +658,7 @@ function RouteLead({
               marginTop: 2,
             }}
           >
-            {infeasible ? infeasibleTitle(plan.diagnostics, app.arrivalTankPct, app.routeState.corridorMissing, analysis.blockingStop) : m.ribbon_no_stop_needed()}
+            {infeasible ? infeasibleTitle(plan.diagnostics, app.arrivalTankPct, app.routeState.corridorMissing, analysis.blockingStop, analysis.priceEdges.fromKm) : ((plan.nextFillKm != null && pricesEndLabel(analysis)) || m.ribbon_no_stop_needed())}
           </div>
           <TripFreshness style={{ marginTop: 8 }} />
         </div>

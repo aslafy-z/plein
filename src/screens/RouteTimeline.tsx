@@ -45,6 +45,7 @@ import {
   routeToLabel,
   routeStationTier,
   selectRouteAnalysis,
+  type RouteAnalysis,
   selectRouteOptions,
   selectStopGap,
   effectiveFuel,
@@ -74,16 +75,30 @@ export const detourLabel = (detourMin: number) =>
 /** Litres with locale decimals — one digit under 10 L, whole litres above */
 export const litresLabel = (litres: number) => fmtDecimal(litres, litres < 10 ? 1 : 0);
 
+/** « No prices after KM 25 », and where the next fill has to come before when
+    the plan ends there. Null for a trip whose arrival has prices. */
+export function pricesEndLabel({ plan, priceEdges }: RouteAnalysis): string | null {
+  if (priceEdges.toKm == null) return null;
+  const km = Math.round(priceEdges.toKm);
+  return plan?.nextFillKm == null
+    ? m.ribbon_prices_to({ km })
+    : m.ribbon_prices_to_next_fill({ km, next: plan.nextFillKm });
+}
+
 /** Headline of the no-plan block: short of range, or short of the arrival floor */
 export function infeasibleTitle(
   diag: InfeasibleDiagnostics | undefined,
   arrivalTankPct: number,
   missing?: readonly StationCountry[],
   blocking?: RouteStation | null,
+  pricesFromKm?: number | null,
 ): string {
   // The trip may well be possible on the stations nobody could list
   if (missing) return m.ribbon_plan_incomplete_title();
   if (blocking) return m.ribbon_infeasible_stop_title();
+  if (diag?.noStationInRange && pricesFromKm != null) {
+    return m.ribbon_prices_from({ km: Math.round(pricesFromKm) });
+  }
   return diag?.arrivalFloorUnmet
     ? m.ribbon_infeasible_arrival_title({ percent: arrivalTankPct })
     : m.ribbon_infeasible_title();
@@ -94,12 +109,12 @@ function infeasibleLabel(
   diag: InfeasibleDiagnostics | undefined,
   leaveWithPct: number | null,
   arrivalTankPct: number,
-): string {
+  pricesFromKm: number | null,
+): string | null {
   if (diag?.arrivalFloorUnmet) return m.ribbon_infeasible_arrival({ percent: arrivalTankPct });
   if (!diag || diag.noStationInRange) {
-    return leaveWithPct == null
-      ? m.ribbon_infeasible_no_station()
-      : m.ribbon_infeasible_leave_with({ percent: leaveWithPct });
+    if (leaveWithPct != null) return m.ribbon_infeasible_leave_with({ percent: leaveWithPct });
+    return pricesFromKm == null ? m.ribbon_infeasible_no_station() : null;
   }
   return m.ribbon_infeasible_gap({ km: Math.round(diag.furthestReachableKm) });
 }
@@ -337,6 +352,16 @@ const limitMarker = (limitKm: number, ref?: Ref<HTMLDivElement>) => (
     <div style={{ fontSize: TYPE.fact, color: C.warn, fontWeight: 700 }}>
       {m.ribbon_autonomy_limit({ km: limitKm })}
     </div>
+  </div>
+);
+
+const pricesNode = (text: string) => (
+  <div
+    key={text}
+    data-testid="prices-edge"
+    style={{ position: 'relative', padding: '0 0 14px', fontSize: TYPE.fact, color: C.mut }}
+  >
+    {text}
   </div>
 );
 
@@ -675,6 +700,19 @@ export default function RouteTimeline() {
   if (analysis.showLimit) {
     onLine.push({ km: analysis.limitKm, rank: 2, node: limitMarker(analysis.limitKm, markerRef) });
   }
+  const pricesEnd = pricesEndLabel(analysis);
+  const { fromKm, toKm } = analysis.priceEdges;
+  // The headline of the plan says it already when there is no stop to make
+  if (pricesEnd && toKm != null && !(plan?.status === 'direct' && plan.nextFillKm != null)) {
+    onLine.push({ km: toKm, rank: 3, node: pricesNode(pricesEnd) });
+  }
+  if (fromKm != null && !(plan?.status === 'infeasible' && plan.diagnostics?.noStationInRange)) {
+    onLine.push({
+      km: fromKm,
+      rank: -1,
+      node: pricesNode(m.ribbon_prices_from({ km: Math.round(fromKm) })),
+    });
+  }
   onLine.sort((a, b) => a.km - b.km || a.rank - b.rank);
 
   // Measured once laid out; the proportional split only stands in for the
@@ -945,7 +983,7 @@ export default function RouteTimeline() {
                   }}
                 >
                   <div style={{ fontSize: TYPE.text, fontWeight: 800, color: C.accent }}>
-                    {m.ribbon_no_stop_needed()}
+                    {(plan.nextFillKm != null && pricesEnd) || m.ribbon_no_stop_needed()}
                   </div>
                   {analysis.destinationFuelLitres != null && (
                     <div style={{ fontSize: TYPE.fact, color: C.mut, marginTop: 3 }}>
@@ -976,6 +1014,7 @@ export default function RouteTimeline() {
                       app.arrivalTankPct,
                       undefined,
                       analysis.blockingStop,
+                      fromKm,
                     )}
                   </div>
                   <div style={{ fontSize: TYPE.fact, color: C.mut, marginTop: 3, lineHeight: 1.45 }}>
@@ -985,6 +1024,7 @@ export default function RouteTimeline() {
                           plan.diagnostics,
                           analysis.leaveWithPct,
                           app.arrivalTankPct,
+                          fromKm,
                         )}
                   </div>
                   {analysis.blockingStop && (
