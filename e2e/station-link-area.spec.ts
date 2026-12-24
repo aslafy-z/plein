@@ -72,6 +72,18 @@ test('a station the source does not know says so and opens the map', async ({ pa
   await expect.poll(() => new URL(page.url()).pathname).toBe('/')
 })
 
+test('a station the source cannot be asked for says so and opens the map', async ({ page }) => {
+  // The area answers, the question about this one station does not get through
+  await page.route('**/proxy/fr/**', (route) =>
+    /id in \(/.test(new URL(route.request().url()).searchParams.get('where') ?? '')
+      ? route.fulfill({ json: null })
+      : route.fallback(),
+  )
+  await page.goto(PATH)
+  await expect(page.getByText('The station cannot be loaded right now')).toBeVisible({ timeout: 15_000 })
+  await expect.poll(() => new URL(page.url()).pathname).toBe('/')
+})
+
 test.describe('left while it loads', () => {
   // On a phone the loading page covers the navigation
   desktopOnly()

@@ -187,6 +187,7 @@ export default function StationDetail() {
     else if (!lookup) app.lookupStation(app.detailId);
     else if (lookup.status !== 'pending') {
       if (lookup.status === 'missing') showToast(m.toast_station_not_found());
+      if (lookup.status === 'failed') showToast(m.toast_station_failed());
       app.back();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
