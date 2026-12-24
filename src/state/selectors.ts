@@ -41,6 +41,7 @@ import { distinctNames } from '../lib/stationNames';
 import { isOldPrice, isOutdatedPrice } from '../lib/priceAge';
 import { knownClosed, stationClockZone, stationOpenStatus, type OpenStatus } from '../lib/hours';
 import { stationCountry, type StationCountry } from '../data/stationIds';
+import type { Route } from '../data/types';
 import type { AppStore, RouteMode, SortMode } from './store';
 
 // ── Limits ───────────────────────────────────────────────────────────────────
@@ -1067,6 +1068,9 @@ export function selectZoneHasList(app: AppStore): boolean {
   );
 }
 
+const routeConsumptionFactor = (route: Route): number =>
+  speedConsumptionFactor(route.durationMin > 0 ? (route.distanceKm / route.durationMin) * 60 : 0);
+
 /**
  * How far the tank goes before its reserve, in km rounded to ten. It is both
  * the range said at the departure and the place of the "you must stop" line.
@@ -1075,9 +1079,7 @@ export function selectZoneHasList(app: AppStore): boolean {
  */
 export function selectRangeLimitKm(app: AppStore): number {
   const route = app.routeState.route;
-  const factor = route
-    ? speedConsumptionFactor(route.durationMin > 0 ? (route.distanceKm / route.durationMin) * 60 : 0)
-    : 1;
+  const factor = route ? routeConsumptionFactor(route) : 1;
   const startFuel = (app.tank * app.startTankPct) / 100;
   return Math.round(usableRangeKm(startFuel, app.consumption) / factor / 10) * 10;
 }
@@ -1237,8 +1239,74 @@ const selectPlanLegs = cachedOnPlan((app): PlanLegs | null => {
  * A station closed when the trip gets there, or whose price is outdated, is a
  * stop only when no plan does without, or when the user picked it.
  */
-export function selectRoutePlan(app: AppStore): RoutePlan | null {
+export function selectRoutePlan(app: AppStore): TripPlan | null {
   return selectRoutePlanFor(app, app.routeMode, 'picks');
+}
+
+/** A stretch this long at one end of a trip, without a station of any fuel, is
+    a country without prices: no covered road is that empty */
+const NO_PRICES_KM = 60;
+
+/** Where the known stations of a trip begin and end, in km, when it starts or
+    ends in a country without prices */
+export interface PriceEdges {
+  fromKm: number | null;
+  toKm: number | null;
+}
+
+/** Read off the stations: a country that did not answer says nothing */
+export const selectPriceEdges = cachedOnPlan((app): PriceEdges => {
+  const { route, stations, corridorMissing } = app.routeState;
+  if (!route || corridorMissing || stations.length === 0) return { fromKm: null, toKm: null };
+  const kms = stations.map((s) => s.kmAlong);
+  const first = Math.min(...kms);
+  const last = Math.max(...kms);
+  return {
+    fromKm: first > NO_PRICES_KM ? first : null,
+    toKm: route.distanceKm - last > NO_PRICES_KM ? last : null,
+  };
+});
+
+/** A plan, or its part up to the last station known */
+export interface TripPlan extends RoutePlan {
+  /** Km the next fill has to come before, somewhere the app has no price for */
+  nextFillKm?: number;
+}
+
+/** Share of the tank to leave the last station known with */
+const LEAVE_PRICES_WITH = 0.9;
+
+/**
+ * The plan of a trip too long to end on the prices known: up to the last
+ * station, left with a full tank or nearly. Null when no country without
+ * prices explains it, or when even that station is out of reach.
+ */
+function planToLastPrice(
+  app: PlanInputs,
+  input: OptimizerInput,
+  solve: (input: OptimizerInput) => RoutePlan,
+): TripPlan | null {
+  const { route } = app.routeState;
+  if (!route || selectPriceEdges(app).toKm == null) return null;
+  let last = -1;
+  input.stations.forEach((s, i) => {
+    if (!input.originLegs[i]) return;
+    if (last < 0 || s.positionKm > input.stations[last].positionKm) last = i;
+  });
+  if (last < 0) return null;
+  const plan = solve({
+    ...input,
+    direct: input.originLegs[last]!,
+    destinationLegs: input.stations.map((_, i) =>
+      i === last ? { distanceKm: 0, durationMin: 0 } : (input.stationLegs[i]?.[last] ?? null),
+    ),
+    minDestinationFuelLitres: app.tank * LEAVE_PRICES_WITH,
+  });
+  if (plan.status === 'infeasible') return null;
+  const reachKm =
+    usableRangeKm(plan.destinationFuelLitres, app.consumption) / routeConsumptionFactor(route);
+  const nextFillKm = Math.floor((input.stations[last].positionKm + reachKm) / 10) * 10;
+  return nextFillKm < route.distanceKm ? { ...plan, nextFillKm } : null;
 }
 
 type PlanScope =
@@ -1249,7 +1317,7 @@ type PlanScope =
   /** What the strategy chooses on its own */
   | 'free';
 
-const selectRoutePlanFor = cachedOnPlan((app, strategy: RouteMode, scope: PlanScope): RoutePlan | null => {
+const selectRoutePlanFor = cachedOnPlan((app, strategy: RouteMode, scope: PlanScope): TripPlan | null => {
   const { routeState } = app;
   const route = routeState.route;
   if (!route) return null;
@@ -1266,9 +1334,14 @@ const selectRoutePlanFor = cachedOnPlan((app, strategy: RouteMode, scope: PlanSc
   }
   const required = scope === 'fewest' ? picks : [];
   const stationById = new Map(candidates.map((c) => [c.station.id, c.station] as const));
-  return planRouteOpenFirst(optimizerInput(app, strategy, required)!, (id, minute) =>
-    heldBackAt(stationById.get(id)!, app.fuel, app.hoursAt, minute),
-  );
+  const solve = (input: OptimizerInput) =>
+    planRouteOpenFirst(input, (id, minute) =>
+      heldBackAt(stationById.get(id)!, app.fuel, app.hoursAt, minute),
+    );
+  const input = optimizerInput(app, strategy, required)!;
+  const plan = solve(input);
+  if (plan.status !== 'infeasible' || plan.diagnostics?.arrivalFloorUnmet) return plan;
+  return planToLastPrice(app, input, solve) ?? plan;
 });
 
 /** The picked stops the optimizer can place */
@@ -1395,7 +1468,8 @@ export interface PlanStopView {
 
 export interface RouteAnalysis {
   /** The computed plan (null while no corridor ever answered) */
-  plan: RoutePlan | null;
+  plan: TripPlan | null;
+  priceEdges: PriceEdges;
   /** Plan stops in driving order, resolved to their stations */
   planStops: PlanStopView[];
   /** Best candidates OUTSIDE the plan, km order — browsing, never « the » plan */
@@ -1643,7 +1717,8 @@ export function selectRouteAnalysis(app: AppStore): RouteAnalysis {
   const arrivalTimeZone = nearestToEnd && stationClockZone(nearestToEnd);
 
   let arrival: ArrivalEstimate | null = null;
-  if (route && plan) {
+  // Past the last price, the stops to come are not known, nor is the time
+  if (route && plan && plan.nextFillKm == null) {
     if (plan.status === 'planned') {
       arrival = {
         kind: 'withStops',
@@ -1671,6 +1746,7 @@ export function selectRouteAnalysis(app: AppStore): RouteAnalysis {
 
   return {
     plan,
+    priceEdges: selectPriceEdges(app),
     planStops,
     names,
     alternatives,
@@ -1694,7 +1770,7 @@ export function selectRouteAnalysis(app: AppStore): RouteAnalysis {
     hoursAtArrivalById,
     purchaseLitres: plan ? plan.stops.reduce((a, s) => a + s.purchasedLitres, 0) : null,
     purchaseCostCents: plan ? plan.totalPurchaseCostCents : null,
-    destinationFuelLitres: plan ? plan.destinationFuelLitres : null,
+    destinationFuelLitres: plan && plan.nextFillKm == null ? plan.destinationFuelLitres : null,
     quality: plan?.quality ?? null,
   };
 }

@@ -52,6 +52,7 @@ import StagePanel from '../components/StagePanel';
 import RouteTimeline, {
   RouteAwaited,
   infeasibleTitle,
+  pricesEndLabel,
   litresLabel,
   stageSentence,
   detourLabel,
@@ -658,7 +659,7 @@ function RouteLead({
               marginTop: 2,
             }}
           >
-            {infeasible ? infeasibleTitle(plan.diagnostics, app.arrivalTankPct, app.routeState.corridorMissing, analysis.blockingStop) : m.ribbon_no_stop_needed()}
+            {infeasible ? infeasibleTitle(plan.diagnostics, app.arrivalTankPct, app.routeState.corridorMissing, analysis.blockingStop, analysis.priceEdges.fromKm) : ((plan.nextFillKm != null && pricesEndLabel(analysis)) || m.ribbon_no_stop_needed())}
           </div>
           <TripFreshness style={{ marginTop: 8 }} />
         </div>
@@ -938,7 +939,7 @@ export default function RouteScreen() {
           ? startingLabel
           : phase === 'form'
             ? ''
-            : stageSentence(routeState, selectRouteAnalysis(app).plan)}
+            : stageSentence(routeState, selectRouteAnalysis(app))}
         {/* An incomplete plan already names the country in its own sentence */}
         {phase === 'ready' &&
           routeState.corridor === 'ready' &&
