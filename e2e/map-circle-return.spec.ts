@@ -1,4 +1,4 @@
-import { test, expect, ZONE_HEADING } from './fixtures'
+import { test, expect, phoneOnly, ZONE_HEADING } from './fixtures'
 import type { Page } from '@playwright/test'
 
 // Tapping a pin pans the map onto its station, and hopping through two or
@@ -167,22 +167,26 @@ test('one drag brings the circle back after pin-hopping away from the zone', asy
   expect(before - after).toBeGreaterThan(before * 0.6)
 })
 
-test('a pin tapped during the opening zoom brings the map to its station', async ({ page }) => {
-  await page.addInitScript(() => {
-    const tap = () => {
-      const pin = document.querySelector('[aria-label*="1.71"] :is(.pin-bubble, .pin-dot)')
-      if (!pin || !document.querySelector('.leaflet-zoom-anim')) return requestAnimationFrame(tap)
-      pin.dispatchEvent(new MouseEvent('click', { bubbles: true }))
-    }
-    requestAnimationFrame(tap)
-  })
-  await mockStationChain(page, 'Selected station')
-  const stage = (await page.locator('.leaflet-container').boundingBox())!
-  // 3 km north of the circle, above the middle until the map goes there
-  await expect
-    .poll(async () => {
-      const pin = await pinOf(page, '1.71').boundingBox()
-      return pin && Math.abs(pin.y + pin.height / 2 - stage.y - stage.height / 2)
+test.describe('phone', () => {
+  phoneOnly('a window opens at the level of the circle, without a zoom')
+
+  test('a pin tapped during the opening zoom brings the map to its station', async ({ page }) => {
+    await page.addInitScript(() => {
+      const tap = () => {
+        const pin = document.querySelector('[aria-label*="1.73"] :is(.pin-bubble, .pin-dot)')
+        if (!pin || !document.querySelector('.leaflet-zoom-anim')) return requestAnimationFrame(tap)
+        pin.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+      }
+      requestAnimationFrame(tap)
     })
-    .toBeLessThan(40)
+    await mockStationChain(page, 'Selected station')
+    const stage = (await page.locator('.leaflet-container').boundingBox())!
+    // 9 km north of the circle, above the middle until the map goes there
+    await expect
+      .poll(async () => {
+        const pin = await pinOf(page, '1.73').boundingBox()
+        return pin && Math.abs(pin.y + pin.height / 2 - stage.y - stage.height / 2)
+      })
+      .toBeLessThan(40)
+  })
 })
