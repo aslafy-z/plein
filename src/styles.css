@@ -185,6 +185,12 @@
     --panel-w: 400px;
   }
 }
+/* A phone held sideways (SIDEWAYS_QUERY) */
+@media (min-width: 640px) and (max-width: 959.98px) and (max-height: 499.98px) {
+  :root {
+    --panel-w: 316px;
+  }
+}
 
 :root {
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
@@ -751,6 +757,11 @@ button,
   display: flex;
   flex-direction: column;
   overflow: hidden;
+}
+
+/* Clear of a notch on the right of a phone held sideways */
+.leaflet-right {
+  margin-right: env(safe-area-inset-right, 0px);
 }
 
 /* What the folded sheet keeps below the stage must not be scrolled to: `clip`
