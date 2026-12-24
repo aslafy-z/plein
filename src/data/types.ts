@@ -9,8 +9,6 @@ import type { StationHours } from '../lib/hours';
 // codes. The user-facing labels live in the message catalog (lib/labels.ts).
 export type FuelId = 'diesel' | 'e10' | 'unleaded98' | 'unleaded95' | 'e85' | 'lpg';
 
-/** The three quick-switch fuels (map chip cycle + list tabs) */
-export const MAIN_FUELS: FuelId[] = ['diesel', 'e10', 'e85'];
 /** Every selectable fuel (filter sheet + settings) */
 export const ALL_FUELS: FuelId[] = ['diesel', 'e10', 'unleaded98', 'unleaded95', 'e85', 'lpg'];
 

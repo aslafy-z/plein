@@ -14,7 +14,6 @@ import {
 } from '../theme';
 import {
   ALL_FUELS,
-  MAIN_FUELS,
   type ExtraProductId,
   type FuelId,
   type Station,
@@ -26,6 +25,7 @@ import {
   selectRouteAnalysis,
   selectVisibleForFuel,
   effectiveFuel,
+  expectedFuels,
   effectivePrice,
   priceGap,
   selectTripOriginKnown,
@@ -289,9 +289,9 @@ export default function StationDetail() {
       ? distLabel(distKm, estimated)
       : null;
 
-  // Fuels to display: any priced or out-of-stock fuel + always the main fuels
+  // Any priced or out-of-stock fuel, and those worth saying the station lacks
   const shownFuels = ALL_FUELS.filter(
-    (f) => s.prices[f] != null || fuelOutage(s, f) != null || MAIN_FUELS.includes(f),
+    (f) => s.prices[f] != null || fuelOutage(s, f) != null || expectedFuels(s).includes(f),
   );
   // Out of everything for a week: say it once above the rows
   const dormant = dormantSince(s);
