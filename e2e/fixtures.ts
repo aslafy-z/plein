@@ -42,11 +42,9 @@ export const test = base.extend<Options>({
   expectedErrors: [null, { option: true }],
 
   page: async ({ page, seed, expectedErrors }, use) => {
-    // `_leaflet_pos` is Leaflet's zoom-transition vs map.remove() race
-    // (leaflet#8410): harmless, fires when a screen change unmounts the map
-    // mid-animation. Network noise (including the dev server's HMR socket)
-    // is expected when a spec cuts the source or goes offline.
-    const ignored = /net::|Failed to load resource|ERR_|_leaflet_pos|WebSocket/
+    // Network noise (including the dev server's HMR socket) is expected when
+    // a spec cuts the source or goes offline.
+    const ignored = /net::|Failed to load resource|ERR_|WebSocket/
     const isKnown = (text: string) => ignored.test(text) || expectedErrors?.test(text)
     const errors: string[] = []
     page.on('pageerror', (e) => {

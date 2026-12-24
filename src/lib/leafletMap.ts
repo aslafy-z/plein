@@ -272,6 +272,9 @@ export function useLeafletMap(options: LeafletShellOptions): LeafletShell {
       el.removeEventListener('wheel', domInteract);
       el.removeEventListener('dblclick', domInteract);
       el.removeEventListener('touchstart', onTouchStart);
+      // Leaflet ends a zoom from a timer that remove() leaves running, and that
+      // timer reads the panes unless the zoom is already over
+      (map as unknown as { _animatingZoom: boolean })._animatingZoom = false;
       map.remove();
       mapRef.current = null;
       // refs survive StrictMode remounts — the next mount starts untouched
