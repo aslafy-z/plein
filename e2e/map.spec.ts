@@ -1,4 +1,4 @@
-import { test, expect, gotoMap, mapZoom, openZoneList, phoneOnly, ZONE_HEADING, fuelChip, pickFuel, filtersChip } from './fixtures'
+import { test, expect, gotoMap, mapZoom, openZoneList, phoneOnly, ZONE_HEADING, fuelChip, pickFuel, filtersChip, settled } from './fixtures'
 
 test.beforeEach(async ({ page }) => {
   await gotoMap(page)
@@ -16,6 +16,7 @@ test('the fuel chip opens the fuels with their lowest price, and a tap chooses',
   // The price announced is the one the map then shows
   const row = list.getByRole('button', { name: /^E85/ })
   await expect(row).toContainText('0.84 €')
+  await settled(list)
   await row.click()
   await expect(list).toHaveCount(0)
   await expect(fuelChip(page, 'E85')).toBeVisible()

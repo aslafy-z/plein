@@ -1,4 +1,4 @@
-import { test, expect, openRouteSheet, closeRouteSheet, fuelChip, gotoMap, pickRoutePlace } from './fixtures'
+import { test, expect, openRouteSheet, closeRouteSheet, fuelChip, gotoMap, pickRoutePlace, settled } from './fixtures'
 import type { Page } from '@playwright/test'
 
 // The folded trip sheet says where the stop is and what the plan rests on; the
@@ -97,6 +97,7 @@ test('the fuel changes from the trip, with the lowest price along it', async ({ 
   expect((await fuel.boundingBox())!.height).toBeGreaterThanOrEqual(44)
   await fuel.click()
   await expect(list.getByText('lowest along the trip')).toBeVisible()
+  await settled(list)
   await list.getByRole('button', { name: /^E10 [\d.]+\s€$/ }).click()
 
   await expect(list).toHaveCount(0)
