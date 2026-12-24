@@ -57,3 +57,28 @@ for (const { name, reply: answer, says } of CASES) {
     await expect(page.getByText('Where you are right now')).toBeVisible()
   })
 }
+
+test('a remembered place that matches does not hide that the search failed', async ({ page }) => {
+  await gotoMap(page)
+  await page.getByLabel('Search for a place').click()
+  const input = page.getByPlaceholder('Town, address…')
+  await input.fill('Bayonne')
+  await page.getByTestId('place-row').first().click()
+  reply = DOWN
+  await page.getByLabel('Search for a place').click()
+  await input.fill('Bay')
+  await expect(page.getByTestId('place-row')).toHaveCount(1)
+  await expect(page.getByRole('status').getByText('The place search is not answering')).toBeVisible({
+    timeout: 10_000,
+  })
+})
+
+for (const { name, answer, says } of [
+  { name: 'does not exist', answer: places([]), says: 'Address not found' },
+  { name: 'nobody could look up', answer: DOWN, says: /^The place search is not answering/ },
+])
+  test(`a trip from an address that ${name} says so`, async ({ page }) => {
+    reply = answer
+    await page.goto('/route?al=Zzzzzz&d=44.8378,-0.5792&dl=Bordeaux')
+    await expect(page.getByText(says, { exact: true })).toBeVisible({ timeout: 10_000 })
+  })

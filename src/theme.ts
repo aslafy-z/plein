@@ -289,7 +289,7 @@ export const pillGlass: CSSProperties = {
 /** A row of a window's list: lines apart rather than a box each */
 export const panelRowStyle = (selected: boolean): CSSProperties => ({
   minHeight: 52,
-  background: selected ? C.surface3 : 'transparent',
+  background: selected ? C.surface2 : 'transparent',
   borderRadius: selected ? 12 : 0,
   borderBottom: `1px solid ${selected ? 'transparent' : C.border08}`,
   boxShadow: selected ? `inset 0 0 0 1px ${C.accent}` : undefined,

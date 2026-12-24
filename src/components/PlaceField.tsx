@@ -301,6 +301,10 @@ export default function PlaceField(props: PlaceFieldProps) {
         ? m.search_no_results()
         : m.search_unavailable();
 
+  /** The rows are the remembered places alone: nobody answered the search */
+  const recentsOnly =
+    !searching && answeredQuery != null && unanswered !== 'none' && rows.length > 0 && suggestions.length === 0;
+
   /** What every pick does to the field itself, place or position alike */
   const closeAfterPick = () => {
     cancelSearch();
@@ -664,6 +668,7 @@ export default function PlaceField(props: PlaceFieldProps) {
           {props.rowAction && (
             <button
               onClick={() => rowActionPick(r)}
+              className="reach"
               aria-label={props.rowAction.aria(r.label)}
               style={{
                 flexShrink: 0,
@@ -682,6 +687,11 @@ export default function PlaceField(props: PlaceFieldProps) {
           )}
         </div>
       ))}
+      {recentsOnly && (
+        <div role="status" style={{ ...answerStyle(phone), borderTop: `1px solid ${C.border}` }}>
+          {m.search_unavailable()}
+        </div>
+      )}
     </>
   );
 
@@ -810,6 +820,7 @@ export default function PlaceField(props: PlaceFieldProps) {
             >
               <button
                 onClick={() => app.setSearchOpen(null)}
+                className="reach"
                 aria-label={m.search_close_aria()}
                 style={{
                   flexShrink: 0,

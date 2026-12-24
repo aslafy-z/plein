@@ -112,7 +112,7 @@ test.describe('widening the circle past the first page', () => {
         down = false
         await page.getByRole('button', { name: 'Retry' }).last().click()
       } else {
-        await expect(page.getByText('Looking for stations around you…')).toBeVisible()
+        await expect(page.getByText('Looking for stations…')).toBeVisible()
       }
       release()
       await expect(card).toBeVisible()

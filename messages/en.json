@@ -145,7 +145,7 @@
   "share_map_area": "{fuel} prices in this area on Plein.",
   "share_route_title": "Plein. — {from} → {to}",
   "share_route": "The trip {from} → {to}, with where to fill up at the best price, on Plein.",
-  "toast_address_not_found": "Address not found. Be more specific about the destination",
+  "toast_address_not_found": "Address not found",
   "toast_station_not_found": "Station not found",
   "toast_station_failed": "The station cannot be loaded right now",
   "toast_position_unknown": "Position unknown: turn location on or enter a departure",
@@ -233,7 +233,7 @@
   "sheet_route_offer": "Fuel up on the way to {place}?",
   "sheet_per_litre": "{fuel} / L",
   "sheet_locating": "Finding your position…",
-  "sheet_loading": "Looking for stations around you…",
+  "sheet_loading": "Looking for stations…",
   "sheet_fuel_not_sold": "No station sells {fuel} in this area.",
   "sheet_sold_here": "Sold here:",
   "sheet_fuel_out_count": [
@@ -354,7 +354,7 @@
   "filters_brands_all": "All",
   "filters_brands_more": "+{count}",
   "filters_brands_hint": "Nothing selected = every brand.",
-  "filters_brands_out_of_zone": "No station here with these filters, kept for a next trip",
+  "filters_brands_out_of_zone": "Not around here",
   "filters_brands_unknown": "The public source does not name the station brands.",
   "filters_services_section": "Services",
   "filters_adblue_hint": "AdBlue is only published in Spain and Andorra. French, Portuguese and Luxembourg stations stay listed.",
@@ -399,6 +399,7 @@
   "favorites_empty_title": "No favorites yet",
   "favorites_empty_body": "Tap the star of a station to add it here.",
   "favorites_explore_map": "Explore the map",
+  "favorites_no_price": "no price yet",
   "favorites_tap_to_load": "no price yet, tap to load the area",
   "favorites_remove_aria": "Remove {station} from favorites",
   "route_setup_title": "Route",
@@ -541,7 +542,7 @@
   "ribbon_stage_plan_infeasible": "Not enough range: no refuelling plan is possible.",
   "ribbon_departure": "From · {place}",
   "ribbon_departure_tank": "Tank {percent} % · range ≈ {km} km",
-  "ribbon_no_stops": "No station found along the route. Widen the filters.",
+  "ribbon_no_stops": "No station found along the route.",
   "ribbon_start_trip": [
     {
       "declarations": [

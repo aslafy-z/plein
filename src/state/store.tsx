@@ -115,6 +115,7 @@ import {
   selectReachCandidates,
   reachFrom,
   type MeasuredReach,
+  selectNeedsBrands,
 } from './selectors';
 import {
   historyWrite,
@@ -779,7 +780,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     searchPos,
     radius,
     held: geoHold,
-    brandSel,
+    needsBrands: selectNeedsBrands({ brandSel, brandDiscounts }),
     favoriteIds,
   });
   // Everything reads the discounted prices; what is stored keeps the listed ones
@@ -1597,19 +1598,18 @@ export function AppProvider({ children }: { children: ReactNode }) {
       // remembers nothing. Both endpoints resolve together: one round trip
       // instead of two, and the form stays on screen, busy, for the whole
       // of it.
+      let unanswered = false;
+      const lookUp = (text: string) =>
+        geocode.search(text).then(
+          (hits) => hits[0] ?? null,
+          () => {
+            unanswered = true;
+            return null;
+          },
+        );
       const [fromHit, toHit] = await Promise.all([
-        from
-          ? null
-          : geocode
-              .search(fromText)
-              .then((r) => r[0] ?? null)
-              .catch(() => null),
-        to
-          ? null
-          : geocode
-              .search(toText)
-              .then((r) => r[0] ?? null)
-              .catch(() => null),
+        from ? null : lookUp(fromText),
+        to ? null : lookUp(toText),
       ]);
       if (run !== startRun.current) return;
       if (fromHit) {
@@ -1625,7 +1625,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         rememberSearchedPlace(toHit);
       }
       if (!from || !to) {
-        showToast(m.toast_address_not_found());
+        showToast(unanswered ? m.search_unavailable() : m.toast_address_not_found());
         return;
       }
       markRoute('route:geocoded');
