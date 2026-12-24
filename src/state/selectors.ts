@@ -448,6 +448,12 @@ export function selectVisible(app: AppStore): NearbyStation[] {
   return selectVisibleForFuel(app, app.fuel);
 }
 
+/** Is every price of the zone the legal maximum? It is then said once for all */
+export function selectAllAtMaximum(app: AppStore): boolean {
+  const prices = selectVisible(app).flatMap((s) => effectivePrice(s, app.fuel) ?? []);
+  return prices.length > 0 && prices.every((p) => p.maximum);
+}
+
 /** Does the circle hold any loaded station, whatever the filters say? */
 export function selectZoneHasStations(app: AppStore): boolean {
   return app.stations.data.some((s) => haversineKm(app.searchPos, s) <= app.radius);

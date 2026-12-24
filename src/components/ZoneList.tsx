@@ -12,6 +12,7 @@ import {
   effectivePrice,
   stationTier,
   priceCents,
+  selectAllAtMaximum,
   selectEffectiveSort,
   selectTripOriginKnown,
   selectZoneOutageCount,
@@ -73,6 +74,7 @@ export default function ZoneList({
   const reco = selectRecommended(app);
   const range = selectPriceRange(app);
   const stats = selectPriceStats(app);
+  const allAtMaximum = selectAllAtMaximum(app);
   // Stations of the zone out of the selected fuel — absent from the rows (an
   // empty pump has no price), so said once under them
   const outageCount = selectZoneOutageCount(app);
@@ -158,8 +160,16 @@ export default function ZoneList({
           ...(staticBarGestures ? { touchAction: 'none', cursor: 'grab' } : null),
         }}
       >
-        <h2 data-testid="zone-count" style={{ ...kicker(), whiteSpace: 'nowrap', margin: 0 }}>
-          {m.sheet_zone_count_compact({ count: selectVisible(app).length })}
+        <h2 data-testid="zone-count" style={{ ...kicker(), margin: 0 }}>
+          <span style={{ whiteSpace: 'nowrap' }}>
+            {m.sheet_zone_count_compact({ count: selectVisible(app).length })}
+          </span>
+          {allAtMaximum && (
+            <>
+              {' · '}
+              <span style={{ whiteSpace: 'nowrap' }}>{m.price_maximum()}</span>
+            </>
+          )}
         </h2>
         <div style={{ display: 'flex', gap: 4 }}>
           {(
@@ -257,7 +267,7 @@ export default function ZoneList({
               >
                 {fmtPrice(price)} €
               </div>
-              <PriceNote price={priceInfo} />
+              <PriceNote price={allAtMaximum ? { listed: priceInfo.listed } : priceInfo} />
               {/* At the displayed precision a zero gap is the same price */}
               {(old || delta > 0) && (
                 <div data-testid="row-note" style={{ ...priceTag, color: old ? C.warn : C.mut }}>

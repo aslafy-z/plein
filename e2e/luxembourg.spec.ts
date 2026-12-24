@@ -6,7 +6,7 @@ import { test, expect, openZoneList } from './fixtures'
 const CITY = { lat: 49.6117, lng: 6.13 }
 test.use({ seed: { sourceId: 'lu', onboarded: true, lastPos: CITY, lastFix: CITY } })
 
-test('every station shows the maximum price, labelled as such', async ({ page }) => {
+test('the maximum price is said once for the list, on the card and on the page', async ({ page }) => {
   await page.route('**/proxy/lu/**', (route) => {
     const product = /E5302/.test(route.request().url()) ? 'DIE' : 'SP95'
     return route.fulfill({
@@ -20,7 +20,9 @@ test('every station shows the maximum price, labelled as such', async ({ page })
 
   await openZoneList(page)
   const row = page.locator('[data-station-id^="lu-"]').nth(1)
-  await expect(row).toContainText('maximum price')
+  await expect(page.getByTestId('zone-count')).toHaveText(/^\d+ stations · maximum price$/)
+  await expect(row).toContainText('1.75 €')
+  await expect(row).not.toContainText('maximum price')
   await row.click()
   await expect(page.getByTestId('lead-fuel')).toContainText('maximum price')
   await expect(page.getByTestId('lead-gap')).toHaveCount(0)
