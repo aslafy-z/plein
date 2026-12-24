@@ -58,10 +58,10 @@ export const GLIDE_CATCH_PX = 4;
 // The duration is a token (styles.css --dur-sheet) so reduced motion zeroes
 // it: the sheet then lands on its snap point at once, and no transitionend
 // fires — nothing here waits on one.
+export const SHEET_TRANSITION = 'transform var(--dur-sheet) var(--ease-out)';
 /** The spring lifts the sheet past its rest height: this much of its own colour
     is painted under its bottom edge, so that no map shows there */
 export const SHEET_FLOOR_PX = 64;
-export const SHEET_TRANSITION = 'transform var(--dur-sheet) var(--ease-out)';
 
 /** Pointer handlers a body region carries so it can drag the sheet. Two
     contracts share this shape: the body's SCROLL CONTAINER gets the

@@ -1171,10 +1171,8 @@ button,
    experience.
 
    It does NOT ride --ease-out. That curve is built for a sheet crossing half
-   the screen, and the spring it upgrades to reaches its end at half the
-   duration: on an 18px fade most of the move is done in the first ~100ms
-   — exactly the frames a cold-booting phone drops — so the entrance
-   read as a pop. Here the motion IS the content, so it gets its own long,
+   the screen: it goes past its end and comes back, which on an 18px fade reads
+   as a wobble. Here the motion IS the content, so it gets its own long,
    gentle decelerate (an ease-out quart, no overshoot): ~40% at 100ms, ~70%
    at 200ms, settled past 500ms. */
 @keyframes enter-up {
