@@ -200,10 +200,10 @@ test('an empty zone hugs the panel instead of filling it with void', async ({ pa
   const stage = await page.locator('.leaflet-container').first().boundingBox()
   if (!stage) throw new Error('layout not measurable')
 
-  // The zone's live region stands, empty, under the card — mark the node so
+  // The zone's live region stands under the card, with the count alone — mark the node so
   // the empty state can be shown to land in IT rather than in a fresh one
   const zoneStatus = page.getByTestId('zone-panel').getByRole('status')
-  await expect(zoneStatus).toBeEmpty()
+  await expect(zoneStatus).toHaveText('6 stations')
   await zoneStatus.evaluate((el) => el.setAttribute('data-standing-region', ''))
 
   // Carrefour's only station in the demo zone is not open 24/7, so the two
