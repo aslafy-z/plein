@@ -129,6 +129,21 @@ export function effectiveFuel(s: Pick<Station, 'id' | 'prices'>, fuel: FuelId): 
   return null;
 }
 
+/** The fuels common enough where the station is to say that it has none: no
+    pump of Luxembourg sells E85, hardly one of Spain or Portugal E10 */
+export function expectedFuels(s: Pick<Station, 'id'>): readonly FuelId[] {
+  switch (stationCountry(s.id)) {
+    case 'es':
+    case 'ad':
+    case 'pt':
+      return ['diesel'];
+    case 'lu':
+      return ['diesel', 'e10'];
+    default:
+      return ['diesel', 'e10', 'e85'];
+  }
+}
+
 /** Price of the effective fuel (undefined when the station sells neither).
  *  Takes id + prices only, so a compact favorite-price entry qualifies. */
 export function effectivePrice(
