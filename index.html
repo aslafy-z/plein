@@ -33,6 +33,56 @@
         document.documentElement.dataset.accent = accent || 'green';
       })();
     </script>
+    <!-- In the seconds of a deploy this page can come without its script or its
+         stylesheet: the host then answers their address with this very page, to
+         be kept for a year (public/_headers). The files are asked for again
+         past the browser's cache, then the page once more. Once only: it is
+         forgotten by the first opening that has all its files. Without a
+         network or without sessionStorage, nothing is done. -->
+    <script>
+      (function () {
+        var KEY = 'plein.reloaded';
+        var ASSETS = location.origin + '/assets/';
+        var failed = false;
+        var ours = function (el) {
+          return String(el.src || el.href || '').indexOf(ASSETS) === 0;
+        };
+        addEventListener(
+          'error',
+          function (e) {
+            // The host can add a script of its own to the page, which the
+            // security policy refuses: only the files of the app count
+            if (ours(e.target)) failed = true;
+          },
+          true,
+        );
+        addEventListener('load', function () {
+          try {
+            if (!failed) return sessionStorage.removeItem(KEY);
+            if (navigator.onLine === false || sessionStorage.getItem(KEY)) return;
+            sessionStorage.setItem(KEY, '1');
+          } catch (err) {
+            return;
+          }
+          var files = [].filter.call(document.querySelectorAll('script[src], link[href]'), ours);
+          Promise.all(
+            files.map(function (el) {
+              return fetch(el.src || el.href, { cache: 'reload' });
+            }),
+          ).then(
+            function () {
+              setTimeout(function () {
+                location.reload();
+              }, 1000);
+            },
+            function () {
+              /* no network after all: the page stays as it is */
+              sessionStorage.removeItem(KEY);
+            },
+          );
+        });
+      })();
+    </script>
     <meta name="description" content="Plein. — Payez votre plein au juste prix. Les prix des stations-service en France, en Espagne, en Andorre, au Portugal et au Luxembourg, comparés autour de vous et sur vos trajets." />
     <!-- What a chat shows under a link. No og:url and no canonical
          link here: browsers share those in place of the address on screen,
