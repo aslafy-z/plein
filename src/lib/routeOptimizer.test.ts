@@ -401,6 +401,27 @@ describe('reachability', () => {
     expect(plan.stops[0].departureFuelLitres).toBe(50)
   })
 
+  it('that small top-up stands only when no plan buys the minimum at each stop', () => {
+    // The trip above, with a dearer pump half way: 2 L at the first one would
+    // cost less, but nobody halts for 2 L
+    for (const strategy of ['price', 'balanced', 'detour'] as const) {
+      const plan = planRoute(
+        buildInput({
+          routeKm: 650,
+          startFuel: 50,
+          cons: 6,
+          strategy,
+          stations: [
+            { id: 'early', km: 30, price: 1.7 },
+            { id: 'half-way', km: 330, price: 1.8 },
+          ],
+        }),
+      )
+      expect(plan.stops.map((s) => s.stationId), strategy).toEqual(['half-way'])
+      expect(plan.stops[0].purchasedLitres, strategy).toBeGreaterThanOrEqual(MIN_PURCHASE_LITRES)
+    }
+  })
+
   it('the reported reach uses the motorway factor and stops at the destination', () => {
     const at = (kmh: number) => (legs: Parameters<NonNullable<Spec['patch']>>[0]) => {
       const fast = (l: TravelLeg | null): TravelLeg | null =>
