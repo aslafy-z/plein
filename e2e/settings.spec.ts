@@ -41,7 +41,7 @@ test('tank size setting shows the chosen value', async ({ page }) => {
   // The slider is named by its own label and announces the value with its unit
   await expect(page.getByRole('slider', { name: 'Tank', exact: true })).toHaveAttribute(
     'aria-valuetext',
-    '80 L',
+    '80\u00a0L',
   )
 })
 
