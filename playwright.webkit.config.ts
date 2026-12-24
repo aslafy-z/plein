@@ -1,29 +1,12 @@
-import { defineConfig, devices } from '@playwright/test'
+import { defineConfig } from '@playwright/test'
 import base from './playwright.config'
 
-/**
- * The phone layout in WebKit, Safari's engine: the few specs a trip through
- * the app needs, every Monday (.github/workflows/webkit.yml). WebKit under
- * test is slower to answer than Chromium, hence the longer waits.
- */
+/** One run of the window layout in Firefox */
 export default defineConfig({
   ...base,
-  testMatch: [
-    'map-drag-circle',
-    'map-share',
-    'short-screen',
-    'search-results',
-    'filters',
-    'station-detail',
-    'favorites',
-    'route',
-    'trip-after-reload',
-    'back-after-reload',
-    'force-offline',
-    'theme',
-  ].map((name) => `**/${name}.spec.ts`),
   timeout: 60_000,
   expect: { timeout: 15_000 },
-  use: { ...base.use, launchOptions: {} },
-  projects: [{ name: 'webkit', use: { ...devices['iPhone 14'] } }],
+  retries: 1,
+  use: { ...base.use, launchOptions: { firefoxUserPrefs: { 'webgl.disabled': true } } },
+  projects: [{ name: 'desktop', use: { browserName: 'firefox', viewport: { width: 1440, height: 900 } } }],
 })
