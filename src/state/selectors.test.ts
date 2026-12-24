@@ -1479,6 +1479,25 @@ describe('selectRouteAnalysis', () => {
     expect(stopsWith('on-route-pricey', 'max').map(([id]) => id)).toEqual(['on-route-pricey', 'max'])
   })
 
+  it('tells a picked stop from one the trip needs and from one the strategy advises', () => {
+    const roles = (...ids: string[]) =>
+      Object.fromEntries(
+        selectRouteAnalysis(
+          routeApp({
+            startTankPct: 10,
+            routeMode: 'price',
+            plannedStops: Object.fromEntries(ids.map((id) => [id, true])),
+          }),
+        ).planStops.map((p) => [p.station.id, p.role]),
+      )
+    expect(roles()).toEqual({ 'on-route-pricey': 'advised', balanced: 'advised' })
+    // 'balanced' is out of reach of the tank at departure
+    expect(roles('balanced')).toEqual({ 'on-route-pricey': 'needed', balanced: 'picked' })
+    expect(roles('max')).toEqual({ 'on-route-pricey': 'needed', max: 'picked' })
+    // 'on-route-pricey' would do alone: the other one is only cheaper
+    expect(roles('on-route-pricey')).toEqual({ 'on-route-pricey': 'picked', balanced: 'advised' })
+  })
+
   it('says what a stop costs over the stop of the cheapest plan, and nothing on that one', () => {
     const stations = [corridorStation('on-road', 1.9, 40), corridorStation('off-road', 1.6, 40, 1)]
     const detour = routeApp({ startTankPct: 20, routeMode: 'detour', routeState: readyState(stations) })

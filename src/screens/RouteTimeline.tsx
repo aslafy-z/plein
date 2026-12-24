@@ -21,7 +21,7 @@ import {
 import { C, TYPE, display, kicker, mono, priceInk, priceTag } from '../theme';
 import { agoLabel, clockLabel, fmtDecimal, fmtPrice, durationLabel } from '../lib/format';
 import type { StationCountry } from '../data/stationIds';
-import { countriesLabel, fuelLabel, stopHoursLabel } from '../lib/labels';
+import { countriesLabel, fuelLabel, planStopLabel, stopHoursLabel } from '../lib/labels';
 import { useIsDesktop } from '../lib/layout';
 import Chip from '../components/Chip';
 import PriceNote from '../components/PriceNote';
@@ -482,9 +482,7 @@ export default function RouteTimeline() {
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             <LogoGlyph size={15} color={C.ink} />
             <span style={{ ...kicker(), flex: 1 }}>
-              {count > 1
-                ? m.ribbon_plan_stop_index({ index: index + 1, count })
-                : m.ribbon_recommended_stop()}
+              {planStopLabel(view.role, index, count)}
             </span>
             <span style={{ fontSize: TYPE.caps, color: C.mut, whiteSpace: 'nowrap' }}>
               {m.ribbon_km_marker({ km: Math.round(st.kmAlong) })} · {detourLabel(detourOf(st))}

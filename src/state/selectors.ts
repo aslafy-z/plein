@@ -1209,6 +1209,8 @@ export function selectRoutePlan(app: AppStore): RoutePlan | null {
 type PlanScope =
   /** The user's picks are constrained into the plan */
   | 'picks'
+  /** The same, with no more stops of its own than the trip needs */
+  | 'fewest'
   /** What the strategy chooses on its own */
   | 'free';
 
@@ -1229,9 +1231,9 @@ const selectRoutePlanFor = cachedOnPlan((app, strategy: RouteMode, scope: PlanSc
     // Keeping stops the strategy advises on its own leaves its plan as it is
     const free = selectRoutePlanFor(app, strategy, 'free');
     const advised = new Set(free?.stops.map((s) => s.stationId));
-    if (picks.every((id) => advised.has(id))) return free;
+    return picks.every((id) => advised.has(id)) ? free : selectRoutePlanFor(app, strategy, 'fewest');
   }
-  const required = scope === 'picks' ? picks : [];
+  const required = scope === 'fewest' ? picks : [];
   const stationById = new Map(candidates.map((c) => [c.station.id, c.station] as const));
   return planRouteOpenFirst(
     {
@@ -1328,9 +1330,14 @@ export interface StopHours {
 }
 
 /** One plan stop resolved to its display station */
+/** Why a stop is in the plan: the strategy advises it, the user picked it, or
+    the trip cannot do without another stop beside the picked ones */
+export type PlanStopRole = 'advised' | 'picked' | 'needed';
+
 export interface PlanStopView {
   station: RouteStation;
   stop: PlannedFuelStop;
+  role: PlanStopRole;
 }
 
 export interface RouteAnalysis {
@@ -1468,6 +1475,18 @@ function alternativeScore(
   return effective * app.tank + (VALUE_OF_TIME_CENTS_PER_MIN / 100) * detour.min;
 }
 
+/** The role of each stop of the plan. A stop the user did not pick is needed
+    only when no plan through the picked ones has fewer of these: beside a
+    picked stop the strategy advises as well, the other one may only be cheaper. */
+function planStopRoles(app: AppStore, plan: RoutePlan): (id: string) => PlanStopRole {
+  const others = (p: RoutePlan | null) =>
+    p?.stops.filter((s) => !app.plannedStops[s.stationId]).length ?? 0;
+  const needed =
+    others(plan) < plan.stops.length &&
+    others(plan) <= others(selectRoutePlanFor(app, app.routeMode, 'fewest'));
+  return (id) => (app.plannedStops[id] ? 'picked' : needed ? 'needed' : 'advised');
+}
+
 /** Everything the route timeline needs, computed from real data */
 export function selectRouteAnalysis(app: AppStore): RouteAnalysis {
   const { routeState } = app;
@@ -1479,9 +1498,10 @@ export function selectRouteAnalysis(app: AppStore): RouteAnalysis {
 
   const planStops: PlanStopView[] = [];
   if (plan) {
+    const roleOf = planStopRoles(app, plan);
     for (const stop of plan.stops) {
       const station = byId.get(stop.stationId);
-      if (station) planStops.push({ station, stop });
+      if (station) planStops.push({ station, stop, role: roleOf(station.id) });
     }
   }
   const planIds = new Set(plan?.stops.map((s) => s.stationId) ?? []);

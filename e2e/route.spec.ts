@@ -1,4 +1,4 @@
-import { test, expect, gotoMap, openRouteSheet, pickRoutePlace, tripForm } from './fixtures'
+import { test, expect, closeRouteSheet, gotoMap, openRouteSheet, pickRoutePlace, tripForm } from './fixtures'
 
 // A 20 % departure tank forces a plan on the Toulouse → Bordeaux demo
 // corridor, so the whole flow — plan card, tour, fiche, history — has a
@@ -47,6 +47,8 @@ test('route comparison: map-first shell, tour, station detail and history', asyn
   const stop = page.getByTestId('plan-stop')
   await stop.getByRole('button', { name: /^Keep this stop: / }).click()
   await expect(stop.getByRole('button', { name: /^Kept: / })).toHaveText('Kept')
+  await expect(stop).toContainText('Chosen stop')
+  await expect(page.getByText('Recommended stop')).toHaveCount(0)
   await expect(startTrip).toHaveText('Start the trip · 1 stop')
   await page.evaluate(() => {
     const w = window as unknown as { __opened: string[] }
@@ -137,6 +139,8 @@ test.describe('with a full tank', () => {
     await page.getByRole('button', { name: /^Add .+ to the trip$/ }).first().click()
 
     await expect(page.getByTestId('plan-stop')).toContainText('nothing to buy')
+    await closeRouteSheet(page)
+    await expect(page.getByText('Chosen stop').first()).toBeVisible()
     await expect(page.getByText(/≈ 0\.0\sL/)).toHaveCount(0)
   })
 })

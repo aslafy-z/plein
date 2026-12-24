@@ -13,7 +13,7 @@ import type { CSSProperties, ReactNode, RefObject } from 'react';
 import { C, TYPE, chipStyle, ctaStyle, kicker, mono, priceInk, priceTag } from '../theme';
 import type { GeocodeResult } from '../data/types';
 import { fmtPrice, durationLabel } from '../lib/format';
-import { countriesLabel } from '../lib/labels';
+import { countriesLabel, planStopLabel } from '../lib/labels';
 import { useIsDesktop, usePanelInset } from '../lib/layout';
 import PriceNote from '../components/PriceNote';
 import { m } from '../paraglide/messages.js';
@@ -496,9 +496,7 @@ function RouteLead({
       return (
         <div>
           {kickerLine(
-            count > 1
-              ? m.ribbon_plan_stop_index({ index: 1, count })
-              : m.ribbon_recommended_stop(),
+            planStopLabel(first.role, 0, count),
             true,
           )}
           {/* The base is in the text's own size: enlarged, the price goes under */}
