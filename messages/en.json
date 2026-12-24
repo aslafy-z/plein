@@ -401,7 +401,6 @@
   "favorites_explore_map": "Explore the map",
   "favorites_tap_to_load": "no price yet, tap to load the area",
   "favorites_remove_aria": "Remove {station} from favorites",
-  "favorites_footer": "Tapping a station opens it on the map.",
   "route_setup_title": "Route",
   "route_from_current_position": "My position",
   "route_from_placeholder": "From",
