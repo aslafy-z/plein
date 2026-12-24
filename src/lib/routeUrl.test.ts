@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   coordinateLabel,
   parseRouteUrl,
+  tripEnds,
   routeScreenFromUrl,
   routeUrlQuery,
   type RouteUrlView,
@@ -208,5 +209,24 @@ describe('coordinateLabel', () => {
   it('renders a point the way the link spells it', () => {
     expect(coordinateLabel({ lat: 43.604652, lng: 1.444209 })).toBe('43.60465, 1.44421');
     expect(coordinateLabel({ lat: 43.6, lng: 1.4 })).toBe('43.6, 1.4');
+  });
+});
+
+describe('tripEnds', () => {
+  it('leaves the departure to the position when the link names none', () => {
+    const ends = tripEnds(parseRouteUrl('?d=44.8,-0.5&dl=Bordeaux'));
+    expect(ends).toMatchObject({ named: true, ready: true, fromIsCurrentPosition: true, toText: 'Bordeaux' });
+  });
+
+  it('shows coordinates where there is no label', () => {
+    expect(tripEnds(parseRouteUrl('?a=43.6,1.4&d=44.8,-0.5'))).toMatchObject({
+      ready: true, fromIsCurrentPosition: false, fromText: '43.6, 1.4', toText: '44.8, -0.5',
+    });
+  });
+
+  it('is not ready while a label has to be looked up', () => {
+    expect(tripEnds(parseRouteUrl('?dl=Bordeaux'))).toMatchObject({ named: true, ready: false });
+    expect(tripEnds(parseRouteUrl('?al=Albi&d=44.8,-0.5'))).toMatchObject({ named: true, ready: false });
+    expect(tripEnds(parseRouteUrl('?a=43.6,1.4'))).toMatchObject({ named: false, ready: false });
   });
 });
