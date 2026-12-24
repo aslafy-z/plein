@@ -279,14 +279,14 @@ export default function StationDetail() {
 
   // Comparison set per fuel: stations along the route, or the stations
   // passing the current filters around the user — the SAME set the list
-  // and map derive their numbers from.
-  const gapFor = (f: FuelId) =>
-    priceGap(
-      s,
-      f,
-      isRoute ? app.routeState.stations : selectVisibleForFuel(app, f),
-      app.hoursAt,
-    );
+  // and map derive their numbers from. A station outside the loaded area has
+  // none: those around the map say nothing of the prices where it stands.
+  const compared = isRoute || app.stations.data.some((x) => x.id === s.id);
+  const gapFor = (f: FuelId) => {
+    if (!compared) return null;
+    const set = isRoute ? app.routeState.stations : selectVisibleForFuel(app, f);
+    return priceGap(s, f, set, app.hoursAt);
+  };
   const leadGap = gapFor(app.fuel);
 
   const activeSource = isRoute ? app.sourceId : app.stations.activeSource;

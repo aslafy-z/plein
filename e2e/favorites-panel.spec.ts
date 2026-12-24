@@ -94,6 +94,65 @@ test.describe('a favorite the app cannot read by id', () => {
   })
 })
 
+test.describe('a French favorite far from the area of the map', () => {
+  const LYON = { lat: 45.764, lng: 4.8357 }
+  const row = (id: string, ville: string, at: { lat: number; lng: number }, prix: string) => ({
+    id,
+    ville,
+    adresse: '1 rue du Test',
+    geom: { lat: at.lat, lon: at.lng },
+    gazole_prix: prix,
+  })
+  test.use({
+    seed: {
+      ...seed,
+      sourceId: 'fr',
+      brandDiscounts: { TotalEnergies: 10 },
+      favorites: [{ id: 'fr-69000001', name: 'TotalEnergies · Lyon', init: 'TO', city: 'Lyon', ...LYON }],
+    },
+  })
+
+  for (const index of ['with', 'without'])
+    test(`keeps its brand and its discount on its page, ${index} the brand index`, async ({ page }) => {
+      await page.route('**/brands-fr.json', (r) =>
+        r.fulfill({
+          json: {
+            v: 1,
+            labels: ['TotalEnergies'],
+            pois: index === 'with' ? [[LYON.lat, LYON.lng, 0]] : [],
+          },
+        }),
+      )
+      await page.route('**/proxy/fr/**', (r) => {
+        const byId = (new URL(r.request().url()).searchParams.get('where') ?? '').startsWith('id in')
+        return r.fulfill({
+          json: {
+            total_count: 1,
+            results: [
+              byId ? row('69000001', 'Lyon', LYON, '1.920') : row('31000001', 'Toulouse', TOULOUSE, '1.700'),
+            ],
+          },
+        })
+      })
+      await gotoMap(page)
+      await page.getByRole('button', { name: 'Favorites', exact: true }).click()
+      const favorite = page.getByTestId('favorite-row')
+      await expect(favorite).toContainText('1.82')
+      await favorite.click()
+      const beside = page.getByTestId('station-beside')
+      await expect(beside.getByRole('heading', { name: 'TotalEnergies · Lyon' })).toBeVisible()
+      await expect(beside.getByTestId('lead-fuel')).toContainText('1.82')
+      // The stations around the map are in another city
+      await expect(beside.getByTestId('lead-gap')).toHaveCount(0)
+
+      await beside.getByRole('button', { name: 'Remove from favorites' }).click()
+      await expect(favorite).toHaveCount(0)
+      await beside.getByRole('button', { name: 'Add to favorites' }).click()
+      await expect(favorite).toContainText('TotalEnergies · Lyon')
+      await expect(favorite).toContainText('1.82')
+    })
+})
+
 test.describe('many favorites', () => {
   test.use({
     seed: {
