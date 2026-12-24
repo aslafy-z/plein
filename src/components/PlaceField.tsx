@@ -65,7 +65,9 @@ export interface PlaceFieldProps {
   title?: string;
   /** Leading glyph inside the box (the map's pin, the route's dot/square) */
   icon?: ReactNode;
-  /** Live text edits write through — the CTA may geocode unpicked text */
+  /** Text typed and not picked, which the CTA may geocode: every edit in a
+      window, only what the search key confirms on a phone, where leaving the
+      search is a cancel */
   onChangeText?(text: string): void;
   /** Text the input holds when editing begins (defaults to `value`) — the
       departure field edits as empty while it means « My position » */
@@ -338,6 +340,15 @@ export default function PlaceField(props: PlaceFieldProps) {
     props.rowAction?.pick(r);
   };
 
+  /** The search key with no row to take: a phone keeps the text itself, unless
+      the search has just said that no such place exists */
+  const confirmText = () => {
+    if (desktop || !props.onChangeText || !panelText.trim()) return;
+    if (answeredQuery != null && unanswered !== 'all') return;
+    app.setSearchOpen(null);
+    props.onChangeText(panelText);
+  };
+
   // An Enter pressed ahead of the geocoder: the pick lands with the first row
   // that answers the text on screen, and is dropped when the search concludes
   // without one. Typing again, closing or clearing withdraws it.
@@ -347,6 +358,7 @@ export default function PlaceField(props: PlaceFieldProps) {
     if (choice.kind === 'wait') return;
     setEnterPending(false);
     if (choice.kind === 'pick') pick(choice.place);
+    else confirmText();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [enterPending, suggestions, answeredQuery, queryText, searching]);
 
@@ -378,8 +390,10 @@ export default function PlaceField(props: PlaceFieldProps) {
   const onInput = (nextText: string, phone: boolean) => {
     setEnterPending(false);
     if (phone) setPanelText(nextText);
-    else setText(nextText);
-    props.onChangeText?.(nextText);
+    else {
+      setText(nextText);
+      props.onChangeText?.(nextText);
+    }
     runSearch(nextText);
   };
 
@@ -468,7 +482,10 @@ export default function PlaceField(props: PlaceFieldProps) {
             queryText,
             searching,
           );
-          if (choice.kind === 'none') return;
+          if (choice.kind === 'none') {
+            confirmText();
+            return;
+          }
           e.preventDefault();
           if (choice.kind === 'pick') pick(choice.place);
           else setEnterPending(true);
