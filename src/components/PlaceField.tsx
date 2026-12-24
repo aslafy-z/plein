@@ -10,9 +10,9 @@
 // - on a window, a dropdown attached under the field, floating over whatever
 //   sits below (it pushes nothing);
 // - on a phone, the whole screen: portalled out of the map overlay's stacking
-//   context and sized on the VISIBLE viewport, because the keyboard does not
-//   shrink the layout viewport and a `inset: 0` overlay would run its last
-//   rows behind the keys.
+//   context and painted down to the bottom of the window, behind the keyboard
+//   too. The keyboard does not shrink the layout viewport, so the list leaves
+//   under its last row the room the keys take.
 //
 // What stays with each caller is policy: what picking a place does, what the
 // collapsed state looks like (the map's pill), the extra row action
@@ -765,9 +765,15 @@ export default function PlaceField(props: PlaceFieldProps) {
 
     // The search IS the screen. The map behind a keyboard is unusable, so
     // nothing is left of it — the field rides the top and the results own
-    // everything down to the keys. Sized on the VISIBLE viewport rather than
-    // `inset: 0` (see useVisualViewport), portalled out of the map overlay's
-    // stacking context (see overlayHost).
+    // everything down to the keys. Painted behind them too, or the map shows
+    // in what the browser leaves out of the visible height it announces (see
+    // useVisualViewport). Portalled out of the map overlay's stacking context
+    // (see overlayHost).
+    //
+    // Room past the last row: what the keyboard hides, and 56 px for its
+    // accessory bar (passwords, cards), which Chrome on Android lays OVER the
+    // page without shrinking the visual viewport.
+    const roomBelow = `calc(env(safe-area-inset-bottom, 0px) + ${viewport.below + 56}px)`;
     const panel = open
       ? createPortal(
           <div
@@ -787,7 +793,7 @@ export default function PlaceField(props: PlaceFieldProps) {
               left: 0,
               right: 0,
               top: viewport.offsetTop,
-              height: viewport.height || '100dvh',
+              bottom: 0,
               zIndex: 1200,
               background: C.bg,
               display: 'flex',
@@ -874,11 +880,9 @@ export default function PlaceField(props: PlaceFieldProps) {
                   overflowY: 'auto',
                   overscrollBehavior: 'contain',
                   WebkitOverflowScrolling: 'touch',
-                  // Room past the last row: Chrome on Android lays its keyboard
-                  // accessory bar (passwords, cards) OVER the page without
-                  // shrinking the visual viewport, and the last suggestion
-                  // could not be scrolled out from under it.
-                  paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 56px)',
+                  paddingBottom: roomBelow,
+                  // The arrow keys stop above the keyboard as well
+                  scrollPaddingBottom: roomBelow,
                 }}
               >
                 {listContent(true)}

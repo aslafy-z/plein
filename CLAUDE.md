@@ -165,10 +165,10 @@ width, never pointer type: a window gets resized and the layout has to follow.
   rows and both containers: a dropdown under the field on a window, the whole
   screen on a phone. Two things make the phone one work — it is portalled OUT
   of the map's overlay (whose `z-index` opens a stacking context the bottom
-  sheet would otherwise win), and it is sized on `useVisualViewport()` rather
-  than `inset: 0`, because a keyboard does not shrink the layout viewport and
-  the last rows would sit behind the keys. Being open is nav state
-  (`searchOpen` in the store — a target naming WHICH field: `'area'`,
+  sheet would otherwise win), and its list leaves under the last row the room
+  `useVisualViewport()` says the keyboard hides, because a keyboard does not
+  shrink the layout viewport and the last rows would sit behind the keys. Being
+  open is nav state (`searchOpen` in the store — a target naming WHICH field: `'area'`,
   `'routeFrom'`, `'routeTo'`), so the system Back closes it instead of
   leaving the screen. Callers keep the policy: what a pick does, the map's
   collapsed pill and « Directions › » row shortcut, the route's icons.
