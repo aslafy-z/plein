@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   historyWrite,
   isFicheSwap,
+  isLeftoverOverlay,
   navFromPath,
   type NavHistoryState,
   type NavView,
@@ -135,5 +136,26 @@ describe('historyWrite', () => {
   it('replaces when the app asks to', () => {
     const next = historyWrite(on(), { ...map, screen: 'favs' }, { ...moved, replaceAsked: true })
     expect(next).toMatchObject({ kind: 'replace', state: { idx: 2 } })
+  })
+})
+
+describe('isLeftoverOverlay', () => {
+  const map: NavView = {
+    screen: 'map', detailId: null, prevScreen: 'map', mapSheet: null, whatsNewOpen: null, searchOpen: null,
+  }
+  const onMap = (over: Partial<NavHistoryState>) => entry({ screen: 'map', detailId: null, ...over })
+
+  it('knows an entry whose sheet or search is gone', () => {
+    expect(isLeftoverOverlay(onMap({ mapSheet: 'filters' }), map)).toBe(true)
+    expect(isLeftoverOverlay(onMap({ searchOpen: 'area' }), map)).toBe(true)
+  })
+
+  it('leaves the others', () => {
+    expect(isLeftoverOverlay(null, map)).toBe(false)
+    expect(isLeftoverOverlay(onMap({}), map)).toBe(false)
+    // Still open, on another screen, or nothing of ours below it
+    expect(isLeftoverOverlay(onMap({ mapSheet: 'filters' }), { ...map, mapSheet: 'filters' })).toBe(false)
+    expect(isLeftoverOverlay(onMap({ mapSheet: 'filters' }), { ...map, screen: 'onboarding' })).toBe(false)
+    expect(isLeftoverOverlay(onMap({ mapSheet: 'filters', idx: 0 }), map)).toBe(false)
   })
 })

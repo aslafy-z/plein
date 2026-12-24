@@ -75,6 +75,22 @@ export function navSearchTarget(st: NavHistoryState | null): SearchTarget | null
 }
 
 /**
+ * Whether the page loaded on an entry that holds a sheet or the search open.
+ * The app starts without them, so this entry has nothing left to close.
+ */
+export function isLeftoverOverlay(cur: NavHistoryState | null, next: NavView): boolean {
+  return (
+    !!cur?.plein &&
+    (cur.idx ?? 0) > 0 &&
+    cur.screen === next.screen &&
+    (cur.mapSheet != null || cur.whatsNewOpen != null || navSearchTarget(cur) != null) &&
+    next.mapSheet == null &&
+    next.whatsNewOpen == null &&
+    next.searchOpen == null
+  );
+}
+
+/**
  * Whether moving to `next` swaps one fiche for another. On screen this reads
  * as a swap — the panel changes station in place, the map and the list stay
  * put — so it swaps the history entry too. Stacking one entry per station

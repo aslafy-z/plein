@@ -6,6 +6,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useReducer,
   useRef,
   useState,
   type ReactNode,
@@ -121,6 +122,7 @@ import {
 } from './selectors';
 import {
   historyWrite,
+  isLeftoverOverlay,
   navFromPath,
   navSearchTarget,
   pathFor,
@@ -942,6 +944,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
   // Every nav change pushes a history entry; popstate restores it, so the
   // system back button walks screens instead of leaving the app.
   const popNavRef = useRef(false);
+  // Counted, so that a Back onto the view already on screen runs the write too:
+  // left unread, the ref would hold for the next move
+  const [pops, countPop] = useReducer((n: number) => n + 1, 0);
   const lastNavScreenRef = useRef<Screen | null>(null);
   // Set when the next nav must swap the current entry instead of stacking one
   // (see `back()`: leaving a URL that can't be popped).
@@ -960,6 +965,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       const st = e.state as NavHistoryState | null;
       popNavRef.current = true;
       popping.current = false;
+      countPop();
       if (st?.plein && st.screen) {
         setScreen(st.screen);
         setDetailId(st.detailId ?? null);
@@ -1058,6 +1064,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
   useEffect(() => () => clearTimeout(urlWrite.current.timer), []);
 
   useEffect(() => {
+    const entry = window.history.state as NavHistoryState | null;
+    const view = { screen, detailId, prevScreen, mapSheet, whatsNewOpen, searchOpen };
+    if (lastNavScreenRef.current === null) {
+      if (isLeftoverOverlay(entry, view)) popEntry();
+      // The entry on its way out takes no write; the pop runs this again
+      if (popping.current) return;
+    }
     const fromPop = popNavRef.current;
     popNavRef.current = false;
     const cameFrom = lastNavScreenRef.current;
@@ -1078,7 +1091,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
               : ''),
       debugMode,
     );
-    const view = { screen, detailId, prevScreen, mapSheet, whatsNewOpen, searchOpen };
     const next = historyWrite(cur, view, {
       fromPop,
       cameFrom,
@@ -1102,7 +1114,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         if ((now?.idx ?? 0) === next.state.idx) write();
       }, wait);
     }
-  }, [screen, detailId, prevScreen, mapSheet, whatsNewOpen, searchOpen, mapQuery, routeQuery, detailQuery, debugMode]);
+  }, [screen, detailId, prevScreen, mapSheet, whatsNewOpen, searchOpen, mapQuery, routeQuery, detailQuery, debugMode, pops, popEntry]);
 
   // Never wait on a slow GPS fix forever — release the hold after a beat and
   // load the last known area (the fix will re-center when it finally lands).
