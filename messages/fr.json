@@ -613,7 +613,6 @@
       }
     }
   ],
-  "ribbon_stage_plan_infeasible": "Autonomie insuffisante : aucun plan de ravitaillement possible.",
   "ribbon_departure": "Départ · {place}",
   "ribbon_departure_tank": "Réservoir {percent} % · autonomie ≈ {km} km",
   "ribbon_no_stops": "Aucune station trouvée le long du trajet.",

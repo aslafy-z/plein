@@ -85,12 +85,11 @@ describe('favoritePrices store', () => {
     expect(entries.get('es-9')?.fetchedAt).toBe(2_000);
   });
 
-  it('keeps the name of a Portuguese station only', async () => {
+  it('keeps the name, the initials and the town of the station', async () => {
     const { recordFavoritePrices, readFavoritePrices } = await freshModule(memoryStore());
-    recordFavoritePrices(new Set(['pt-1', 'fr-1']), [station('pt-1'), station('fr-1')], 1_000);
-    const read = await readFavoritePrices(['pt-1', 'fr-1']);
-    expect(read.get('pt-1')?.name).toBe(station('pt-1').name);
-    expect(read.get('fr-1')?.name).toBeUndefined();
+    const { name, init, city } = station('es-1');
+    recordFavoritePrices(new Set(['es-1']), [station('es-1')], 1_000);
+    expect((await readFavoritePrices(['es-1'])).get('es-1')).toMatchObject({ name, init, city });
   });
 
   it('keeps the address, for the favorites saved without one', async () => {

@@ -149,7 +149,8 @@ function arrivalLabel(arrival: ArrivalEstimate | null, timeZone?: string): strin
  */
 export function stageSentence(
   s: RouteState,
-  { plan, priceEdges }: Pick<RouteAnalysis, 'plan' | 'priceEdges'>,
+  { plan, priceEdges, blockingStop }: Pick<RouteAnalysis, 'plan' | 'priceEdges' | 'blockingStop'>,
+  arrivalTankPct: number,
 ): string {
   if (s.geometry === 'loading') {
     return s.provisional ? m.ribbon_stage_provisional() : m.ribbon_computing();
@@ -181,9 +182,8 @@ export function stageSentence(
       if (s.corridorMissing) {
         return m.ribbon_plan_incomplete({ countries: countriesLabel(s.corridorMissing) });
       }
-      return plan.diagnostics?.noStationInRange && priceEdges.fromKm != null
-        ? m.ribbon_prices_from({ km: Math.round(priceEdges.fromKm) })
-        : m.ribbon_stage_plan_infeasible();
+      const { diagnostics } = plan;
+      return infeasibleTitle(diagnostics, arrivalTankPct, undefined, blockingStop, priceEdges.fromKm);
     }
     return m.ribbon_stage_stations({ count: s.stations.length });
   }
