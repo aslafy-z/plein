@@ -3,6 +3,7 @@
 // The flux is messy: fields arrive as numbers, strings, JSON strings, or absent,
 // and raw coordinates are sometimes scaled by 1e5. We parse very defensively and
 // throw on transport failure so the store can fall back to demo data.
+import { priceRequest } from '../priceRequest';
 import { IS_DEV } from '../../lib/env';
 import { enrichWithBrands, fuelPoisAlong, fuelPoisNear, LINK_KM, type FuelPoi } from './osmBrands';
 import type { GeoPoint } from '../../lib/geo';
@@ -40,7 +41,6 @@ const PAGED_CAP = 300;
  */
 const ASKED_DECIMALS = 2;
 const ASKED_MARGIN_KM = 1;
-const TIMEOUT_MS = 9000;
 
 // ── Corridor fetch ───────────────────────────────────────────────────────────
 // A route's stations come from the dataset's EXPORT endpoint, which answers a
@@ -529,11 +529,7 @@ class FluxHttpError extends Error {
 }
 
 async function fetchPageWithTotal(url: string, lowPriority = false): Promise<Page> {
-  const res = await fetch(url, {
-    signal: AbortSignal.timeout(TIMEOUT_MS),
-    // Background refreshes yield to user-visible requests (tiles, geocoding)
-    priority: lowPriority ? 'low' : 'auto',
-  });
+  const res = await fetch(url, priceRequest(lowPriority));
   if (!res.ok) throw new FluxHttpError(res.status);
   const json = (await res.json()) as { total_count?: number; results?: unknown[] };
   return {
@@ -598,10 +594,7 @@ async function fetchExport(
     const params = new URLSearchParams({ where });
     if (select) params.set('select', select);
     try {
-      const res = await fetch(`${EXPORT_ENDPOINT}?${params.toString()}`, {
-        signal: AbortSignal.timeout(TIMEOUT_MS),
-        priority: lowPriority ? 'low' : 'auto',
-      });
+      const res = await fetch(`${EXPORT_ENDPOINT}?${params.toString()}`, priceRequest(lowPriority));
       if (res.status === 400 && select) {
         select = null;
         attempt--;

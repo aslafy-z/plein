@@ -3,6 +3,7 @@
 // prices come from STATEC (lustat.statec.lu, CC0), one row per change, and the
 // stations from a list built out of OpenStreetMap and served with the app
 // (scripts/build-lu-stations.mjs).
+import { priceRequest } from '../priceRequest';
 import { IS_DEV } from '../../lib/env';
 import type { GeoPoint } from '../../lib/geo';
 import { haversineKm, nearestOnPolyline } from '../../lib/geo';
@@ -24,7 +25,6 @@ const ENDPOINT =
   (IS_DEV ? '/proxy/lu' : 'https://lustat.statec.lu') + '/rest/data/LU1,DSD_PRIX_ESSENCE@';
 /** Petrol, diesel, LPG: the service refuses two tables in one request */
 const TABLES = ['DF_E5301', 'DF_E5302', 'DF_E5305'];
-const TIMEOUT_MS = 15000;
 const MIN_PRICE = 0.3;
 const MAX_PRICE = 3.5;
 
@@ -86,10 +86,7 @@ async function loadPrices(lowPriority: boolean): Promise<Prices> {
   const today = luxembourgDay(new Date());
   const tables = await Promise.all(
     TABLES.map(async (table) => {
-      const res = await fetch(`${ENDPOINT}${table}/all?lastNObservations=3&format=csvfile`, {
-        signal: AbortSignal.timeout(TIMEOUT_MS),
-        priority: lowPriority ? 'low' : 'auto',
-      });
+      const res = await fetch(`${ENDPOINT}${table}/all?lastNObservations=3&format=csvfile`, priceRequest(lowPriority));
       if (!res.ok) throw new Error(`lu prices HTTP ${res.status}`);
       return pricesOn(await res.text(), today);
     }),
@@ -156,12 +153,10 @@ let list: Promise<LuStationRow[]> | null = null;
 
 function loadList(): Promise<LuStationRow[]> {
   if (!list) {
-    list = fetch('/stations-lu.json', { signal: AbortSignal.timeout(TIMEOUT_MS) }).then(
-      async (res) => {
-        if (!res.ok) throw new Error(`lu stations HTTP ${res.status}`);
-        return ((await res.json()) as { stations: LuStationRow[] }).stations;
-      },
-    );
+    list = fetch('/stations-lu.json', priceRequest()).then(async (res) => {
+      if (!res.ok) throw new Error(`lu stations HTTP ${res.status}`);
+      return ((await res.json()) as { stations: LuStationRow[] }).stations;
+    });
     list.catch(() => {
       list = null;
     });
