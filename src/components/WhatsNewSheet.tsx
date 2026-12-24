@@ -147,7 +147,7 @@ export default function WhatsNewSheet() {
               padding: '10px 14px',
               borderRadius: BUTTON_RADIUS,
               border: `1px solid ${C.accentBorder}`,
-              background: C.accentSoft09,
+              background: C.accentSoft,
               cursor: 'pointer',
             }}
           >

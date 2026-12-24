@@ -32,7 +32,7 @@ export default function PlaceSearch() {
     display: 'flex',
     alignItems: 'center',
     background: C.surface2,
-    border: `1px solid ${C.border09}`,
+    border: `1px solid ${C.border12}`,
     borderRadius: FIELD_RADIUS,
     // On the panel's glass there is no map to stand out from
     ...(desktop ? { height: 44 } : { boxShadow: `0 8px 24px ${C.shadow40}` }),

@@ -813,7 +813,7 @@ export default function RouteTimeline() {
                     color: active ? C.onAccent : C.ink,
                     padding: narrow ? '8px 8px 9px 10px' : '8px 12px 9px',
                     borderRadius: BUTTON_RADIUS,
-                    border: `1px solid ${active ? C.accent : C.border15}`,
+                    border: `1px solid ${active ? C.accent : C.border12}`,
                     cursor: 'pointer',
                     textAlign: 'left',
                     transition:
@@ -936,8 +936,8 @@ export default function RouteTimeline() {
               <div style={{ position: 'relative', padding: '0 0 14px' }} data-testid="plan-direct">
                 <div
                   style={{
-                    background: C.accentSoft10,
-                    border: `1px solid ${C.accentBorder30}`,
+                    background: C.accentSoft,
+                    border: `1px solid ${C.accentBorder}`,
                     borderRadius: 14,
                     padding: '12px 16px',
                   }}

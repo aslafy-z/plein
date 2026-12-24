@@ -56,7 +56,7 @@ export function pricePinHtml(label: string, opts: PricePinOptions = {}): string 
       ? `1px solid ${C.accent}`
       : recommended
         ? `1.5px solid ${outline}`
-        : `1px solid ${tier === 'high' ? C.warnBorder35 : C.border08}`;
+        : `1px solid ${tier === 'high' ? C.warnBorder35 : C.border}`;
   const tip = recommended && !deal && !focused ? outline : bg;
   const shadow = focused
     ? `drop-shadow(0 6px 16px ${C.shadow50})`

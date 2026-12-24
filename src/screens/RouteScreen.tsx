@@ -122,7 +122,7 @@ function RouteFields() {
           justifyContent: 'center',
           borderRadius: CHIP_RADIUS,
           background: C.surface2,
-          border: `1px solid ${C.border09}`,
+          border: `1px solid ${C.border12}`,
         }}
       >
         <ReverseIcon color={C.ink} vertical={desktop} />
@@ -340,7 +340,7 @@ function TankForm() {
         data-sheet-no-drag=""
         style={{
           background: C.surface2,
-          border: `1px solid ${C.border08}`,
+          border: `1px solid ${C.border}`,
           borderRadius: 14,
           padding: '12px 16px',
           marginTop: 12,
@@ -374,7 +374,7 @@ function TankForm() {
         data-sheet-no-drag=""
         style={{
           background: C.surface2,
-          border: `1px solid ${C.border08}`,
+          border: `1px solid ${C.border}`,
           borderRadius: 14,
           padding: '12px 16px',
           marginTop: 12,
