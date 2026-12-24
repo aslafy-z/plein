@@ -76,7 +76,7 @@ export default function PlaceSearch() {
           aria-label={
             app.searchLabel
               ? m.search_field_with_place({ field: m.search_open_aria(), place: app.searchLabel })
-              : m.search_open_aria()
+              : m.search_prompt()
           }
           {...SEARCH_KEY}
           style={{

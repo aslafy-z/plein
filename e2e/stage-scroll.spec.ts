@@ -7,7 +7,7 @@ phoneOnly('the sheet rests below the stage on a phone')
 // scrolls takes the search field away for good.
 test('revealing a row of the folded sheet leaves the map where it is', async ({ page }) => {
   await gotoMap(page)
-  const search = page.getByLabel('Search for a place')
+  const search = page.getByLabel('Search a place')
   const before = await search.boundingBox()
 
   await page.locator('[data-station-id]').last().evaluate((el) => el.scrollIntoView({ block: 'center' }))

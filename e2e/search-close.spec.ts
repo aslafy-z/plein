@@ -7,7 +7,7 @@ import { test, expect, gotoMap, desktopOnly, ZONE_HEADING } from './fixtures'
 
 async function openSearch(page: import('@playwright/test').Page) {
   await gotoMap(page)
-  await page.getByLabel('Search for a place').click()
+  await page.getByLabel('Search a place').click()
   await expect(page.getByPlaceholder('Town, address…')).toBeFocused()
 }
 
@@ -15,7 +15,7 @@ test('Escape closes the search', async ({ page }) => {
   await openSearch(page)
   await page.keyboard.press('Escape')
   await expect(page.getByPlaceholder('Town, address…')).toHaveCount(0)
-  await expect(page.getByLabel('Search for a place')).toBeVisible()
+  await expect(page.getByLabel('Search a place')).toBeVisible()
 })
 
 // The ✕ of the desktop dropdown, the ← of the phone's full-screen search
@@ -23,7 +23,7 @@ test('the close button closes the search', async ({ page }) => {
   await openSearch(page)
   await page.getByRole('button', { name: 'Close the search' }).click()
   await expect(page.getByPlaceholder('Town, address…')).toHaveCount(0)
-  await expect(page.getByLabel('Search for a place')).toBeVisible()
+  await expect(page.getByLabel('Search a place')).toBeVisible()
 })
 
 // Opening the search stacks a history entry: on a phone it is a screen of its

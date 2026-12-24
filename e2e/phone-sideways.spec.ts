@@ -42,7 +42,11 @@ test('sideways, a station takes the panel, and gives the list back where it was'
 
   await page.getByRole('button', { name: 'Close the station page' }).click()
   await expect(page.getByTestId('zone-list')).toBeVisible()
-  expect(await scroller.evaluate((el) => el.scrollTop)).toBe(before)
+  // Within a few pixels: under the page, the list follows the selected row,
+  // smoothly, and closing the page may stop it on its way
+  const after = await scroller.evaluate((el) => el.scrollTop)
+  expect(Math.abs(after - before)).toBeLessThan(20)
+  await expect(row).toBeInViewport()
 })
 
 test('sideways, sharing opens the sheet of the phone', async ({ page }) => {
@@ -60,7 +64,7 @@ test('sideways, sharing opens the sheet of the phone', async ({ page }) => {
 test('sideways, the search takes the screen', async ({ page }) => {
   await page.setViewportSize(SIDEWAYS)
   await page.goto('/')
-  await page.getByTestId('zone-panel').getByLabel('Search for a place').click()
+  await page.getByTestId('zone-panel').getByLabel('Search a place').click()
   const box = (await page.getByTestId('search-panel').boundingBox())!
   expect(box.width).toBe(SIDEWAYS.width)
 })

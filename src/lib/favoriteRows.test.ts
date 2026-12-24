@@ -36,6 +36,35 @@ describe('favoriteRows', () => {
     expect(rows[1]).toMatchObject({ price: null, old: false, outOfStock: false, notSold: false });
   });
 
+  it('knows a favorite is closed from the loaded area only', () => {
+    // NOW is a Wednesday
+    const live = {
+      ...fav('fr-1'),
+      prices: { diesel: { value: 1.7 } },
+      services: [],
+      tags: [],
+      hours: { auto24: false, days: { 3: { closed: true, ranges: [] } } },
+    };
+    const rows = favoriteRows(
+      app({
+        favorites: [fav('fr-1'), fav('fr-2')],
+        stations: { data: [live], status: 'ready' } as unknown as AppStore['stations'],
+      }),
+    );
+    expect(rows.map((r) => r.closed)).toEqual([true, false]);
+  });
+
+  it('tells apart two favorites of the same name, once their address is known', () => {
+    const repsol = (id: string, address?: string) => ({ ...fav(id), name: 'Repsol · Girona', city: 'Girona', address });
+    const names = (...favorites: AppStore['favorites']) =>
+      favoriteRows(app({ favorites })).map((r) => r.name);
+    expect(names(repsol('a', 'Carrer del Carme 12'), repsol('b', 'Avinguda de França 200'))).toEqual([
+      'Repsol · Carrer del Carme 12',
+      'Repsol · Av. de França 200',
+    ]);
+    expect(names(repsol('a'), repsol('b'))).toEqual(['Repsol · Girona', 'Repsol · Girona']);
+  });
+
   it('tells a fuel the station does not sell from a price not read yet', () => {
     const rows = favoriteRows(
       app({

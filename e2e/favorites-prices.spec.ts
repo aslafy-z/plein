@@ -34,7 +34,7 @@ const seed = {
 
 test.use({ seed })
 
-test('favorites in two areas show both prices at once', async ({ page }, testInfo) => {
+test('favorites in two areas show both prices at once', async ({ page }) => {
   await seedStationsCache(page, [
     {
       source: 'fr',
@@ -50,11 +50,9 @@ test('favorites in two areas show both prices at once', async ({ page }, testInf
   // The live demo price and the cached out-of-zone price, side by side
   await expect(page.getByText('1.67 €')).toBeVisible()
   await expect(page.getByText('1.61 €')).toBeVisible()
-  // From one day on, a price gives its age; a price of the day does not. The
-  // rows of a window are shorter: only a price too old to compare has it.
+  // From one day on, a price gives its age; a price of the day does not
   const parisRow = page.getByTestId('favorite-row').filter({ hasText: 'Station · Paris' })
-  if (testInfo.project.name === 'mobile') await expect(parisRow).toContainText(/Upd\./)
-  else await expect(parisRow).not.toContainText(/Upd\./)
+  await expect(parisRow).toContainText(/Upd\./)
   await expect(parisRow).not.toContainText('—')
   await expect(page.getByTestId('favorite-row').filter({ hasText: 'Station U · Croix-Blanche' })).not.toContainText(/Upd\./)
 })

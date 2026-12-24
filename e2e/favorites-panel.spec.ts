@@ -1,4 +1,4 @@
-import { test, expect, desktopOnly, gotoMap } from './fixtures'
+import { test, expect, desktopOnly, gotoMap, settled } from './fixtures'
 import type { Locator } from '@playwright/test'
 
 // In a window the favorites stand in the panel, over a map of them.
@@ -76,9 +76,21 @@ test.describe('two favorites', () => {
     const list = page.getByRole('dialog', { name: 'Fuel' })
     await expect(list).toBeVisible()
     await expect(list).not.toContainText('€')
+    await settled(list)
     await list.getByRole('button', { name: /^Unleaded 98/ }).click()
     await expect(page.getByRole('button', { name: 'Fuel: Unleaded 98, change', exact: true })).toBeVisible()
     await expect(page.getByTestId('favorites-panel')).not.toContainText('1.65')
+  })
+})
+
+test.describe('favorites without a price', () => {
+  test.use({ seed: { ...seed, fuel: 'lpg', favorites: [...FAVORITES, FAR] } })
+
+  test('say why', async ({ page }) => {
+    await page.goto('/favorites')
+    const row = (name: string) => page.getByTestId('favorite-row').filter({ hasText: name })
+    await expect(row('Croix-Blanche')).toContainText('not sold here')
+    await expect(row('Station du Port')).toContainText('no price yet, tap to load the area')
   })
 })
 

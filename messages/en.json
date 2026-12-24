@@ -181,6 +181,8 @@
     }
   ],
   "map_pin_label": "{name}, {price} € per litre",
+  "map_pin_favorite_label": "{name}, favorite, {price} € per litre",
+  "station_favorite_mark": "favorite",
   "map_place_pin_label": "Back to {place}",
   "map_loading_stations": "Searching for stations…",
   "map_locating": "Finding your position…",
@@ -201,7 +203,7 @@
   "map_route_loading_stations": "Searching for stations along the route…",
   "map_close_list": "Close the list",
   "search_field_with_place": "{field}: {place}",
-  "search_open_aria": "Search for a place",
+  "search_open_aria": "Search a place",
   "search_prompt": "Search a place or a route…",
   "search_reset_aria": "Back to my position",
   "search_placeholder": "Town, address…",
@@ -279,7 +281,10 @@
   "sheet_sort_distance_unavailable_aria": "Distance sort unavailable: the area is far from your position",
   "sheet_locate_aria": "Show {station} on the map",
   "sheet_open_station_aria": "Open the {station} sheet",
-  "sheet_empty_radius": "No station within the radius.",
+  "sheet_empty_area": "No prices here.",
+  "sheet_empty_area_covers": "Plein covers: {countries}.",
+  "sheet_empty_area_source": "Price source: {source}.",
+  "sheet_search_place": "Search a place",
   "sheet_offline_empty": "Offline: no stations stored for this area.",
   "sheet_source_empty": "The stations for this area could not be loaded.",
   "sheet_source_missing": "{countries}: no answer. No station known in this area.",
@@ -401,7 +406,6 @@
       }
     }
   ],
-  "favorites_subtitle": "The stations you use, at today's price.",
   "favorites_out_of_stock": "Out of stock",
   "favorites_sort_recommended": "Best choice",
   "favorites_sort_price": "Price",
@@ -494,7 +498,8 @@
   "ribbon_fuel_at_destination": "≈ {litres} L left on arrival",
   "ribbon_estimated_notice": "Estimated detours: precise route calculation is unavailable.",
   "ribbon_infeasible_title": "Not enough range for this trip",
-  "ribbon_infeasible_no_station": "No station is reachable before the range limit (≈ KM {km}). Leave with more fuel.",
+  "ribbon_infeasible_no_station": "No station is within reach. Leave with more fuel.",
+  "ribbon_infeasible_leave_with": "No station is within reach. Leave with at least {percent} % in the tank.",
   "ribbon_infeasible_gap": "The stations found cannot be chained beyond KM {km} without eating into the reserve.",
   "ribbon_infeasible_arrival_title": "Cannot arrive with {percent} % in the tank",
   "ribbon_infeasible_arrival": "The stations found do not let you arrive with {percent} % in the tank. Lower the tank on arrival.",
@@ -595,7 +600,7 @@
       }
     }
   ],
-  "ribbon_arrival_autonomy_short": "without stopping: not enough range (limit ≈ KM {km})",
+  "ribbon_arrival_autonomy_short": "without stopping: not enough range",
   "ribbon_arrival_floor_unmet": "cannot arrive with {percent} % in the tank",
   "ribbon_arrival_direct": "estimated arrival {time} · range OK",
   "ribbon_header": "Your trip",

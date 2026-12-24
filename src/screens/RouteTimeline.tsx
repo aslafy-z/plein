@@ -18,7 +18,7 @@ import {
   useRef,
   useState,
 } from 'react';
-import { BUTTON_RADIUS, C, CHIP_RADIUS, TYPE, display, kicker, mono, priceInk, priceTag } from '../theme';
+import { BUTTON_RADIUS, C, CHIP_RADIUS, TYPE, display, kicker, mono, priceInk, priceTag, twoLines } from '../theme';
 import { agoLabel, fmtDecimal, fmtPrice, durationLabel } from '../lib/format';
 import type { StationCountry } from '../data/stationIds';
 import { arrivalTimeLabel, countriesLabel, fuelLabel, planStopLabel, stopHoursLabel } from '../lib/labels';
@@ -34,6 +34,7 @@ import DottedLine from '../components/DottedLine';
 import OldPriceAge from '../components/OldPriceAge';
 import { TripFreshness } from '../components/Freshness';
 import { LogoGlyph } from '../components/Logo';
+import MarkedName from '../components/MarkedName';
 import { shareButton } from '../components/ShareCard';
 import ShareIcon from '../components/ShareIcon';
 import EditIcon from '../components/EditIcon';
@@ -52,6 +53,7 @@ import {
   type PlanStopView,
   type RouteMode,
   type RouteState,
+  tripName,
 } from '../state/store';
 import { corridorRetryable } from '../state/routePipeline';
 
@@ -91,13 +93,16 @@ export function infeasibleTitle(
 /** Why no plan exists — structured diagnostics become one clear sentence */
 function infeasibleLabel(
   diag: InfeasibleDiagnostics | undefined,
-  limitKm: number,
+  leaveWithPct: number | null,
   arrivalTankPct: number,
 ): string {
   if (diag?.arrivalFloorUnmet) return m.ribbon_infeasible_arrival({ percent: arrivalTankPct });
-  const km = Math.round(diag?.furthestReachableKm ?? limitKm);
-  if (!diag || diag.noStationInRange) return m.ribbon_infeasible_no_station({ km });
-  return m.ribbon_infeasible_gap({ km });
+  if (!diag || diag.noStationInRange) {
+    return leaveWithPct == null
+      ? m.ribbon_infeasible_no_station()
+      : m.ribbon_infeasible_leave_with({ percent: leaveWithPct });
+  }
+  return m.ribbon_infeasible_gap({ km: Math.round(diag.furthestReachableKm) });
 }
 
 function arrivalLabel(arrival: ArrivalEstimate | null, timeZone?: string): string {
@@ -110,7 +115,7 @@ function arrivalLabel(arrival: ArrivalEstimate | null, timeZone?: string): strin
         extra: arrival.extraMin,
       });
     case 'autonomyShort':
-      return m.ribbon_arrival_autonomy_short({ km: arrival.limitKm });
+      return m.ribbon_arrival_autonomy_short();
     case 'arrivalFloorUnmet':
       return m.ribbon_arrival_floor_unmet({ percent: arrival.percent });
     case 'direct':
@@ -390,8 +395,8 @@ export default function RouteTimeline() {
 
   const toggleLabel = (st: RouteStation) =>
     app.plannedStops[st.id]
-      ? m.ribbon_remove_stop_aria({ station: st.name })
-      : m.ribbon_add_stop_aria({ station: st.name });
+      ? m.ribbon_remove_stop_aria({ station: tripName(analysis, st) })
+      : m.ribbon_add_stop_aria({ station: tripName(analysis, st) });
   const toggleStyle = (id: string, size: number) => {
     const inRun = !!app.plannedStops[id];
     return {
@@ -504,7 +509,9 @@ export default function RouteTimeline() {
             }}
           >
             <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ fontSize: TYPE.lead, fontWeight: 700, color: C.ink }}>{st.name}</div>
+              <div style={{ fontSize: TYPE.lead, fontWeight: 700, color: C.ink }}>
+                <MarkedName id={st.id} name={tripName(analysis, st)} />
+              </div>
               <div style={{ fontSize: TYPE.fact, color: C.mut, marginTop: 2 }}>
                 {view.stop.purchasedLitres > 0
                   ? m.ribbon_plan_buy({
@@ -550,8 +557,8 @@ export default function RouteTimeline() {
               label={inRun ? m.ribbon_kept_stop() : m.ribbon_keep_stop()}
               aria-label={
                 inRun
-                  ? m.ribbon_kept_stop_aria({ station: st.name })
-                  : m.ribbon_keep_stop_aria({ station: st.name })
+                  ? m.ribbon_kept_stop_aria({ station: tripName(analysis, st) })
+                  : m.ribbon_keep_stop_aria({ station: tripName(analysis, st) })
               }
             />
           </div>
@@ -618,12 +625,10 @@ export default function RouteTimeline() {
                   fontWeight: 700,
                   color: C.body,
                   marginTop: 1,
-                  overflow: 'hidden',
-                  textOverflow: 'ellipsis',
-                  whiteSpace: 'nowrap',
+                  ...twoLines,
                 }}
               >
-                {st.name}
+                <MarkedName id={st.id} name={tripName(analysis, st)} />
               </div>
               {isOld(st) && <OldPriceAge ago={agoLabel(effectivePrice(st, fuel)?.updatedAt)} />}
               {hoursLine(st)}
@@ -976,8 +981,12 @@ export default function RouteTimeline() {
                   </div>
                   <div style={{ fontSize: TYPE.fact, color: C.mut, marginTop: 3, lineHeight: 1.45 }}>
                     {analysis.blockingStop
-                      ? `${analysis.blockingStop.name} · ${m.ribbon_km_marker({ km: Math.round(analysis.blockingStop.kmAlong) })}`
-                      : infeasibleLabel(plan.diagnostics, analysis.limitKm, app.arrivalTankPct)}
+                      ? `${tripName(analysis, analysis.blockingStop)} · ${m.ribbon_km_marker({ km: Math.round(analysis.blockingStop.kmAlong) })}`
+                      : infeasibleLabel(
+                          plan.diagnostics,
+                          analysis.leaveWithPct,
+                          app.arrivalTankPct,
+                        )}
                   </div>
                   {analysis.blockingStop && (
                     <div style={{ display: 'flex', marginTop: 10 }}>
@@ -985,7 +994,7 @@ export default function RouteTimeline() {
                         onClick={() => app.togglePlannedStop(analysis.blockingStop!.id)}
                         label={m.ribbon_remove_stop()}
                         aria-label={m.ribbon_remove_stop_aria({
-                          station: analysis.blockingStop.name,
+                          station: tripName(analysis, analysis.blockingStop),
                         })}
                       />
                     </div>

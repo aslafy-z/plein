@@ -1,4 +1,4 @@
-import { test as base, expect, type Page } from '@playwright/test'
+import { test as base, expect, type Locator, type Page } from '@playwright/test'
 
 // Tests run against the deterministic demo data source by default; `seed` is
 // the persisted settings blob installed before the app boots. Storage is only
@@ -41,10 +41,11 @@ export const test = base.extend<Options>({
 
   expectedErrors: [null, { option: true }],
 
-  page: async ({ page, seed, expectedErrors }, use) => {
+  page: async ({ page, seed, expectedErrors, browserName }, use) => {
     // Network noise (including the dev server's HMR socket) is expected when
-    // a spec cuts the source or goes offline.
-    const ignored = /net::|Failed to load resource|ERR_|WebSocket/
+    // a spec cuts the source or goes offline. The last two are WebKit's words.
+    const ignored =
+      /net::|Failed to load resource|ERR_|WebSocket|access control checks|Could not connect/
     const isKnown = (text: string) => ignored.test(text) || expectedErrors?.test(text)
     const errors: string[] = []
     page.on('pageerror', (e) => {
@@ -53,6 +54,20 @@ export const test = base.extend<Options>({
     page.on('console', (m) => {
       if (m.type() === 'error' && !isKnown(m.text())) errors.push(m.text())
     })
+
+    // WebKit has no switch to run without WebGL (`launchOptions` in
+    // playwright.config.ts)
+    if (browserName === 'webkit')
+      await page.addInitScript(() => {
+        const real = HTMLCanvasElement.prototype.getContext
+        HTMLCanvasElement.prototype.getContext = function (
+          this: HTMLCanvasElement,
+          kind: string,
+          ...rest: unknown[]
+        ) {
+          return /webgl/.test(kind) ? null : Reflect.apply(real, this, [kind, ...rest])
+        } as typeof real
+      })
 
     await page.addInitScript((settings) => {
       if (sessionStorage.getItem('e2e-init')) return
@@ -244,11 +259,10 @@ export async function pickRoutePlace(
     await expect(input).toBeVisible()
   }
   await input.fill(text)
-  await page
-    .getByTestId('search-suggestions')
-    .getByText(pickLabel)
-    .first()
-    .click({ timeout: 15_000 })
+  const suggestion = page.getByTestId('search-suggestions').getByText(pickLabel).first()
+  await expect(suggestion).toBeVisible({ timeout: 15_000 })
+  await settled(suggestion)
+  await suggestion.click()
 }
 
 /** The setup form of a trip with no destination: a button asks for one on a
@@ -293,6 +307,7 @@ export async function openTripTank(page: import('@playwright/test').Page) {
   const slider = page.getByRole('slider', { name: 'Tank at departure' })
   if ((await slider.count()) === 0) await page.getByRole('button', { name: /^Tank \d+\s%$/ }).click()
   await expect(slider).toBeVisible()
+  await settled(slider)
 }
 
 /** Collapse the route sheet on a phone (the expanded sheet covers the
@@ -322,6 +337,27 @@ export async function mapZoom(page: import('@playwright/test').Page) {
 
 export { expect }
 
+/**
+ * Waits until nothing that carries this element, or that it carries, moves any
+ * more. Under a click in a sheet still sliding up, press and release fall on
+ * two rows and neither is chosen. A person is never that fast.
+ */
+export async function settled(locator: Locator) {
+  await locator.evaluate((el) =>
+    Promise.allSettled(
+      document
+        .getAnimations()
+        .filter((a) => {
+          const { target } = a.effect as KeyframeEffect
+          // A spinner never ends
+          const ends = Number.isFinite(a.effect!.getComputedTiming().endTime)
+          return ends && target && (target.contains(el) || el.contains(target))
+        })
+        .map((a) => a.finished),
+    ),
+  )
+}
+
 /** The map's fuel chip, while it shows this fuel */
 export const fuelChip = (page: import('@playwright/test').Page, fuel: string) =>
   page.getByRole('button', { name: `Fuel: ${fuel}, change`, exact: true })
@@ -330,6 +366,7 @@ export const fuelChip = (page: import('@playwright/test').Page, fuel: string) =>
 export async function pickFuel(page: import('@playwright/test').Page, fuel: string) {
   await page.getByRole('button', { name: /^Fuel: .*, change$/ }).click()
   const list = page.getByRole('dialog', { name: 'Fuel' })
+  await settled(list)
   await list.getByText(fuel, { exact: true }).click()
   await expect(list).toHaveCount(0)
 }

@@ -76,14 +76,14 @@ export default function FavoritesMap({
 
   const pins = rows.map((row) => ({
     row,
-    key: [row.f.id, row.f.name, row.price, row.tier, row.old, row.f.id === selectedId].join('~'),
+    key: [row.f.id, row.name, row.price, row.tier, row.old, row.f.id === selectedId].join('~'),
   }));
   useEffect(() => {
     const layer = layerRef.current;
     if (!layer) return;
     layer.clearLayers();
     for (const { row } of pins) {
-      const { f, price, tier, old } = row;
+      const { f, name, price, tier, old } = row;
       const focused = f.id === selectedId;
       const html =
         price == null ? pricePinDotHtml(tier) : pricePinHtml(fmtPrice(price), { tier, focused, old });
@@ -94,8 +94,8 @@ export default function FavoritesMap({
       marker.on('click', () => onOpenRef.current(row));
       setMarkerLabel(
         marker,
-        price == null ? f.name : m.map_pin_label({ name: f.name, price: fmtPrice(price) }),
-        { id: f.id, name: f.name, price: price == null ? undefined : `${fmtPrice(price)} €` },
+        price == null ? name : m.map_pin_label({ name, price: fmtPrice(price) }),
+        { id: f.id, name, price: price == null ? undefined : `${fmtPrice(price)} €` },
       );
       marker.addTo(layer);
     }
@@ -111,7 +111,7 @@ export default function FavoritesMap({
   };
   const userView =
     mapRef.current && app.hasKnownPos
-      ? userViewState(mapRef.current, app.userPos, leftInset, 0)
+      ? userViewState(mapRef.current, app.userPos, leftInset, 0, 0)
       : { onScreen: false, centered: false };
   const locating = app.geoLocating;
 

@@ -36,6 +36,7 @@ import {
   selectRecommended,
   selectEffectiveSort,
   selectRouteAnalysis,
+  tripName,
   selectRouteOptions,
   selectVisible,
   routeDeparturePoint,
@@ -685,6 +686,32 @@ describe('selectSorted', () => {
     })
     expect(selectSorted(a).map((s) => s.id)).toEqual(['ok', 'stranded-near', 'stranded-far'])
   })
+
+  it('puts an old price after the others, and a closed station after both', () => {
+    const at = Date.parse('2026-07-29T10:00:00Z')
+    const aged = (value: number, days: number) => ({
+      diesel: { value, updatedAt: new Date(at - days * 86_400_000).toISOString() },
+    })
+    const mixed = [
+      station({ id: 'fr-shut', ...north(1), prices: aged(1.5, 0), hours: { auto24: false, days: { 3: { closed: true, ranges: [] } } } }),
+      station({ id: 'fr-old', ...north(1), prices: aged(1.6, 20) }),
+      station({ id: 'fr-dear', ...north(1), prices: aged(1.9, 0) }),
+      station({ id: 'fr-fair', ...north(1), prices: aged(1.8, 0) }),
+    ]
+    const a = app({
+      hoursAt: at,
+      sort: 'recommended',
+      stations: { status: 'ready', data: mixed, activeSource: 'fr', refreshing: false },
+    })
+    expect(selectSorted(a).map((s) => s.id)).toEqual(['fr-fair', 'fr-dear', 'fr-old', 'fr-shut'])
+    // A closed station keeps its price, which « Price » is about
+    expect(selectSorted(app({ ...a, sort: 'price' })).map((s) => s.id)).toEqual([
+      'fr-shut',
+      'fr-fair',
+      'fr-dear',
+      'fr-old',
+    ])
+  })
 })
 
 // ── Road-distance scale ──────────────────────────────────────────────────────
@@ -719,6 +746,13 @@ describe('roadReachOf', () => {
     expect(est.estimated).toBe(true)
     // A pump across the street still reads as a minute away
     expect(roadReachOf(0.1).driveMin).toBe(1)
+  })
+
+  it('gives no time for a far station nobody measured, and keeps its distance', () => {
+    expect(roadReachOf(25).driveMin).toBe(49)
+    expect(roadReachOf(26).driveMin).toBeNull()
+    expect(roadReachOf(210).distKm).toBeCloseTo(273, 0)
+    expect(roadReachOf(210, { distanceKm: 245, durationMin: 150 }).driveMin).toBe(150)
   })
 })
 
@@ -1092,6 +1126,22 @@ describe('sortFavoriteRows', () => {
     ])
   })
 
+  it('puts an old price after the others, a closed station after both, no price last', () => {
+    const mixed = [
+      { id: 'unloaded', price: null, distKm: 1 },
+      { id: 'shut', price: 1.5, distKm: 1, closed: true },
+      { id: 'old', price: 1.6, distKm: 1, old: true },
+      { id: 'dear', price: 1.9, distKm: 1 },
+      { id: 'fair', price: 1.8, distKm: 1 },
+    ]
+    const order = (sort: 'recommended' | 'price' | 'distance') =>
+      sortFavoriteRows(mixed, sort, cfg).map((r) => r.id)
+    expect(order('recommended')).toEqual(['fair', 'dear', 'old', 'shut', 'unloaded'])
+    expect(order('price')).toEqual(['shut', 'fair', 'dear', 'old', 'unloaded'])
+    // The place of a station has nothing to do with its hours or its price
+    expect(order('distance')).toEqual(mixed.map((r) => r.id))
+  })
+
   it('never sends the user past what the tank round trip can cover', () => {
     // The linear detour model used to crown 1,53 € at 157 km over 2,20 € at
     // 3,7 km, and to rank stations hundreds of km out on a finite « effective
@@ -1344,6 +1394,23 @@ describe('selectRouteAnalysis at the geometry stage', () => {
     const stale = selectRouteAnalysis(app({ routeState: { ...readyState(), provisional: true } }))
     const fresh = selectRouteAnalysis(routeApp())
     expect({ ...stale, arrival: null }).toEqual({ ...fresh, arrival: null })
+  })
+})
+
+describe('tripName', () => {
+  it('tells apart the stations of a trip that share a name by their street', () => {
+    const twins = CORRIDOR.map((s, i) => ({
+      ...s,
+      name: i < 2 ? 'Eni · Strasbourg' : `Eni · ${s.id}`,
+      city: 'Strasbourg',
+      address: ['12 RUE DU RHIN', '4 AVENUE DE COLMAR'][i] ?? '',
+    }))
+    const a = selectRouteAnalysis(routeApp({ routeState: readyState(twins) }))
+    const rows = [...a.alternatives, ...a.otherCandidates]
+    expect(rows).toHaveLength(twins.length)
+    const said = rows.map((s) => tripName(a, s))
+    expect(new Set(said).size).toBe(twins.length)
+    expect(said).toContain('Eni · Av. de Colmar')
   })
 })
 
@@ -1685,8 +1752,17 @@ describe('selectRouteAnalysis', () => {
     )
     expect(a.plan?.status).toBe('infeasible')
     expect(a.plan?.diagnostics?.noStationInRange).toBe(true)
-    expect(a.arrival).toEqual({ kind: 'autonomyShort', limitKm: 60 })
+    expect(a.arrival).toEqual({ kind: 'autonomyShort' })
     expect(a.planStops).toEqual([])
+    // The advice holds: with that tank there is a plan, 5 % below there is none
+    const pct = a.leaveWithPct!
+    const statusAt = (startTankPct: number) =>
+      selectRouteAnalysis(
+        routeApp({ startTankPct, routeState: readyState(CORRIDOR.filter((s) => s.kmAlong > 100)) }),
+      ).plan?.status
+    expect(pct % 5).toBe(0)
+    expect(statusAt(pct)).not.toBe('infeasible')
+    expect(statusAt(pct - 5)).toBe('infeasible')
   })
 
   it('the range limit shrinks by the motorway factor, matching the optimizer reach', () => {
@@ -1704,7 +1780,7 @@ describe('selectRouteAnalysis', () => {
     expect(reach).toBeLessThan(55)
     expect(a.limitKm).toBe(Math.round(reach / 10) * 10)
     expect(a.limitKm).toBe(50)
-    expect(a.arrival).toEqual({ kind: 'autonomyShort', limitKm: 50 })
+    expect(a.arrival).toEqual({ kind: 'autonomyShort' })
   })
 
   describe('tripStops — what « Start the trip » hands to Maps', () => {

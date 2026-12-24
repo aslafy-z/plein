@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type CSSProperties } from 'react';
 import L from 'leaflet';
 import {
   BUTTON_RADIUS,
@@ -39,7 +39,7 @@ import { priceReportUrl, stationCountry } from '../data/stationIds';
 import { fmtPrice, distLabel, agoLabel, durationLabel, pastDayLabel } from '../lib/format';
 import { fuelLabel, openStatusLabel, outageNote, serviceList } from '../lib/labels';
 import { dormantSince, fuelOutage } from '../lib/outages';
-import { useIsDesktop } from '../lib/layout';
+import { SHEET_WIDTH, useIsDesktop } from '../lib/layout';
 import { returnFocus } from '../lib/focus';
 import { forgetListPlace } from '../lib/listPlace';
 import { pinInitialsHtml } from '../lib/text';
@@ -150,6 +150,13 @@ function StationDetailPending({ desktop }: { desktop: boolean }) {
     </div>
   );
 }
+
+/** The sides of the page on a phone: 20 px, more when the screen is wider than
+    a sheet */
+const sheetColumn: CSSProperties = {
+  paddingLeft: `calc(50% - ${SHEET_WIDTH} / 2 + 20px)`,
+  paddingRight: `calc(50% - ${SHEET_WIDTH} / 2 + 20px)`,
+};
 
 /** The station of the page, and which of its two contexts it is read in */
 export function selectDetailStation(
@@ -345,6 +352,7 @@ export default function StationDetail() {
       name: stationName(app, s),
       init: s.init,
       city: s.city,
+      address: s.address,
       lat: s.lat,
       lng: s.lng,
     });
@@ -496,7 +504,15 @@ export default function StationDetail() {
         </div>
       )}
 
-      <div style={{ padding: '18px 20px 8px', display: 'flex', flexDirection: 'column', gap: 18 }}>
+      <div
+        style={{
+          padding: '18px 20px 8px',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 18,
+          ...(desktop ? null : sheetColumn),
+        }}
+      >
         {/* Title */}
         <div>
           <h1
@@ -770,9 +786,9 @@ export default function StationDetail() {
           enough to scroll (many fuels, many services), and pushed to the
           bottom edge by margin-top: auto when the fiche is shorter than the
           screen. No NavBar below it, so the bar carries the safe-area inset. */}
-      <div style={stickyBarStyle()}>
+      <div style={{ ...stickyBarStyle(), ...(desktop ? null : sheetColumn) }}>
         <button className="press" onClick={() => app.openInMaps(s)} style={ctaStyle()}>
-          {tripOrigin
+          {tripOrigin && driveMin != null
             ? m.sheet_go_there({ duration: durationLabel(driveMin, estimated) })
             : m.sheet_go_there_no_eta()}
         </button>

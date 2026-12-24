@@ -181,6 +181,8 @@
     }
   ],
   "map_pin_label": "{name}, {price} € le litre",
+  "map_pin_favorite_label": "{name}, favori, {price} € le litre",
+  "station_favorite_mark": "favori",
   "map_place_pin_label": "Revenir à {place}",
   "map_loading_stations": "Recherche des stations…",
   "map_locating": "Recherche de votre position…",
@@ -201,7 +203,7 @@
   "map_route_loading_stations": "Recherche des stations sur le trajet…",
   "map_close_list": "Fermer la liste",
   "search_field_with_place": "{field} : {place}",
-  "search_open_aria": "Rechercher un lieu",
+  "search_open_aria": "Chercher un lieu",
   "search_prompt": "Chercher un lieu ou un trajet…",
   "search_reset_aria": "Revenir à ma position",
   "search_placeholder": "Ville, adresse…",
@@ -235,7 +237,7 @@
   "sheet_per_litre": "{fuel} / L",
   "sheet_locating": "Recherche de votre position…",
   "sheet_loading": "Recherche des stations…",
-  "sheet_fuel_not_sold": "Aucune station ne vend du {fuel} dans cette zone.",
+  "sheet_fuel_not_sold": "{fuel} : aucune station dans cette zone.",
   "sheet_sold_here": "Vendus ici :",
   "sheet_fuel_out_count": [
     {
@@ -279,7 +281,10 @@
   "sheet_sort_distance_unavailable_aria": "Tri par distance indisponible : la zone est loin de votre position",
   "sheet_locate_aria": "Voir {station} sur la carte",
   "sheet_open_station_aria": "Ouvrir la fiche de {station}",
-  "sheet_empty_radius": "Aucune station dans le rayon.",
+  "sheet_empty_area": "Pas de prix ici.",
+  "sheet_empty_area_covers": "Plein couvre : {countries}.",
+  "sheet_empty_area_source": "Source des prix : {source}.",
+  "sheet_search_place": "Chercher un lieu",
   "sheet_offline_empty": "Hors ligne : aucune station en mémoire pour cette zone.",
   "sheet_source_empty": "Impossible de charger les stations pour cette zone.",
   "sheet_source_missing": "{countries} : pas de réponse. Aucune station connue dans cette zone.",
@@ -401,7 +406,6 @@
       }
     }
   ],
-  "favorites_subtitle": "Vos stations habituelles, au prix du jour.",
   "favorites_out_of_stock": "En rupture",
   "favorites_sort_recommended": "Meilleur choix",
   "favorites_sort_price": "Prix",
@@ -494,7 +498,8 @@
   "ribbon_fuel_at_destination": "≈ {litres} L restants à l'arrivée",
   "ribbon_estimated_notice": "Détours estimés : calcul précis du trajet indisponible.",
   "ribbon_infeasible_title": "Autonomie insuffisante pour ce trajet",
-  "ribbon_infeasible_no_station": "Aucune station accessible avant la limite d'autonomie (≈ KM {km}). Partez avec plus de carburant.",
+  "ribbon_infeasible_no_station": "Aucune station accessible. Partez avec plus de carburant.",
+  "ribbon_infeasible_leave_with": "Aucune station accessible. Partez avec au moins {percent} % dans le réservoir.",
   "ribbon_infeasible_gap": "Impossible d'enchaîner les stations trouvées au-delà du KM {km} sans entamer la réserve.",
   "ribbon_infeasible_arrival_title": "Impossible d'arriver avec {percent} % de réservoir",
   "ribbon_infeasible_arrival": "Les stations trouvées ne permettent pas d'arriver avec {percent} % dans le réservoir. Baissez le réservoir à l'arrivée.",
@@ -595,7 +600,7 @@
       }
     }
   ],
-  "ribbon_arrival_autonomy_short": "sans arrêt : autonomie insuffisante (limite ≈ KM {km})",
+  "ribbon_arrival_autonomy_short": "sans arrêt : autonomie insuffisante",
   "ribbon_arrival_floor_unmet": "impossible d'arriver avec {percent} % dans le réservoir",
   "ribbon_arrival_direct": "arrivée estimée {time} · autonomie OK",
   "ribbon_header": "Votre trajet",

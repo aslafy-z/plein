@@ -157,6 +157,10 @@ stays the phone's own (the store asks `DESKTOP_QUERY`, the width alone).
   pan to the VISIBLE center) and releases it on close. On a phone the row opens
   the full-screen fiche, and Back lands on the open list where it was
   (`src/lib/listPlace.ts`).
+- **On a tablet held upright, the phone's layout does not stretch.** Its
+  sheets, the content of the station page and Favorites take `SHEET_WIDTH`
+  (`layout.ts`): the whole screen, and 600 px at most, centered, from 700 px
+  of width. The map and the tab bar keep the whole width.
 - `PANEL_WIDTH`, `PANEL_GAP` and `CONTENT_MAX_WIDTH` live in `layout.ts`. The
   panel is 400 px wide, 360 under 1280 px of window (`--panel-w`, styles.css).
   It holds the search, the fuel, the radius and the filters over the list.
@@ -164,7 +168,9 @@ stays the phone's own (the store asks `DESKTOP_QUERY`, the width alone).
   take a `leftInset` (the measured panel width + gaps) and pad their auto-fits
   with it: the zone circle and the route corridor land centered in the VISIBLE
   part of the map. It is the desktop mirror of the phone sheet's
-  `bottomInset`, which desktop passes as 0.
+  `bottomInset`, which desktop passes as 0. On a phone the search, the chips and the
+  notice cover the top edge too (`topInset`, measured by `useTopInset`, as the
+  route's fields): « the middle of the map » is the middle of what is left.
 - **One search field for the whole app** — `PlaceField`
   (`src/components/PlaceField.tsx`): the map's search and the route's
   departure/arrival fields are the SAME component, which owns the geocoder
@@ -513,6 +519,10 @@ npm run build       # tsc + vite build
   the hashed files the dev server does not have. Each spec serves `dist/`
   itself and can take the host down or deploy a next version under the page.
   Everything else belongs in `e2e/`.
+- **A dozen specs also run in WebKit**, Safari's engine, every Monday and by
+  hand (`playwright.webkit.config.ts`, `.github/workflows/webkit.yml`), and
+  on no pull request but one that touches that check. A spec listed there
+  uses nothing only Chromium has (CDP sessions, `clipboard-read`).
 - **Two projects, two layouts.** `mobile` (Pixel 7) and `desktop` (1440×900)
   now see genuinely different arrangements, so a spec must say which one it is
   about: `phoneOnly()` / `desktopOnly()` from `e2e/fixtures.ts` gate on the

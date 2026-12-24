@@ -85,6 +85,12 @@ describe('favoritePrices store', () => {
     expect(entries.get('es-9')?.fetchedAt).toBe(2_000);
   });
 
+  it('keeps the address, for the favorites saved without one', async () => {
+    const { recordFavoritePrices, readFavoritePrices } = await freshModule(memoryStore());
+    recordFavoritePrices(new Set(['fr-1']), [{ ...station('fr-1'), address: '1 rue Haute' }], 1_000);
+    expect((await readFavoritePrices(['fr-1'])).get('fr-1')?.address).toBe('1 rue Haute');
+  });
+
   it('never lets an older fetch overwrite a newer price', async () => {
     const { recordFavoritePrices, readFavoritePrices } = await freshModule(memoryStore());
 

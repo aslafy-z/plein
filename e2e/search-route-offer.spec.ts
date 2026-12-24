@@ -56,7 +56,7 @@ test('the zone card on a searched place offers a route to it', async ({ page }) 
   await expect(page.getByText('1.70 €').first()).toBeVisible({ timeout: 10_000 })
   await expect(page.locator(OFFER)).toHaveCount(0)
 
-  await page.getByLabel('Search for a place').click()
+  await page.getByLabel('Search a place').click()
   await page.getByPlaceholder('Town, address…').fill('capitole')
   await page.getByText('Capitole').first().click()
 
@@ -78,7 +78,7 @@ test('the zone card on a searched place offers a route to it', async ({ page }) 
 
 test('the offer leaves with the place when the zone is panned off it', async ({ page }) => {
   await gotoMap(page)
-  await page.getByLabel('Search for a place').click()
+  await page.getByLabel('Search a place').click()
   await page.getByPlaceholder('Town, address…').fill('capitole')
   await page.getByText('Capitole').first().click()
   await expect(page.locator(OFFER)).toBeVisible()

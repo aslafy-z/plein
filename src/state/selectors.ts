@@ -29,6 +29,8 @@ import {
 } from '../lib/routeCandidates';
 import {
   planRouteOpenFirst,
+  smallestStartTankPct,
+  type OptimizerInput,
   type PlanQuality,
   type PlannedFuelStop,
   type RoutePlan,
@@ -233,7 +235,8 @@ const FALLBACK_MIN_PER_KM = 1.5;
 
 export interface StationTrip {
   distKm: number;
-  driveMin: number;
+  /** Null when nothing measured it and the station is too far for an estimate */
+  driveMin: number | null;
   /** Worked out from the crow-flies distance: the figures carry an « ≈ » */
   estimated: boolean;
 }
@@ -242,7 +245,9 @@ export interface StationTrip {
  * Distance & drive time to a station, ALWAYS on the road scale: measured
  * numbers when the reach matrix covered it, an estimate derived from
  * crow-flies otherwise. The two must never be mixed — the effective-price
- * ranking compares them against each other.
+ * ranking compares them against each other. The estimated time holds at the
+ * speed of a town only: past MAX_RADIUS_KM the road is a fast one, and no
+ * time is given.
  */
 export function roadReachOf(
   crowKm: number,
@@ -251,7 +256,10 @@ export function roadReachOf(
   const distKm = reach?.distanceKm ?? crowKm * CROW_ROAD_FACTOR;
   return {
     distKm,
-    driveMin: Math.max(1, Math.round(reach ? reach.durationMin : distKm * FALLBACK_MIN_PER_KM)),
+    driveMin:
+      !reach && crowKm > MAX_RADIUS_KM
+        ? null
+        : Math.max(1, Math.round(reach ? reach.durationMin : distKm * FALLBACK_MIN_PER_KM)),
     estimated: reach == null,
   };
 }
@@ -474,6 +482,12 @@ export function stationName(app: Pick<AppStore, 'stations'>, s: Pick<Station, 'i
   return names.get(s.id) ?? s.name;
 }
 
+/** A station's name on the screens of a trip */
+export const tripName = (
+  trip: Pick<RouteAnalysis, 'names'>,
+  s: Pick<Station, 'id' | 'name'>,
+): string => trip.names.get(s.id) ?? s.name;
+
 /** What the fuel list says beside a fuel */
 export type FuelOffer =
   | { kind: 'price'; price: number; listed?: number; maximum?: true; old: boolean }
@@ -651,6 +665,16 @@ function rankPrice(app: AppStore, s: NearbyStation): number {
 }
 
 /**
+ * What comes after the others in a list, the zone's as well as Favorites: an
+ * old price, which may not be the one at the pump any more, then, for « Best
+ * choice », a station known to be closed. The crown follows the same rule
+ * (`selectRecommended`).
+ */
+function heldBack(row: { closed?: boolean; old?: boolean }, sort: 'recommended' | 'price'): number {
+  return (sort === 'recommended' && row.closed ? 2 : 0) + (row.old ? 1 : 0);
+}
+
+/**
  * Zone stations in the order the active sort chip asks for. « Recommended »
  * (the default) ranks on the effective per-litre price — the comparator the
  * Favorites « Recommended » sort uses (`sortFavoriteRows`), with the same
@@ -658,21 +682,29 @@ function rankPrice(app: AppStore, s: NearbyStation): number {
  * round trip exceeds the tank (effective price Infinity) sinks to the
  * bottom. It is a plain ordering of `effectiveLiterPrice`, without
  * `selectRecommended`'s tie margin — inside that margin the crowned row may
- * sit second, still wearing its « recommended » flag. A station known to be
- * closed comes after the others, whatever its price.
+ * sit second, still wearing its « recommended » flag. Old prices and
+ * closed stations come after the others (`heldBack`).
  */
 export const selectSorted = cached((app: AppStore): NearbyStation[] => {
   const sort = selectEffectiveSort(app);
-  if (sort === 'price') return selectByPrice(app);
   if (sort === 'distance')
     return [...selectVisible(app)].sort((a, b) => a.distKm - b.distKm);
-  const eff = (s: NearbyStation) => rankPrice(app, s);
   const at = new Date(app.hoursAt);
-  const visible = selectVisible(app);
+  const stations = sort === 'price' ? selectByPrice(app) : selectVisible(app);
+  const fresh = new Set(freshlyPriced(stations, app.fuel, app.hoursAt));
   // Told once per station: the clock of its zone is too slow for a comparison
-  const shut = new Set(visible.filter((s) => knownClosed(s, at)));
-  return [...visible].sort((a, b) => {
-    if (shut.has(a) !== shut.has(b)) return shut.has(a) ? 1 : -1;
+  const back = new Map(
+    stations.map((s) => [
+      s,
+      heldBack({ closed: sort === 'recommended' && knownClosed(s, at), old: !fresh.has(s) }, sort),
+    ]),
+  );
+  const behind = (a: NearbyStation, b: NearbyStation) => back.get(a)! - back.get(b)!;
+  if (sort === 'price') return [...stations].sort(behind);
+  const eff = (s: NearbyStation) => rankPrice(app, s);
+  return [...stations].sort((a, b) => {
+    const after = behind(a, b);
+    if (after) return after;
     const ea = eff(a);
     const eb = eff(b);
     if (ea === eb) return a.distKm - b.distKm;
@@ -702,7 +734,8 @@ export function effectiveFavSort(sort: FavSort, originKnown: boolean): FavSort {
 /**
  * Order the Favorites rows. « Recommended » ranks on the effective per-litre
  * price (fuel burnt to get there included — same notion as the map card);
- * « Price » keeps the raw sticker order; rows without any known price (never
+ * « Price » keeps the raw sticker order. Old prices and closed stations come
+ * after the others (`heldBack`), as on the map; rows without any known price (never
  * seen in an area or route fetch yet) and rows out of a full tank's round
  * trip (no effective price) sink to the bottom, sorted by distance.
  *
@@ -712,7 +745,9 @@ export function effectiveFavSort(sort: FavSort, originKnown: boolean): FavSort {
  * « Distance » falls back to it (`effectiveFavSort`), and ties keep the
  * order the favorites were given in.
  */
-export function sortFavoriteRows<T extends { price: number | null; distKm: number }>(
+export function sortFavoriteRows<
+  T extends { price: number | null; distKm: number; closed?: boolean; old?: boolean },
+>(
   rows: T[],
   sort: FavSort,
   app: Pick<AppStore, 'consumption' | 'tank'>,
@@ -722,14 +757,14 @@ export function sortFavoriteRows<T extends { price: number | null; distKm: numbe
   const km = (r: T) => (originKnown ? r.distKm : 0);
   return [...rows].sort((a, b) => {
     if (mode === 'distance') return km(a) - km(b);
-    if (mode === 'price') {
-      if (a.price == null && b.price == null) return km(a) - km(b);
-      if (a.price == null) return 1;
-      if (b.price == null) return -1;
-      return a.price - b.price;
-    }
-    const ea = a.price != null ? effectiveLiterPrice(app, a.price, km(a)) : Infinity;
-    const eb = b.price != null ? effectiveLiterPrice(app, b.price, km(b)) : Infinity;
+    if (a.price == null && b.price == null) return km(a) - km(b);
+    if (a.price == null) return 1;
+    if (b.price == null) return -1;
+    const after = heldBack(a, mode) - heldBack(b, mode);
+    if (after) return after;
+    if (mode === 'price') return a.price - b.price;
+    const ea = effectiveLiterPrice(app, a.price, km(a));
+    const eb = effectiveLiterPrice(app, b.price, km(b));
     if (ea === eb) return km(a) - km(b);
     return ea - eb;
   });
@@ -1052,7 +1087,7 @@ export type ArrivalEstimate =
   /** Arrival at `at` (epoch ms) once `stops` refuelling stops are folded in */
   | { kind: 'withStops'; stops: number; at: number; extraMin: number }
   /** The tank cannot make it without stopping */
-  | { kind: 'autonomyShort'; limitKm: number }
+  | { kind: 'autonomyShort' }
   /** The destination is in reach, but not with `percent` % left in the tank */
   | { kind: 'arrivalFloorUnmet'; percent: number }
   | { kind: 'direct'; at: number };
@@ -1219,13 +1254,9 @@ const selectRoutePlanFor = cachedOnPlan((app, strategy: RouteMode, scope: PlanSc
   const route = routeState.route;
   if (!route) return null;
   if (routeState.stations.length === 0 && routeState.corridor !== 'ready') return null;
-  const legs = selectPlanLegs(app);
-  if (!legs) return null;
+  if (!selectPlanLegs(app)) return null;
   const candidates = selectPlanCandidates(app);
-  const candidateIds = new Set(candidates.map((c) => c.station.id));
-  const picks = Object.keys(app.plannedStops).filter(
-    (id) => app.plannedStops[id] && candidateIds.has(id),
-  );
+  const picks = plannablePicks(app);
   if (scope === 'free' && picks.length === 0) return selectRoutePlanFor(app, strategy, 'picks');
   if (scope === 'picks' && picks.length) {
     // Keeping stops the strategy advises on its own leaves its plan as it is
@@ -1235,27 +1266,50 @@ const selectRoutePlanFor = cachedOnPlan((app, strategy: RouteMode, scope: PlanSc
   }
   const required = scope === 'fewest' ? picks : [];
   const stationById = new Map(candidates.map((c) => [c.station.id, c.station] as const));
-  return planRouteOpenFirst(
-    {
-      stations: candidates.map((c) => ({
-        id: c.station.id,
-        positionKm: c.projectionKm,
-        priceMilli: c.priceMilli,
-      })),
-      direct: legs.direct,
-      originLegs: legs.origin,
-      destinationLegs: legs.destination,
-      stationLegs: legs.between,
-      tankLitres: app.tank,
-      consumptionLitresPer100Km: app.consumption,
-      startFuelLitres: (app.tank * app.startTankPct) / 100,
-      minDestinationFuelLitres: (app.tank * app.arrivalTankPct) / 100,
-      strategy,
-      requiredStationIds: required,
-      quality: legs.quality,
-    },
-    (id, minute) => heldBackAt(stationById.get(id)!, app.fuel, app.hoursAt, minute),
+  return planRouteOpenFirst(optimizerInput(app, strategy, required)!, (id, minute) =>
+    heldBackAt(stationById.get(id)!, app.fuel, app.hoursAt, minute),
   );
+});
+
+/** The picked stops the optimizer can place */
+function plannablePicks(app: PlanInputs): string[] {
+  const candidateIds = new Set(selectPlanCandidates(app).map((c) => c.station.id));
+  return Object.keys(app.plannedStops).filter((id) => app.plannedStops[id] && candidateIds.has(id));
+}
+
+/** Null while no route stands */
+function optimizerInput(
+  app: PlanInputs,
+  strategy: RouteMode,
+  requiredStationIds: string[],
+): OptimizerInput | null {
+  const legs = selectPlanLegs(app);
+  if (!legs) return null;
+  return {
+    stations: selectPlanCandidates(app).map((c) => ({
+      id: c.station.id,
+      positionKm: c.projectionKm,
+      priceMilli: c.priceMilli,
+    })),
+    direct: legs.direct,
+    originLegs: legs.origin,
+    destinationLegs: legs.destination,
+    stationLegs: legs.between,
+    tankLitres: app.tank,
+    consumptionLitresPer100Km: app.consumption,
+    startFuelLitres: (app.tank * app.startTankPct) / 100,
+    minDestinationFuelLitres: (app.tank * app.arrivalTankPct) / 100,
+    strategy,
+    requiredStationIds,
+    quality: legs.quality,
+  };
+}
+
+/** `RouteAnalysis.leaveWithPct` */
+const selectLeaveWithPct = cachedOnPlan((app): number | null => {
+  // Which strategy ranks the plans does not change whether one exists
+  const input = optimizerInput(app, 'price', plannablePicks(app));
+  return input && smallestStartTankPct(input, app.startTankPct);
 });
 
 /**
@@ -1370,8 +1424,15 @@ export interface RouteAnalysis {
   tripStops: RouteStation[] | null;
   /** User picks the optimizer could not place (no usable price / off corridor) */
   invalidPlannedStopIds: string[];
+  /** Names that tell its stations apart, by station id; see `tripName` */
+  names: Map<string, string>;
   /** The picked stop without which the trip would be possible */
   blockingStop: RouteStation | null;
+  /**
+   * With no station in reach of the departure tank: the smallest one, in
+   * percent, the trip can be made with. Null when a full one is not enough.
+   */
+  leaveWithPct: number | null;
   /**
    * Minutes a lone stop at this candidate adds to the trip, on the plan's OWN
    * legs — routed whenever the matrix answered. This is what the cards must
@@ -1593,20 +1654,32 @@ export function selectRouteAnalysis(app: AppStore): RouteAnalysis {
     } else if (plan.status === 'infeasible') {
       arrival = plan.diagnostics?.arrivalFloorUnmet
         ? { kind: 'arrivalFloorUnmet', percent: app.arrivalTankPct }
-        : { kind: 'autonomyShort', limitKm };
+        : { kind: 'autonomyShort' };
     } else {
       arrival = { kind: 'direct', at: Date.now() + route.durationMin * 60000 };
     }
   }
 
+  // Told apart among those the trip lists first: along a whole road, the town
+  // says more than the street
+  const listed = [...planStops.map((p) => p.station), ...alternatives, ...picked];
+  const names = new Map([
+    ...distinctNames([...listed, ...otherCandidates]),
+    ...listed.map((s) => [s.id, s.name] as const),
+    ...distinctNames(listed),
+  ]);
+
   return {
     plan,
     planStops,
+    names,
     alternatives,
     otherCandidates,
     limitKm,
     showLimit,
     arrival,
+    leaveWithPct:
+      plan?.diagnostics?.noStationInRange && !blockingStop ? selectLeaveWithPct(app) : null,
     arrivalTimeZone,
     plannedStops: picked,
     tripStops:

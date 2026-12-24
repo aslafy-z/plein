@@ -145,6 +145,7 @@ export default function ZoneCard({ handle }: { handle?: ReactNode }) {
                       name: stationName(app, shown),
                       init: shown.init,
                       city: shown.city,
+                      address: shown.address,
                       lat: shown.lat,
                       lng: shown.lng,
                     })
@@ -251,7 +252,7 @@ export default function ZoneCard({ handle }: { handle?: ReactNode }) {
             onClick={() => app.openInMaps(shown)}
             style={{ ...accentPill(), width: '100%', marginTop: 14 }}
           >
-            {tripOrigin
+            {tripOrigin && shown.driveMin != null
               ? m.sheet_go_there({ duration: durationLabel(shown.driveMin, shown.estimated) })
               : m.sheet_go_there_no_eta()}
           </button>

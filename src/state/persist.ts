@@ -29,6 +29,8 @@ export interface FavoriteStation {
   name: string;
   init: string;
   city?: string;
+  /** What tells it from a favorite of the same name (`distinctNames`) */
+  address?: string;
   lat: number;
   lng: number;
 }
@@ -305,6 +307,7 @@ function validFavorite(raw: unknown): FavoriteStation | null {
   const id = normalizeStationId(rawId);
   const out = { ...raw, id, name: raw.name, init: raw.init, ...point } as FavoriteStation;
   if (typeof raw.city !== 'string') delete out.city;
+  if (typeof raw.address !== 'string') delete out.address;
   return out;
 }
 

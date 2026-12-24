@@ -6,6 +6,7 @@ import { fmtPrice } from '../lib/format';
 import { haversineKm, radiusBounds, type GeoPoint } from '../lib/geo';
 import { useIsDesktop } from '../lib/layout';
 import { useLeafletMap, type LeafletShell } from '../lib/leafletMap';
+import { pinLabel } from '../lib/labels';
 import { setMarkerLabel } from '../lib/markerLabel';
 import { placeLabels } from '../lib/pinLabels';
 import { pricePinDotHtml, pricePinHtml, pricePinSize } from '../lib/pricePin';
@@ -144,10 +145,11 @@ let lastTileRead: CachedTile[] | null = null;
 
 /**
  * Stations wearing a price bubble: the selected and the recommended ones, then
- * the cheapest of the EFFECTIVE zone — the search circle intersected with the
- * current view — as long as their labels cover nothing better. Stations outside
- * the circle only get one when the circle shows none in view. An old price
- * wins nothing: beside a dearer « cheapest » it would contradict the card.
+ * the favorites of the circle, dear or not, then the cheapest of the EFFECTIVE
+ * zone — the search circle intersected with the current view — as long as
+ * their labels cover nothing better. Stations outside the circle only get one
+ * when the circle shows none in view. An old price wins nothing, a favorite's
+ * apart: beside a dearer « cheapest » it would contradict the card.
  */
 function pricedIds(app: AppStore, map: L.Map, bounds: L.LatLngBounds | null): Set<string> {
   const zoneIds = new Set(selectVisible(app).map((s) => s.id));
@@ -162,8 +164,16 @@ function pricedIds(app: AppStore, map: L.Map, bounds: L.LatLngBounds | null): Se
       label: fmtPrice(price?.value),
       old: isOldPrice(price, app.fuel, app.hoursAt),
       inView: bounds == null || bounds.contains([s.lat, s.lng]),
+      favorite: app.isFavorite(s.id),
       // Selected first: nothing may cover it
-      lead: s.id === app.focusStationId ? 2 : s.id === recoId ? 1 : 0,
+      lead:
+        s.id === app.focusStationId
+          ? 3
+          : s.id === recoId
+            ? 2
+            : price && zoneIds.has(s.id) && app.isFavorite(s.id)
+              ? 1
+              : 0,
     };
   });
   const inZone = pins.filter((p) => p.lead > 0 || (p.inView && zoneIds.has(p.s.id)));
@@ -176,10 +186,10 @@ function pricedIds(app: AppStore, map: L.Map, bounds: L.LatLngBounds | null): Se
       a.s.distKm - b.s.distKm,
   );
   return placeLabels(
-    candidates.map(({ s, label, lead }) => {
+    candidates.map(({ s, label, lead, favorite }) => {
       const { x, y } = map.project([s.lat, s.lng], zoom);
-      const size = pricePinSize(label, { recommended: s.id === recoId, focused: lead === 2 });
-      return { id: s.id, x, y, ...size, always: lead > 0 };
+      const size = pricePinSize(label, { recommended: s.id === recoId, focused: lead === 3, favorite });
+      return { id: s.id, x, y, ...size, always: lead > 1, favorite: lead === 1 };
     }),
     PIN_CAP,
   );
@@ -193,13 +203,16 @@ function pricedIds(app: AppStore, map: L.Map, bounds: L.LatLngBounds | null): Se
  * the controls riding the bottom edge slide up with `bottomInset`.
  * `leftInset` is the desktop mirror of it: the floating panel covers the
  * map's left edge, so auto-fits pad on that side instead of the bottom.
+ * `topInset` is what the search, the chips and the notice cover on a phone.
  */
 export default function MapCanvas({
   bottomInset = 0,
   leftInset = 0,
+  topInset = 0,
 }: {
   bottomInset?: number;
   leftInset?: number;
+  topInset?: number;
 }) {
   const app = useApp();
   const desktop = useIsDesktop();
@@ -491,6 +504,7 @@ export default function MapCanvas({
   const shell = useLeafletMap({
     bottomInset,
     leftInset,
+    topInset,
     setup,
     onKeyboardGesture: () => measureCircleOffsetRef.current?.(),
   });
@@ -759,7 +773,8 @@ export default function MapCanvas({
       const old = isOldPrice(effectivePrice(s, app.fuel), app.fuel, app.hoursAt);
       // The name is part of the signature: it feeds the pin's accessible name
       const name = stationName(app, s);
-      const sig = `${price}|${tier}|${best}|${focused}|${dot}|${old}|${name}|${app.locale}`;
+      const favorite = app.isFavorite(s.id);
+      const sig = `${price}|${tier}|${best}|${favorite}|${focused}|${dot}|${old}|${name}|${app.locale}`;
       wanted.add(s.id);
       const existing = markers.get(s.id);
       if (existing && existing.sig === sig) continue;
@@ -771,6 +786,7 @@ export default function MapCanvas({
             tier,
             recommended: best,
             focused,
+            favorite,
             old,
           });
       const icon = L.divIcon({ className: '', html, iconSize: [0, 0], iconAnchor: [0, 0] });
@@ -779,7 +795,7 @@ export default function MapCanvas({
       const z = focused ? 2000 : best ? 1000 : dot ? (deal ? -200 : -400) : deal ? 500 : 0;
       // A pin is a focusable button: name it with the station, not the bare
       // price its bubble shows (and a dot shows nothing at all)
-      const label = price == null ? name : m.map_pin_label({ name, price: fmtPrice(price) });
+      const label = price == null ? name : pinLabel(name, fmtPrice(price), favorite);
       const station = { id: s.id, name, price: price == null ? undefined : `${fmtPrice(price)} €` };
 
       if (existing) {
@@ -819,7 +835,7 @@ export default function MapCanvas({
     // without them the emphasized pin kept the crow-flies pick while the sheet
     // card — a plain render — already showed the road-aware one.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [app.stations.data, app.fuel, app.radius, app.brandSel, app.serviceTags, app.userPos, app.searchPos, app.focusStationId, app.roadReach, app.consumption, app.tank, app.locale, viewTick]);
+  }, [app.stations.data, app.fuel, app.radius, app.brandSel, app.serviceTags, app.userPos, app.searchPos, app.focusStationId, app.roadReach, app.consumption, app.tank, app.favorites, app.locale, viewTick]);
 
   // ── Debug mode: EVERY cached area drawn as it sits in the store ───────────
   // The whole point is honesty about the cache: each stored area shows its
@@ -1071,14 +1087,17 @@ export default function MapCanvas({
     }
     if (userInteractedRef.current || app.focusStationId) return;
     const box = radiusBounds(app.searchPos, app.radius);
-    // The sheet overlays the map bottom, the desktop panel its left edge —
-    // the shell's fit pads past both so the zone lands in the VISIBLE part
+    // The search overlays the map's top, the sheet its bottom, the desktop
+    // panel its left edge — the shell's fit pads past them so the zone lands in the VISIBLE part
     shell.fitBounds(L.latLngBounds([box.south, box.west], [box.north, box.east]), {
       pad: 40,
+      // Little is left between the search and the sheet of a short phone, and
+      // 40 px off each side of it would cost a zoom level
+      padY: topInset ? 10 : 40,
       maxZoom: 15,
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [app.searchPos, app.radius, app.focusStationId, bottomInset, leftInset]);
+  }, [app.searchPos, app.radius, app.focusStationId, bottomInset, leftInset, topInset]);
 
   // ── Selecting a station (pin tap or sheet-list tap) pans the map onto it ──
   useEffect(() => {

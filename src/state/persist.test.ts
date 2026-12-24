@@ -195,7 +195,7 @@ describe('loadPersisted shape validation', () => {
 
   it('repairs the secondary fields of an entry rather than losing the place', () => {
     stubBlob({
-      favorites: [{ ...favorite, city: 42 }],
+      favorites: [{ ...favorite, city: 42, address: {} }],
       searchHistory: [
         { label: 'Annecy', point: toulouse, kind: 'planet', at: 'yesterday', country: 'planet' },
       ],

@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
+  addressFavorites,
   toggleBrandIn,
   setFavoriteIn,
   type FavoriteStation,
@@ -25,6 +26,22 @@ describe('setFavoriteIn', () => {
   it('changes nothing when another tab has already done it', () => {
     expect(setFavoriteIn(prev, station('a'), true)).toBe(prev)
     expect(setFavoriteIn(prev, station('c'), false)).toBe(prev)
+  })
+})
+
+describe('addressFavorites', () => {
+  it('gives an address to the favorites that miss one, and touches no other', () => {
+    const kept = { ...station('a'), address: '1 rue Haute' }
+    const prev = [kept, station('b'), station('c')]
+    const next = addressFavorites(prev, { a: { address: '2 rue Basse' }, b: { address: '3 rue Neuve' }, c: {} })
+    expect(next.map((f) => f.address)).toEqual(['1 rue Haute', '3 rue Neuve', undefined])
+    expect(next[0]).toBe(kept)
+  })
+
+  it('changes nothing when no address came', () => {
+    const prev = [station('a')]
+    expect(addressFavorites(prev, { a: {} })).toBe(prev)
+    expect(addressFavorites(prev, {})).toBe(prev)
   })
 })
 

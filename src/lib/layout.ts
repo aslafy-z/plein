@@ -47,6 +47,13 @@ export const CONTENT_MAX_WIDTH = 760;
  */
 export const PANEL_WIDTH = 'var(--panel-w)';
 
+/**
+ * How wide the phone's sheets, station page and Favorites get, centered: the
+ * whole screen, and 600 px at most from 700 px of width, a tablet held upright
+ * (`--sheet-w`, styles.css). The map and the tab bar keep the whole width.
+ */
+export const SHEET_WIDTH = 'var(--sheet-w)';
+
 /** From here a station page stands beside the list, under it below that. The
     same width as the 400 px panel (`--panel-w`, styles.css). */
 export const BESIDE_QUERY = '(min-width: 1280px)';
@@ -87,6 +94,39 @@ export function usePanelInset(
     return () => ro.disconnect();
   }, [active, remeasureKey]);
   return { panelRef, panelInset };
+}
+
+/**
+ * How much of the map's top edge the controls floating over it cover, down
+ * from the top of `stageRef`. Both phone maps feed it to their fits as
+ * `topInset`; `active` is « they are on screen », and 0 is the answer without
+ * them (a window has them in its panel).
+ */
+export function useTopInset(
+  stageRef: RefObject<HTMLElement>,
+  active: boolean,
+): { topRef: RefObject<HTMLDivElement>; topInset: number } {
+  const topRef = useRef<HTMLDivElement>(null);
+  const [topInset, setTopInset] = useState(0);
+  useLayoutEffect(() => {
+    const el = topRef.current;
+    const stage = stageRef.current;
+    if (!active || !el || !stage) {
+      setTopInset(0);
+      return;
+    }
+    const measure = () =>
+      setTopInset(
+        Math.max(0, Math.round(el.getBoundingClientRect().bottom - stage.getBoundingClientRect().top)),
+      );
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    // A notice bar above the stage shortens it, and moves the controls up in it
+    ro.observe(stage);
+    return () => ro.disconnect();
+  }, [active, stageRef]);
+  return { topRef, topInset };
 }
 
 // One MediaQueryList per query: `getSnapshot` runs on every render, and

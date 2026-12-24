@@ -25,8 +25,9 @@ import { isOldPrice } from '../lib/priceAge';
 import { stationOpenStatus } from '../lib/hours';
 import BrandAvatar from './BrandAvatar';
 import Chip from './Chip';
+import MarkedName from './MarkedName';
 import { LogoGlyph } from './Logo';
-import { useIsDesktop, useSideways } from '../lib/layout';
+import { useSideways } from '../lib/layout';
 
 /**
  * Rows that slide in: enough to fill a tall window. Sorting moves the rows, and
@@ -67,7 +68,6 @@ export default function ZoneList({
   initialScrollTop?: number;
 }) {
   const app = useApp();
-  const desktop = useIsDesktop();
   const sideways = useSideways();
   const rows = selectZoneRows(app);
   const reco = selectRecommended(app);
@@ -154,7 +154,7 @@ export default function ZoneList({
           alignItems: 'center',
           justifyContent: 'space-between',
           gap: '8px 6px',
-          padding: desktop ? '12px 20px 6px' : '12px 16px 10px',
+          padding: '12px 20px 6px',
           ...(staticBarGestures ? { touchAction: 'none', cursor: 'grab' } : null),
         }}
       >
@@ -196,10 +196,9 @@ export default function ZoneList({
           minHeight: 0,
           ...(sideways ? null : { overflowY: 'auto', overscrollBehavior: 'contain' }),
           touchAction: 'pan-y',
-          padding: desktop ? '0 8px 12px' : '0 16px 16px',
+          padding: '0 8px 12px',
           display: 'flex',
           flexDirection: 'column',
-          gap: desktop ? 0 : 8,
         }}
       >
         {rows.map((s, i) => {
@@ -233,7 +232,7 @@ export default function ZoneList({
                       <LogoGlyph size={13} color={C.ink} />
                     </span>
                   )}
-                  {stationName(app, s)}
+                  <MarkedName id={s.id} name={stationName(app, s)} />
                 </div>
                 <div style={{ fontSize: TYPE.fact, color: C.mut, marginTop: 1 }}>
                   {[
@@ -268,23 +267,16 @@ export default function ZoneList({
             </div>
           );
 
-          // The button IS the box — border, background and padding included —
-          // so the whole card is the hit target, edge to edge.
+          // The button IS the row, padding included: the whole line is the
+          // hit target, edge to edge.
           const rowStyle = {
             display: 'flex',
             alignItems: 'center',
-            // Two points less on a phone: the longest names hold at 360 px
-            gap: desktop ? 12 : 10,
+            gap: 12,
             width: '100%',
             flexShrink: 0,
-            ...(desktop
-              ? { ...panelRowStyle(isFocus), padding: '6px 12px' }
-              : {
-                  background: C.card,
-                  borderRadius: 14,
-                  padding: '11px 14px',
-                  border: isFocus ? `1.5px solid ${C.accent}` : `1px solid ${C.border}`,
-                }),
+            ...panelRowStyle(isFocus),
+            padding: '6px 12px',
             // A fresh zone's rows cascade in (list-enter, styles.css); the
             // stagger caps at 8 so a long list never queues below the fold.
             ['--stagger' as string]: `${Math.min(i, 8) * 30}ms`,
