@@ -4,6 +4,7 @@ import { test, expect, phoneOnly, gotoMap } from './fixtures'
 // or an eye needs has to start below it.
 
 phoneOnly()
+test.skip(({ browserName }) => browserName !== 'chromium', 'only Chromium can be given an inset')
 
 const INSET = 59
 

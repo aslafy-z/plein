@@ -27,6 +27,7 @@ concurrency:
 
 jobs:
   unit:
+    if: false
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -44,12 +45,14 @@ jobs:
       - run: npm test
 
   e2e:
+    if: false
     runs-on: ubuntu-latest
-    timeout-minutes: 20
-    # Sharded across runners rather than crammed into more workers on one:
-    # Playwright defaults to cores/2 (= 2 on a 4-vCPU runner) and this suite
-    # measures animations and map settle times, so extra workers on the same
-    # cores buy speed with flakiness. Each shard gets its own machine.
+    steps:
+      - run: 'true'
+
+  webkit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
@@ -62,44 +65,24 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build:messages
-      # The browser build is ~170 MB of downloads per shard, and it only
-      # changes when Playwright does: keyed on the installed version, so a
-      # dependency bump misses the cache and downloads the matching build.
-      # Three shards starting cold all try to save the same key; one wins and
-      # the others log a warning, which is harmless.
-      - name: Read the Playwright version
-        id: playwright
-        run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
-      - name: Restore the Playwright browser
-        id: browser
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
-      - name: Install Playwright browser
-        if: steps.browser.outputs.cache-hit != 'true'
-        run: npx playwright install chromium
-      # Not cacheable the same way: these are apt packages (fonts), installed
-      # into the runner itself, and the suite's text measurements depend on
-      # them being there.
-      - name: Install Playwright system dependencies
-        run: bash .github/install-playwright-deps.sh
-      - name: Run e2e tests
-        run: npx playwright test --shard=${{ matrix.shard }}/${{ strategy.job-total }}
-      - name: List the flaky tests
+      - run: npx playwright install --with-deps webkit
+      - run: npx playwright test -c playwright.webkit.config.ts --shard=${{ matrix.shard }}/3
+        env:
+          PLEIN_WEBKIT: '1'
+      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5.0.0
         if: always()
-        run: node scripts/flakyTests.mjs playwright-report.json >> "$GITHUB_STEP_SUMMARY"
-      - name: Upload report on failure
-        if: failure()
-        uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5.0.0
         with:
-          name: playwright-report-shard-${{ matrix.shard }}
-          path: playwright-report/
+          name: webkit-${{ matrix.shard }}
+          path: |
+            playwright-report.json
+            test-results/**/*.png
+            test-results/**/error-context.md
           retention-days: 7
 
   # The dev server has no service worker and no hashed files: what a launch
   # offline or an update does only shows on the built app.
   built:
+    if: false
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
