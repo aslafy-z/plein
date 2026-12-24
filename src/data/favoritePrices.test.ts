@@ -85,6 +85,14 @@ describe('favoritePrices store', () => {
     expect(entries.get('es-9')?.fetchedAt).toBe(2_000);
   });
 
+  it('keeps the name of a Portuguese station only', async () => {
+    const { recordFavoritePrices, readFavoritePrices } = await freshModule(memoryStore());
+    recordFavoritePrices(new Set(['pt-1', 'fr-1']), [station('pt-1'), station('fr-1')], 1_000);
+    const read = await readFavoritePrices(['pt-1', 'fr-1']);
+    expect(read.get('pt-1')?.name).toBe(station('pt-1').name);
+    expect(read.get('fr-1')?.name).toBeUndefined();
+  });
+
   it('keeps the address, for the favorites saved without one', async () => {
     const { recordFavoritePrices, readFavoritePrices } = await freshModule(memoryStore());
     recordFavoritePrices(new Set(['fr-1']), [{ ...station('fr-1'), address: '1 rue Haute' }], 1_000);
