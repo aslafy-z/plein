@@ -182,9 +182,8 @@ test.describe('phone', () => {
     // The system Back closes the search onto the route stage, not the app
     await page.goBack()
     await expect(panel).toHaveCount(0)
-    await expect(
-      page.getByRole('button', { name: 'Compare the stations along the route' }),
-    ).toBeVisible()
+    // Without a pick, the field is as it was
+    await expect(page.getByRole('button', { name: 'Where to?' })).toBeVisible()
   })
 
   test('the trip options are in the head of the sheet, at hand before any pick', async ({ page }) => {
