@@ -6,7 +6,7 @@ import { test, expect, gotoMap, pickRoutePlace, openRouteSheet } from './fixture
 
 const TOULOUSE = { lat: 43.6047, lng: 1.4442 }
 const LYON = { lat: 45.764, lng: 4.8357 }
-const OLD_NOTICE = 'Last known position · tap to refresh'
+const OLD_NOTICE = 'Last known position · refresh'
 
 declare global {
   interface Window {

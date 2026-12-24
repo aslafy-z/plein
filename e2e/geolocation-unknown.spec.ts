@@ -64,7 +64,7 @@ test('a fix that times out is not reported as location turned off', async ({ pag
   await page.getByText('Settings', { exact: true }).click()
   await unfold(page, 'location')
   const row = page.getByRole('button', { name: /Device position/ })
-  await expect(row).toContainText('no position found, tap to retry')
+  await expect(row).toContainText('no position found · retry')
   await expect(row).not.toContainText('denied')
 })
 
@@ -228,7 +228,7 @@ test.describe('a device located before', () => {
     await page.getByText('Settings', { exact: true }).click()
     await unfold(page, 'location')
     await expect(page.getByRole('button', { name: /Device position/ })).toContainText(
-      'no position found, tap to retry',
+      'no position found · retry',
     )
     // `geoGranted` is what holds the next boot's first load for the fix: a
     // request that merely ran out of time must not clear it
