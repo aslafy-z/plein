@@ -268,6 +268,11 @@ function clockTime(status: OpenStatus): { label: string; hour: number } {
 /** Chip label of a station's opening status, e.g. « Open · closes at 8:30 PM » */
 export function openStatusLabel(status: OpenStatus): string {
   const boundary = clockTime(status);
+  if (status.holiday) {
+    const usual = { time: boundary.label, hour: boundary.hour };
+    if (status.kind === 'openUntil') return m.hours_holiday_until(usual);
+    return status.kind === 'opensAt' ? m.hours_holiday_opens(usual) : m.hours_holiday();
+  }
   switch (status.kind) {
     case 'open24h':
       return m.hours_open_24h();
@@ -296,6 +301,8 @@ export function arrivalTimeLabel(at: number, timeZone?: string, now = Date.now()
 
 /** Opening status of a trip stop when the trip gets there, at `time` (`arrivalTimeLabel`) */
 export function stopHoursLabel(status: OpenStatus, time: string): string {
+  // Shut at that hour on any day; when it opens on a holiday, nobody knows
+  if (status.holiday) return status.open ? m.ribbon_stop_holiday({ time }) : m.ribbon_stop_closed({ time });
   const { label: boundary, hour } = clockTime(status);
   switch (status.kind) {
     case 'open24h':
@@ -327,7 +334,8 @@ export function outageNote(outage: FuelOutage, now = Date.now()): string {
 /** One-word status for the inline « 2.3 km · open · Upd. … » summaries */
 export function openStatusShort(status: OpenStatus): string {
   if (status.kind === 'open24h') return m.hours_short_open_24h();
-  return status.open ? m.hours_short_open() : m.hours_short_closed();
+  if (!status.open) return m.hours_short_closed();
+  return status.holiday ? m.hours_short_holiday() : m.hours_short_open();
 }
 
 /**

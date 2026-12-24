@@ -4,6 +4,7 @@
 // first-class outcome: the UI must not claim « Open » without evidence.
 
 import { stationCountry } from '../data/stationIds';
+import { isPublicHoliday, type CalendarDate } from './holidays';
 
 export interface HoursRange {
   /** Minutes from midnight, local time */
@@ -43,6 +44,9 @@ export interface OpenStatus {
   kind: OpenStatusKind;
   /** Boundary time in minutes from midnight — only for `openUntil` / `opensAt` */
   atMinutes?: number;
+  /** Said from the hours of an ordinary week, on a public holiday: no source
+      publishes the hours of those days */
+  holiday?: true;
 }
 
 const DAY_MIN = 24 * 60;
@@ -121,6 +125,9 @@ function wallClockFormat(timeZone: string): Intl.DateTimeFormat | null {
       format = new Intl.DateTimeFormat('en-US', {
         timeZone,
         hourCycle: 'h23',
+        year: 'numeric',
+        month: 'numeric',
+        day: 'numeric',
         weekday: 'short',
         hour: '2-digit',
         minute: '2-digit',
@@ -133,17 +140,30 @@ function wallClockFormat(timeZone: string): Intl.DateTimeFormat | null {
   return format;
 }
 
-/** ISO weekday and minutes from midnight of instant `now`, read in `timeZone` (the device zone when undefined) */
-function wallClock(now: Date, timeZone: string | undefined): { day: number; minutes: number } {
+interface WallClock {
+  /** ISO weekday */
+  day: number;
+  /** From midnight */
+  minutes: number;
+  date: CalendarDate;
+}
+
+/** The instant `now`, read in `timeZone` (the device zone when undefined) */
+function wallClock(now: Date, timeZone: string | undefined): WallClock {
   const format = timeZone ? wallClockFormat(timeZone) : null;
   if (format) {
     const f: Partial<Record<Intl.DateTimeFormatPartTypes, string>> = {};
     for (const { type, value } of format.formatToParts(now)) f[type] = value;
     const day = ISO_DAY_BY_NAME[f.weekday ?? ''];
     const minutes = Number(f.hour) * 60 + Number(f.minute);
-    if (day && Number.isFinite(minutes)) return { day, minutes };
+    const date = { year: Number(f.year), month: Number(f.month), day: Number(f.day) };
+    if (day && Number.isFinite(minutes)) return { day, minutes, date };
   }
-  return { day: isoDay(now), minutes: now.getHours() * 60 + now.getMinutes() };
+  return {
+    day: isoDay(now),
+    minutes: now.getHours() * 60 + now.getMinutes(),
+    date: { year: now.getFullYear(), month: now.getMonth() + 1, day: now.getDate() },
+  };
 }
 
 /** Ranges of a day, with overnight ranges (close ≤ open) extended past midnight */
@@ -190,8 +210,11 @@ export function openStatus(
 ): OpenStatus | null {
   if (!hours) return null;
   if (hours.auto24) return { open: true, kind: 'open24h' };
+  return weekStatus(hours, wallClock(now, timeZone));
+}
 
-  const { day, minutes: nowMin } = wallClock(now, timeZone);
+/** What the hours of the week say of that moment */
+function weekStatus(hours: StationHours, { day, minutes: nowMin }: WallClock): OpenStatus | null {
   const today = hours.days[day];
 
   // A range from yesterday can spill past midnight (e.g. 22 h – 6 h)
@@ -238,10 +261,20 @@ export function stationClockZone(station: {
   return zone && wallClockFormat(zone) ? zone : undefined;
 }
 
-/** `openStatus` of a station, on the wall clock its hours are written in */
+/** `openStatus` of a station, on the wall clock its hours are written in, with
+    the public holidays of its country marked */
 export function stationOpenStatus(
   station: { id: string; lat: number; lng: number; hours?: StationHours },
   now = new Date(),
 ): OpenStatus | null {
-  return openStatus(station.hours, now, stationTimeZone(station));
+  const { hours } = station;
+  if (!hours || hours.auto24) return openStatus(hours, now);
+  const clock = wallClock(now, stationTimeZone(station));
+  const status = weekStatus(hours, clock);
+  const country = stationCountry(station.id);
+  // A station said to be shut that day, or never to shut, says so on a holiday too
+  const ordinary = status?.kind === 'open' || status?.kind === 'openUntil' || status?.kind === 'opensAt';
+  return ordinary && (country === 'fr' || country === 'es') && isPublicHoliday(country, clock.date)
+    ? { ...status, holiday: true }
+    : status;
 }

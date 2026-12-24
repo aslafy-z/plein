@@ -218,4 +218,37 @@ describe('stationOpenStatus', () => {
     expect(stationOpenStatus({ id: 'es-1', lat: 40.42, lng: -3.7, hours }, now)?.open).toBe(false)
     expect(stationOpenStatus({ id: 'es-2', lat: 28.1, lng: -15.42, hours }, now)?.open).toBe(true)
   })
+
+  describe('on a public holiday', () => {
+    const shop = staffed(8 * 60, 21 * 60)
+    const status = (id: string, hours: StationHours, ...utc: [number, number, number, number]) =>
+      stationOpenStatus({ id, lat: 43.6, lng: 1.44, hours }, new Date(Date.UTC(utc[0], utc[1], utc[2], 0, utc[3] * 60)))
+
+    it('marks a status said from the hours of the week, and only that day', () => {
+      expect(status('fr-1', shop, 2026, 11, 25, 10)).toEqual({ open: true, kind: 'openUntil', atMinutes: 21 * 60, holiday: true })
+      expect(status('fr-1', shop, 2026, 11, 25, 5)).toMatchObject({ open: false, kind: 'opensAt', holiday: true })
+      // An ordinary Thursday
+      expect(status('fr-1', shop, 2026, 11, 17, 10)).toEqual({ open: true, kind: 'openUntil', atMinutes: 21 * 60 })
+    })
+
+    it('follows the country of the station', () => {
+      // Easter Monday
+      expect(status('fr-1', shop, 2027, 2, 29, 10)?.holiday).toBe(true)
+      expect(status('es-1', shop, 2027, 2, 29, 10)?.holiday).toBeUndefined()
+      expect(status('es-1', shop, 2027, 0, 6, 10)?.holiday).toBe(true)
+    })
+
+    it('leaves a pump open day and night, and a day the station is shut', () => {
+      expect(status('fr-1', { auto24: true, days: {} }, 2026, 11, 25, 10)).toEqual({ open: true, kind: 'open24h' })
+      const shut: StationHours = { auto24: false, days: { 5: { closed: true, ranges: [] } } }
+      expect(status('fr-1', shut, 2026, 11, 25, 10)).toEqual({ open: false, kind: 'closedToday' })
+    })
+
+    it('begins at midnight on the clock of the station, in a night range too', () => {
+      const night = staffed(22 * 60, 6 * 60)
+      // 23:30 on the 24th in Toulouse, then 00:30 on the 25th
+      expect(status('fr-1', night, 2026, 11, 24, 22.5)?.holiday).toBeUndefined()
+      expect(status('fr-1', night, 2026, 11, 24, 23.5)).toMatchObject({ open: true, holiday: true })
+    })
+  })
 })

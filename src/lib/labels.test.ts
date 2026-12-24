@@ -1,6 +1,6 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { getLocale, overwriteGetLocale } from '../paraglide/runtime.js'
-import { arrivalTimeLabel, openStatusLabel, placeSublabel, serviceLabel, serviceList, serviceTagLabel, stopHoursLabel } from './labels'
+import { arrivalTimeLabel, openStatusLabel, openStatusShort, placeSublabel, serviceLabel, serviceList, serviceTagLabel, stopHoursLabel } from './labels'
 import { SERVICE_TAGS, type GeocodeResult } from '../data/types'
 
 // No locale is set, so the assertions read the base locale (French).
@@ -161,6 +161,16 @@ describe('openStatusLabel', () => {
 })
 
 describe('stopHoursLabel', () => {
+  it('says a public holiday in place of the hours of the week', () => {
+    const holiday = { open: true, kind: 'openUntil', atMinutes: 1320, holiday: true } as const
+    expect(openStatusShort(holiday)).toBe('jour férié')
+    expect(openStatusLabel(holiday)).toMatch(/^Jour férié · d'habitude jusqu'à 22/)
+    expect(openStatusLabel({ ...holiday, open: false, kind: 'opensAt' })).toMatch(/^Jour férié · ouvre d'habitude à 22/)
+    expect(openStatusLabel({ ...holiday, kind: 'open' })).toBe('Jour férié')
+    expect(stopHoursLabel(holiday, '10:20')).toMatch(/^Jour férié à votre arrivée \(≈\u00a010:20\)$/)
+    expect(stopHoursLabel({ ...holiday, open: false, kind: 'opensAt' }, '05:00')).toMatch(/^Fermé à votre arrivée \(≈\u00a005:00\)$/)
+  })
+
   it('says whether the stop is open when the trip gets there', () => {
     const at = '21:05'
     expect(stopHoursLabel({ open: true, kind: 'open24h' }, at)).toMatch(/^Ouvert à votre arrivée \(≈\u00a021:05\)$/)
