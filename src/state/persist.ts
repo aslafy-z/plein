@@ -43,6 +43,23 @@ export interface SearchedPlace extends GeocodeResult {
   at: number;
 }
 
+/** The address of the last trip computed, for the trip form to offer it again */
+export interface LastTrip {
+  /** Its query, as `routeUrlQuery` writes it: a departure from the user's
+      position stays a flag, without coordinates */
+  query: string;
+  /** When it was computed (epoch ms) */
+  at: number;
+}
+
+/** Past this the trip is over, or forgotten */
+const LAST_TRIP_MS = 24 * 60 * 60 * 1000;
+
+/** The trip to offer at `now`, null once it is too old */
+export function lastTripAt(trip: LastTrip | null | undefined, now: number): LastTrip | null {
+  return trip && trip.at <= now && now - trip.at < LAST_TRIP_MS ? trip : null;
+}
+
 export interface PersistedSettings {
   fuel: FuelId;
   vehicle: VehicleId;
@@ -84,6 +101,8 @@ export interface PersistedSettings {
   /** Places looked up and picked — the map's search and the route fields
       share this one history */
   searchHistory: SearchedPlace[];
+  /** Kept a day, dropped by the cross of its row (`lastTripAt`) */
+  lastTrip: LastTrip | null;
   /** Pinned stations — snapshot so they render even out of the loaded area */
   favorites: FavoriteStation[];
   /** Selected brand groups in the filters (empty/absent = every brand) */
@@ -311,6 +330,12 @@ function validSearchedPlace(raw: unknown): SearchedPlace | null {
   return out;
 }
 
+function validLastTrip(raw: unknown): LastTrip | null {
+  if (!isRecord(raw)) return null;
+  const query = validString(raw.query);
+  return query && typeof raw.at === 'number' && Number.isFinite(raw.at) ? { query, at: raw.at } : null;
+}
+
 /** Drop every field of `out` whose shape is not the one its type promises */
 function dropMalformed(out: Partial<PersistedSettings>): void {
   const fields = out as Record<string, unknown>;
@@ -332,6 +357,7 @@ function dropMalformed(out: Partial<PersistedSettings>): void {
   keep('lastFix', validPoint(fields.lastFix));
   keep('brandSel', validList(fields.brandSel, validString));
   if (fields.brandDiscounts !== undefined) keep('brandDiscounts', validDiscounts(fields.brandDiscounts));
+  keep('lastTrip', validLastTrip(fields.lastTrip));
   keep('favorites', validList(fields.favorites, validFavorite));
   keep('searchHistory', validList(fields.searchHistory, validSearchedPlace));
 }

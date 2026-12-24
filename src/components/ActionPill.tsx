@@ -30,6 +30,30 @@ export function actionPillInk(tone: ActionPillTone): string {
   return tone === 'accent' ? C.accent : C.ink;
 }
 
+/** The drawn pill, for a button that holds more than it */
+export function actionPillStyle(
+  tone: ActionPillTone,
+  { icon = false, iconOnly = false }: { icon?: boolean; iconOnly?: boolean } = {},
+): CSSProperties {
+  return {
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    height: PILL_PX,
+    ...(iconOnly ? { width: PILL_PX } : { padding: icon ? '0 13px 0 11px' : '0 13px' }),
+    flexShrink: 0,
+    borderRadius: CHIP_RADIUS,
+    background: tone === 'accent' ? C.accentSoft : C.surface2,
+    border: `1px solid ${tone === 'accent' ? C.accentBorder : C.border12}`,
+    color: actionPillInk(tone),
+    fontSize: TYPE.text,
+    fontWeight: 700,
+    lineHeight: 1,
+    whiteSpace: 'nowrap',
+  };
+}
+
 type Props = {
   onClick: () => void;
   tone?: ActionPillTone;
@@ -52,23 +76,6 @@ export default function ActionPill({
   'data-share': dataShare,
 }: Props) {
   const iconOnly = label == null;
-  const ink = actionPillInk(tone);
-  const pill: CSSProperties = {
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    height: PILL_PX,
-    ...(iconOnly ? { width: PILL_PX } : { padding: icon ? '0 13px 0 11px' : '0 13px' }),
-    borderRadius: CHIP_RADIUS,
-    background: tone === 'accent' ? C.accentSoft : C.surface2,
-    border: `1px solid ${tone === 'accent' ? C.accentBorder : C.border12}`,
-    color: ink,
-    fontSize: TYPE.text,
-    fontWeight: 700,
-    lineHeight: 1,
-    whiteSpace: 'nowrap',
-  };
   return (
     <button
       className="press"
@@ -90,7 +97,7 @@ export default function ActionPill({
         cursor: 'pointer',
       }}
     >
-      <span style={pill}>
+      <span style={actionPillStyle(tone, { icon: icon != null, iconOnly })}>
         {icon}
         {label}
       </span>

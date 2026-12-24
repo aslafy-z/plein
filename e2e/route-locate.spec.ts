@@ -90,7 +90,13 @@ test.describe('window', () => {
     const landed = () =>
       expect(page.locator('.leaflet-map-pane')).not.toHaveClass(/leaflet-zoom-anim/)
     await landed()
-    const before = await span()
+    // The view starts on the departure, then takes in the whole trip
+    let before = NaN
+    await expect(async () => {
+      const last = before
+      before = await span()
+      expect(before).toBe(last)
+    }).toPass({ intervals: [500] })
     await page.getByRole('button', { name: 'Zoom out', exact: true }).click()
     await expect.poll(async () => (await span()) / before).toBeLessThan(0.75)
     await landed()

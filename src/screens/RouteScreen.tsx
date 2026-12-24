@@ -37,7 +37,9 @@ import {
   routeStationTier,
   selectStopGap,
 } from '../state/store';
+import { lastTripAt } from '../state/persist';
 import { isOldPrice } from '../lib/priceAge';
+import { parseRouteUrl, tripEnds } from '../lib/routeUrl';
 import { LogoGlyph } from '../components/Logo';
 import RouteMap from '../components/RouteMap';
 import PlaceField from '../components/PlaceField';
@@ -52,7 +54,8 @@ import RouteTimeline, {
   stageSentence,
   detourLabel,
 } from './RouteTimeline';
-import ActionPill from '../components/ActionPill';
+import ActionPill, { actionPillStyle } from '../components/ActionPill';
+import CrossIcon from '../components/CrossIcon';
 import FuelButton, { tripFuelStyle } from '../components/FuelButton';
 
 /** Same cap as the map screen's overlay: fields dragged across a window are
@@ -308,6 +311,79 @@ function TripOptions() {
         <RoutePrefChips />
       </div>
       {tankOpen && <TankForm />}
+    </div>
+  );
+}
+
+/** The last trip, offered while no destination is set: an app killed on the
+    road opens on the map again, and the trip would have to be typed again */
+function useLastTripName(): string | null {
+  const app = useApp();
+  const [now] = useState(Date.now);
+  const trip = lastTripAt(app.lastTrip, now);
+  const ends = trip && tripEnds(parseRouteUrl(trip.query));
+  if (!ends?.named) return null;
+  return m.route_trip_name({
+    from: ends.fromIsCurrentPosition ? m.route_from_current_position() : ends.fromText,
+    to: ends.toText,
+  });
+}
+
+function LastTripRow({ name }: { name: string }) {
+  const app = useApp();
+  return (
+    <div data-testid="last-trip" style={{ display: 'flex', alignItems: 'center', minHeight: 44 }}>
+      <button
+        className="press"
+        onClick={app.resumeLastTrip}
+        style={{
+          flex: 1,
+          minWidth: 0,
+          height: 44,
+          display: 'flex',
+          alignItems: 'center',
+          gap: 12,
+          textAlign: 'left',
+          cursor: 'pointer',
+        }}
+      >
+        <span
+          style={{
+            flex: 1,
+            minWidth: 0,
+            fontSize: TYPE.text,
+            fontWeight: 700,
+            color: C.ink,
+            lineHeight: 1.25,
+            // The destination comes last: a long departure must not hide it
+            display: '-webkit-box',
+            WebkitBoxOrient: 'vertical',
+            WebkitLineClamp: 2,
+            overflow: 'hidden',
+          }}
+        >
+          {name}
+        </span>
+        <span style={actionPillStyle('accent')}>{m.route_resume()}</span>
+      </button>
+      <button
+        className="press"
+        onClick={app.forgetLastTrip}
+        aria-label={m.route_resume_forget_aria()}
+        title={m.route_resume_forget_aria()}
+        style={{
+          width: 44,
+          height: 44,
+          marginRight: -14,
+          flexShrink: 0,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          cursor: 'pointer',
+        }}
+      >
+        <CrossIcon color={C.mut} size={12} />
+      </button>
     </div>
   );
 }
@@ -789,15 +865,21 @@ export default function RouteScreen() {
   const startingLabel = app.awaitingFix ? m.map_locating() : m.route_geocoding_in_progress();
   // Without a destination, a phone's button asks for one: it opens the field.
   // In a window the empty field is right there, and asks by itself.
+  const lastTripName = useLastTripName();
   const cta = !hasDestination ? (
-    desktop ? null : (
-      <button
-        className="press"
-        onClick={() => app.setSearchOpen('routeTo')}
-        style={ctaStyle(true)}
-      >
-        {m.route_where_to()}
-      </button>
+    desktop && !lastTripName ? null : (
+      <>
+        {lastTripName && <LastTripRow name={lastTripName} />}
+        {!desktop && (
+          <button
+            className="press"
+            onClick={() => app.setSearchOpen('routeTo')}
+            style={{ ...ctaStyle(true), marginTop: lastTripName ? 8 : undefined }}
+          >
+            {m.route_where_to()}
+          </button>
+        )}
+      </>
     )
   ) : (
     <button

@@ -71,6 +71,7 @@ import {
   type MapsSiteId,
   type PersistedSettings,
   type SearchedPlace,
+  type LastTrip,
 } from './persist';
 import { pushSearchIn } from './searchHistory';
 import {
@@ -421,6 +422,11 @@ export interface AppStore {
   /** The part of it spent waiting for a fresh position to leave from */
   awaitingFix: boolean;
   editRoute(): void;
+  /** The last trip computed on this device, null once forgotten */
+  lastTrip: LastTrip | null;
+  /** Opens it as its link would, and computes it */
+  resumeLastTrip(): void;
+  forgetLastTrip(): void;
   routeMode: RouteMode;
   setRouteMode(m: RouteMode): void;
   avoidMotorway: boolean;
@@ -688,9 +694,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
     fuel, vehicle, tank, consumption, avoidMotorway, avoidToll, startTankPct, arrivalTankPct,
   };
   const loadedWith = useRef(assumptions).current;
-  const restoreTrip = (to: Screen) => {
+  const restoreTrip = (to: Screen, search = window.location.search) => {
     if ((to !== 'route' && to !== 'routeSetup') || toPoint || toText.trim()) return;
-    const trip = parseRouteUrl(window.location.search);
+    const trip = parseRouteUrl(search);
     const ends = tripEnds(trip);
     if (!ends.named) return;
     setFromText(ends.fromText);
@@ -1814,6 +1820,23 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const editRoute = useCallback(() => setScreen('routeSetup'), []);
 
+  const [lastTrip, setLastTrip] = useState<LastTrip | null>(persisted.lastTrip ?? null);
+  const keepLastTrip = useCallback((trip: LastTrip | null) => {
+    setLastTrip(trip);
+    savePersisted({ lastTrip: trip });
+  }, []);
+  const tripStands = routeReady && routeState.geometry === 'ready' && !routeState.provisional;
+  useEffect(() => {
+    if (tripStands && routeQuery) keepLastTrip({ query: routeQuery, at: Date.now() });
+  }, [keepLastTrip, routeQuery, tripStands]);
+  const forgetLastTrip = useCallback(() => keepLastTrip(null), [keepLastTrip]);
+  const resumeLastTrip = useCallback(() => {
+    if (!lastTrip) return;
+    dropStart();
+    restoreTripRef.current('route', lastTrip.query);
+    go('route');
+  }, [dropStart, go, lastTrip]);
+
   const togglePlannedStop = useCallback((id: string) => {
     setPlannedStops((t) => ({ ...t, [id]: !t[id] }));
   }, []);
@@ -2077,6 +2100,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
       geocoding,
       awaitingFix,
       editRoute,
+      lastTrip,
+      resumeLastTrip,
+      forgetLastTrip,
       routeMode,
       setRouteMode,
       avoidMotorway,
@@ -2141,7 +2167,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setFrom, useCurrentPositionAsStart, setTo, useCurrentPositionAsDestination, reverseTrip,
       searchPlaces, searchHistory,
       rememberSearchedPlace, routeReady,
-      startRoute, geocoding, awaitingFix, editRoute,
+      startRoute, geocoding, awaitingFix, editRoute, lastTrip, resumeLastTrip, forgetLastTrip,
       routeMode, routeState, retryRoute, retryCorridor,
       plannedStops, togglePlannedStop, vehicle, setVehicle, tank, setTank,
       consumption, setConsumption,
