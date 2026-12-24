@@ -1,0 +1,49 @@
+# A few of the e2e specs in WebKit, Safari's engine, every Monday and by hand
+# (playwright.webkit.config.ts lists them). A pull request runs it only when
+# it touches this check.
+#
+# Actions are pinned by commit SHA (tag in comment).
+name: WebKit
+
+on:
+  schedule:
+    # Off the hour, when GitHub's scheduler is less busy
+    - cron: '41 5 * * 1'
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/workflows/webkit.yml
+      - playwright.webkit.config.ts
+
+permissions:
+  contents: read
+
+concurrency:
+  group: webkit-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  webkit:
+    if: github.repository == 'aslafy-z/plein'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build:messages
+      - run: npx playwright install --with-deps webkit
+      - run: npx playwright test -c playwright.webkit.config.ts
+      - name: List the flaky tests
+        if: always()
+        run: node scripts/flakyTests.mjs playwright-report.json >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload report on failure
+        if: failure()
+        uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5.0.0
+        with:
+          name: playwright-report-webkit
+          path: playwright-report/
+          retention-days: 7
