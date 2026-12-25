@@ -17,6 +17,9 @@ export interface HoursFile {
 /** Bits of the file, lowest first */
 const SERVICES: readonly ServiceTag[] = ['carWash', 'shop', 'airPump'];
 
+/** What a station has once the file is read, and a partial answer lacks */
+export const HOURS_FILE_TAGS: readonly ServiceTag[] = ['open24h', ...SERVICES];
+
 const DAY_MIN = 24 * 60;
 /** Same origin and small: past this the network is out, and a trip waits for it */
 const TIMEOUT_MS = 5000;
