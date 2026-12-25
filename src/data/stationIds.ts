@@ -14,6 +14,12 @@ export function stationCountry(id: string): StationCountry | null {
   return STATION_COUNTRIES.find((c) => id.startsWith(`${c}-`)) ?? null;
 }
 
+/** A French id begins with the postal code, a leading zero left out: 20xxx is
+    Corsica, and « 2000005 » is Laon, 02000 */
+export function isCorsican(id: string): boolean {
+  return /^fr-20\d{6}$/.test(id);
+}
+
 /** Prefixes written by builds that used ISO 3166-1 alpha-3 country codes */
 const LEGACY_PREFIXES: Record<string, StationCountry> = {
   fra: 'fr',
