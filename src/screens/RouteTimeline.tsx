@@ -26,7 +26,8 @@ import { useIsDesktop } from '../lib/layout';
 import Chip from '../components/Chip';
 import PriceNote from '../components/PriceNote';
 import { m } from '../paraglide/messages.js';
-import type { Crossing, RouteStation } from '../data/types';
+import type { Crossing, FuelId, RouteStation } from '../data/types';
+import type { PriceEdges } from '../state/selectors';
 import { atSea } from '../lib/crossings';
 import type { InfeasibleDiagnostics } from '../lib/routeOptimizer';
 import { isOldPrice } from '../lib/priceAge';
@@ -108,9 +109,34 @@ export function pricesEndLabel({
 }: Pick<RouteAnalysis, 'plan' | 'priceEdges'>): string | null {
   if (priceEdges.toKm == null) return null;
   const km = Math.round(priceEdges.toKm);
-  return plan?.nextFillKm == null
-    ? m.ribbon_prices_to({ km })
-    : m.ribbon_prices_to_next_fill({ km, next: plan.nextFillKm });
+  if (plan?.nextFillKm == null) return m.ribbon_prices_to({ km });
+  const next = plan.nextFillKm;
+  if (!priceEdges.toFuel) return m.ribbon_prices_to_next_fill({ km, next });
+  const fuel = fuelLabel(priceEdges.toFuel);
+  return priceEdges.toFuel === 'e85'
+    ? m.ribbon_fuel_to_petrol({ fuel, km, next, petrol: fuelLabel(E85_PETROL) })
+    : m.ribbon_fuel_to_next_fill({ fuel, km, next });
+}
+
+/** What a car on E85 takes where there is none */
+const E85_PETROL: FuelId = 'unleaded95';
+
+/** « No prices before KM 873 », or no station of the fuel */
+function pricesStartLabel({ fromKm, fromFuel }: PriceEdges): string | null {
+  if (fromKm == null) return null;
+  const km = Math.round(fromKm);
+  return fromFuel ? m.ribbon_fuel_from({ fuel: fuelLabel(fromFuel), km }) : m.ribbon_prices_from({ km });
+}
+
+/** « Plan computed: 1 fuel stop. », and how far it goes when it stops short */
+function planStopsSentence(count: number, next: number | undefined, { toKm, toFuel }: PriceEdges): string {
+  if (next == null || toKm == null) return m.ribbon_stage_plan_stops({ count });
+  const km = Math.round(toKm);
+  if (!toFuel) return m.ribbon_stage_plan_stops_next_fill({ count, km, next });
+  const fuel = fuelLabel(toFuel);
+  return toFuel === 'e85'
+    ? m.ribbon_stage_plan_stops_fuel_petrol({ count, fuel, km, next, petrol: fuelLabel(E85_PETROL) })
+    : m.ribbon_stage_plan_stops_fuel_next_fill({ count, fuel, km, next });
 }
 
 /** Headline of the no-plan block: short of range, or short of the arrival floor */
@@ -119,14 +145,13 @@ export function infeasibleTitle(
   arrivalTankPct: number,
   missing?: readonly StationCountry[],
   blocking?: RouteStation | null,
-  pricesFromKm?: number | null,
+  edges?: PriceEdges,
 ): string {
   // The trip may well be possible on the stations nobody could list
   if (missing) return m.ribbon_plan_incomplete_title();
   if (blocking) return m.ribbon_infeasible_stop_title();
-  if (diag?.noStationInRange && pricesFromKm != null) {
-    return m.ribbon_prices_from({ km: Math.round(pricesFromKm) });
-  }
+  const start = diag?.noStationInRange && edges ? pricesStartLabel(edges) : null;
+  if (start) return start;
   return diag?.arrivalFloorUnmet
     ? m.ribbon_infeasible_arrival_title({ percent: arrivalTankPct })
     : m.ribbon_infeasible_title();
@@ -194,20 +219,13 @@ export function stageSentence(
         );
       }
       if (plan.status === 'planned') {
-        const count = plan.stops.length;
-        return plan.nextFillKm == null || priceEdges.toKm == null
-          ? m.ribbon_stage_plan_stops({ count })
-          : m.ribbon_stage_plan_stops_next_fill({
-              count,
-              km: Math.round(priceEdges.toKm),
-              next: plan.nextFillKm,
-            });
+        return planStopsSentence(plan.stops.length, plan.nextFillKm, priceEdges);
       }
       if (s.corridorMissing) {
         return m.ribbon_plan_incomplete({ countries: countriesLabel(s.corridorMissing) });
       }
       const { diagnostics } = plan;
-      return infeasibleTitle(diagnostics, arrivalTankPct, undefined, blockingStop, priceEdges.fromKm);
+      return infeasibleTitle(diagnostics, arrivalTankPct, undefined, blockingStop, priceEdges);
     }
     return m.ribbon_stage_stations({ count: s.stations.length });
   }
@@ -795,7 +813,7 @@ export default function RouteTimeline() {
     onLine.push({
       km: fromKm,
       rank: -1,
-      node: pricesNode(m.ribbon_prices_from({ km: Math.round(fromKm) })),
+      node: pricesNode(pricesStartLabel(analysis.priceEdges)!),
     });
   }
   // After the station of the port it leaves
@@ -1132,7 +1150,7 @@ export default function RouteTimeline() {
                       app.arrivalTankPct,
                       undefined,
                       analysis.blockingStop,
-                      fromKm,
+                      analysis.priceEdges,
                     )}
                   </div>
                   <div style={{ fontSize: TYPE.fact, color: C.mut, marginTop: 3, lineHeight: 1.45 }}>

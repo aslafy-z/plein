@@ -503,6 +503,9 @@
   "ribbon_prices_from": "Sense preus abans del KM {km}",
   "ribbon_prices_to": "Sense preus després del KM {km}",
   "ribbon_prices_to_next_fill": "Sense preus després del KM {km} · proper repostatge abans del ≈ KM {next}",
+  "ribbon_fuel_from": "{fuel}: cap benzinera abans del KM {km}",
+  "ribbon_fuel_to_next_fill": "{fuel}: cap benzinera després del KM {km} · proper repostatge abans del ≈ KM {next}",
+  "ribbon_fuel_to_petrol": "{fuel}: cap benzinera després del KM {km} · {petrol} abans del ≈ KM {next}",
   "ribbon_autonomy_limit": "≈ KM {km} · límit d'autonomia sense parar",
   "ribbon_recommended_stop": "Parada recomanada",
   "ribbon_picked_stop": "Parada triada",
@@ -634,6 +637,43 @@
       "match": {
         "countPlural=one": "Pla calculat: {count} parada de repostatge. Sense preus després del KM {km}, proper repostatge abans del KM {next} aproximadament.",
         "countPlural=other": "Pla calculat: {count} parades de repostatge. Sense preus després del KM {km}, proper repostatge abans del KM {next} aproximadament."
+      }
+    }
+  ],
+  "ribbon_stage_plan_stops_fuel_next_fill": [
+    {
+      "declarations": [
+        "input count",
+        "input fuel",
+        "input km",
+        "input next",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Pla calculat: {count} parada de repostatge. {fuel}: cap benzinera després del KM {km}, proper repostatge abans del KM {next} aproximadament.",
+        "countPlural=other": "Pla calculat: {count} parades de repostatge. {fuel}: cap benzinera després del KM {km}, proper repostatge abans del KM {next} aproximadament."
+      }
+    }
+  ],
+  "ribbon_stage_plan_stops_fuel_petrol": [
+    {
+      "declarations": [
+        "input count",
+        "input fuel",
+        "input km",
+        "input next",
+        "input petrol",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Pla calculat: {count} parada de repostatge. {fuel}: cap benzinera després del KM {km}, {petrol} abans del KM {next} aproximadament.",
+        "countPlural=other": "Pla calculat: {count} parades de repostatge. {fuel}: cap benzinera després del KM {km}, {petrol} abans del KM {next} aproximadament."
       }
     }
   ],

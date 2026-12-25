@@ -499,6 +499,9 @@
   "ribbon_prices_from": "Pas de prix avant KM {km}",
   "ribbon_prices_to": "Pas de prix après KM {km}",
   "ribbon_prices_to_next_fill": "Pas de prix après KM {km} · prochain plein avant ≈ KM {next}",
+  "ribbon_fuel_from": "{fuel} : aucune station avant KM {km}",
+  "ribbon_fuel_to_next_fill": "{fuel} : aucune station après KM {km} · prochain plein avant ≈ KM {next}",
+  "ribbon_fuel_to_petrol": "{fuel} : aucune station après KM {km} · {petrol} avant ≈ KM {next}",
   "ribbon_autonomy_limit": "≈ KM {km} · limite d'autonomie sans arrêt",
   "ribbon_recommended_stop": "Arrêt conseillé",
   "ribbon_picked_stop": "Arrêt choisi",
@@ -628,6 +631,43 @@
       "match": {
         "countPlural=one": "Plan calculé : {count} arrêt carburant. Pas de prix après KM {km}, prochain plein avant KM {next} environ.",
         "countPlural=other": "Plan calculé : {count} arrêts carburant. Pas de prix après KM {km}, prochain plein avant KM {next} environ."
+      }
+    }
+  ],
+  "ribbon_stage_plan_stops_fuel_next_fill": [
+    {
+      "declarations": [
+        "input count",
+        "input fuel",
+        "input km",
+        "input next",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Plan calculé : {count} arrêt carburant. {fuel} : aucune station après KM {km}, prochain plein avant KM {next} environ.",
+        "countPlural=other": "Plan calculé : {count} arrêts carburant. {fuel} : aucune station après KM {km}, prochain plein avant KM {next} environ."
+      }
+    }
+  ],
+  "ribbon_stage_plan_stops_fuel_petrol": [
+    {
+      "declarations": [
+        "input count",
+        "input fuel",
+        "input km",
+        "input next",
+        "input petrol",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Plan calculé : {count} arrêt carburant. {fuel} : aucune station après KM {km}, {petrol} avant KM {next} environ.",
+        "countPlural=other": "Plan calculé : {count} arrêts carburant. {fuel} : aucune station après KM {km}, {petrol} avant KM {next} environ."
       }
     }
   ],

@@ -503,6 +503,9 @@
   "ribbon_prices_from": "Sin precios antes del KM {km}",
   "ribbon_prices_to": "Sin precios después del KM {km}",
   "ribbon_prices_to_next_fill": "Sin precios después del KM {km} · siguiente repostaje antes del ≈ KM {next}",
+  "ribbon_fuel_from": "{fuel}: ninguna gasolinera antes del KM {km}",
+  "ribbon_fuel_to_next_fill": "{fuel}: ninguna gasolinera después del KM {km} · siguiente repostaje antes del ≈ KM {next}",
+  "ribbon_fuel_to_petrol": "{fuel}: ninguna gasolinera después del KM {km} · {petrol} antes del ≈ KM {next}",
   "ribbon_autonomy_limit": "≈ KM {km} · límite de autonomía sin parar",
   "ribbon_recommended_stop": "Parada recomendada",
   "ribbon_picked_stop": "Parada elegida",
@@ -634,6 +637,43 @@
       "match": {
         "countPlural=one": "Plan calculado: {count} parada de repostaje. Sin precios después del KM {km}, siguiente repostaje antes del KM {next} aproximadamente.",
         "countPlural=other": "Plan calculado: {count} paradas de repostaje. Sin precios después del KM {km}, siguiente repostaje antes del KM {next} aproximadamente."
+      }
+    }
+  ],
+  "ribbon_stage_plan_stops_fuel_next_fill": [
+    {
+      "declarations": [
+        "input count",
+        "input fuel",
+        "input km",
+        "input next",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Plan calculado: {count} parada de repostaje. {fuel}: ninguna gasolinera después del KM {km}, siguiente repostaje antes del KM {next} aproximadamente.",
+        "countPlural=other": "Plan calculado: {count} paradas de repostaje. {fuel}: ninguna gasolinera después del KM {km}, siguiente repostaje antes del KM {next} aproximadamente."
+      }
+    }
+  ],
+  "ribbon_stage_plan_stops_fuel_petrol": [
+    {
+      "declarations": [
+        "input count",
+        "input fuel",
+        "input km",
+        "input next",
+        "input petrol",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Plan calculado: {count} parada de repostaje. {fuel}: ninguna gasolinera después del KM {km}, {petrol} antes del KM {next} aproximadamente.",
+        "countPlural=other": "Plan calculado: {count} paradas de repostaje. {fuel}: ninguna gasolinera después del KM {km}, {petrol} antes del KM {next} aproximadamente."
       }
     }
   ],
