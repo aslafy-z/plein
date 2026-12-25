@@ -865,7 +865,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
     if (describeFavorites(favoritesRef.current, favoritePrices) !== favoritesRef.current)
       editFavorites((stored) => describeFavorites(stored, favoritePrices));
   }, [favoritePrices, editFavorites]);
-  const favPricesReq = useRef(0);
   /** When each favorite was last refreshed by the Favorites tab this session —
       a station absent from its own zone must not be re-fetched in a loop */
   const favRefreshAttempted = useRef(new Map<string, number>());
@@ -1367,20 +1366,21 @@ export function AppProvider({ children }: { children: ReactNode }) {
   //      one download). The results go through the same compact store, so the
   //      map's area cache is never written — a favorite refresh can never
   //      evict or thin an area the map is using.
+  // The list can be edited while an answer is on its way, its own prices
+  // giving a favorite its address included. Every answer lands all the same:
+  // what is shown is read from the compact store, which never goes back in
+  // time, for the favorites of that moment.
   const refreshFavoritePrices = useCallback(async () => {
-    const reqId = ++favPricesReq.current;
-    const ids = favorites.map((f) => f.id);
-    if (!ids.length) {
-      setFavoritePrices({});
-      return;
-    }
-    const held = await collectCachedStations(new Set(ids));
+    const show = async () => {
+      const entries = await readFavoritePrices(favoritesRef.current.map((f) => f.id));
+      setFavoritePrices(Object.fromEntries(entries));
+      return entries;
+    };
+    const held = await collectCachedStations(new Set(favoritesRef.current.map((f) => f.id)));
     for (const { station, fetchedAt } of held.values()) {
       recordFavoritePrices(favoriteIds.current, [station], fetchedAt);
     }
-    const entries = await readFavoritePrices(ids);
-    if (reqId !== favPricesReq.current) return;
-    setFavoritePrices(Object.fromEntries(entries));
+    const entries = await show();
     if (isOffline()) return;
     // A source that answers by exact id (fr) refreshes all its favorites in
     // one request wherever they sit; the others fetch one circle per place.
@@ -1389,7 +1389,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         (country) => getProviders(country).stations.getStationsByIds != null,
       ),
     );
-    const groups = planFavoriteRefresh(favorites, entries, {
+    const groups = planFavoriteRefresh(favoritesRef.current, entries, {
       attemptedAt: favRefreshAttempted.current,
       byIdCountries,
     });
@@ -1414,15 +1414,15 @@ export function AppProvider({ children }: { children: ReactNode }) {
         }
       }),
     );
-    const refreshed = await readFavoritePrices(ids);
-    if (reqId !== favPricesReq.current) return;
-    setFavoritePrices(Object.fromEntries(refreshed));
-  }, [favorites]);
+    await show();
+  }, []);
 
+  /** Changes with the stations of the list, not with their names or addresses */
+  const favoriteStations = favorites.map((f) => f.id).sort().join(' ');
   useEffect(() => {
     if (screen !== 'favs') return;
     void refreshFavoritePrices();
-  }, [screen, refreshFavoritePrices]);
+  }, [screen, favoriteStations, refreshFavoritePrices]);
 
   // The page of a favorite says how its price moved: read from what is held,
   // the area just loaded included
