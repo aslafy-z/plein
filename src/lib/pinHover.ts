@@ -47,9 +47,26 @@ export function installPinHover(map: L.Map, leftInset: () => number): () => void
       pin.toggleAttribute('data-raised', pin.dataset.pin === id),
     );
   };
-  const onRow = (e: Event) => {
-    if (!canHover() || (e.type === 'focusin' && !focused(e.target))) return;
+  /** Where the pointer was last released, until it moves: a click can slide the
+      list, and the row that comes under it was not pointed at */
+  let restsAt: { x: number; y: number } | null = null;
+  const onRelease = (e: PointerEvent) => {
+    restsAt = { x: e.clientX, y: e.clientY };
+  };
+  const rests = (e: PointerEvent) => restsAt?.x === e.clientX && restsAt.y === e.clientY;
+  const raiseRow = (e: Event) =>
     raise(within(e.target, '[data-station-id]')?.dataset.stationId ?? null);
+  const onRow = (e: PointerEvent) => {
+    if (canHover() && !rests(e)) raiseRow(e);
+  };
+  /** The row that came under it is entered already: its first move says so */
+  const onMove = (e: PointerEvent) => {
+    if (!restsAt || rests(e)) return;
+    restsAt = null;
+    onRow(e);
+  };
+  const onRowFocus = (e: Event) => {
+    if (canHover() && focused(e.target)) raiseRow(e);
   };
 
   const tag = document.createElement('div');
@@ -85,16 +102,20 @@ export function installPinHover(map: L.Map, leftInset: () => number): () => void
     tag.style.top = `${above >= PANEL_GAP ? above : at.bottom - stage.top + 6}px`;
   };
 
+  document.addEventListener('pointerup', onRelease, true);
   document.addEventListener('pointerover', onRow);
-  document.addEventListener('focusin', onRow);
+  document.addEventListener('pointermove', onMove);
+  document.addEventListener('focusin', onRowFocus);
   el.addEventListener('pointerover', onPin);
   el.addEventListener('focusin', onPin);
   el.addEventListener('pointerleave', hide);
   el.addEventListener('focusout', hide);
   map.on('movestart zoomstart', hide);
   return () => {
+    document.removeEventListener('pointerup', onRelease, true);
     document.removeEventListener('pointerover', onRow);
-    document.removeEventListener('focusin', onRow);
+    document.removeEventListener('pointermove', onMove);
+    document.removeEventListener('focusin', onRowFocus);
     el.removeEventListener('pointerover', onPin);
     el.removeEventListener('focusin', onPin);
     el.removeEventListener('pointerleave', hide);

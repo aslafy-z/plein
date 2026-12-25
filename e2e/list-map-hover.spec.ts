@@ -52,6 +52,33 @@ test.describe('window', () => {
     expect(center(page)).toBe(before)
   })
 
+  test('a click that slides the list raises no other pin, until the mouse moves', async ({ page }) => {
+    await gotoMap(page)
+    await openZoneList(page)
+    await page.waitForTimeout(1000)
+    const row = page.getByTestId('zone-row').nth(1)
+    const id = await row.getAttribute('data-station-id')
+    const box = (await row.boundingBox())!
+    const at = { x: box.x + box.width / 2, y: box.y + box.height / 2 }
+    const under = () =>
+      page.evaluate(
+        ({ x, y }) => document.elementFromPoint(x, y)?.closest<HTMLElement>('[data-station-id]')?.dataset.stationId,
+        at,
+      )
+    await page.mouse.move(at.x, at.y)
+    await page.mouse.down()
+    await page.mouse.up()
+    await expect.poll(under).not.toBe(id)
+    const slid = await under()
+    expect(slid).toBeTruthy()
+    // Chrome says what is under a still mouse a moment later
+    await page.waitForTimeout(500)
+    expect(await raised(page)).toEqual([id])
+
+    await page.mouse.move(at.x + 3, at.y)
+    expect(await raised(page)).toEqual([slid])
+  })
+
   test('a pin names its station, by the mouse and by the keyboard', async ({ page }) => {
     await gotoMap(page)
     await page.waitForTimeout(1000)
