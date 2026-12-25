@@ -136,3 +136,46 @@ test.describe('two favorites with old prices, one saved without its address', ()
       await expect(rows.filter({ hasText: '1.42' })).toHaveCount(removed ? 0 : 1)
     })
 })
+
+test.describe('a French favorite the map never goes to', () => {
+  const LYON = { lat: 45.764, lng: 4.8357 }
+  const favorite = (name: string) => ({ id: 'fr-69000001', name, init: 'LY', city: 'Lyon', ...LYON })
+
+  for (const saved of ['Station · Lyon', 'TotalEnergies · Lyon'])
+    test.describe(`saved as ${saved}`, () => {
+      test.use({ seed: { ...seed, brandDiscounts: { TotalEnergies: 10 }, favorites: [favorite(saved)] } })
+
+      test('shows its price first, and has its brand and its discount', async ({ page }) => {
+        let answer = () => {}
+        const late = new Promise<void>((resolve) => (answer = resolve))
+        let brandsAsked = 0
+        await page.route('**/brands-fr.json', async (r) => {
+          brandsAsked++
+          await late
+          await r.fulfill({ json: { v: 1, labels: ['TotalEnergies'], pois: [[LYON.lat, LYON.lng, 0]] } })
+        })
+        await page.route('**/proxy/fr/**', (r) =>
+          r.fulfill({
+            json: {
+              total_count: 1,
+              results: [
+                { id: '69000001', ville: 'Lyon', adresse: '1 rue du Test', geom: { lat: LYON.lat, lon: LYON.lng }, gazole_prix: '1.920' },
+              ],
+            },
+          }),
+        )
+        await page.goto('/favorites')
+        const row = page.getByTestId('favorite-row')
+        const brandless = saved.startsWith('Station')
+        await expect(row).toContainText(brandless ? '1.92' : '1.82')
+        await expect(row).toContainText(saved)
+        // The brands weigh 300 kB: not for a favorite that has its own
+        if (!brandless) await page.waitForTimeout(500)
+        await expect.poll(() => brandsAsked).toBe(brandless ? 1 : 0)
+
+        answer()
+        await expect(row).toContainText('TotalEnergies · Lyon')
+        await expect(row).toContainText('1.82')
+      })
+    })
+})

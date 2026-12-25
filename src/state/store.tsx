@@ -1421,10 +1421,23 @@ export function AppProvider({ children }: { children: ReactNode }) {
       groups.map(async (group) => {
         for (const id of group.ids) favRefreshAttempted.current.set(id, Date.now());
         const provider = getProviders(group.country).stations;
+        // The brands weigh more than the prices: asked for only when a favorite
+        // lacks its own, and the prices do not wait for them
+        const brandless = favoritesRef.current.some(
+          (f) => group.ids.includes(f.id) && isBrandless(f.name),
+        );
         try {
           let sourcedAt = Infinity;
+          const onUnbranded = (stations: Station[]) => {
+            sourcedAt = Date.now();
+            recordFavoritePrices(favoriteIds.current, stations, sourcedAt);
+            void show();
+          };
           const stations = provider.getStationsByIds
-            ? await provider.getStationsByIds(group.ids, { lowPriority: true })
+            ? await provider.getStationsByIds(group.ids, {
+                lowPriority: true,
+                ...(brandless ? { onUnbranded } : {}),
+              })
             : await provider.getStationsNear(group.center, group.radiusKm, {
                 lowPriority: true,
                 onFetchedAt: (at) => {
