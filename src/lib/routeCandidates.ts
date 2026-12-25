@@ -161,24 +161,14 @@ export function selectRouteCandidates(
   }
   const heldBackRank = (c: RouteCandidate) => (heldBack.has(c.station.id) ? 1 : 0);
 
-  const required = new Set(opts.requiredIds ?? []);
-
-  // Deduplicate near-identical stations (same ~110 m cell, same price). A stop
-  // the user pinned always wins its cell: dropping it in favour of the twin
-  // next door would report the pin back as unplannable, which it is not.
+  // Deduplicate near-identical stations (same ~110 m cell, same price)
+  const cellOf = (c: RouteCandidate) =>
+    `${c.station.lat.toFixed(DEDUPE_DECIMALS)},${c.station.lng.toFixed(DEDUPE_DECIMALS)},${c.priceMilli}`;
   const byCell = new Map<string, RouteCandidate>();
   for (const c of all) {
-    const key = `${c.station.lat.toFixed(DEDUPE_DECIMALS)},${c.station.lng.toFixed(DEDUPE_DECIMALS)},${c.priceMilli}`;
-    const cur = byCell.get(key);
-    if (cur && required.has(cur.station.id)) continue;
+    const cur = byCell.get(cellOf(c));
     const rank = cur ? heldBackRank(c) - heldBackRank(cur) : 0;
-    if (
-      !cur ||
-      required.has(c.station.id) ||
-      rank < 0 ||
-      (rank === 0 && c.station.id < cur.station.id)
-    )
-      byCell.set(key, c);
+    if (!cur || rank < 0 || (rank === 0 && c.station.id < cur.station.id)) byCell.set(cellOf(c), c);
   }
   // Route order up front: every step below then thins a deterministic list,
   // whatever order the corridor arrived in.
@@ -198,17 +188,7 @@ export function selectRouteCandidates(
   const picked = new Map<string, RouteCandidate>();
   const take = (c: RouteCandidate) => picked.set(c.station.id, c);
 
-  // 1. User-picked stops survive whenever they are priced and on the corridor —
-  //    but never past the cap: `maxCandidates` is what one matrix call can
-  //    measure, and overflowing it makes the PROVIDER reject the request, which
-  //    would degrade the whole plan to estimated legs. Pins beyond the cap are
-  //    dropped in route order, so the caller reports them as unplannable.
-  for (const c of deduped) {
-    if (picked.size >= opts.maxCandidates) break;
-    if (required.has(c.station.id)) take(c);
-  }
-
-  // 2. The first mandatory stopping window: with a low departure tank these
+  // 1. The first mandatory stopping window: with a low departure tank these
   //    are the only stations that can ever start a plan — keep the best
   //    reachable ones ahead of any bucket fill.
   const reachableFirst = deduped
@@ -219,7 +199,7 @@ export function selectRouteCandidates(
     take(c);
   }
 
-  // 3. Distance buckets along the route, filled round-robin: best value
+  // 2. Distance buckets along the route, filled round-robin: best value
   //    first, with each bucket's closest-to-route station promoted for the
   //    trips that want the least detour.
   const bucketCount = Math.max(1, Math.min(MAX_BUCKETS, Math.ceil(route.distanceKm / BUCKET_TARGET_KM)));
@@ -255,6 +235,29 @@ export function selectRouteCandidates(
       }
     }
     if (!added) break;
+  }
+
+  // 3. The stops the user picked, last: the set is the one the strategy plans
+  //    on without them, so a pick already in it leaves the plan and its road
+  //    legs as they are. Another takes the slot of its twin of the same cell,
+  //    else of the last station taken. Never past the cap: `maxCandidates` is
+  //    what one matrix call can measure, and overflowing it makes the PROVIDER
+  //    reject the request, which would degrade the whole plan to estimated
+  //    legs. Pins beyond it are dropped in route order, so the caller reports
+  //    them as unplannable.
+  const required = new Set(opts.requiredIds ?? []);
+  const pins = all
+    .filter((c) => required.has(c.station.id))
+    .sort(byRoute)
+    .slice(0, opts.maxCandidates);
+  const pinned = new Set(pins.map((c) => c.station.id));
+  for (const pin of pins) {
+    if (picked.has(pin.station.id)) continue;
+    const replaceable = [...picked.values()].filter((c) => !pinned.has(c.station.id));
+    const twin = replaceable.find((c) => cellOf(c) === cellOf(pin));
+    const out = twin ?? (picked.size >= opts.maxCandidates ? replaceable[replaceable.length - 1] : undefined);
+    if (out) picked.delete(out.station.id);
+    take(pin);
   }
 
   return [...picked.values()].sort(byRoute);

@@ -2275,6 +2275,79 @@ describe('selectRouteAnalysis', () => {
       }
     })
 
+    describe('a station added', () => {
+      // Cheaper and cheaper: four stops, where one or two would do. A dearer
+      // pump 30 km before each.
+      const stops = [150, 370, 590, 810]
+      const road = stops.flatMap((km, i) => [
+        corridorStation(`stop-${i}`, 1.7 - i / 10, km),
+        corridorStation(`other-${i}`, 1.75, km - 30),
+      ])
+      const planWith = (picks: string[], stations = road, over: Partial<AppStore> = {}) =>
+        selectRouteAnalysis(
+          trip(stations, {
+            plannedStops: Object.fromEntries(picks.map((id) => [id, true])),
+            ...over,
+          }),
+        )
+      const ids = (a: ReturnType<typeof selectRouteAnalysis>) => a.planStops.map((p) => p.station.id)
+
+      it('takes the place of the nearest stop, and leaves the others', () => {
+        const advised = ['stop-0', 'stop-1', 'stop-2', 'stop-3']
+        expect(ids(planWith([]))).toEqual(advised)
+        for (let i = 0; i < 4; i++) {
+          const a = planWith([`other-${i}`])
+          expect(ids(a)).toEqual(advised.map((id, k) => (k === i ? `other-${i}` : id)))
+          expect(a.planStops.map((p) => p.role)).toEqual(
+            advised.map((_, k) => (k === i ? 'picked' : 'advised')),
+          )
+        }
+      })
+
+      it('leaves a stop that is picked too, and takes the next one', () => {
+        expect(ids(planWith(['other-1', 'other-2']))).toEqual(['stop-0', 'other-1', 'other-2', 'stop-3'])
+        expect(ids(planWith(['stop-1', 'other-2']))).toEqual(['stop-0', 'stop-1', 'other-2', 'stop-3'])
+        // Nothing left to replace but the stop picked beside it
+        const both = ids(planWith(['stop-0', 'other-0']))
+        expect(both).toEqual(expect.arrayContaining(['stop-0', 'other-0']))
+      })
+
+      it('drops a stop left with nothing to buy', () => {
+        // Too far off the road to be advised, but a full tank there arrives,
+        // for less than at the last stop
+        const aside = corridorStation('aside', 1.35, 580, 15)
+        expect(ids(planWith([], [...road, aside]))).toEqual(['stop-0', 'stop-1', 'stop-2', 'stop-3'])
+        expect(ids(planWith(['aside'], [...road, aside]))).toEqual(['stop-0', 'stop-1', 'aside'])
+      })
+
+      it('that can replace none asks for the fewest others', () => {
+        const near = corridorStation('near', 1.9, 5)
+        const a = planWith(['near'], [...road, near])
+        expect(ids(a)[0]).toBe('near')
+        expect(a.planStops[0].role).toBe('picked')
+        expect(a.plan?.status).toBe('planned')
+      })
+
+      it('does not keep a stop that it makes the trip reach closed', () => {
+        const leave = new Date(2026, 11, 23, 6, 0).getTime()
+        const aside = corridorStation('aside', 1.75, 130, 5)
+        const minute = planWith([]).planStops[1].stop.arrivalAtMinute
+        const planClosing = (inMinutes: number, ...picks: string[]) => {
+          const ranges = [{ open: 0, close: Math.round(6 * 60 + minute + inMinutes) }]
+          const hours = {
+            auto24: false,
+            days: Object.fromEntries([1, 2, 3, 4, 5, 6, 7].map((d) => [d, { closed: false, ranges }])),
+          }
+          const stations = [...road, aside].map((s) => (s.id === 'stop-1' ? { ...s, hours } : s))
+          return ids(planWith(picks, stations, { hoursAt: leave }))
+        }
+        expect(planClosing(3)).toContain('stop-1')
+        expect(planClosing(120, 'aside')).toEqual(['aside', 'stop-1', 'stop-2', 'stop-3'])
+        expect(planClosing(3, 'aside')).toContain('aside')
+        expect(planClosing(3, 'aside')).not.toContain('stop-1')
+      })
+    })
+
     it('gives the rows of a stop that nothing can replace to the others', () => {
       // Too far on for the tank of the departure, too far back to arrive
       const between = corridorStation('between', 1.95, 300)

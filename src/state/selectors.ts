@@ -1307,9 +1307,11 @@ const selectPlanLegs = cachedOnPlan((app): PlanLegs | null => {
  * the store only assembles immutable inputs, the algorithm lives outside it.
  * Null until the corridor has ever answered for a standing route — a plan over
  * stations that were never fetched would be an invention, not a computation.
- * User-picked stops (plannedStops) are constrained INTO the plan. Once one of
- * them is not a stop the strategy advises, the stops the user did not pick stand
- * only when the trip needs them. The picks the optimizer cannot place (no price
+ * User-picked stops (plannedStops) are constrained INTO the plan. One that the
+ * strategy does not advise takes the place of one stop of its plan and leaves
+ * the others (`swappedPlan`). Where it cannot, or where that plan has a single
+ * stop, the stops the user did not pick stand only when the trip needs them.
+ * The picks the optimizer cannot place (no price
  * for the fuel, off the corridor) surface in
  * `selectRouteAnalysis().invalidPlannedStopIds` instead of being ignored.
  * A station closed when the trip gets there, or whose price is outdated, is a
@@ -1473,7 +1475,8 @@ const selectRoutePlanFor = cachedOnPlan((app, strategy: RouteMode, scope: PlanSc
     // Keeping stops the strategy advises on its own leaves its plan as it is
     const free = selectRoutePlanFor(app, strategy, 'free');
     const advised = new Set(free?.stops.map((s) => s.stationId));
-    return picks.every((id) => advised.has(id)) ? free : selectRoutePlanFor(app, strategy, 'fewest');
+    if (picks.every((id) => advised.has(id))) return free;
+    return (free && swappedPlan(app, strategy, free, picks)) ?? selectRoutePlanFor(app, strategy, 'fewest');
   }
   const required = scope === 'fewest' ? picks : [];
   const plan = planTrip(app, optimizerInput(app, strategy, required)!);
@@ -1481,6 +1484,56 @@ const selectRoutePlanFor = cachedOnPlan((app, strategy: RouteMode, scope: PlanSc
   const furthestReachableKm = placeAtDrivenKm(route, plan.diagnostics.furthestReachableKm);
   return { ...plan, diagnostics: { ...plan.diagnostics, furthestReachableKm } };
 });
+
+/**
+ * The plan of the strategy with each pick it does not advise in the place of
+ * one stop, the nearest it can replace, and the others kept. Null when a pick
+ * can replace none, when the trip then takes more stops, or when a stop that
+ * was open is reached closed.
+ */
+function swappedPlan(
+  app: PlanInputs,
+  strategy: RouteMode,
+  free: TripPlan,
+  picks: readonly string[],
+): TripPlan | null {
+  const legs = selectPlanLegs(app);
+  if (!legs || free.status !== 'planned' || free.stops.length < 2) return null;
+  const stationById = new Map(selectPlanCandidates(app).map((c) => [c.station.id, c.station] as const));
+  const ids = free.stops.map((s) => s.stationId);
+  const added = picks
+    .filter((id) => !ids.includes(id))
+    .map((id) => stationById.get(id)!)
+    .sort((a, b) => a.kmAlong - b.kmAlong);
+  for (const station of added) {
+    const canReplace = stopReplacement(app, free, legs, ids);
+    const away = (k: number) => Math.abs(stationById.get(ids[k])!.kmAlong - station.kmAlong);
+    const [nearest] = ids
+      .map((_, k) => k)
+      .filter((k) => !picks.includes(ids[k]) && canReplace(station, k))
+      .sort((a, b) => away(a) - away(b));
+    if (nearest == null) return null;
+    ids[nearest] = station.id;
+  }
+  const solve = (required: string[]): TripPlan => {
+    const found = planTrip(app, optimizerInput(app, strategy, required)!);
+    // Kept, but with nothing left to buy there: the trip drives past it
+    const idle = found.stops
+      .filter((s) => s.purchasedLitres === 0 && !picks.includes(s.stationId))
+      .map((s) => s.stationId);
+    return idle.length ? solve(required.filter((id) => !idle.includes(id))) : found;
+  };
+  const plan = solve(ids);
+  if (plan.status !== 'planned' || plan.stops.length > free.stops.length) return null;
+  if ((plan.nextFillKm == null) !== (free.nextFillKm == null)) return null;
+  const heldBack = (p: TripPlan) =>
+    p.stops
+      .filter((s) => !picks.includes(s.stationId))
+      .filter((s) => heldBackAt(stationById.get(s.stationId)!, app.fuel, app, s.arrivalAtMinute))
+      .map((s) => s.stationId);
+  const before = heldBack(free);
+  return heldBack(plan).every((id) => before.includes(id)) ? plan : null;
+}
 
 /** The picked stops the optimizer can place */
 function plannablePicks(app: PlanInputs): string[] {
@@ -1770,19 +1823,21 @@ function dealToStops(
 }
 
 /**
- * Whether a candidate can take the place of a stop of the plan, the others
+ * Whether a candidate can take the place of one of these stops, the others
  * kept: reached from the stop before it with a full tank, or from the
  * departure with its level, and from there on to the next stop or the arrival.
  */
 function stopReplacement(
   app: PlanInputs,
+  /** Where the trip ends: the arrival, or the last price */
   plan: TripPlan,
   legs: PlanLegs,
+  stopIds: readonly string[],
 ): (station: RouteStation, stop: number) => boolean {
   const route = app.routeState.route!;
   const candidates = selectPlanCandidates(app);
   const indexById = new Map(candidates.map((c, i) => [c.station.id, i] as const));
-  const at = plan.stops.map((s) => indexById.get(s.stationId)!);
+  const at = stopIds.map((id) => indexById.get(id)!);
   const kmAt = (i: number | undefined) => (i == null ? null : candidates[i].station.kmAlong);
   const factor = routeConsumptionFactor(route);
   const litres = (km: number) => litresForKm(km, app.consumption) * factor;
@@ -2004,7 +2059,12 @@ export function selectRouteAnalysis(app: AppStore): RouteAnalysis {
   const rows = Math.max(MAX_ALTERNATIVES, planStops.length);
   const dealt =
     plan && legs && planStops.length > 1
-      ? dealToStops(ranked, planStops.length, rows, stopReplacement(app, plan, legs))
+      ? dealToStops(
+          ranked,
+          planStops.length,
+          rows,
+          stopReplacement(app, plan, legs, plan.stops.map((s) => s.stationId)),
+        )
       : [];
   const alternatives = spreadAlongRoute(ranked, rows, dealt).sort((a, b) => a.kmAlong - b.kmAlong);
   const offeredIds = new Set(alternatives.map((s) => s.id));
