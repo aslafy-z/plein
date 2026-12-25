@@ -17,13 +17,18 @@ import {
   CROW_ROAD_FACTOR,
   VALUE_OF_TIME_CENTS_PER_MIN,
   effectiveLiterPrice,
+  legIsFeasible,
+  litresForKm,
+  priceMilliPerLitre,
   speedConsumptionFactor,
   usableRangeKm,
 } from '../lib/fuelEconomics';
+import { atSea, drivenKm, drivingSpeedKmh, placeAtDrivenKm, planPositionKm } from '../lib/crossings';
 import {
   estimatePlanLegs,
   matrixPlanLegs,
   selectRouteCandidates,
+  withoutFerries,
   type PlanLegs,
   type RouteCandidate,
 } from '../lib/routeCandidates';
@@ -37,6 +42,7 @@ import {
   type TravelLeg,
 } from '../lib/routeOptimizer';
 import { travelMatrixKey, type RouteState } from './routePipeline';
+import { ARRIVAL_STRETCH_KM, fullTankSavingCents } from '../lib/fullTank';
 import { fuelOutage, isLiveOutage } from '../lib/outages';
 import { distinctNames } from '../lib/stationNames';
 import { isOldPrice, isOutdatedPrice } from '../lib/priceAge';
@@ -1092,19 +1098,25 @@ export function selectZoneHasList(app: AppStore): boolean {
 }
 
 const routeConsumptionFactor = (route: Route): number =>
-  speedConsumptionFactor(route.durationMin > 0 ? (route.distanceKm / route.durationMin) * 60 : 0);
+  speedConsumptionFactor(drivingSpeedKmh(route));
 
 /**
- * How far the tank goes before its reserve, in km rounded to ten. It is both
- * the range said at the departure and the place of the "you must stop" line.
+ * How far the tank goes before its reserve, in km rounded to ten.
  * Scaled by the standing route's motorway factor like the optimizer's reach,
  * or the line sits past the point where the plan says the car runs dry.
  */
-export function selectRangeLimitKm(app: AppStore): number {
+export function selectRangeKm(app: AppStore): number {
   const route = app.routeState.route;
   const factor = route ? routeConsumptionFactor(route) : 1;
   const startFuel = (app.tank * app.startTankPct) / 100;
   return Math.round(usableRangeKm(startFuel, app.consumption) / factor / 10) * 10;
+}
+
+/** Where on the trip the tank runs to its reserve: the "you must stop" line */
+export function selectRangeLimitKm(app: AppStore): number {
+  const route = app.routeState.route;
+  const range = selectRangeKm(app);
+  return route ? Math.round(placeAtDrivenKm(route, range)) : range;
 }
 
 /** Arrival narrative of the ribbon's last row, as data */
@@ -1160,9 +1172,11 @@ export function planCandidatesFor(
     maxCandidates: cap,
     // Scaled like the optimizer's legs (motorway pace burns more), or the
     // window keeps stations the departure fuel cannot actually reach.
-    firstWindowKm:
+    firstWindowKm: placeAtDrivenKm(
+      route,
       usableRangeKm((vehicle.tank * vehicle.startTankPct) / 100, vehicle.consumption) /
-      speedConsumptionFactor(route.durationMin > 0 ? (route.distanceKm / route.durationMin) * 60 : 0),
+        routeConsumptionFactor(route),
+    ),
     requiredIds: Object.keys(plannedStops).filter((id) => plannedStops[id]),
     isHeldBackAt: (s, minute) => heldBackAt(s, fuel, clock, minute),
   });
@@ -1258,10 +1272,10 @@ const selectPlanLegs = cachedOnPlan((app): PlanLegs | null => {
     );
     if (key === routeState.matrixKey) {
       const legs = matrixPlanLegs(routeState.matrixCells, candidates, route);
-      if (legs) return legs;
+      if (legs) return withoutFerries(legs, candidates, route);
     }
   }
-  return estimatePlanLegs(route, candidates);
+  return withoutFerries(estimatePlanLegs(route, candidates), candidates, route);
 });
 
 /**
@@ -1300,8 +1314,8 @@ export const selectPriceEdges = cachedOnPlan((app): PriceEdges => {
   const first = Math.min(...kms);
   const last = Math.max(...kms);
   return {
-    fromKm: first > NO_PRICES_KM ? first : null,
-    toKm: route.distanceKm - last > NO_PRICES_KM ? last : null,
+    fromKm: drivenKm(route, 0, first) > NO_PRICES_KM ? first : null,
+    toKm: drivenKm(route, last, route.distanceKm) > NO_PRICES_KM ? last : null,
   };
 });
 
@@ -1338,11 +1352,14 @@ function planToLastPrice(
   // timed at the average speed of the trip, which can be more than a station
   // needs to the destination: all of them lose the same, so that what sets
   // them apart stays exact.
-  const past = 1 - endKm / route.distanceKm;
-  const cut = (of: keyof TravelLeg) =>
-    Math.min(input.direct[of] * past, ...input.destinationLegs.flatMap((leg) => (leg ? [leg[of]] : [])));
-  const cutKm = cut('distanceKm');
-  const cutMin = cut('durationMin');
+  const past = 1 - endKm / drivenKm(route, 0, route.distanceKm);
+  const lastKm = placeAtDrivenKm(route, endKm);
+  const ferryAfter = atSea(route, lastKm, route.distanceKm).min;
+  const ferryMin = input.ferryMin ?? 0;
+  const cut = (of: keyof TravelLeg, km: number) =>
+    Math.min(km, ...input.destinationLegs.flatMap((leg) => (leg ? [leg[of]] : [])));
+  const cutKm = cut('distanceKm', input.direct.distanceKm * past);
+  const cutMin = cut('durationMin', (input.direct.durationMin - ferryMin) * past + ferryAfter);
   const upToEnd = (leg: TravelLeg): TravelLeg => ({
     distanceKm: leg.distanceKm - cutKm,
     durationMin: leg.durationMin - cutMin,
@@ -1351,12 +1368,13 @@ function planToLastPrice(
     ...input,
     direct: upToEnd(input.direct),
     destinationLegs: input.destinationLegs.map((leg) => leg && upToEnd(leg)),
+    ferryMin: ferryMin - ferryAfter,
     minDestinationFuelLitres: app.tank * LEAVE_PRICES_WITH,
   });
   if (plan.status === 'infeasible') return null;
   const reachKm =
     usableRangeKm(plan.destinationFuelLitres, app.consumption) / routeConsumptionFactor(route);
-  const nextFillKm = Math.floor((endKm + reachKm) / 10) * 10;
+  const nextFillKm = Math.round(placeAtDrivenKm(route, Math.floor((endKm + reachKm) / 10) * 10));
   return nextFillKm < route.distanceKm ? { ...plan, nextFillKm } : null;
 }
 
@@ -1392,7 +1410,10 @@ const selectRoutePlanFor = cachedOnPlan((app, strategy: RouteMode, scope: PlanSc
   const input = optimizerInput(app, strategy, required)!;
   const plan = solve(input);
   if (plan.status !== 'infeasible' || plan.diagnostics?.arrivalFloorUnmet) return plan;
-  return planToLastPrice(app, input, solve) ?? plan;
+  const upToPrices = planToLastPrice(app, input, solve);
+  if (upToPrices || !plan.diagnostics) return upToPrices ?? plan;
+  const furthestReachableKm = placeAtDrivenKm(route, plan.diagnostics.furthestReachableKm);
+  return { ...plan, diagnostics: { ...plan.diagnostics, furthestReachableKm } };
 });
 
 /** The picked stops the optimizer can place */
@@ -1407,18 +1428,20 @@ function optimizerInput(
   strategy: RouteMode,
   requiredStationIds: string[],
 ): OptimizerInput | null {
+  const { route } = app.routeState;
   const legs = selectPlanLegs(app);
-  if (!legs) return null;
+  if (!legs || !route) return null;
   return {
     stations: selectPlanCandidates(app).map((c) => ({
       id: c.station.id,
-      positionKm: c.projectionKm,
+      positionKm: planPositionKm(route, c.projectionKm),
       priceMilli: c.priceMilli,
     })),
     direct: legs.direct,
     originLegs: legs.origin,
     destinationLegs: legs.destination,
     stationLegs: legs.between,
+    ferryMin: atSea(route, 0, route.distanceKm).min,
     tankLitres: app.tank,
     consumptionLitresPer100Km: app.consumption,
     startFuelLitres: (app.tank * app.startTankPct) / 100,
@@ -1519,6 +1542,16 @@ export interface PlanStopView {
   station: RouteStation;
   stop: PlannedFuelStop;
   role: PlanStopRole;
+  /** What the tank still takes after what the plan buys there */
+  fill: { litres: number; costCents: number };
+  /** Cents a full tank there saves on the price of the arrival, when worth saying */
+  fullTankSavingCents: number | null;
+}
+
+/** A station where a trip without a stop would do well to fill up */
+export interface FullTankTip {
+  station: RouteStation;
+  savingCents: number;
 }
 
 export interface RouteAnalysis {
@@ -1527,6 +1560,8 @@ export interface RouteAnalysis {
   priceEdges: PriceEdges;
   /** Plan stops in driving order, resolved to their stations */
   planStops: PlanStopView[];
+  /** For a trip that needs no stop: the one a full tank saves the most at */
+  fullTankTip: FullTankTip | null;
   /** Best candidates OUTSIDE the plan, km order — browsing, never « the » plan */
   alternatives: RouteStation[];
   /**
@@ -1535,7 +1570,10 @@ export interface RouteAnalysis {
    * to open and to add.
    */
   otherCandidates: RouteStation[];
+  /** Place of the trip where the departure tank runs to its reserve */
   limitKm: number;
+  /** What that tank can drive; a ferry of the trip puts `limitKm` further */
+  rangeKm: number;
   /** The departure tank runs dry before the arrival */
   showLimit: boolean;
   arrival: ArrivalEstimate | null;
@@ -1667,6 +1705,50 @@ function alternativeScore(
   return effective * app.tank + (VALUE_OF_TIME_CENTS_PER_MIN / 100) * detour.min;
 }
 
+/** The cheapest price near the arrival, that of no station held back. Null
+    without one: past the last price, nothing can be compared. */
+const selectArrivalPriceMilli = cachedOnPlan((app): number | null => {
+  const { route, stations } = app.routeState;
+  if (!route) return null;
+  let lowest: number | null = null;
+  for (const s of stations) {
+    if (s.kmAlong < route.distanceKm - ARRIVAL_STRETCH_KM) continue;
+    const price = effectivePrice(s, app.fuel);
+    if (!price || heldBackAt(s, app.fuel, app, route.durationMin)) continue;
+    const milli = priceMilliPerLitre(price.value);
+    if (lowest == null || milli < lowest) lowest = milli;
+  }
+  return lowest;
+});
+
+/** `RouteAnalysis.fullTankTip` */
+const selectFullTankTip = cachedOnPlan((app): FullTankTip | null => {
+  const { route } = app.routeState;
+  const legs = selectPlanLegs(app);
+  const arrivalMilli = selectArrivalPriceMilli(app);
+  if (!route || !legs || arrivalMilli == null) return null;
+  const startLitres = (app.tank * app.startTankPct) / 100;
+  let best: (FullTankTip & { netCents: number }) | null = null;
+  selectPlanCandidates(app).forEach((c, i) => {
+    const there = legs.origin[i];
+    const detour = alternativeDetour(legs, i);
+    if (!there || !detour || heldBackAt(c.station, app.fuel, app, there.durationMin)) return;
+    const burnt = litresForKm(there.distanceKm, app.consumption) * routeConsumptionFactor(route);
+    // Out of reach without a stop before it
+    if (!legIsFeasible(startLitres, burnt)) return;
+    const savingCents = fullTankSavingCents({
+      roomLitres: app.tank - startLitres + burnt,
+      priceMilli: c.priceMilli,
+      arrivalMilli,
+      extraStopMin: detour.min,
+    });
+    if (savingCents == null) return;
+    const netCents = savingCents - detour.min * VALUE_OF_TIME_CENTS_PER_MIN;
+    if (!best || netCents > best.netCents) best = { station: c.station, savingCents, netCents };
+  });
+  return best;
+});
+
 /** The role of each stop of the plan. A stop the user did not pick is needed
     only when no plan through the picked ones has fewer of these: beside a
     picked stop the strategy advises as well, the other one may only be cheaper. */
@@ -1691,9 +1773,22 @@ export function selectRouteAnalysis(app: AppStore): RouteAnalysis {
   const planStops: PlanStopView[] = [];
   if (plan) {
     const roleOf = planStopRoles(app, plan);
+    const arrivalMilli = selectArrivalPriceMilli(app);
     for (const stop of plan.stops) {
       const station = byId.get(stop.stationId);
-      if (station) planStops.push({ station, stop, role: roleOf(station.id) });
+      if (!station) continue;
+      const litres = Math.max(0, app.tank - stop.departureFuelLitres);
+      const heldBack = heldBackAt(station, app.fuel, app, stop.arrivalAtMinute);
+      planStops.push({
+        station,
+        stop,
+        role: roleOf(station.id),
+        fill: { litres, costCents: Math.round((litres * stop.priceMilli) / 10) },
+        fullTankSavingCents:
+          arrivalMilli == null || heldBack
+            ? null
+            : fullTankSavingCents({ roomLitres: litres, priceMilli: stop.priceMilli, arrivalMilli }),
+      });
     }
   }
   const planIds = new Set(plan?.stops.map((s) => s.stationId) ?? []);
@@ -1805,10 +1900,12 @@ export function selectRouteAnalysis(app: AppStore): RouteAnalysis {
     plan,
     priceEdges: selectPriceEdges(app),
     planStops,
+    fullTankTip: plan?.status === 'direct' ? selectFullTankTip(app) : null,
     names,
     alternatives,
     otherCandidates,
     limitKm,
+    rangeKm: selectRangeKm(app),
     showLimit,
     arrival,
     leaveWithPct:

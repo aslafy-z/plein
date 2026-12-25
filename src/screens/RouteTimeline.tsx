@@ -26,7 +26,8 @@ import { useIsDesktop } from '../lib/layout';
 import Chip from '../components/Chip';
 import PriceNote from '../components/PriceNote';
 import { m } from '../paraglide/messages.js';
-import { type RouteStation } from '../data/types';
+import type { Crossing, RouteStation } from '../data/types';
+import { atSea } from '../lib/crossings';
 import type { InfeasibleDiagnostics } from '../lib/routeOptimizer';
 import { isOldPrice } from '../lib/priceAge';
 import FuelButton, { tripFuelStyle } from '../components/FuelButton';
@@ -51,6 +52,7 @@ import {
   effectiveFuel,
   effectivePrice,
   type ArrivalEstimate,
+  type FullTankTip,
   type PlanStopView,
   type RouteMode,
   type RouteState,
@@ -76,6 +78,27 @@ export const detourLabel = (detourMin: number) =>
 
 /** Litres with locale decimals — one digit under 10 L, whole litres above */
 export const litresLabel = (litres: number) => fmtDecimal(litres, litres < 10 ? 1 : 0);
+
+const eurosLabel = (cents: number) => fmtDecimal(cents / 100, 0);
+
+/** « Fill up at KM 4: ≈ 10 € less than at the arrival » */
+export const fullTankTipLabel = ({ station, savingCents }: FullTankTip) =>
+  m.ribbon_full_tank_at({ km: Math.round(station.kmAlong), euros: eurosLabel(savingCents) });
+
+/** Under this, the tank is full */
+const FULL_WITHIN_LITRES = 1;
+
+/** What there is to buy where the plan buys nothing */
+const fillLabel = ({ fill }: PlanStopView) =>
+  fill.litres < FULL_WITHIN_LITRES
+    ? m.ribbon_plan_buy_none()
+    : m.ribbon_fill({ litres: litresLabel(fill.litres), cost: fmtPrice(fill.costCents / 100) });
+
+/** The same, without the cost */
+export const fillShortLabel = ({ fill }: PlanStopView) =>
+  fill.litres < FULL_WITHIN_LITRES
+    ? m.ribbon_plan_buy_none()
+    : m.ribbon_fill_short({ litres: litresLabel(fill.litres) });
 
 /** « No prices after KM 25 », and where the next fill has to come before when
     the plan ends there. Null for a trip whose arrival has prices. */
@@ -350,7 +373,7 @@ export function RouteAwaited() {
       />
       {departureNode(
         routeFromLabel(app),
-        m.ribbon_departure_tank({ percent: app.startTankPct, km: analysis.limitKm }),
+        m.ribbon_departure_tank({ percent: app.startTankPct, km: analysis.rangeKm }),
       )}
       {[0, 1, 2].map((i) => skeletonNode(i, !desktop))}
       {arrivalNode(routeToLabel(app), '')}
@@ -380,6 +403,32 @@ const limitMarker = (limitKm: number, ref?: Ref<HTMLDivElement>) => (
     <div style={{ fontSize: TYPE.fact, color: C.warn, fontWeight: 700 }}>
       {m.ribbon_autonomy_limit({ km: limitKm })}
     </div>
+  </div>
+);
+
+/** A ferry of the trip, at its place on the line, which is dashed along it */
+const crossingNode = (c: Crossing) => (
+  <div
+    key={`ferry-${c.fromKm}`}
+    data-testid="crossing"
+    style={{ position: 'relative', padding: '4px 0 18px', fontSize: TYPE.fact, color: C.mut }}
+  >
+    <div
+      aria-hidden="true"
+      style={{
+        position: 'absolute',
+        left: -19,
+        top: 0,
+        bottom: 8,
+        width: 4,
+        background: `repeating-linear-gradient(${C.bg} 0 5px, transparent 5px 10px)`,
+      }}
+    />
+    {m.ribbon_crossing({
+      from: Math.round(c.fromKm),
+      to: Math.round(c.toKm),
+      duration: durationLabel(c.durationMin),
+    })}
   </div>
 );
 
@@ -570,7 +619,7 @@ export default function RouteTimeline() {
                       litres: litresLabel(view.stop.purchasedLitres),
                       cost: fmtPrice(view.stop.purchaseCostCents / 100),
                     })
-                  : m.ribbon_plan_buy_none()}
+                  : fillLabel(view)}
               </div>
               {isOld(st) && <OldPriceAge ago={agoLabel(effectivePrice(st, fuel)?.updatedAt)} />}
               {hoursLine(st)}
@@ -594,6 +643,14 @@ export default function RouteTimeline() {
               )}
             </div>
           </button>
+          {view.fullTankSavingCents != null && (
+            <div
+              data-testid="stop-full-tank"
+              style={{ fontSize: TYPE.fact, fontWeight: 700, color: C.accent, marginTop: 6 }}
+            >
+              {m.ribbon_full_tank({ euros: eurosLabel(view.fullTankSavingCents) })}
+            </div>
+          )}
           {/* « Go there » is the station alone — a secondary action now
               that « Start the trip » (the sheet's CTA) hands over the whole
               itinerary, this stop included */}
@@ -741,6 +798,8 @@ export default function RouteTimeline() {
       node: pricesNode(m.ribbon_prices_from({ km: Math.round(fromKm) })),
     });
   }
+  // After the station of the port it leaves
+  for (const c of route.crossings ?? []) onLine.push({ km: c.fromKm, rank: 4, node: crossingNode(c) });
   onLine.sort((a, b) => a.km - b.km || a.rank - b.rank);
 
   // Measured once laid out; the proportional split only stands in for the
@@ -805,6 +864,9 @@ export default function RouteTimeline() {
         ? m.ribbon_trip_cost_left({ ...purchase, left })
         : m.ribbon_trip_cost(purchase);
 
+  const ferryKm = Math.round(atSea(route, 0, route.distanceKm).km);
+  const ferryLine = ferryKm > 0 && m.ribbon_ferry_part({ km: ferryKm });
+
   return (
     <div style={{ padding: '4px 0 20px' }}>
       {/* Header */}
@@ -825,8 +887,11 @@ export default function RouteTimeline() {
                 </span>
                 <FuelButton style={tripFuelStyle} />
               </div>
-              {costLine && (
-                <div style={{ fontSize: TYPE.fact, color: C.mut, marginTop: 3 }}>{costLine}</div>
+              {(ferryLine || costLine) && (
+                <DottedLine style={{ fontSize: TYPE.fact, color: C.mut, marginTop: 3 }}>
+                  {ferryLine}
+                  {costLine}
+                </DottedLine>
               )}
             </div>
             {pills}
@@ -856,6 +921,7 @@ export default function RouteTimeline() {
                 km: Math.round(route.distanceKm),
                 duration: durationLabel(route.durationMin),
               })}
+              {ferryLine}
               <FuelButton style={tripFuelStyle} />
               {m.ribbon_tank({ tank })}
               {costLine}
@@ -958,7 +1024,7 @@ export default function RouteTimeline() {
         {/* Departure */}
         {departureNode(
           fromLabel,
-          m.ribbon_departure_tank({ percent: app.startTankPct, km: analysis.limitKm }),
+          m.ribbon_departure_tank({ percent: app.startTankPct, km: analysis.rangeKm }),
         )}
 
         {/* The plan — placeholders while the corridor runs, retry when it
@@ -1019,6 +1085,30 @@ export default function RouteTimeline() {
                         litres: litresLabel(analysis.destinationFuelLitres),
                       })}
                     </div>
+                  )}
+                  {analysis.fullTankTip && (
+                    <button
+                      className="reach"
+                      data-testid="full-tank-tip"
+                      onClick={() => app.togglePlannedStop(analysis.fullTankTip!.station.id)}
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 8,
+                        width: '100%',
+                        marginTop: 8,
+                        fontSize: TYPE.fact,
+                        fontWeight: 700,
+                        color: C.accent,
+                        textAlign: 'left',
+                        cursor: 'pointer',
+                      }}
+                    >
+                      <span style={{ flex: 1 }}>{fullTankTipLabel(analysis.fullTankTip)}</span>
+                      <span aria-hidden style={{ fontSize: TYPE.name, fontWeight: 800 }}>
+                        +
+                      </span>
+                    </button>
                   )}
                 </div>
               </div>

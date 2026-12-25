@@ -54,6 +54,27 @@ const candidatesFor = (
   opts: Parameters<typeof selectRouteCandidates>[3],
 ) => selectRouteCandidates(route, projectCorridor(route, stations), dieselPrice, opts)
 
+describe('projectCorridor along a ferry', () => {
+  // 300 km north, at sea from 100 to 250
+  const route: Route = { ...northRoute(300), crossings: [{ fromKm: 100, toKm: 250, durationMin: 400 }] }
+  const placed = (alongKm: number, offKm = 0) => projectCorridor(route, [station('x', alongKm, 1.7, offKm)])[0]
+
+  it('places a station of a port at that port', () => {
+    expect(placed(103, 1).kmAlong).toBeCloseTo(100, 1)
+    expect(placed(103, 1).offRouteKm).toBeCloseTo(Math.hypot(3, 1), 1)
+    expect(placed(248).kmAlong).toBeCloseTo(250, 1)
+  })
+
+  it('leaves out a coast the boat only passes by', () => {
+    expect(placed(180, 3)).toBeUndefined()
+  })
+
+  it('leaves the stations of the road where they are', () => {
+    expect(placed(60, 2).kmAlong).toBeCloseTo(60, 0)
+    expect(placed(280).kmAlong).toBeCloseTo(280, 0)
+  })
+})
+
 describe('selectRouteCandidates', () => {
   it('does not let closed stations take the places of open ones', () => {
     const route = northRoute(200)

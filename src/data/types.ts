@@ -331,10 +331,20 @@ export interface GeocodeProvider {
   search(query: string, opts?: GeocodeSearchOptions): Promise<GeocodeResult[]>;
 }
 
+/** A stretch of a route made on a ferry */
+export interface Crossing {
+  fromKm: number;
+  toKm: number;
+  durationMin: number;
+}
+
 export interface Route {
+  /** Ferries included, as in `durationMin` */
   distanceKm: number;
   durationMin: number;
   polyline: GeoPoint[];
+  /** In driving order; absent when there is none, or none is known */
+  crossings?: Crossing[];
 }
 
 export type VehicleId = 'car' | 'motorcycle';

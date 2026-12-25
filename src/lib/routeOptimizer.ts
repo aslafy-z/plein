@@ -106,6 +106,9 @@ export interface OptimizerInput {
    * « Tank on arrival » floor. Absent or 0: only the per-leg reserve applies.
    */
   minDestinationFuelLitres?: number;
+  /** Minutes of `direct` on a ferry. Every leg counts driven kilometres only,
+      and all of its minutes. */
+  ferryMin?: number;
   strategy: RouteStrategy;
   /**
    * Stations the plan MUST stop at (user-picked), by id. With one, any other
@@ -371,8 +374,8 @@ export function planRoute(input: OptimizerInput): RoutePlan {
   // leg mixing fast cruise with slow station access averages below cruise
   // speed, and a per-leg factor would under-charge exactly the legs that
   // detour — rewarding detours with cheaper fuel physics.
-  const directSpeedKmh =
-    input.direct.durationMin > 0 ? (input.direct.distanceKm / input.direct.durationMin) * 60 : 0;
+  const drivingMin = input.direct.durationMin - (input.ferryMin ?? 0);
+  const directSpeedKmh = drivingMin > 0 ? (input.direct.distanceKm / drivingMin) * 60 : 0;
   const consFactor = speedConsumptionFactor(directSpeedKmh);
   const legLitres = (leg: TravelLeg): number => litresForKm(leg.distanceKm, cons) * consFactor;
 

@@ -57,6 +57,8 @@ import RouteTimeline, {
   RouteAwaited,
   infeasibleTitle,
   pricesEndLabel,
+  fillShortLabel,
+  fullTankTipLabel,
   litresLabel,
   stageSentence,
   detourLabel,
@@ -641,7 +643,7 @@ function RouteLead({
                 ) : first.stop.purchasedLitres > 0 ? (
                   m.ribbon_litres_short({ litres: litresLabel(first.stop.purchasedLitres) })
                 ) : (
-                  m.ribbon_plan_buy_none()
+                  fillShortLabel(first)
                 )}
               </div>
             </div>
@@ -691,7 +693,7 @@ function RouteLead({
               marginTop: 2,
             }}
           >
-            {infeasible ? infeasibleTitle(plan.diagnostics, app.arrivalTankPct, app.routeState.corridorMissing, analysis.blockingStop, analysis.priceEdges.fromKm) : ((plan.nextFillKm != null && pricesEndLabel(analysis)) || m.ribbon_no_stop_needed())}
+            {infeasible ? infeasibleTitle(plan.diagnostics, app.arrivalTankPct, app.routeState.corridorMissing, analysis.blockingStop, analysis.priceEdges.fromKm) : ((plan.nextFillKm != null && pricesEndLabel(analysis)) || (analysis.fullTankTip && fullTankTipLabel(analysis.fullTankTip)) || m.ribbon_no_stop_needed())}
           </div>
           <TripFreshness style={{ marginTop: 8 }} />
         </div>
@@ -746,7 +748,7 @@ function RouteLead({
           {routeFromLabel(app)} → {routeToLabel(app)}
         </div>
         <div style={{ fontSize: TYPE.fact, color: C.mut, marginTop: 2 }}>
-          {m.ribbon_departure_tank({ percent: app.startTankPct, km: analysis.limitKm })}
+          {m.ribbon_departure_tank({ percent: app.startTankPct, km: analysis.rangeKm })}
         </div>
       </div>
     );

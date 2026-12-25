@@ -1415,6 +1415,170 @@ describe('selectRouteAnalysis at the geometry stage', () => {
   })
 })
 
+describe('a trip with a ferry', () => {
+  // Marseille to Ajaccio, as OSRM gives it: 350 km on the road, 239 at sea
+  const FERRY = { fromKm: 202, toKm: 441, durationMin: 450 }
+  const ISLAND: Route = {
+    distanceKm: 589,
+    durationMin: 744,
+    polyline: Array.from({ length: 590 }, (_, km) => north(km)),
+    crossings: [FERRY],
+  }
+  const stations = [40, 120, 202, 441, 470, 540].map((km, i) => corridorStation(`s${km}`, 1.7 + i / 100, km))
+  const island = (over: Partial<AppStore> = {}, route = ISLAND) =>
+    selectRouteAnalysis(
+      app({
+        routeState: commitCorridor(
+          commitGeometry(beginGeometry(initialRouteState, 'k'), 'k', route, ENDS, TRIP),
+          'k',
+          stations,
+        ),
+        fromPoint: BASE,
+        toPoint: north(589),
+        tank: 50,
+        consumption: 7,
+        startTankPct: 50,
+        arrivalTankPct: 10,
+        ...over,
+      }),
+    )
+
+  it('burns no fuel at sea, and keeps its hours', () => {
+    const a = island()
+    expect(a.planStops).toHaveLength(1)
+    const [{ stop }] = a.planStops
+    const used = 25 + stop.purchasedLitres - a.destinationFuelLitres!
+    expect(used).toBeGreaterThan(23)
+    expect(used).toBeLessThan(26) // 350 km at 7 L, where 589 would take 41
+    expect(a.plan!.totalDurationMin).toBeGreaterThan(744)
+    // Full enough, it needs no stop
+    expect(island({ startTankPct: 80 }).plan?.status).toBe('direct')
+  })
+
+  it('places the limit of the range on the road, and says the range that is driven', () => {
+    const a = island()
+    expect(a.rangeKm).toBeGreaterThan(202)
+    expect(a.limitKm).toBe(a.rangeKm + 239)
+    for (const startTankPct of [30, 40, 45, 50, 55]) {
+      const { limitKm } = island({ startTankPct })
+      expect(limitKm > 202 && limitKm < 441).toBe(false)
+    }
+  })
+
+  it('makes Cádiz to Las Palmas, three ferries, on half a tank', () => {
+    const a = island({}, {
+      ...ISLAND,
+      distanceKm: 1381,
+      durationMin: 1932,
+      polyline: Array.from({ length: 1382 }, (_, km) => north(km)),
+      crossings: [
+        { fromKm: 3, toKm: 1093, durationMin: 1601 },
+        { fromKm: 1137, toKm: 1151, durationMin: 34 },
+        { fromKm: 1277, toKm: 1381, durationMin: 123 },
+      ],
+    })
+    expect(a.plan?.status).toBe('direct')
+    expect(a.destinationFuelLitres).toBeCloseTo(25 - 173 * 0.07, 0)
+    expect(a.showLimit).toBe(false)
+  })
+
+  it('does not take the sea for a country without prices', () => {
+    const ends = selectRouteAnalysis(
+      app({
+        routeState: commitCorridor(
+          commitGeometry(
+            beginGeometry(initialRouteState, 'k'),
+            'k',
+            { ...ISLAND, distanceKm: 446, durationMin: 600 },
+            ENDS,
+            TRIP,
+          ),
+          'k',
+          stations.slice(0, 3),
+        ),
+      }),
+    )
+    expect(ends.priceEdges).toEqual({ fromKm: null, toKm: null })
+  })
+
+  it('times the stations past it after the hours at sea', () => {
+    const a = island({ plannedStops: { s470: true } })
+    const stop = a.planStops.find((s) => s.station.id === 's470')!.stop
+    expect(stop.arrivalAtMinute).toBeGreaterThan(450 + 180)
+  })
+})
+
+describe('a full tank before a border', () => {
+  // Andorra to Toulouse: 185 km, half a tank of 50 L
+  const ANDORRA: Route = {
+    distanceKm: 185,
+    durationMin: 160,
+    polyline: Array.from({ length: 186 }, (_, km) => north(km)),
+  }
+  const cheap = corridorStation('ad', 1.46, 4)
+  const arrival = [corridorStation('fr-near', 1.84, 170), corridorStation('fr-dear', 1.95, 178)]
+  const trip = (stations: RouteStation[], over: Partial<AppStore> = {}, route = ANDORRA) =>
+    selectRouteAnalysis(
+      app({
+        routeState: commitCorridor(
+          commitGeometry(beginGeometry(initialRouteState, 'k'), 'k', route, ENDS, TRIP),
+          'k',
+          stations,
+        ),
+        fromPoint: BASE,
+        toPoint: north(route.distanceKm),
+        tank: 50,
+        consumption: 6.5,
+        startTankPct: 50,
+        arrivalTankPct: 10,
+        ...over,
+      }),
+    )
+
+  it('is told of a trip that needs no stop, at the station that saves the most', () => {
+    const a = trip([cheap, corridorStation('ad-2', 1.6, 6), ...arrival])
+    expect(a.plan?.status).toBe('direct')
+    expect(a.fullTankTip?.station.id).toBe('ad')
+    // 25 L and what the 4 km burnt, 38 c apart
+    expect(a.fullTankTip?.savingCents).toBeGreaterThanOrEqual(950)
+    expect(a.fullTankTip?.savingCents).toBeLessThan(980)
+  })
+
+  it('stays with the stop once it is added, with what the tank takes there', () => {
+    const a = trip([cheap, ...arrival], { plannedStops: { ad: true } })
+    expect(a.fullTankTip).toBeNull()
+    const [view] = a.planStops
+    expect(view.stop.purchasedLitres).toBe(0)
+    expect(view.fill.litres).toBeCloseTo(25.3, 0)
+    expect(view.fill.costCents).toBeCloseTo(view.fill.litres * 146, -1)
+    expect(view.fullTankSavingCents).toBeGreaterThanOrEqual(950)
+  })
+
+  it('counts what is left to fill after what the plan buys', () => {
+    const a = trip([cheap, ...arrival], { startTankPct: 15 })
+    const [view] = a.planStops
+    expect(view.station.id).toBe('ad')
+    expect(view.stop.purchasedLitres).toBeGreaterThan(0)
+    expect(view.fill.litres).toBeCloseTo(50 - view.stop.departureFuelLitres, 5)
+  })
+
+  it('says nothing the other way, nor for a small gap', () => {
+    const back = trip([corridorStation('fr', 1.84, 10), corridorStation('ad', 1.46, 181)])
+    expect(back.fullTankTip).toBeNull()
+    expect(trip([corridorStation('lu', 1.72, 4), corridorStation('fr', 1.8, 170)]).fullTankTip).toBeNull()
+  })
+
+  it('compares with nothing but a price near the arrival, that of no station held back', () => {
+    // The last price is 40 km before the arrival
+    expect(trip([cheap, corridorStation('fr', 1.84, 145)]).fullTankTip).toBeNull()
+    // The cheap one near the arrival is outdated: the other one is compared
+    const old = corridorStation('old', 1.45, 175)
+    old.prices = { diesel: { value: 1.45, updatedAt: '2020-01-01T00:00:00Z' } }
+    expect(trip([cheap, old, ...arrival]).fullTankTip?.station.id).toBe('ad')
+    expect(trip([cheap, old]).fullTankTip).toBeNull()
+  })
+})
+
 describe('a trip in a country without prices', () => {
   const long = (km: number): Route => ({ ...ROUTE, distanceKm: km, durationMin: km / 1.5 })
   /** Stations at these km of a road of `km`, with 50 L and 6 L/100 km */
