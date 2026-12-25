@@ -1893,6 +1893,48 @@ function alternativeDetour(legs: PlanLegs, i: number): { km: number; min: number
   };
 }
 
+export type TripStopAction =
+  /** Not a stop of the trip, and it can be */
+  | 'add'
+  /** The plan stops there on its own */
+  | 'keep'
+  /** Picked by the user, who leaves the plan without it */
+  | 'remove'
+  /** Picked by the user where the strategy stops anyway */
+  | 'kept';
+
+/**
+ * What the page of a station of the road can change of the trip. Null when the
+ * plan could not stop there: no price for the fuel, or no way there and back.
+ */
+export function selectTripStopAction(app: AppStore, stationId: string): TripStopAction | null {
+  return tripStopAction(app, app.routeMode, stationId);
+}
+
+const tripStopAction = cachedOnPlan((app, strategy: RouteMode, id: string): TripStopAction | null => {
+  const plan = selectRoutePlanFor(app, strategy, 'picks');
+  if (!plan) return null;
+  const stopsThere = (p: TripPlan | null) => !!p?.stops.some((s) => s.stationId === id);
+  if (app.plannedStops[id]) {
+    return stopsThere(selectRoutePlanFor(app, strategy, 'free')) ? 'kept' : 'remove';
+  }
+  if (stopsThere(plan)) return 'keep';
+  const at = selectPlanCandidates(app).findIndex((c) => c.station.id === id);
+  const legs = selectPlanLegs(app);
+  if (at >= 0) return legs && alternativeDetour(legs, at) ? 'add' : null;
+  // Thinned out of the candidates, it may still enter them once picked
+  const { tank, consumption, startTankPct } = app;
+  const withIt = planCandidatesFor(
+    app.routeState,
+    app.fuel,
+    { tank, consumption, startTankPct },
+    { ...app.plannedStops, [id]: true },
+    getProviders(app.routeState.trip?.source ?? app.sourceId).route.travelMatrixMaxPoints,
+    app,
+  );
+  return withIt.some((c) => c.station.id === id) ? 'add' : null;
+});
+
 /** `RouteAnalysis.detourMinById` */
 const selectDetourMinById = cachedOnPlan((app): Record<string, number> => {
   const minutes: Record<string, number> = {};

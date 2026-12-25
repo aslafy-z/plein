@@ -570,6 +570,7 @@
   "ribbon_manual_stops_invalid": "Algunes parades seleccionades no es poden planificar (carburant no disponible o fora de la ruta).",
   "ribbon_go_there": "Anar-hi",
   "ribbon_add_stop_aria": "Afegeix {station} a la ruta",
+  "ribbon_add_stop": "Afegeix a la ruta",
   "ribbon_remove_stop": "Treu de la ruta",
   "ribbon_remove_stop_aria": "Treu {station} de la ruta",
   "ribbon_keep_stop": "Mantén aquesta parada",
