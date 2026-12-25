@@ -239,3 +239,27 @@ test.describe('phone', () => {
     expect(await running(page)).not.toBe(before)
   })
 })
+
+test('shows its mark while its files are on the way, then the app', async ({ page, host }) => {
+  let release = () => {}
+  const held = new Promise<void>((resolve) => (release = resolve))
+  await page.route(/\/(assets|fonts)\//, async (route) => {
+    await held
+    await route.continue()
+  })
+  await page.goto(host.url, { waitUntil: 'commit' })
+  const mark = page.locator('#boot svg')
+  await expect(mark).toBeVisible()
+  // Not only in the page: on the screen, with neither script nor stylesheet
+  await expect
+    .poll(() => page.evaluate(() => performance.getEntriesByName('first-contentful-paint').length))
+    .toBe(1)
+  const { width, height } = page.viewportSize()!
+  const drop = (await mark.boundingBox())!
+  expect(drop.x + drop.width / 2).toBeCloseTo(width / 2, 0)
+  expect(drop.y + drop.height / 2).toBeCloseTo(height / 2, 0)
+
+  release()
+  await expect(card(page)).toBeVisible()
+  await expect(page.locator('#boot')).toHaveCount(0)
+})

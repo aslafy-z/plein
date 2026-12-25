@@ -5,12 +5,14 @@
 // its hex, and it clears the same contrast floors as the brand green.
 import { describe, expect, it } from 'vitest'
 import CSS from './styles.css?raw'
+import HTML from '../index.html?raw'
 import { ACCENTS, DEFAULT_ACCENT, isAccent } from './lib/colorScheme'
+import { LOGO_PATH } from './lib/logoPath'
 
 /** Every declaration of every block whose selector is exactly `selector`, merged in order */
-function tokens(selector: string): Record<string, string> {
+function tokens(selector: string, css = CSS): Record<string, string> {
   const out: Record<string, string> = {}
-  for (const [, sel, body] of CSS.matchAll(/([^{}/]+?)\s*\{([^{}]*)\}/g)) {
+  for (const [, sel, body] of css.matchAll(/([^{}/]+?)\s*\{([^{}]*)\}/g)) {
     if (sel.trim() !== selector) continue
     for (const [, name, value] of body.matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)) out[name] = value.trim()
   }
@@ -60,6 +62,22 @@ const SOLID = [
 it('tells the browser which theme its own controls are drawn on', () => {
   expect(CSS).toMatch(/^:root \{[^}]*color-scheme: dark;/m)
   expect(CSS).toMatch(/^:root\[data-theme='light'\] \{[^}]*color-scheme: light;/m)
+})
+
+it('draws the loading mark of index.html in the colours of the app', () => {
+  const style = /<style>([\s\S]*?)<\/style>/.exec(HTML)![1]
+  const presets = ACCENTS.filter((a) => a !== DEFAULT_ACCENT)
+  for (const selector of [
+    ':root',
+    ":root[data-theme='light']",
+    ...presets.map((a) => `:root:not([data-theme='light'])[data-accent='${a}']`),
+    ...presets.map((a) => `:root[data-theme='light'][data-accent='${a}']`),
+  ]) {
+    const { '--c-bg': bg, '--c-ink': ink, '--c-accent': accent } = tokens(selector)
+    const colours = Object.entries({ '--c-bg': bg, '--c-ink': ink, '--c-accent': accent })
+    expect(tokens(selector, style), selector).toEqual(Object.fromEntries(colours.filter(([, v]) => v)))
+  }
+  expect(HTML).toContain(`d="${LOGO_PATH}"`)
 })
 
 describe('accent presets', () => {

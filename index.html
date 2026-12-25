@@ -83,6 +83,71 @@
         });
       })();
     </script>
+    <!-- The mark shown while the app loads (#boot below). It needs nothing but
+         this page: the colours are copies of those in styles.css, which
+         src/accent.test.ts compares. The mark waits 400 ms, so a fast opening
+         never flashes it. The installed app shows it at once, right after the
+         same drop on its launch screen. -->
+    <style>
+      :root {
+        --c-bg: #101214;
+        --c-ink: #e8eaed;
+        --c-accent: #3ddc84;
+      }
+      :root[data-theme='light'] {
+        --c-bg: #e9efeb;
+        --c-ink: #161d1a;
+        --c-accent: #0e7146;
+      }
+      :root:not([data-theme='light'])[data-accent='turquoise'] {
+        --c-accent: #2fd0dc;
+      }
+      :root[data-theme='light'][data-accent='turquoise'] {
+        --c-bg: #e8eff1;
+        --c-ink: #151d1f;
+        --c-accent: #03697f;
+      }
+      :root:not([data-theme='light'])[data-accent='blue'] {
+        --c-accent: #5aa9ff;
+      }
+      :root[data-theme='light'][data-accent='blue'] {
+        --c-bg: #eaedf3;
+        --c-ink: #181b21;
+        --c-accent: #1d5fc2;
+      }
+      :root:not([data-theme='light'])[data-accent='violet'] {
+        --c-accent: #a98bff;
+      }
+      :root[data-theme='light'][data-accent='violet'] {
+        --c-bg: #edecf3;
+        --c-ink: #1b1a20;
+        --c-accent: #6941c6;
+      }
+      #boot {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: var(--c-bg);
+      }
+      #boot svg {
+        width: 112px;
+        height: 112px;
+        overflow: visible;
+        animation: boot-in 1ms 400ms both;
+      }
+      @keyframes boot-in {
+        from {
+          visibility: hidden;
+        }
+      }
+      @media (display-mode: standalone), (display-mode: fullscreen) {
+        #boot svg {
+          animation: none;
+        }
+      }
+    </style>
     <meta name="description" content="Plein. — Payez votre plein au juste prix. Les prix des stations-service en France, en Espagne, en Andorre, au Portugal et au Luxembourg, comparés autour de vous et sur vos trajets." />
     <!-- What a chat shows under a link. No og:url and no canonical
          link here: browsers share those in place of the address on screen,
@@ -108,8 +173,21 @@
     <title>Plein. — le plein au juste prix</title>
   </head>
   <body>
-    <div id="root"></div>
-    <noscript>Plein a besoin de JavaScript. Plein needs JavaScript.</noscript>
+    <!-- React empties #root at its first drawing. The drop sits in the middle of
+         the screen, as on the launch screen of the installed app; « Plein. » is
+         Archivo 800 as outlines, so no font is waited for. -->
+    <div id="root">
+      <div id="boot" aria-hidden="true">
+        <svg viewBox="0 0 64 64">
+          <path style="fill: var(--c-accent)" fill-rule="evenodd" d="M32 6 C32 6 11 27 11 39 a21 21 0 0 0 42 0 C53 27 32 6 32 6 Z M32 48 a9 9 0 1 1 0-18 a9 9 0 0 1 0 18 Z" />
+          <g transform="translate(11.8 66) scale(.148)">
+            <path style="fill: var(--c-ink)" d="M7.5 80L7.5 11.3L45.3 11.3Q52.3 11.3 57.2 14.1Q62.2 17 64.8 22Q67.5 27.1 67.5 33.9Q67.5 40.9 64.8 46Q62 51.1 57 53.9Q51.9 56.8 44.9 56.8L25.4 56.8L25.4 80L7.5 80ZM25.4 43L40.7 43Q44.9 43 47.1 40.6Q49.3 38.3 49.3 34.1Q49.3 31.1 48.4 29.2Q47.4 27.3 45.5 26.2Q43.6 25.2 40.7 25.2L25.4 25.2L25.4 43ZM74 80L74 7.6L90.4 7.6L90.4 80L74 80ZM126.6 81.2Q117.6 81.2 111.3 78.2Q105 75.3 101.7 69.2Q98.3 63.1 98.3 53.6Q98.3 44.3 101.6 38.2Q104.9 32.1 111.1 29.1Q117.3 26.1 126 26.1Q134.6 26.1 140.6 29Q146.5 31.9 149.6 37.9Q152.7 43.9 152.7 53.4L152.7 56.9L114.9 56.9Q114.9 61.1 116.1 64Q117.3 66.9 119.8 68.4Q122.3 69.9 126.5 69.9Q129 69.9 130.9 69.3Q132.8 68.7 134.1 67.6Q135.4 66.4 136.1 64.8Q136.8 63.2 136.8 61.2L152.7 61.2Q152.7 66 150.9 69.8Q149.2 73.5 145.8 76Q142.4 78.6 137.6 79.9Q132.7 81.2 126.6 81.2ZM115 47.8L136 47.8Q136 45.2 135.3 43.2Q134.7 41.3 133.4 40Q132.2 38.7 130.4 38Q128.7 37.4 126.4 37.4Q122.8 37.4 120.4 38.6Q118 39.8 116.7 42.1Q115.4 44.4 115 47.8ZM160.7 20.2L160.7 7.6L177.1 7.6L177.1 20.2L160.7 20.2ZM160.7 80L160.7 27.3L177.1 27.3L177.1 80L160.7 80ZM187.5 80L187.5 27.3L201 27.3L202.2 34.8L202.9 34.8Q204.9 32.1 207.5 30.1Q210.1 28.1 213.4 27.1Q216.7 26.1 220.4 26.1Q226.1 26.1 230.1 28.2Q234 30.3 236.1 34.5Q238.2 38.7 238.2 45.2L238.2 80L221.8 80L221.8 47.5Q221.8 45.3 221.2 43.8Q220.7 42.2 219.7 41.1Q218.7 40 217.2 39.5Q215.7 39 213.8 39Q210.9 39 208.7 40.3Q206.5 41.7 205.2 43.9Q203.9 46.2 203.9 49.2L203.9 80L187.5 80Z" />
+            <path style="fill: var(--c-accent)" d="M249.4 80L249.4 63.3L266.8 63.3L266.8 80L249.4 80Z" />
+          </g>
+        </svg>
+      </div>
+    </div>
+    <noscript style="position: fixed; inset: auto 0 24px; text-align: center">Plein a besoin de JavaScript. Plein needs JavaScript.</noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

@@ -18,12 +18,15 @@ export const CONNECT_HOSTS = [
   'https://tile.openstreetmap.org',
 ];
 
-/** @param scriptHashes `sha256-…` of each inline script of index.html */
-export function contentSecurityPolicy(scriptHashes: string[]): string {
+/** @param scriptHashes `sha256-…` of each inline script of index.html, and
+    `styleHashes` of each inline style */
+export function contentSecurityPolicy(scriptHashes: string[], styleHashes: string[]): string {
+  const from = (directive: string, hashes: string[]) =>
+    [`${directive} 'self'`, ...hashes.map((h) => `'${h}'`)].join(' ');
   return [
     "default-src 'none'",
-    ["script-src 'self'", ...scriptHashes.map((h) => `'${h}'`)].join(' '),
-    "style-src 'self'",
+    from('script-src', scriptHashes),
+    from('style-src', styleHashes),
     // React writes its styles on the elements, the map pins theirs in their markup
     "style-src-attr 'unsafe-inline'",
     "font-src 'self'",
