@@ -2109,8 +2109,53 @@ describe('selectRouteAnalysis', () => {
     expect([stopOf([near, twin], 'price'), stopOf([near, twin], 'detour')]).toEqual(['twin', 'near'])
     expect(optionsOf([near, twin])).toEqual([])
 
-    // One cent apart on screen
-    expect(optionsOf([near, corridorStation('cheaper', 1.794, 60, 0.1)])).toHaveLength(2)
+    // One cent and one minute apart on screen
+    expect(optionsOf([near, corridorStation('cheaper', 1.794, 60, 0.5)])).toHaveLength(2)
+  })
+
+  it('makes one option of a strategy and another no better on the price nor on the minutes', () => {
+    const figures = (stations: RouteStation[]) =>
+      selectRouteOptions(routeApp({ startTankPct: 20, routeState: readyState(stations) })).map((o) => [
+        o.modes,
+        o.price.toFixed(2),
+        o.detourMin,
+      ])
+    const onRoad = corridorStation('on-road', 1.95, 40, 0)
+    const near = corridorStation('near', 1.834, 50, 0.25)
+    // Lower by less than a cent, a minute more
+    const cheapest = corridorStation('cheapest', 1.826, 60, 0.5)
+    expect(figures([onRoad, near, cheapest])).toEqual([
+      [['balanced', 'price'], '1.83', 1],
+      [['detour'], '1.95', 0],
+    ])
+    // The same gap, seen on screen
+    expect(figures([onRoad, corridorStation('near', 1.836, 50, 0.25), corridorStation('cheapest', 1.828, 60, 0.5)])).toHaveLength(3)
+    // Two such options leave nothing to choose
+    expect(figures([near, cheapest])).toEqual([])
+  })
+
+  it('keeps the strategy in use as an option of its own, with the figures of its plan', () => {
+    const stations = [
+      corridorStation('on-road', 1.95, 40, 0),
+      corridorStation('near', 1.834, 50, 0.25),
+      corridorStation('cheapest', 1.826, 60, 0.5),
+    ]
+    const routeState = readyState(stations)
+    const seen = (['balanced', 'price', 'detour', 'balanced'] as const).map((routeMode) => {
+      const a = routeApp({ startTankPct: 20, routeMode, routeState })
+      const options = selectRouteOptions(a)
+      const lit = options.filter((o) => o.modes.includes(routeMode))
+      const { planStops, detourMinById } = selectRouteAnalysis(a)
+      expect(planStops).toHaveLength(1)
+      expect(lit).toHaveLength(1)
+      expect([lit[0].price, lit[0].detourMin]).toEqual([
+        planStops[0].stop.priceMilli / 1000,
+        detourMinById[planStops[0].station.id],
+      ])
+      return options.map((o) => o.modes)
+    })
+    const joined = [['balanced', 'price'], ['detour']]
+    expect(seen).toEqual([joined, [['balanced'], ['price'], ['detour']], joined, joined])
   })
 
   it('offers no option when every strategy stops at the same place, or none does', () => {
