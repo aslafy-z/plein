@@ -20,6 +20,7 @@ import {
   legIsFeasible,
   litresForKm,
   priceMilliPerLitre,
+  REFUEL_STOP_MIN,
   speedConsumptionFactor,
   usableRangeKm,
 } from '../lib/fuelEconomics';
@@ -1793,13 +1794,25 @@ export function selectRouteAnalysis(app: AppStore): RouteAnalysis {
   }
   const planIds = new Set(plan?.stops.map((s) => s.stationId) ?? []);
   const legs = plan ? selectPlanLegs(app) : null;
+  const indexById = new Map(candidates.map((c, i) => [c.station.id, i] as const));
+  /** Minutes from the departure to a station out of the plan: straight there,
+      or from the last stop of the plan before it, once filled up */
+  const minuteAt = (i: number): number | undefined => {
+    let before: PlanStopView | undefined;
+    for (const p of planStops) if (p.station.kmAlong <= candidates[i].station.kmAlong) before = p;
+    const from = before && indexById.get(before.station.id);
+    const leg = from == null ? null : legs?.between[from]?.[i];
+    return before && leg
+      ? before.stop.arrivalAtMinute + REFUEL_STOP_MIN + leg.durationMin
+      : legs?.origin[i]?.durationMin;
+  };
   const ranked = !legs
     ? []
     : candidates
         .map((c, i) => ({
           c,
           detour: alternativeDetour(legs, i),
-          minute: legs.origin[i]?.durationMin,
+          minute: minuteAt(i),
         }))
         .filter((e) => !planIds.has(e.c.station.id) && e.detour != null)
         .map((e) => ({
@@ -1840,8 +1853,6 @@ export function selectRouteAnalysis(app: AppStore): RouteAnalysis {
         (plannable.length === 1 ? plannable[0] : null))
       : null;
 
-  // A plan stop is reached after the stops before it; an alternative is timed
-  // straight from the departure, the one stop it would then be.
   const hoursAtArrivalById: Record<string, StopHours> = {};
   const addHours = (station: RouteStation, minute: number | undefined) => {
     if (minute == null) return;
@@ -1850,10 +1861,7 @@ export function selectRouteAnalysis(app: AppStore): RouteAnalysis {
     if (status) hoursAtArrivalById[station.id] = { at, timeZone: stationClockZone(station), status };
   };
   for (const { station, stop } of planStops) addHours(station, stop.arrivalAtMinute);
-  if (legs) {
-    const indexById = new Map(candidates.map((c, i) => [c.station.id, i] as const));
-    for (const s of alternatives) addHours(s, legs.origin[indexById.get(s.id)!]?.durationMin);
-  }
+  for (const s of alternatives) addHours(s, minuteAt(indexById.get(s.id)!));
 
   const showLimit = !!route && limitKm < route.distanceKm && plan?.status !== 'direct';
 
