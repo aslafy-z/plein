@@ -405,9 +405,10 @@ export default function StationDetail() {
           <ActionPills>
             <ActionPill
               {...shareButton('station')}
+              tone="neutral"
               onClick={() => app.shareStation(s)}
               aria-label={m.detail_share_aria()}
-              icon={<ShareIcon color={actionPillInk('accent')} size={15} />}
+              icon={<ShareIcon color={actionPillInk('neutral')} size={15} />}
             />
             {/* Pin to Favorites */}
             <ActionPill
