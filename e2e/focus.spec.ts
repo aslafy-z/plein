@@ -46,13 +46,17 @@ test.describe('window', () => {
 
   test('a station opened with the keyboard starts at its name, and Escape returns to its row', async ({ page }) => {
     await gotoMap(page)
-    const row = page.getByTestId('zone-row').nth(1)
-    const id = await row.getAttribute('data-station-id')
-    await row.focus()
-    await page.keyboard.press('Enter')
-    await expect(name(page)).toBeFocused()
-    await page.keyboard.press('Escape')
-    await expect(page.locator(`[data-station-id="${id}"]`)).toBeFocused()
+    // The card on top names the station too as its page closes, and must not
+    // take the focus: several rows, since it depends on which is drawn first
+    for (const n of [1, 2, 3, 1, 2, 3]) {
+      const row = page.getByTestId('zone-row').nth(n)
+      const id = await row.getAttribute('data-station-id')
+      await row.focus()
+      await page.keyboard.press('Enter')
+      await expect(name(page)).toBeFocused()
+      await page.keyboard.press('Escape')
+      await expect(page.locator(`[data-station-id="${id}"]`)).toBeFocused()
+    }
   })
 
   test('the card on top opens the same way', async ({ page }) => {

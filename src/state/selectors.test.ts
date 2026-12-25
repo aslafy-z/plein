@@ -46,6 +46,7 @@ import {
   routeFromLabel,
   routeToLabel,
   selectCanPickCurrentPosition,
+  selectDepartureMissing,
   selectSearchedPlace,
   selectTripOriginKnown,
   searchOutOfReach,
@@ -1347,6 +1348,25 @@ describe('routeToLabel', () => {
       routeToLabel(app({ toIsCurrentPosition: true, toText: '', ...over }))
     expect(at()).toBe(m.route_from_current_position())
     expect(at({ hasKnownPos: false })).toBe(m.route_from_current_position())
+  })
+})
+
+describe('selectDepartureMissing', () => {
+  const missing = (over: Partial<AppStore> = {}) =>
+    selectDepartureMissing(
+      app({ fromIsCurrentPosition: true, hasKnownPos: false, geoStatus: 'denied', positionGivenUp: false, ...over }),
+    )
+
+  it('is a departure from a position nobody will give', () => {
+    expect(missing()).toBe(true)
+    expect(missing({ geoStatus: 'failed' })).toBe(true)
+    expect(missing({ hasKnownPos: true })).toBe(false)
+    expect(missing({ fromIsCurrentPosition: false })).toBe(false)
+  })
+
+  it('waits for the answer to the question of the browser, once', () => {
+    expect(missing({ geoStatus: 'pending' })).toBe(false)
+    expect(missing({ geoStatus: 'pending', positionGivenUp: true })).toBe(true)
   })
 })
 

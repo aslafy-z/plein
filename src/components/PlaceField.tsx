@@ -97,6 +97,9 @@ export interface PlaceFieldProps {
   autoFocus?: boolean;
   /** The one field left to fill: drawn as such */
   wanted?: boolean;
+  /** The app asks for this place now: the field opens, and says it has */
+  asked?: boolean;
+  onAsked?: () => void;
   /** The field "/" goes to on this screen */
   searchKey?: boolean;
   /** Extra action button per row (the map's « Directions › ») */
@@ -268,6 +271,16 @@ export default function PlaceField(props: PlaceFieldProps) {
     cancelSearch();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, desktop]);
+
+  // Opened by the app rather than by a tap
+  const { asked, onAsked } = props;
+  useEffect(() => {
+    if (!asked) return;
+    onAsked?.();
+    if (desktop) inputRef.current?.focus();
+    else app.setSearchOpen(props.target);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [asked]);
 
   // The phone panel covers the screen: closing it gives focus back to what
   // opened it. The map draws that button anew, so it is looked up.

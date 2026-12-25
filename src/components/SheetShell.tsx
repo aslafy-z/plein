@@ -460,6 +460,19 @@ export default function SheetShell({
     dragEnd(false, e.timeStamp);
     if (tap) {
       g.current.toggled = true;
+      // The browser makes a click of the same touch, and aims it at what the
+      // sheet has by then under the finger: a row, when nothing slides. The
+      // touch keeps the handle as its target, so it is stopped there.
+      if (e.pointerType === 'touch') {
+        handleRef.current?.addEventListener(
+          'touchend',
+          (end) => {
+            end.preventDefault();
+            g.current.toggled = false;
+          },
+          { once: true, passive: false },
+        );
+      }
       onExpandedChange(!expanded);
     }
   };

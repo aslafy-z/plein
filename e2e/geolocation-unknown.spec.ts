@@ -164,22 +164,72 @@ test('the route stage marks no user either', async ({ page }) => {
   await expect(page.getByText('My position', { exact: true })).toHaveCount(0)
 })
 
-test('a trip cannot depart from a position the app never had', async ({ page }) => {
+/** The departure field, open and waiting for a place */
+const departureInput = (page: import('@playwright/test').Page) => page.getByPlaceholder('From')
+const whereFrom = (page: import('@playwright/test').Page) =>
+  page.getByRole('button', { name: 'Where are you leaving from?' })
+const tripOnScreen = (page: import('@playwright/test').Page) =>
+  page.getByText(/No fuel stop needed|Recommended stop/).first()
+
+test('a destination picked without a position asks for the departure, which starts the trip', async ({
+  page,
+}) => {
   await stubRefusedFix(page)
   await gotoMap(page)
   await page.getByText('Route', { exact: true }).click()
-
-  // Picking a destination is the submit — with no fix it can only be the ask
   await pickRoutePlace(page, 'to', 'Bordeaux', 'Bordeaux centre')
-  await expect(
-    page.getByText('Position unknown: turn location on or enter a departure'),
-  ).toBeVisible()
 
-  // Nothing was computed from the default area: the setup form still stands
-  await expect(
-    page.getByRole('button', { name: 'Compare the stations along the route' }),
-  ).toBeVisible()
-  await expect(page.getByText('Recommended stop')).toHaveCount(0)
+  await expect(departureInput(page)).toBeFocused()
+  await expect(page.getByText(/Position unknown|Location is blocked/)).toHaveCount(0)
+
+  await pickRoutePlace(page, 'from', 'Toulouse', 'Toulouse Capitole')
+  await expect(tripOnScreen(page)).toBeVisible({ timeout: 30_000 })
+  await expect(page).toHaveURL(/dl=Bordeaux/)
+})
+
+test('leaving the departure keeps the destination, and the form asks again', async ({ page }) => {
+  await stubRefusedFix(page)
+  await gotoMap(page)
+  await page.getByText('Route', { exact: true }).click()
+  await pickRoutePlace(page, 'to', 'Bordeaux', 'Bordeaux centre')
+  await expect(departureInput(page)).toBeFocused()
+
+  if (page.viewportSize()!.width < 960) await page.goBack()
+  else await page.keyboard.press('Escape')
+  await expect(page).toHaveURL(/dl=Bordeaux/)
+  await whereFrom(page).click()
+  await expect(departureInput(page)).toBeFocused()
+})
+
+test('the trip waits on the form for the answer to the browser, and starts by itself', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'geolocation', {
+      configurable: true,
+      value: {
+        getCurrentPosition: (ok: PositionCallback) => {
+          window.addEventListener('grant-fix', () =>
+            ok({
+              coords: { latitude: 43.6047, longitude: 1.4442, accuracy: 20 },
+              timestamp: Date.now(),
+            } as GeolocationPosition),
+          )
+        },
+        watchPosition: () => 0,
+        clearWatch: () => {},
+      },
+    })
+  })
+  await gotoMap(page)
+  await page.getByText('Route', { exact: true }).click()
+  await pickRoutePlace(page, 'to', 'Bordeaux', 'Bordeaux centre')
+
+  // The search is closed, and the button of the form turns
+  await expect(page.getByRole('status', { name: /^Finding your position/ })).toBeVisible()
+  await expect(page.getByTestId('search-suggestions')).toHaveCount(0)
+  await page.evaluate(() => window.dispatchEvent(new Event('grant-fix')))
+  await expect(tripOnScreen(page)).toBeVisible({ timeout: 30_000 })
 })
 
 test('naming a departure is the way out of having no position', async ({ page }) => {

@@ -219,6 +219,17 @@ export function useGeolocation({
     });
   }, [locate]);
 
+  /** The answer of the request under way, of a new one without it. Null when
+      it ends without a fix, or has none in the time a request is given. */
+  const nextFix = useCallback(
+    () =>
+      new Promise<GeoPoint | null>((resolve) => {
+        fixWaiters.current.push(resolve);
+        if (!geoAskingRef.current) locate(false);
+      }),
+    [locate],
+  );
+
   return {
     userPos,
     geoFixed,
@@ -230,5 +241,6 @@ export function useGeolocation({
     requestGeolocation,
     declineLocation,
     freshFix,
+    nextFix,
   };
 }
