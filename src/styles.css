@@ -834,6 +834,14 @@ button,
     position: absolute;
     inset: min(0px, (100% - 44px) / 2);
   }
+  /* A slider has no `::after`: the box itself grows by 14 px on each side of
+     the 16 px it has. The margin (2 px without this rule) gives the height
+     back, and the offset does so for its bottom edge, which stands on the line */
+  input[type='range'] {
+    height: 44px;
+    margin-block: -12px;
+    vertical-align: -14px;
+  }
 }
 
 /* A click leaves no ring, a Tab does — the map keeps its own inset ring below */

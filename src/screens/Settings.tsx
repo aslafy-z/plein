@@ -43,6 +43,7 @@ import { ACCENTS, THEMES } from '../lib/colorScheme';
 import { CONTENT_MAX_WIDTH, useIsDesktop } from '../lib/layout';
 import { LOCALES, type Locale } from '../lib/locale';
 import Discounts from '../components/Discounts';
+import Slider from '../components/Slider';
 import type { BrandDiscounts } from '../lib/brandDiscounts';
 import { m } from '../paraglide/messages.js';
 import { IS_ANDROID, IS_IOS } from '../lib/env';
@@ -734,14 +735,12 @@ export default function Settings() {
                 </span>
                 <span style={{ font: mono(700, TYPE.name), color: C.accent, marginLeft: 'auto', whiteSpace: 'nowrap' }}>{m.unit_litres({ litres: tank })}</span>
               </div>
-              <input
-                type="range"
+              <Slider
+                label={m.settings_tank()}
+                valueText={m.unit_litres({ litres: tank })}
                 {...ranges.tank}
                 value={tank}
-                onChange={(e) => app.setTank(+e.target.value)}
-                aria-label={m.settings_tank()}
-                aria-valuetext={m.unit_litres({ litres: tank })}
-                style={{ width: '100%', cursor: 'pointer' }}
+                onChange={app.setTank}
               />
               <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', gap: '0 12px', marginTop: 18, marginBottom: 6 }}>
                 <span style={{ fontSize: TYPE.text, fontWeight: 700, color: C.ink, flex: 1 }}>
@@ -751,14 +750,12 @@ export default function Settings() {
                   {m.unit_litres_per_100_km({ litres: fmtDecimal(consumption, 1) })}
                 </span>
               </div>
-              <input
-                type="range"
+              <Slider
+                label={m.settings_consumption()}
+                valueText={m.unit_litres_per_100_km({ litres: fmtDecimal(consumption, 1) })}
                 {...ranges.consumption}
                 value={consumption}
-                onChange={(e) => app.setConsumption(+e.target.value)}
-                aria-label={m.settings_consumption()}
-                aria-valuetext={m.unit_litres_per_100_km({ litres: fmtDecimal(consumption, 1) })}
-                style={{ width: '100%', cursor: 'pointer' }}
+                onChange={app.setConsumption}
               />
             </div>
           </div>

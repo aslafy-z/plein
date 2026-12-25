@@ -100,7 +100,7 @@ test('the route header share and edit controls are full touch targets', async ({
   await expect(page.getByRole('button', { name: 'Compare the stations along the route' })).toBeVisible()
 })
 
-/** The visible buttons a finger reaches over less than 44 px, by name. Probed
+/** The visible buttons and sliders a finger reaches over less than 44 px, by name. Probed
     point by point: the area is larger than the box, and stops at a neighbour. */
 const smallTargets = (page: import('@playwright/test').Page) =>
   page.evaluate(() => {
@@ -111,7 +111,7 @@ const smallTargets = (page: import('@playwright/test').Page) =>
       while (n < 24 && owns(el, x + dx * (n + 1), y + dy * (n + 1))) n++
       return n
     }
-    return [...document.querySelectorAll('button, [role=button]')].flatMap((el) => {
+    return [...document.querySelectorAll('button, [role=button], input[type=range]')].flatMap((el) => {
       const b = el.getBoundingClientRect()
       const [x, y] = [b.x + b.width / 2, b.y + b.height / 2]
       if (!b.width || !owns(el, x, y)) return []
@@ -132,6 +132,21 @@ test('small controls answer around their drawing', async ({ page }) => {
   await page.goto('/')
   await page.getByTitle('Filters').first().click()
   await expect.poll(() => smallTargets(page)).toEqual([])
+})
+
+test('the sliders of the settings answer around their drawing, which stays in place', async ({ page }) => {
+  await page.goto('/settings')
+  const slider = page.getByRole('slider', { name: 'Tank', exact: true })
+  await expect(slider).toBeVisible()
+  await slider.evaluate((el) => el.scrollIntoView({ block: 'center' }))
+  await expect.poll(async () => (await smallTargets(page)).filter((t) => /Tank|consumption/.test(t))).toEqual([])
+  await expect(page.getByRole('slider', { name: 'Average consumption', exact: true })).toBeInViewport()
+
+  // As high on the page as a slider with the height the browser gives it
+  const height = () => slider.evaluate((el) => el.parentElement!.getBoundingClientRect().height)
+  const enlarged = await height()
+  await page.addStyleTag({ content: "input[type='range'] { height: 16px !important; margin-block: 2px !important; vertical-align: baseline !important }" })
+  expect(await height()).toBe(enlarged)
 })
 
 test('the station page, the favorites and the search answer around their drawing', async ({ page }) => {

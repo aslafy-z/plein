@@ -10,6 +10,7 @@ import {
 import { brandGroupLabel, serviceTagLabel } from '../lib/labels';
 import { useIsDesktop, useSideways } from '../lib/layout';
 import MapPopup from '../components/MapPopup';
+import Slider from '../components/Slider';
 import { usePopoverPlace } from '../lib/popoverPlace';
 import { m } from '../paraglide/messages.js';
 import {
@@ -167,18 +168,14 @@ export default function FiltersSheet() {
           <h3 style={{ ...sectionLabel, flex: 1, margin: 0 }}>{m.filters_radius_section()}</h3>
           <span style={{ font: mono(700, TYPE.name), color: C.ink }}>{m.unit_kilometres({ km: radiusDraft })}</span>
         </div>
-        {/* Horizontal slider: its drag must never become the sheet's */}
-        <input
-          type="range"
-          data-sheet-no-drag=""
+        <Slider
+          label={m.filters_radius_section()}
+          valueText={m.unit_kilometres({ km: radiusDraft })}
           min={1}
           max={25}
           step={1}
           value={radiusDraft}
-          onChange={(e) => dragRadius(+e.target.value)}
-          aria-label={m.filters_radius_section()}
-          aria-valuetext={m.unit_kilometres({ km: radiusDraft })}
-          style={{ width: '100%', cursor: 'pointer' }}
+          onChange={dragRadius}
         />
         <div
           style={{
