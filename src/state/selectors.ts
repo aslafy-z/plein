@@ -1575,7 +1575,9 @@ export interface PlanStopView {
   role: PlanStopRole;
   /** What the tank still takes after what the plan buys there */
   fill: { litres: number; costCents: number };
-  /** Cents a full tank there saves on the price of the arrival, when worth saying */
+  /** Cents a full tank there saves on the price of the arrival, when worth
+      saying. On the last stop only: more litres before it only take from what
+      it sells, and none of them reach the arrival. */
   fullTankSavingCents: number | null;
 }
 
@@ -1816,7 +1818,7 @@ export function selectRouteAnalysis(app: AppStore): RouteAnalysis {
         role: roleOf(station.id),
         fill: { litres, costCents: Math.round((litres * stop.priceMilli) / 10) },
         fullTankSavingCents:
-          arrivalMilli == null || heldBack
+          arrivalMilli == null || heldBack || stop !== plan.stops[plan.stops.length - 1]
             ? null
             : fullTankSavingCents({ roomLitres: litres, priceMilli: stop.priceMilli, arrivalMilli }),
       });
