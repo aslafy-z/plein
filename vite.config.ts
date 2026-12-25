@@ -53,8 +53,8 @@ function versionStamp(version: string): Plugin {
 }
 
 // ── Content-Security-Policy ───────────────────────────────────────────────────
-// Written once the files are out: the policy carries the hash of the inline
-// theme script as index.html ships it.
+// Written once the files are out: the policy carries the hashes of the inline
+// scripts and style as index.html ships them.
 function securityPolicy(): Plugin {
   return {
     name: 'plein-security-policy',
@@ -62,17 +62,44 @@ function securityPolicy(): Plugin {
     writeBundle({ dir }) {
       if (!dir) return
       const html = readFileSync(join(dir, 'index.html'), 'utf8')
-      const hashes = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(
-        (m) => `sha256-${createHash('sha256').update(m[1]).digest('base64')}`,
+      const hashes = (inline: RegExp) =>
+        [...html.matchAll(inline)].map((m) => `sha256-${createHash('sha256').update(m[1]).digest('base64')}`)
+      const policy = contentSecurityPolicy(
+        hashes(/<script>([\s\S]*?)<\/script>/g),
+        hashes(/<style>([\s\S]*?)<\/style>/g),
       )
       const file = join(dir, '_headers')
       const headers = readFileSync(file, 'utf8')
       const written = headers.replace(
         '  # @csp\n',
-        () => `  Content-Security-Policy: ${contentSecurityPolicy(hashes)}\n`,
+        () => `  Content-Security-Policy: ${policy}\n`,
       )
       if (written === headers) this.error('public/_headers has no « # @csp » line')
       writeFileSync(file, written)
+    },
+  }
+}
+
+// ── Loading mark ──────────────────────────────────────────────────────────────
+// A stylesheet in <head> holds back the whole page until it is there. After the
+// loading mark (#boot), it only holds back what follows, and the app's script
+// still waits for it.
+function stylesheetAfterMark(): Plugin {
+  return {
+    name: 'plein-stylesheet-after-mark',
+    apply: 'build',
+    transformIndexHtml: {
+      order: 'post',
+      handler(html) {
+        const links: string[] = []
+        const rest = html.replace(/\s*<link rel="stylesheet"[^>]*>/g, (link) => {
+          links.push(link)
+          return ''
+        })
+        const moved = rest.replace(/\s*<noscript/, (next) => links.join('') + next)
+        if (!links.length || moved === rest) throw new Error('index.html: no stylesheet to move, or no <noscript> to put it before')
+        return moved
+      },
     },
   }
 }
@@ -262,6 +289,7 @@ export default defineConfig(() => ({
     react(),
     devProxies(),
     versionStamp(APP_VERSION),
+    stylesheetAfterMark(),
     securityPolicy(),
     cloudflare(),
   ],

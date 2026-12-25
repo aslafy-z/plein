@@ -21,6 +21,7 @@ describe('contentSecurityPolicy', () => {
 
   it('fits on one line of _headers', () => {
     // Cloudflare drops a line past 2000 characters
-    expect(contentSecurityPolicy([`sha256-${'x'.repeat(44)}`]).length).toBeLessThan(1900)
+    const hash = `sha256-${'x'.repeat(44)}`
+    expect(contentSecurityPolicy([hash, hash], [hash]).length).toBeLessThan(1900)
   })
 })
