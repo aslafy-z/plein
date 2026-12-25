@@ -1544,11 +1544,15 @@ export interface RouteOption {
 
 /**
  * The strategies side by side. One that is no better than another on either
- * figure on screen joins it: it brings nothing to choose. They are compared
+ * figure on screen joins it: it brings nothing to choose. The one in use keeps
+ * its own figures, those of the stops shown under it. They are compared
  * without the user's picks, which belong to every plan. Empty when there is
  * nothing to choose between: no stop to make, or a single option.
  */
-export const selectRouteOptions = cachedOnPlan((app): RouteOption[] => {
+export const selectRouteOptions = (app: PlanInputs & Pick<AppStore, 'routeMode'>): RouteOption[] =>
+  routeOptionsFor(app, app.routeMode);
+
+const routeOptionsFor = cachedOnPlan((app, inUse: RouteMode): RouteOption[] => {
   const detourMinById = selectDetourMinById(app);
   const stationById = new Map(app.routeState.stations.map((s) => [s.id, s] as const));
   const byStops = new Map<string, RouteOption>();
@@ -1578,7 +1582,8 @@ export const selectRouteOptions = cachedOnPlan((app): RouteOption[] => {
     const dearer = priceCents(a.price) - priceCents(b.price);
     const longer = a.detourMin - b.detourMin;
     if (a === b || dearer > 0 || longer > 0) return false;
-    return dearer < 0 || longer < 0 || found.indexOf(a) < found.indexOf(b);
+    if (dearer === 0 && longer === 0) return found.indexOf(a) < found.indexOf(b);
+    return !b.modes.includes(inUse);
   };
   const options = found.filter((o) => !found.some((other) => covers(other, o)));
   for (const o of found) {
