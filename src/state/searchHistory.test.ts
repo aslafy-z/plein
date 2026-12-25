@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { GeocodeResult } from '../data/types'
 import type { SearchedPlace } from './persist'
-import { MAX_SEARCH_HISTORY, enterChoice, pushSearchIn, searchRows } from './searchHistory'
+import { MAX_SEARCH_HISTORY, enterChoice, historyAwayFrom, pushSearchIn, searchRows } from './searchHistory'
 
 const place = (label: string, kind: GeocodeResult['kind'] = 'locality'): GeocodeResult => ({
   label,
@@ -13,6 +13,19 @@ const place = (label: string, kind: GeocodeResult['kind'] = 'locality'): Geocode
 const searched = (label: string, at: number): SearchedPlace => ({ ...place(label), at })
 
 const labels = (rows: { place: GeocodeResult }[]) => rows.map((row) => row.place.label)
+
+describe('historyAwayFrom', () => {
+  const at = (label: string, lat: number): SearchedPlace => ({ ...searched(label, 1), point: { lat, lng: 2.5 } })
+  const history = [at('Rodez', 44.35), at('Rodez station', 44.3505), at('Albi', 43.93)]
+
+  it('leaves out the place at the other end, within 100 m', () => {
+    expect(historyAwayFrom(history, { lat: 44.35, lng: 2.5 }).map((p) => p.label)).toEqual(['Albi'])
+  })
+
+  it('keeps every place while the other end has no point', () => {
+    expect(historyAwayFrom(history, null)).toEqual(history)
+  })
+})
 
 describe('pushSearchIn', () => {
   it('remembers a place at the top of the history', () => {

@@ -29,7 +29,7 @@ import { byKeyboard, returnFocus, trapTab } from '../lib/focus';
 import { useIsDesktop, useSideways, useVisualViewport } from '../lib/layout';
 import { SEARCH_KEY } from '../lib/desktopKeys';
 import { useApp, type SearchTarget } from '../state/store';
-import { enterChoice, searchRows } from '../state/searchHistory';
+import { enterChoice, historyAwayFrom, searchRows } from '../state/searchHistory';
 import LocateIcon from './LocateIcon';
 
 /** Shorter than this and no geocoder is called — « to » matches a country */
@@ -336,9 +336,15 @@ export default function PlaceField(props: PlaceFieldProps) {
   }, [active]);
 
   const queryText = desktop ? (editing ? text : props.value) : panelText;
+  // The trip's other end. A departure « wherever I am » has a point only as of
+  // the last trip, which the user may have left since
+  const departure = app.fromIsCurrentPosition ? null : app.fromPoint;
+  const otherEnd = props.target === 'routeFrom' ? app.toPoint : departure;
   // No price to show around a town of another country: only a trip offers it
   const history =
-    props.target === 'area' ? app.searchHistory.filter((p) => !p.abroad) : app.searchHistory;
+    props.target === 'area'
+      ? app.searchHistory.filter((p) => !p.abroad)
+      : historyAwayFrom(app.searchHistory, otherEnd);
   const rows = searchRows(history, suggestions, queryText);
 
   /** Is there anything under the field? The « My position » row counts: it is

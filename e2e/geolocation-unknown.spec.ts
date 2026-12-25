@@ -181,6 +181,9 @@ test('a destination picked without a position asks for the departure, which star
 
   await expect(departureInput(page)).toBeFocused()
   await expect(page.getByText(/Position unknown|Location is blocked/)).toHaveCount(0)
+  // The destination just picked is a recent place, and no departure for it
+  await expect(page.getByText('Recent', { exact: true })).toHaveCount(0)
+  await expect(page.getByTestId('search-suggestions').getByText('Bordeaux centre')).toHaveCount(0)
 
   await pickRoutePlace(page, 'from', 'Toulouse', 'Toulouse Capitole')
   await expect(tripOnScreen(page)).toBeVisible({ timeout: 30_000 })
