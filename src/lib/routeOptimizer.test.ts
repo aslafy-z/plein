@@ -410,13 +410,13 @@ describe('reachability', () => {
     const input = (km: number) =>
       buildInput({ routeKm: 1500, startFuel: 5, tank: 50, stations: [{ id: 'only', km, price: 1.5 }] })
     const reachable = { ...input(100), destinationLegs: [{ distanceKm: 200, durationMin: 120 }] }
-    const pct = smallestStartTankPct(reachable, 12)!
+    const pct = smallestStartTankPct(reachable, 12, planRoute)!
     const at = (p: number) => planRoute({ ...reachable, startFuelLitres: (50 * p) / 100 }).status
     expect(pct % 5).toBe(0)
     expect(at(pct)).toBe('planned')
     expect(at(pct - 5)).toBe('infeasible')
     // Out of reach of a full tank, whatever it leaves with
-    expect(smallestStartTankPct(input(1200), 12)).toBeNull()
+    expect(smallestStartTankPct(input(1200), 12, planRoute)).toBeNull()
   })
 
   it('5. no station before the dry point → infeasible with diagnostics', () => {

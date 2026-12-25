@@ -300,12 +300,16 @@ export function planRouteOpenFirst(
 const START_TANK_STEP_PCT = 5;
 
 /**
- * The smallest departure tank above `tankPct` a plan exists with, by steps of
- * 5 %. Null when a full tank does not make the trip either.
+ * The smallest departure tank above `tankPct` `solve` finds a plan with, by
+ * steps of 5 %. Null when a full tank does not make the trip either.
  */
-export function smallestStartTankPct(input: OptimizerInput, tankPct: number): number | null {
+export function smallestStartTankPct(
+  input: OptimizerInput,
+  tankPct: number,
+  solve: (input: OptimizerInput) => RoutePlan,
+): number | null {
   const worksWith = (pct: number) =>
-    planRoute({ ...input, startFuelLitres: (input.tankLitres * pct) / 100 }).status !== 'infeasible';
+    solve({ ...input, startFuelLitres: (input.tankLitres * pct) / 100 }).status !== 'infeasible';
   if (!worksWith(100)) return null;
   let pct = (Math.floor(tankPct / START_TANK_STEP_PCT) + 1) * START_TANK_STEP_PCT;
   while (pct < 100 && !worksWith(pct)) pct += START_TANK_STEP_PCT;

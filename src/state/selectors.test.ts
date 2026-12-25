@@ -1756,6 +1756,19 @@ describe('a trip in a country without prices', () => {
       expect(stage).toBe(m.ribbon_fuel_from({ fuel: m.fuel_e85(), km: 527 }))
     })
 
+    it('says the tank to leave with when its last pump is well before the arrival too', () => {
+      const pumps = Array.from({ length: 14 }, (_, i) => 165 + i * 78)
+      const road = [...rare('e85', pumps), corridorStation('sp-far', 1.6, 1700, 0)]
+      const at = (startTankPct: number) =>
+        selectRouteAnalysis(tripApp(1750, road, { fuel: 'e85', consumption: 8, startTankPct }))
+      const a = at(20)
+      expect(a.plan?.diagnostics?.noStationInRange).toBe(true)
+      const pct = a.leaveWithPct!
+      expect(at(pct).plan?.status).toBe('planned')
+      expect(at(pct).plan?.nextFillKm).toBeGreaterThan(1179)
+      expect(at(pct - 5).plan?.status).toBe('infeasible')
+    })
+
     it('leaves a gap in the middle, a possible trip and a common fuel as they are', () => {
       const gap = told({ fuel: 'e85' }, [20, 640])
       expect(gap.analysis.plan?.status).toBe('infeasible')
@@ -2443,6 +2456,18 @@ describe('selectRouteAnalysis opening hours at arrival', () => {
     const later = (id: string) => planned(id) - alone(id)
     expect(later('between')).toBeGreaterThan(4)
     expect(later('last')).toBeGreaterThan(later('between') + 4)
+  })
+
+  it('reaches the other pump of a place after the stop there, whatever their ids', () => {
+    const minuteOf = (stop: string, other: string) => {
+      const pumps = [corridorStation(stop, 1.6, 120, 3), { ...corridorStation(other, 1.9, 120), hours: daily(0, 24) }]
+      const a = at(pumps, { startTankPct: 100, plannedStops: { [stop]: true } })
+      expect(a.planStops.map((p) => p.station.id)).toEqual([stop])
+      const minute = (a.hoursAtArrivalById[other].at - Date.now()) / 60_000
+      expect(minute).toBeGreaterThan(a.planStops[0].stop.arrivalAtMinute + 4)
+      return minute
+    }
+    expect(minuteOf('a', 'b')).toBeCloseTo(minuteOf('b', 'a'), 5)
   })
 
   it('reads whether an alternative is closed after the stops before it', () => {
