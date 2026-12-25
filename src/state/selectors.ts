@@ -1409,6 +1409,18 @@ function planToLastPrice(
   return nextFillKm < route.distanceKm ? { ...plan, nextFillKm } : null;
 }
 
+/** The plan of a trip, or its part up to the last station known */
+function planTrip(app: PlanInputs, input: OptimizerInput): TripPlan {
+  const stationById = new Map(selectPlanCandidates(app).map((c) => [c.station.id, c.station] as const));
+  const solve = (asked: OptimizerInput) =>
+    planRouteOpenFirst(asked, (id, minute) =>
+      heldBackAt(stationById.get(id)!, app.fuel, app, minute),
+    );
+  const plan = solve(input);
+  if (plan.status !== 'infeasible' || plan.diagnostics?.arrivalFloorUnmet) return plan;
+  return planToLastPrice(app, input, solve) ?? plan;
+}
+
 type PlanScope =
   /** The user's picks are constrained into the plan */
   | 'picks'
@@ -1423,7 +1435,6 @@ const selectRoutePlanFor = cachedOnPlan((app, strategy: RouteMode, scope: PlanSc
   if (!route) return null;
   if (routeState.stations.length === 0 && routeState.corridor !== 'ready') return null;
   if (!selectPlanLegs(app)) return null;
-  const candidates = selectPlanCandidates(app);
   const picks = plannablePicks(app);
   if (scope === 'free' && picks.length === 0) return selectRoutePlanFor(app, strategy, 'picks');
   if (scope === 'picks' && picks.length) {
@@ -1433,16 +1444,8 @@ const selectRoutePlanFor = cachedOnPlan((app, strategy: RouteMode, scope: PlanSc
     return picks.every((id) => advised.has(id)) ? free : selectRoutePlanFor(app, strategy, 'fewest');
   }
   const required = scope === 'fewest' ? picks : [];
-  const stationById = new Map(candidates.map((c) => [c.station.id, c.station] as const));
-  const solve = (input: OptimizerInput) =>
-    planRouteOpenFirst(input, (id, minute) =>
-      heldBackAt(stationById.get(id)!, app.fuel, app, minute),
-    );
-  const input = optimizerInput(app, strategy, required)!;
-  const plan = solve(input);
-  if (plan.status !== 'infeasible' || plan.diagnostics?.arrivalFloorUnmet) return plan;
-  const upToPrices = planToLastPrice(app, input, solve);
-  if (upToPrices || !plan.diagnostics) return upToPrices ?? plan;
+  const plan = planTrip(app, optimizerInput(app, strategy, required)!);
+  if (!plan.diagnostics || plan.diagnostics.arrivalFloorUnmet) return plan;
   const furthestReachableKm = placeAtDrivenKm(route, plan.diagnostics.furthestReachableKm);
   return { ...plan, diagnostics: { ...plan.diagnostics, furthestReachableKm } };
 });
@@ -1487,7 +1490,7 @@ function optimizerInput(
 const selectLeaveWithPct = cachedOnPlan((app): number | null => {
   // Which strategy ranks the plans does not change whether one exists
   const input = optimizerInput(app, 'price', plannablePicks(app));
-  return input && smallestStartTankPct(input, app.startTankPct);
+  return input && smallestStartTankPct(input, app.startTankPct, (asked) => planTrip(app, asked));
 });
 
 /**
@@ -1833,7 +1836,8 @@ export function selectRouteAnalysis(app: AppStore): RouteAnalysis {
     let before: PlanStopView | undefined;
     for (const p of planStops) if (p.station.kmAlong <= candidates[i].station.kmAlong) before = p;
     const from = before && indexById.get(before.station.id);
-    const leg = from == null ? null : legs?.between[from]?.[i];
+    // An estimated leg between two stations at the same km exists one way only
+    const leg = from == null ? null : (legs?.between[from]?.[i] ?? legs?.between[i]?.[from]);
     return before && leg
       ? before.stop.arrivalAtMinute + REFUEL_STOP_MIN + leg.durationMin
       : legs?.origin[i]?.durationMin;
