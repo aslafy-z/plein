@@ -33,6 +33,7 @@ const K = {
   arrivalTankPct: 'ap',
   avoid: 'x',
   departAt: 'h',
+  stops: 's',
 } as const;
 
 const MODES: RouteUrlMode[] = ['balanced', 'price', 'detour'];
@@ -43,6 +44,11 @@ const MAX_LABEL_LEN = 120;
 /** Sanity bounds — what the sliders of the trip can set */
 const START_TANK_RANGE = { min: 10, max: 100 };
 const ARRIVAL_TANK_RANGE = { min: 0, max: 80 };
+
+/** The stops a link carries at most */
+const MAX_STOPS = 12;
+/** « fr-63201001 ». An id made of coordinates has a comma, which separates */
+const STATION_ID = /^[a-z0-9][\w.-]{0,39}$/i;
 
 export interface RouteUrlView {
   /** null while the departure means « My position » or is not yet resolved */
@@ -65,6 +71,8 @@ export interface RouteUrlView {
   avoidToll: boolean;
   /** Epoch ms, null for a departure now */
   departAt: number | null;
+  /** Ids of the stations the user added as stops */
+  stops: string[];
 }
 
 /** Everything the URL could say — `null` for « absent or unusable » */
@@ -85,6 +93,8 @@ export interface ParsedRouteUrl {
   avoidToll: boolean | null;
   /** null for a time gone by or too far ahead as well */
   departAt: number | null;
+  /** Empty when the link names none */
+  stops: string[];
 }
 
 const EMPTY: ParsedRouteUrl = {
@@ -102,6 +112,7 @@ const EMPTY: ParsedRouteUrl = {
   avoidMotorway: null,
   avoidToll: null,
   departAt: null,
+  stops: [],
 };
 
 function num(v: string | null | undefined): number | null {
@@ -125,6 +136,11 @@ function point(v: string | null): GeoPoint | null {
 function label(v: string | null): string | null {
   const trimmed = (v ?? '').trim().slice(0, MAX_LABEL_LEN);
   return trimmed === '' ? null : trimmed;
+}
+
+/** The ids a link can carry, each once */
+function stopIds(ids: string[]): string[] {
+  return [...new Set(ids)].filter((id) => STATION_ID.test(id)).slice(0, MAX_STOPS);
 }
 
 /** Read a shared link. Never throws — anything unusable simply reads `null`. */
@@ -189,6 +205,7 @@ export function parseRouteUrl(search: string, now = Date.now()): ParsedRouteUrl 
     avoidMotorway: avoid == null ? null : avoid.has('motorway'),
     avoidToll: avoid == null ? null : avoid.has('toll'),
     departAt: parseDeparture(q.get(K.departAt), now),
+    stops: stopIds((q.get(K.stops) ?? '').split(',').map((id) => id.trim())),
   };
 }
 
@@ -236,6 +253,9 @@ export function routeUrlQuery(view: RouteUrlView): string {
   if (avoid) add(K.avoid, avoid);
   // On the reader's clock; the colon stays literal, like the commas
   if (view.departAt != null) parts.push(`${K.departAt}=${localDateTime(view.departAt)}`);
+
+  const stops = stopIds(view.stops);
+  if (stops.length > 0) add(K.stops, stops.join(','));
 
   return `?${parts.join('&')}`;
 }

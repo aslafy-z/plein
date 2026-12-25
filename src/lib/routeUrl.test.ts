@@ -24,6 +24,7 @@ const VIEW: RouteUrlView = {
   avoidMotorway: false,
   avoidToll: false,
   departAt: null,
+  stops: [],
 };
 
 describe('routeUrlQuery', () => {
@@ -88,6 +89,30 @@ describe('routeUrlQuery', () => {
   });
 });
 
+describe('the stops of a link', () => {
+  const read = (s: string) => parseRouteUrl(`?d=44.8378,-0.5792&s=${s}`).stops;
+
+  it('are written only when there are some, and read back', () => {
+    expect(routeUrlQuery(VIEW)).not.toContain('s=');
+    const q = routeUrlQuery({ ...VIEW, stops: ['fr-63201001', 'es-1234'] });
+    expect(q).toContain('&s=fr-63201001,es-1234');
+    expect(parseRouteUrl(q).stops).toEqual(['fr-63201001', 'es-1234']);
+    expect(parseRouteUrl(routeUrlQuery(VIEW)).stops).toEqual([]);
+  });
+
+  it('are checked one by one', () => {
+    expect(read('fr-1, es-2 ,,fr-1')).toEqual(['fr-1', 'es-2']);
+    expect(read('<b>,__proto__,fr-1/2,' + 'x'.repeat(60))).toEqual([]);
+    expect(routeUrlQuery({ ...VIEW, stops: ['es-40.1,-3.2'] })).not.toContain('s=');
+  });
+
+  it('are twelve at most', () => {
+    const ids = Array.from({ length: 13 }, (_, i) => `fr-${i}`);
+    expect(read(ids.join(','))).toEqual(ids.slice(0, 12));
+    expect(parseRouteUrl(routeUrlQuery({ ...VIEW, stops: ids })).stops).toHaveLength(12);
+  });
+});
+
 describe('parseRouteUrl', () => {
   it('round-trips a query it wrote itself', () => {
     expect(parseRouteUrl(routeUrlQuery(VIEW))).toEqual({
@@ -105,6 +130,7 @@ describe('parseRouteUrl', () => {
       avoidMotorway: null,
       avoidToll: null,
       departAt: null,
+      stops: [],
     });
   });
 
@@ -130,6 +156,7 @@ describe('parseRouteUrl', () => {
       avoidMotorway: null,
       avoidToll: null,
       departAt: null,
+      stops: [],
     });
   });
 
