@@ -2423,6 +2423,43 @@ describe('selectRouteAnalysis opening hours at arrival', () => {
     expect(a.hoursAtArrivalById).not.toHaveProperty('silent')
   })
 
+  it('times a station after the stops of the plan before it', () => {
+    const open = (id: string, km: number, offRouteKm: number) => ({
+      ...corridorStation(id, 1.6, km, offRouteKm),
+      hours: daily(0, 24),
+    })
+    const stations = [open('first', 40, 0), open('stopA', 80, 3), open('between', 100, 0), open('stopB', 150, 3), open('last', 175, 0)]
+    const minutes = (plannedStops: Record<string, boolean>) => {
+      const a = at(stations, { startTankPct: 100, plannedStops })
+      return (id: string) => (a.hoursAtArrivalById[id].at - Date.now()) / 60_000
+    }
+    const alone = minutes({})
+    const planned = minutes({ stopA: true, stopB: true })
+    const hours = stations.map((s) => planned(s.id))
+    expect(hours).toEqual([...hours].sort((x, y) => x - y))
+    // No stop before it: straight from the departure
+    expect(planned('first')).toBe(alone('first'))
+    // The halts, and the detours of 3 km
+    const later = (id: string) => planned(id) - alone(id)
+    expect(later('between')).toBeGreaterThan(4)
+    expect(later('last')).toBeGreaterThan(later('between') + 4)
+  })
+
+  it('reads whether an alternative is closed after the stops before it', () => {
+    // The first stop costs 4 minutes and its detour: past the closing time
+    const straight = at([{ ...corridorStation('b', 1.6, 175), hours: daily(0, 24) }], { startTankPct: 100 })
+    const minute = (straight.hoursAtArrivalById.b.at - new Date(2026, 11, 23).getTime()) / 60_000
+    const closing = {
+      ...corridorStation('b', 1.6, 175),
+      hours: daily(7, (Math.ceil(minute) + 2) / 60),
+    }
+    const status = (plannedStops: Record<string, boolean>) =>
+      at([corridorStation('a', 1.6, 80, 3), closing], { startTankPct: 100, plannedStops }).hoursAtArrivalById.b
+        .status.open
+    expect(status({})).toBe(true)
+    expect(status({ a: true })).toBe(false)
+  })
+
   it('tells the arrival on the clock of the station, across a zone border', () => {
     vi.setSystemTime(new Date('2026-12-23T19:00:00Z'))
     const hours = daily(7, 22)
