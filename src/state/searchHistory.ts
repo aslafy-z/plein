@@ -13,6 +13,7 @@
 import { nameContains, placeKey, pointPlace, samePlace } from '../data/geocodeRank';
 import { findTown, withoutArticle } from '../data/townNames';
 import type { GeocodeResult } from '../data/types';
+import { haversineKm, type GeoPoint } from '../lib/geo';
 import type { SearchedPlace } from './persist';
 
 /** Places remembered — serves three fields now, still about what a capped
@@ -30,6 +31,14 @@ export function pushSearchIn(
   at: number,
 ): SearchedPlace[] {
   return [{ ...place, at }, ...prev.filter((p) => !samePlace(p, place))].slice(0, MAX_SEARCH_HISTORY);
+}
+
+/** Under this, two points are one place */
+const SAME_PLACE_KM = 0.1;
+
+/** The history without the place at `point`: the other end of a trip */
+export function historyAwayFrom(history: SearchedPlace[], point: GeoPoint | null): SearchedPlace[] {
+  return point ? history.filter((p) => haversineKm(p.point, point) >= SAME_PLACE_KM) : history;
 }
 
 /** Whether the text is one of the names of this town, its article aside */
