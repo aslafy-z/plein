@@ -753,6 +753,7 @@
   "locale_name_pt": "Portuguès",
   "settings_routes_section": "Rutes",
   "settings_maps_site": "Lloc per a «Anar-hi»",
+  "settings_maps_app": "App per a «Anar-hi»",
   "settings_source_down": "La font en temps real no està disponible actualment, així que els preus mostrats poden estar desactualitzats.",
   "settings_price_disclaimer": "Preus declarats per les benzineres, sense garantia.",
   "settings_discounts_section": "Descomptes de fidelitat",

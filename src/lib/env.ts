@@ -10,9 +10,7 @@ export const IS_DEV: boolean =
 const UA = typeof navigator !== 'undefined' ? navigator.userAgent : '';
 /** Android — geo: URI opens the native maps-app chooser */
 export const IS_ANDROID: boolean = /android/i.test(UA);
-/** iOS/iPadOS — Apple Maps (modern iPads report as Macintosh, hence the touch check) */
+/** iOS/iPadOS (modern iPads report as Macintosh, hence the touch check) */
 export const IS_IOS: boolean =
   /iphone|ipad|ipod/i.test(UA) ||
   (/macintosh/i.test(UA) && typeof navigator !== 'undefined' && navigator.maxTouchPoints > 1);
-/** Platforms where « Go there » hands off to a native GPS app instead of a website */
-export const HAS_NATIVE_MAPS: boolean = IS_ANDROID || IS_IOS;

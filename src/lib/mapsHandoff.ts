@@ -32,6 +32,22 @@ import type { MapsSiteId } from '../state/persist';
 /** Where « Go there » hands off: a desktop maps site, or Android's geo: chooser */
 export type MapsHandoff = MapsSiteId | 'android';
 
+const WEB_SITES: readonly MapsSiteId[] = ['google', 'waze', 'apple', 'osm'];
+/** Their links open the app by themselves, or its site when it is missing.
+ *  OpenStreetMap has no app there. */
+const IOS_APPS: readonly MapsSiteId[] = ['apple', 'google', 'waze'];
+
+/** What « Go there » can open, the default first */
+export function mapsSites(ios: boolean): readonly MapsSiteId[] {
+  return ios ? IOS_APPS : WEB_SITES;
+}
+
+/** The one in use: the user's choice when this platform has it */
+export function mapsSiteInUse(ios: boolean, chosen?: MapsSiteId): MapsSiteId {
+  const sites = mapsSites(ios);
+  return chosen && sites.includes(chosen) ? chosen : sites[0];
+}
+
 /** The name search for a station whose point cannot be trusted; null when the point must do */
 function nameQuery(s: Station): string | null {
   const country = stationCountry(s.id);
