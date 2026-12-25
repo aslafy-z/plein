@@ -1582,6 +1582,18 @@ describe('a full tank before a border', () => {
     expect(view.fill.litres).toBeCloseTo(50 - view.stop.departureFuelLitres, 5)
   })
 
+  it('is told of the last stop only: a fuller tank before it arrives no fuller', () => {
+    const long = { ...ANDORRA, distanceKm: 690, durationMin: 500, polyline: Array.from({ length: 691 }, (_, km) => north(km)) }
+    const first = corridorStation('first', 1.45, 40)
+    const next = corridorStation('next', 1.42, 455)
+    const a = trip([first, next, corridorStation('fr', 1.84, 675)], { startTankPct: 15 }, long)
+    expect(a.planStops.map((v) => v.station.id)).toEqual(['first', 'next'])
+    // Room and a price gap at both
+    for (const v of a.planStops) expect(v.fill.litres).toBeGreaterThan(5)
+    expect(a.planStops[0].fullTankSavingCents).toBeNull()
+    expect(a.planStops[1].fullTankSavingCents).toBeGreaterThanOrEqual(500)
+  })
+
   it('says nothing the other way, nor for a small gap', () => {
     const back = trip([corridorStation('fr', 1.84, 10), corridorStation('ad', 1.46, 181)])
     expect(back.fullTankTip).toBeNull()
