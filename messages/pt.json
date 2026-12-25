@@ -158,6 +158,8 @@
   "place_andorra": "Andorra",
   "place_andorra_parish": "Andorra · {parish}",
   "place_portugal": "Portugal",
+  "place_france_covered": "França metropolitana",
+  "place_portugal_covered": "Portugal continental",
   "place_portugal_district": "Portugal · {district}",
   "place_luxembourg": "Luxemburgo",
   "place_luxembourg_canton": "Luxemburgo · {canton}",
@@ -654,6 +656,7 @@
   ],
   "ribbon_start_trip_direct": "Iniciar a viagem",
   "time_tomorrow": "amanhã {time}",
+  "time_weekday": "{day} {time}",
   "ribbon_arrival": "Chegada · {place}",
   "ribbon_arrival_with_stops": [
     {

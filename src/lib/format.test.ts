@@ -3,6 +3,7 @@ import {
   agoLabel,
   agoLabelFrom,
   clockLabel,
+  weekdayClockLabel,
   distLabel,
   durationLabel,
   fmtDecimal,
@@ -85,6 +86,13 @@ describe('minutesLabel', () => {
     expect(minutesLabel(21 * 60 + 30)).toBe('21:30')
     expect(minutesLabel(8 * 60)).toBe('8:00')
     expect(minutesLabel(30 * 60)).toBe('6:00')
+  })
+})
+
+describe('weekdayClockLabel', () => {
+  it('writes the hour as it is written alone', () => {
+    const at = new Date(2026, 6, 25, 8, 0)
+    expect(weekdayClockLabel(at)).toBe(`sam.\u00a0${clockLabel(at)}`)
   })
 })
 

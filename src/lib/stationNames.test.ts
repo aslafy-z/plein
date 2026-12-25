@@ -15,6 +15,10 @@ describe('streetOf', () => {
     ['CENTRE COMMERCIAL BORDENEUVE', '', 'Centre Commercial Bordeneuve'],
     ['RD 902', '', 'RD 902'],
     ['Avenida De La Paz, 12', '', 'Av. de la Paz, 12'],
+    // As the Spanish addresses are written once read
+    ['Carretera Nacional I km. 236', '', 'Carretera Nacional I km. 236'],
+    ['Calle Alcalde Martin Cobos en Burgos', '', 'Calle Alcalde Martin Cobos en Burgos'],
+    ['Avinguda Bertran i Güell s/n', '', 'Av. Bertran i Güell s/n'],
     ['', '', ''],
   ])('%s', (address, number, street) => {
     expect(streetOf(address)).toEqual({ number, street })

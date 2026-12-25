@@ -16,7 +16,7 @@ test.describe('with the automatic source', () => {
     await page.goto('/')
     await expect(page.getByText('No prices here.')).toBeVisible()
     await expect(
-      page.getByText('Plein covers: France, Spain, Andorra, Portugal, Luxembourg.'),
+      page.getByText('Plein covers: mainland France, Spain, Andorra, mainland Portugal, Luxembourg.'),
     ).toBeVisible()
     await expect(page.getByRole('button', { name: 'Adjust filters' })).toHaveCount(0)
 

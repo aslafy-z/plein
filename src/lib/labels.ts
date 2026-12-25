@@ -136,6 +136,16 @@ export function countriesLabel(countries: readonly GeocodeCountry[]): string {
   return listLabel(countries.map(countryName));
 }
 
+/** Where the app has prices: overseas France, Madeira and the Azores have none */
+export function coverageLabel(countries: readonly GeocodeCountry[]): string {
+  return listLabel(
+    countries.map((country) => {
+      if (country === 'fr') return m.place_france_covered();
+      return country === 'pt' ? m.place_portugal_covered() : countryName(country);
+    }),
+  );
+}
+
 /**
  * Where a search result is, in one line. Most sources spell it out themselves
  * — « Gironde », « Girona » — and that proper noun passes straight through.

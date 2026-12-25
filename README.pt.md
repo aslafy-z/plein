@@ -36,7 +36,7 @@ baratos à sua volta e ao longo dos seus trajetos, em França, Espanha, Andorra,
 - 🇫🇷🇪🇸🇦🇩🇵🇹🇱🇺 **Cinco países, um só mapa**: os fluxos oficiais de França, Espanha, Andorra, Portugal e Luxemburgo, para comparar num relance os abastecimentos junto à fronteira.
 - 📋 **A verdadeira melhor escolha**: o combustível gasto no desvio conta, por isso um posto mais próximo pode bater o mais barato. Os seus descontos de fidelização também contam.
 - 🛣️ **Um plano de abastecimento para a viagem**: onde parar, quantos litros e a que preço, com três estratégias, e quanto sobra à chegada.
-- 🔎 **Pesquisa de locais**: cidades, moradas e pontos de interesse nos cinco países.
+- 🔎 **Pesquisa de locais**: cidades, moradas e pontos de interesse nos cinco países, e uma posição copiada de uma app de mapas. Um trajeto também pode começar ou acabar no resto da Europa.
 - ⛽ **Todos os combustíveis, todos os filtros**: Gasóleo, SP95/98, E10, E85 e GPL, filtrados por raio, marca, serviços e AdBlue.
 - 🏷️ **Marcas e horários reais**: nomes e logótipos dos dados oficiais e do OpenStreetMap, horários de abertura, bombas em rutura e a frescura dos preços.
 - ⭐ **Favoritos e ligações**: os seus postos ao preço do dia, e cada mapa ou trajeto reabre a partir do seu endereço.

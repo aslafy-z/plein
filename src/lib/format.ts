@@ -104,22 +104,17 @@ export function clockLabel(d: Date, timeZone?: string): string {
   return f.format(d);
 }
 
-const weekdayClockFormats = new Map<string, Intl.DateTimeFormat>();
+const shortWeekdayFormats = new Map<string, Intl.DateTimeFormat>();
 
-/** `clockLabel` with the short day before it: « sam. 02:10 » in French */
+/** `clockLabel` with the short day before it: « sam. 2:10 » in French */
 export function weekdayClockLabel(d: Date, timeZone?: string): string {
   const key = `${getLocale()} ${timeZone}`;
-  let f = weekdayClockFormats.get(key);
+  let f = shortWeekdayFormats.get(key);
   if (!f) {
-    f = new Intl.DateTimeFormat(getLocale(), {
-      weekday: 'short',
-      hour: 'numeric',
-      minute: '2-digit',
-      timeZone,
-    });
-    weekdayClockFormats.set(key, f);
+    f = new Intl.DateTimeFormat(getLocale(), { weekday: 'short', timeZone });
+    shortWeekdayFormats.set(key, f);
   }
-  return f.format(d);
+  return m.time_weekday({ day: f.format(d), time: clockLabel(d, timeZone) });
 }
 
 /** Calendar days since 1970 of instant `ms`, on the clock of `timeZone` (the device's when undefined) */

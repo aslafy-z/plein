@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { brandGroup, brandIconSrc } from '../../lib/brandIcons'
-import { iberianLabel, spanishBrand } from './address'
+import { iberianLabel, spanishBrand, withoutRepeats } from './address'
 
 describe('iberianLabel', () => {
   // As the public files write them
@@ -23,6 +23,10 @@ describe('iberianLabel', () => {
     ['EN 125, URBANIZAÇÃO COVAS DE AREIA', 'EN 125, Urbanização Covas de Areia'],
     ['BP RESTELO', 'BP Restelo'],
     ['E.S. SRA DA HORA', 'E.S. Sra da Hora'],
+    ['CARRETERA NACIONAL I KM. 375', 'Carretera Nacional I km. 375'],
+    ['CALLE JAUME I, S/N', 'Calle Jaume I, s/n'],
+    ['CALLE JAUME I S/N', 'Calle Jaume I s/n'],
+    ['AVINGUDA BERTRAN I GÜELL', 'Avinguda Bertran i Güell'],
   ])('%s', (raw, printed) => {
     expect(iberianLabel(raw)).toBe(printed)
   })
@@ -30,6 +34,53 @@ describe('iberianLabel', () => {
   it('leaves a label typed in ordinary letters', () => {
     for (const typed of ['Rosa de los Vientos (esq. Camino Viejo de Elche)', 'Ctra. AB-430 KM 530,3', ''])
       expect(iberianLabel(typed)).toBe(typed)
+  })
+})
+
+describe('withoutRepeats', () => {
+  it.each([
+    ['CARRETERA CARRETERA DE SANTANDER', 'CARRETERA DE SANTANDER'],
+    ['CARRETERA CTRA. ARCHENA', 'CTRA. ARCHENA'],
+    ['CARRETERA CTRA.ARCHENA', 'CTRA.ARCHENA'],
+    ['POLIGONO POLIGONO INDUSTRIAL PULPI', 'POLIGONO INDUSTRIAL PULPI'],
+    ['CALLE CARRETERA DE MADRID, 3', 'CARRETERA DE MADRID, 3'],
+    ['AVENIDA AVDA. DE LOS HUETOS', 'AVDA. DE LOS HUETOS'],
+    ['CALLE C/ MAYOR, 2', 'CALLE MAYOR, 2'],
+    ['CALLE C/MAYOR, 2', 'CALLE MAYOR, 2'],
+    ['POLIGONO C/ IBI, S/N', 'C/ IBI, S/N'],
+    ['CARRETERA C/CASTILLO, 3', 'C/CASTILLO, 3'],
+    ['BULEVAR BULEVAR CIUDAD DE VICAR', 'BULEVAR CIUDAD DE VICAR'],
+    ['CAMI CAMI DE SON RAPINYA', 'CAMI DE SON RAPINYA'],
+    ['CARRETERA JACARILLA KM. S/N', 'CARRETERA JACARILLA S/N'],
+    ['CARRETERA JACARILLA KM., S/N', 'CARRETERA JACARILLA, S/N'],
+    ['CARRETERA VALVERDE DE LEGANES KM.', 'CARRETERA VALVERDE DE LEGANES'],
+    ['CARRETERA N-340 KM. KM 107,32', 'CARRETERA N-340 KM 107,32'],
+    ['CARRETERA N-340 KM KM. 34,5', 'CARRETERA N-340 KM. 34,5'],
+    ['AVENIDA DENIA, 0', 'AVENIDA DENIA'],
+    ['CARRER ALBACETE, 13, 0', 'CARRER ALBACETE, 13'],
+    ['CALLE  MAYOR\t, 2', 'CALLE MAYOR , 2'],
+    ['CTRA.ELDA-MONOVAR KM 13 KM. 13', 'CTRA.ELDA-MONOVAR KM 13'],
+    ['CARRETERA N-340 KM. 7,8, KM 7,8', 'CARRETERA N-340 KM. 7,8'],
+  ])('%s', (filed, once) => {
+    expect(withoutRepeats(filed)).toBe(once)
+  })
+
+  it('leaves a street called after a kind of road, and two kilometres', () => {
+    for (const address of [
+      'CALLE RONDA, 4',
+      'CALLE CAMINO, 2',
+      'CALLE CAMINO 2',
+      'CALLE CARRETERA S/N',
+      'CALLE CARRETERAS DEL SUR, 1',
+      'AVENIDA AVIACION, 5',
+      'CALLE POLO, 1',
+      'CARRETERA A-1 KM 7,0',
+      'CARRETERA A-1 KM. 10',
+      'CARRETERA A-1, KM, 12',
+      'CARRETERA A-1 KM 13 KM 130',
+      'CARRETERA A-1 KM 13 KM 13,5',
+    ])
+      expect(withoutRepeats(address)).toBe(address)
   })
 })
 

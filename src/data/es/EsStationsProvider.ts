@@ -25,7 +25,7 @@ import type {
 import { inLanes } from '../lanes';
 import { NEAR_CAP } from '../nearCap';
 import { STALE_MS } from '../stationsCache';
-import { iberianLabel, spanishBrand } from './address';
+import { iberianLabel, spanishBrand, withoutRepeats } from './address';
 
 const ENDPOINT =
   (IS_DEV ? '/proxy/es' : 'https://energia.serviciosmin.gob.es') +
@@ -238,7 +238,7 @@ function cleanAddress(raw: string): string {
     .split(/\s+,|,(?!\d)/)
     .map((part) => part.trim())
     .filter(Boolean);
-  return parts.filter((part, i) => part !== parts[i - 1]).join(', ');
+  return withoutRepeats(parts.filter((part, i) => part !== parts[i - 1]).join(', '));
 }
 
 const LAST_ARTICLE = /([^/]+) \((la|el|l'|les|els|las|los|a|o|as|os|sa|es|ses)\)$/i;

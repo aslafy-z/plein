@@ -16,7 +16,7 @@ import {
 } from '../state/store';
 import { agoLabel, distLabel, fmtPrice } from '../lib/format';
 import { isOldPrice } from '../lib/priceAge';
-import { brandGroupLabel, countriesLabel, fuelLabel, serviceTagLabel, sourceTitle } from '../lib/labels';
+import { brandGroupLabel, countriesLabel, coverageLabel, fuelLabel, serviceTagLabel, sourceTitle } from '../lib/labels';
 import Chip from './Chip';
 import PriceNote from './PriceNote';
 import { m } from '../paraglide/messages.js';
@@ -124,7 +124,7 @@ export default function ZoneEmpty() {
       <Block title={m.sheet_empty_area()}>
         <div style={{ color: C.mut, fontSize: TYPE.text, lineHeight: 1.5, textWrap: 'balance' }}>
           {app.sourceId === 'auto'
-            ? m.sheet_empty_area_covers({ countries: countriesLabel(STATION_COUNTRIES) })
+            ? m.sheet_empty_area_covers({ countries: coverageLabel(STATION_COUNTRIES) })
             : m.sheet_empty_area_source({ source: sourceTitle(app.sourceId) })}
         </div>
         <button className="press" onClick={() => app.setSearchOpen('area')} style={actionStyle}>

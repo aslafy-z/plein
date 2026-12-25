@@ -23,6 +23,7 @@ import {
 } from '../theme';
 import type { GeocodeResult } from '../data/types';
 import { fmtPrice, durationLabel } from '../lib/format';
+import DottedLine from '../components/DottedLine';
 import { arrivalTimeLabel, countriesLabel, planStopLabel } from '../lib/labels';
 import { useIsDesktop, usePanelInset, useTopInset } from '../lib/layout';
 import { TripFreshness } from '../components/Freshness';
@@ -578,20 +579,22 @@ function RouteLead({
   const kickerLine = (text: string, recommended = false) => (
     <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
       {recommended && <LogoGlyph size={15} color={C.ink} />}
-      <div style={{ ...kicker(), flex: 1, minWidth: 0 }}>
+      <DottedLine gap={12} style={{ ...kicker(), flex: 1, minWidth: 0 }}>
         {text}
         {departAt != null && (phase === 'ready' || phase === 'computing') && (
-          <>
-            {' · '}
-            <span
-              data-testid="route-lead-departure"
-              style={{ color: C.accent, textTransform: 'none', letterSpacing: 'normal' }}
-            >
-              {arrivalTimeLabel(departAt)}
-            </span>
-          </>
+          <span
+            data-testid="route-lead-departure"
+            style={{
+              color: C.accent,
+              textTransform: 'none',
+              letterSpacing: 'normal',
+              whiteSpace: 'nowrap',
+            }}
+          >
+            {arrivalTimeLabel(departAt)}
+          </span>
         )}
-      </div>
+      </DottedLine>
       {phase === 'ready' && tankChip}
     </div>
   );
