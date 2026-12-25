@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { GeocodeResult } from '../data/types'
 import type { SearchedPlace } from './persist'
-import { MAX_SEARCH_HISTORY, enterChoice, historyAwayFrom, pushSearchIn, searchRows } from './searchHistory'
+import { MAX_SEARCH_HISTORY, enterChoice, pushSearchIn, searchRows, tripEndHistory } from './searchHistory'
 
 const place = (label: string, kind: GeocodeResult['kind'] = 'locality'): GeocodeResult => ({
   label,
@@ -14,16 +14,24 @@ const searched = (label: string, at: number): SearchedPlace => ({ ...place(label
 
 const labels = (rows: { place: GeocodeResult }[]) => rows.map((row) => row.place.label)
 
-describe('historyAwayFrom', () => {
+describe('tripEndHistory', () => {
   const at = (label: string, lat: number): SearchedPlace => ({ ...searched(label, 1), point: { lat, lng: 2.5 } })
   const history = [at('Rodez', 44.35), at('Rodez station', 44.3505), at('Albi', 43.93)]
+  const rodez = { lat: 44.35, lng: 2.5 }
+  const albi = { lat: 43.93, lng: 2.5 }
+  const offered = (...args: [end: 'from' | 'to', ends: Parameters<typeof tripEndHistory>[2]]) =>
+    tripEndHistory(history, ...args).map((p) => p.label)
 
   it('leaves out the place at the other end, within 100 m', () => {
-    expect(historyAwayFrom(history, { lat: 44.35, lng: 2.5 }).map((p) => p.label)).toEqual(['Albi'])
+    const ends = { fromIsCurrentPosition: false, fromPoint: rodez, toPoint: albi }
+    expect(offered('to', ends)).toEqual(['Albi'])
+    expect(offered('from', ends)).toEqual(['Rodez', 'Rodez station'])
   })
 
-  it('keeps every place while the other end has no point', () => {
-    expect(historyAwayFrom(history, null)).toEqual(history)
+  it('keeps every place while the other end has no point, or is « My position »', () => {
+    const all = history.map((p) => p.label)
+    expect(offered('to', { fromIsCurrentPosition: false, fromPoint: null, toPoint: null })).toEqual(all)
+    expect(offered('to', { fromIsCurrentPosition: true, fromPoint: rodez, toPoint: null })).toEqual(all)
   })
 })
 

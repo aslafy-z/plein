@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { test, expect, desktopOnly, GEOPF_ADDRESS, GEOPF_POI } from './fixtures'
+import { test, expect, desktopOnly, GEOPF_ADDRESS, GEOPF_POI, pickRoutePlace } from './fixtures'
 
 // In a window, a destination can be typed and not picked in the list. The trip
 // then goes to the first row of that list.
@@ -63,6 +63,25 @@ test.describe('a destination typed and not picked', () => {
 
     test('is that one, the first row of the list', async ({ page }) => {
       expect(await roadToGrenade(page)).toContain('-3.6,37.18')
+    })
+  })
+  test.describe('with a departure looked up before that also has its letters', () => {
+    test.use({
+      seed: {
+        ...seed,
+        sourceId: 'demo',
+        searchHistory: [{ label: 'Rue de Nantes', sublabel: 'Rennes', kind: 'street', point: { lat: 48.1, lng: -1.69 }, at: 1 }],
+      },
+    })
+
+    test('is the row the list shows, never the departure', async ({ page }) => {
+      await page.goto('/route')
+      await pickRoutePlace(page, 'from', 'Rue de Nantes', 'Rue de Nantes')
+      const destination = page.getByPlaceholder(/^(Destination|Where to\?)$/)
+      await destination.fill('nant')
+      await page.keyboard.press('Escape')
+      await page.getByRole('button', { name: 'Compare the stations along the route' }).click()
+      await expect(destination).toHaveValue('Nantes')
     })
   })
 })

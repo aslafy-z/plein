@@ -36,9 +36,23 @@ export function pushSearchIn(
 /** Under this, two points are one place */
 const SAME_PLACE_KM = 0.1;
 
-/** The history without the place at `point`: the other end of a trip */
-export function historyAwayFrom(history: SearchedPlace[], point: GeoPoint | null): SearchedPlace[] {
-  return point ? history.filter((p) => haversineKm(p.point, point) >= SAME_PLACE_KM) : history;
+/** The ends of a trip as its form holds them */
+export interface TripEndPoints {
+  fromIsCurrentPosition: boolean;
+  fromPoint: GeoPoint | null;
+  toPoint: GeoPoint | null;
+}
+
+/** The history offered for one end of a trip: without the place at the other
+    end. A departure « wherever I am » has a point only as of the last trip,
+    which the user may have left since. */
+export function tripEndHistory(
+  history: SearchedPlace[],
+  end: 'from' | 'to',
+  { fromIsCurrentPosition, fromPoint, toPoint }: TripEndPoints,
+): SearchedPlace[] {
+  const other = end === 'from' ? toPoint : fromIsCurrentPosition ? null : fromPoint;
+  return other ? history.filter((p) => haversineKm(p.point, other) >= SAME_PLACE_KM) : history;
 }
 
 /** Whether the text is one of the names of this town, its article aside */
