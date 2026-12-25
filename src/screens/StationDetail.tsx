@@ -186,6 +186,17 @@ export function detailName(app: AppStore): string | null {
   return isRoute ? tripName(selectRouteAnalysis(app), station) : stationName(app, station);
 }
 
+/** What opens a station on the screen: its row before the card on top, which
+    names this station only until the list has its best choice back. The rows
+    of a folded sheet cannot take the focus. */
+function openerOf(id: string | null): Element | null {
+  if (!id) return null;
+  const openers = [...document.querySelectorAll(`[data-opens-station="${CSS.escape(id)}"]`)].filter(
+    (el) => !el.closest('[inert]'),
+  );
+  return openers.find((el) => el.hasAttribute('data-station-id')) ?? openers[0] ?? null;
+}
+
 export default function StationDetail() {
   const app = useApp();
   const desktop = useIsDesktop();
@@ -258,8 +269,7 @@ export default function StationDetail() {
     () => () => {
       // Once that screen is drawn
       requestAnimationFrame(() => {
-        const id = detailId.current;
-        returnFocus(id ? document.querySelector(`[data-opens-station="${CSS.escape(id)}"]`) : null);
+        returnFocus(openerOf(detailId.current));
       });
     },
     [],
