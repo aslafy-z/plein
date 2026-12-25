@@ -146,10 +146,13 @@ export function infeasibleTitle(
   missing?: readonly StationCountry[],
   blocking?: RouteStation | null,
   edges?: PriceEdges,
+  /** The fuel of the trip, when none of its stations sells it */
+  notSold?: FuelId | null,
 ): string {
   // The trip may well be possible on the stations nobody could list
   if (missing) return m.ribbon_plan_incomplete_title();
   if (blocking) return m.ribbon_infeasible_stop_title();
+  if (notSold) return m.ribbon_fuel_not_sold({ fuel: fuelLabel(notSold) });
   const start = diag?.noStationInRange && edges ? pricesStartLabel(edges) : null;
   if (start) return start;
   return diag?.arrivalFloorUnmet
@@ -163,8 +166,11 @@ function infeasibleLabel(
   leaveWithPct: number | null,
   arrivalTankPct: number,
   pricesFromKm: number | null,
+  notSold: boolean,
 ): string | null {
+  if (notSold && leaveWithPct != null) return m.ribbon_leave_with({ percent: leaveWithPct });
   if (diag?.arrivalFloorUnmet) return m.ribbon_infeasible_arrival({ percent: arrivalTankPct });
+  if (notSold) return null;
   if (!diag || diag.noStationInRange) {
     if (leaveWithPct != null) return m.ribbon_infeasible_leave_with({ percent: leaveWithPct });
     return pricesFromKm == null ? m.ribbon_infeasible_no_station() : null;
@@ -198,8 +204,14 @@ function arrivalLabel(arrival: ArrivalEstimate | null, timeZone?: string): strin
  */
 export function stageSentence(
   s: RouteState,
-  { plan, priceEdges, blockingStop }: Pick<RouteAnalysis, 'plan' | 'priceEdges' | 'blockingStop'>,
+  {
+    plan,
+    priceEdges,
+    blockingStop,
+    soldInstead,
+  }: Pick<RouteAnalysis, 'plan' | 'priceEdges' | 'blockingStop' | 'soldInstead'>,
   arrivalTankPct: number,
+  fuel: FuelId,
 ): string {
   if (s.geometry === 'loading') {
     return s.provisional ? m.ribbon_stage_provisional() : m.ribbon_computing();
@@ -225,7 +237,14 @@ export function stageSentence(
         return m.ribbon_plan_incomplete({ countries: countriesLabel(s.corridorMissing) });
       }
       const { diagnostics } = plan;
-      return infeasibleTitle(diagnostics, arrivalTankPct, undefined, blockingStop, priceEdges);
+      return infeasibleTitle(
+        diagnostics,
+        arrivalTankPct,
+        undefined,
+        blockingStop,
+        priceEdges,
+        soldInstead && fuel,
+      );
     }
     return m.ribbon_stage_stations({ count: s.stations.length });
   }
@@ -1151,8 +1170,27 @@ export default function RouteTimeline() {
                       undefined,
                       analysis.blockingStop,
                       analysis.priceEdges,
+                      analysis.soldInstead && fuel,
                     )}
                   </div>
+                  {analysis.soldInstead && (
+                    <div
+                      style={{
+                        display: 'flex',
+                        flexWrap: 'wrap',
+                        alignItems: 'center',
+                        gap: 8,
+                        margin: '10px 0',
+                      }}
+                    >
+                      <span style={{ color: C.mut, fontSize: TYPE.text }}>{m.sheet_sold_here()}</span>
+                      {analysis.soldInstead.map((f) => (
+                        <Chip key={f} size="small" onClick={() => app.setFuel(f)}>
+                          {fuelLabel(f)}
+                        </Chip>
+                      ))}
+                    </div>
+                  )}
                   <div style={{ fontSize: TYPE.fact, color: C.mut, marginTop: 3, lineHeight: 1.45 }}>
                     {analysis.blockingStop
                       ? `${tripName(analysis, analysis.blockingStop)} · ${m.ribbon_km_marker({ km: Math.round(analysis.blockingStop.kmAlong) })}`
@@ -1161,6 +1199,7 @@ export default function RouteTimeline() {
                           analysis.leaveWithPct,
                           app.arrivalTankPct,
                           fromKm,
+                          analysis.soldInstead != null,
                         )}
                   </div>
                   {analysis.blockingStop && (

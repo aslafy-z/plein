@@ -555,6 +555,8 @@
   "ribbon_infeasible_title": "Not enough range for this trip",
   "ribbon_infeasible_no_station": "No station is within reach. Leave with more fuel.",
   "ribbon_infeasible_leave_with": "No station is within reach. Leave with at least {percent} % in the tank.",
+  "ribbon_fuel_not_sold": "No station sells {fuel} on this trip",
+  "ribbon_leave_with": "Leave with at least {percent} % in the tank.",
   "ribbon_infeasible_gap": "The stations found cannot be chained beyond KM {km} without eating into the reserve.",
   "ribbon_infeasible_arrival_title": "Cannot arrive with {percent} % in the tank",
   "ribbon_infeasible_arrival": "The stations found do not let you arrive with {percent} % in the tank. Lower the tank on arrival.",
