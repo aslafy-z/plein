@@ -1099,6 +1099,7 @@ export default function PlaceField(props: PlaceFieldProps) {
             <button
               onClick={props.onClose}
               aria-label={m.search_close_aria()}
+              className="reach"
               style={{ display: 'flex', padding: 3 }}
             >
               <CrossIcon color={C.mut} />
@@ -1117,6 +1118,7 @@ export default function PlaceField(props: PlaceFieldProps) {
                 cancelSearch();
               }}
               aria-label={props.clearAria ?? m.search_clear_aria()}
+              className="reach"
               style={{ display: 'flex', padding: 3 }}
             >
               <CrossIcon color={C.mut} />
