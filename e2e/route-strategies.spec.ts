@@ -186,7 +186,7 @@ test.describe('a vehicle that cannot bridge the corridor gaps', () => {
 test('a departure tank that reaches no station says with how much to leave, and the limit once', async ({
   page,
 }) => {
-  await page.goto('/route/results?a=48.8417,2.3003&al=Paris&d=45.1589,1.5332&dl=Brive&f=e10&t=40&c=8&tp=10')
+  await page.goto('/route/results?a=47.45,2.0&al=Salbris&d=48.8417,2.3003&dl=Paris&f=e10&t=30&c=10&tp=10')
   await expect(page.getByText('Not enough range for this trip').first()).toBeVisible({ timeout: 30_000 })
   await openRouteSheet(page)
   await expect(page.getByTestId('plan-infeasible')).toContainText(

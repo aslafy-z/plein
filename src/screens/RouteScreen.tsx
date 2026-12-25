@@ -25,7 +25,7 @@ import type { GeocodeResult } from '../data/types';
 import { fmtPrice, durationLabel } from '../lib/format';
 import DottedLine from '../components/DottedLine';
 import Slider from '../components/Slider';
-import { arrivalTimeLabel, countriesLabel, planStopLabel } from '../lib/labels';
+import { arrivalTimeLabel, countriesLabel, fuelLabel, planStopLabel } from '../lib/labels';
 import { useIsDesktop, usePanelInset, useTopInset } from '../lib/layout';
 import { TripFreshness } from '../components/Freshness';
 import Chip from '../components/Chip';
@@ -39,6 +39,7 @@ import {
   selectDepartureMissing,
   selectPositionOut,
   selectRouteAnalysis,
+  effectiveFuel,
   effectivePrice,
   routeStationTier,
   selectStopGap,
@@ -621,7 +622,13 @@ function RouteLead({
     if (first) {
       const count = analysis.planStops.length;
       const price = effectivePrice(first.station, app.fuel);
+      const priced = effectiveFuel(first.station, app.fuel);
       const gap = selectStopGap(app, first);
+      // On one line, so that the card gets no taller
+      const tag = [
+        gap != null && m.sheet_row_delta({ delta: fmtPrice(gap) }),
+        priced && priced !== app.fuel && fuelLabel(priced),
+      ].filter(Boolean);
       const detourMin = analysis.detourMinById[first.station.id] ?? first.station.detourMin;
       const closed = analysis.hoursAtArrivalById[first.station.id]?.status.open === false;
       return (
@@ -674,9 +681,9 @@ function RouteLead({
                 {fmtPrice(price?.value)} €
               </div>
               <PriceNote price={price} />
-              {gap != null && (
+              {tag.length > 0 && (
                 <div data-testid="route-lead-tag" style={priceTag}>
-                  {m.sheet_row_delta({ delta: fmtPrice(gap) })}
+                  {tag.join(' · ')}
                 </div>
               )}
             </div>
