@@ -592,6 +592,10 @@ export type StationLookup = { id: string } & (
 const Ctx = createContext<AppStore | null>(null);
 
 // ── Provider component ───────────────────────────────────────────────────────
+/** The stops of a link, as the trip holds them */
+const stopsById = (ids: string[]): Record<string, boolean> =>
+  Object.fromEntries(ids.map((id) => [id, true]));
+
 export function AppProvider({ children }: { children: ReactNode }) {
   // `?onboarded=1` (the PR preview comment links it) turns a fresh browser
   // into a returning user: onboarding is skipped for good, and with no
@@ -670,7 +674,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [whatsNewOpen, setWhatsNewOpen] = useState<WhatsNewView | null>(null);
   const [searchOpen, setSearchOpen] = useState<SearchTarget | null>(null);
   const [routeMode, setRouteMode] = useState<RouteMode>(initialRoute.mode ?? 'balanced');
-  const [plannedStops, setPlannedStops] = useState<Record<string, boolean>>({});
+  const [plannedStops, setPlannedStops] = useState(() => stopsById(initialRoute.stops));
   const [detailId, setDetailId] = useState<string | null>(
     persisted.onboarded ? initialNav.detailId : null,
   );
@@ -755,6 +759,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setToPoint(ends.toPoint);
     if (trip.mode) setRouteMode(trip.mode);
     setDepartAt(trip.departAt);
+    setPlannedStops(stopsById(trip.stops));
     const untouched = (key: keyof typeof assumptions) => assumptions[key] === loadedWith[key];
     if (trip.fuel && untouched('fuel')) {
       savedFuel.current = trip.fuel;
@@ -1111,10 +1116,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
       avoidMotorway,
       avoidToll,
       departAt: leavesAt,
+      // Those of the trip that stands: another end empties them
+      stops: routeReady ? Object.keys(plannedStops).filter((id) => plannedStops[id]) : [],
     }),
     [
       arrivalTankPct, avoidMotorway, avoidToll, consumption, fromIsCurrentPosition, fromPoint, fromText, fuel,
-      leavesAt, routeMode, startTankPct, tank, toIsCurrentPosition, toPoint, toText, vehicle,
+      leavesAt, plannedStops, routeMode, routeReady, startTankPct, tank, toIsCurrentPosition, toPoint, toText, vehicle,
     ],
   );
   const routeQuery = useMemo(() => routeUrlQuery(routeView), [routeView]);
@@ -1770,7 +1777,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
       markRoute('route:geocoded');
       setFromPoint(from);
       setToPoint(to);
-      setPlannedStops({});
+      // Those of a link are part of its trip
+      if (!fixAwaited) setPlannedStops({});
       setRouteReady(true);
       // go(), not setScreen: a destination picked inside the phone's
       // full-screen search navigates FROM the open search, and go() stacks
@@ -1932,6 +1940,22 @@ export function AppProvider({ children }: { children: ReactNode }) {
     restoreTripRef.current('route', lastTrip.query);
     go('route');
   }, [dropStart, go, lastTrip]);
+
+  // A stop the trip does not have (a station closed for good, a link edited by
+  // hand) goes, once every country has answered for its own
+  const { corridor, corridorMissing, provisional: corridorIsOld, stations: tripStations } = routeState;
+  useEffect(() => {
+    if (corridor !== 'ready' || corridorIsOld) return;
+    setPlannedStops((picks) => {
+      const known = new Set(tripStations.map((s) => s.id));
+      const gone = Object.keys(picks).filter((id) => {
+        const country = stationCountry(id);
+        return !known.has(id) && !(country && corridorMissing?.includes(country));
+      });
+      if (gone.length === 0) return picks;
+      return Object.fromEntries(Object.entries(picks).filter(([id]) => !gone.includes(id)));
+    });
+  }, [corridor, corridorIsOld, corridorMissing, tripStations]);
 
   const togglePlannedStop = useCallback((id: string) => {
     setPlannedStops((t) => ({ ...t, [id]: !t[id] }));
