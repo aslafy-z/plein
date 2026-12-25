@@ -85,10 +85,18 @@ async function osrmCrossings(coords: string, polyline: GeoPoint[]): Promise<Cros
   );
 }
 
-/** Without an answer the ferries count as road */
+/** The routes whose request for ferries got no answer: not to be kept */
+const ferriesUnknown = new WeakSet<Route>();
+
+/** Without an answer the ferries count as road, for this trip alone */
 async function withCrossings(route: Route, ask: () => Promise<Crossing[]>): Promise<Route> {
-  const crossings = await ask().catch(() => []);
-  return crossings.length ? { ...route, crossings } : route;
+  try {
+    const crossings = await ask();
+    return crossings.length ? { ...route, crossings } : route;
+  } catch {
+    ferriesUnknown.add(route);
+    return route;
+  }
 }
 
 async function osrmRoute(from: GeoPoint, to: GeoPoint): Promise<Route> {
@@ -438,7 +446,7 @@ export class RealRouteProvider implements RouteProvider {
       options.avoidMotorway || options.avoidToll || options.vehicle === 'motorcycle'
         ? await valhallaRoute(a, b, options)
         : await osrmRouteWithBackup(a, b, options);
-    routeMemo.set(key, route);
+    if (!ferriesUnknown.has(route)) routeMemo.set(key, route);
     return route;
   }
 

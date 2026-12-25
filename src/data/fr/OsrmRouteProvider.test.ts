@@ -391,6 +391,19 @@ describe('getRoute, OSRM backed up by Valhalla', () => {
       expect(route.distanceKm).toBe(260);
       expect(route.crossings).toBeUndefined();
     });
+
+    it('asks again for ferries that got no answer, and keeps the trip once they did', async () => {
+      const provider = new RealRouteProvider();
+      const start = from();
+      stubTwo(osrmLine, { ok: false, status: 429 });
+      expect((await provider.getRoute(start, BASTIA)).crossings).toBeUndefined();
+
+      const urls = stubTwo(osrmLine, osrmSteps);
+      expect((await provider.getRoute(start, BASTIA)).crossings).toEqual(crossings);
+      expect(urls).toHaveLength(2);
+      expect((await provider.getRoute(start, BASTIA)).crossings).toEqual(crossings);
+      expect(urls).toHaveLength(2);
+    });
   });
 
   it('fails on the OSRM error when both engines are down', async () => {
