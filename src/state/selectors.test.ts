@@ -12,7 +12,7 @@ import {
   type RouteTrip,
 } from './routePipeline'
 import { INDEPENDENT_BRAND_ID } from '../lib/brandIcons'
-import { stageSentence } from '../screens/RouteTimeline'
+import { pricesEndLabel, stageSentence } from '../screens/RouteTimeline'
 import { m } from '../paraglide/messages.js'
 import {
   answersAdBlue,
@@ -1705,6 +1705,77 @@ describe('a trip in a country without prices', () => {
     })
     const a = trip(400, [...near, ...others])
     expect(a.priceEdges).toEqual({ fromKm: null, toKm: null })
+  })
+
+  describe('with a fuel sold on a part of the road only', () => {
+    /** The first 209 km of a road of 667 sell it, all of it sells SP95 */
+    const rare = (fuel: 'e85' | 'lpg', kms: number[]) => [
+      ...kms.map((km) => {
+        const s = corridorStation(`${fuel}${km}`, 0.8, km, 0)
+        return { ...s, prices: { [fuel]: s.prices.diesel } }
+      }),
+      ...Array.from({ length: 13 }, (_, i) => {
+        const s = corridorStation(`sp${i}`, 1.6, 50 * (i + 1), 0)
+        return { ...s, prices: { unleaded95: s.prices.diesel, diesel: s.prices.diesel } }
+      }),
+    ]
+    const told = (over: Partial<AppStore>, kms: number[]) => {
+      const a = tripApp(667, rare(over.fuel as 'e85', kms), { consumption: 9, ...over })
+      const analysis = selectRouteAnalysis(a)
+      return { analysis, stage: stageSentence(a.routeState, analysis, 10), end: pricesEndLabel(analysis) }
+    }
+
+    it('fills up at its last pump, and goes on with SP95 for E85', () => {
+      const { analysis, stage, end } = told({ fuel: 'e85' }, [90, 209])
+      expect(analysis.plan?.status).toBe('planned')
+      expect(analysis.planStops[analysis.planStops.length - 1]?.station.id).toBe('e85209')
+      expect(analysis.priceEdges).toEqual({ fromKm: null, toKm: 209, toFuel: 'e85' })
+      const next = analysis.plan!.nextFillKm!
+      expect(next).toBeGreaterThan(500)
+      expect(next).toBeLessThan(667)
+      const words = { fuel: m.fuel_e85(), petrol: m.fuel_unleaded95(), km: 209, next }
+      expect(end).toBe(m.ribbon_fuel_to_petrol(words))
+      expect(stage).toBe(
+        m.ribbon_stage_plan_stops_fuel_petrol({ ...words, count: analysis.planStops.length }),
+      )
+      expect(analysis.arrival).toBeNull()
+    })
+
+    it('names no other fuel for LPG', () => {
+      const { analysis, end } = told({ fuel: 'lpg' }, [90, 209])
+      expect(analysis.plan?.status).toBe('planned')
+      expect(end).toBe(
+        m.ribbon_fuel_to_next_fill({ fuel: m.fuel_lpg(), km: 209, next: analysis.plan!.nextFillKm! }),
+      )
+    })
+
+    it('says where its first pump is when it is out of reach', () => {
+      const { analysis, stage } = told({ fuel: 'e85' }, [527, 600])
+      expect(analysis.plan?.status).toBe('infeasible')
+      expect(analysis.priceEdges).toEqual({ fromKm: 527, toKm: null, fromFuel: 'e85' })
+      expect(stage).toBe(m.ribbon_fuel_from({ fuel: m.fuel_e85(), km: 527 }))
+    })
+
+    it('leaves a gap in the middle, a possible trip and a common fuel as they are', () => {
+      const gap = told({ fuel: 'e85' }, [20, 640])
+      expect(gap.analysis.plan?.status).toBe('infeasible')
+      expect(gap.stage).toBe(m.ribbon_infeasible_title())
+      const possible = told({ fuel: 'e85', consumption: 4, startTankPct: 100 }, [90, 209])
+      expect(possible.analysis.plan?.nextFillKm).toBeUndefined()
+      expect(possible.end).toBeNull()
+      const diesel = selectRouteAnalysis(tripApp(667, rare('e85', [90, 209]), { consumption: 9 }))
+      expect(diesel.plan?.status).toBe('planned')
+      expect(diesel.priceEdges).toEqual({ fromKm: null, toKm: null })
+    })
+
+    it('comes before the border when it ends well before it, and only then', () => {
+      const until = (km: number) =>
+        selectRouteAnalysis(
+          tripApp(1100, rare('e85', [90, 209]).filter((s) => s.kmAlong <= km), { fuel: 'e85', consumption: 9 }),
+        ).priceEdges
+      expect(until(450)).toEqual({ fromKm: null, toKm: 209, toFuel: 'e85' })
+      expect(until(250)).toEqual({ fromKm: null, toKm: 250 })
+    })
   })
 
   it('says where the prices begin when the trip leaves from abroad', () => {

@@ -1304,6 +1304,9 @@ const NO_PRICES_KM = 60;
 export interface PriceEdges {
   fromKm: number | null;
   toKm: number | null;
+  /** The fuel of the trip, when that edge is its own and not that of a country */
+  fromFuel?: FuelId;
+  toFuel?: FuelId;
 }
 
 /** Read off the stations: a country that did not answer says nothing */
@@ -1319,9 +1322,36 @@ export const selectPriceEdges = cachedOnPlan((app): PriceEdges => {
   };
 });
 
+/** The same for the stations that sell the fuel of the trip, where it stops
+    well before the others do: E85 at the Spanish border */
+const selectFuelEdges = cachedOnPlan((app): PriceEdges => {
+  const { route, stations, corridorMissing } = app.routeState;
+  const kms = stations.filter((s) => effectivePrice(s, app.fuel)).map((s) => s.kmAlong);
+  if (!route || corridorMissing || kms.length === 0) return { fromKm: null, toKm: null };
+  const borders = selectPriceEdges(app);
+  const first = Math.min(...kms);
+  const last = Math.max(...kms);
+  return {
+    fromKm: drivenKm(route, borders.fromKm ?? 0, first) > NO_PRICES_KM ? first : null,
+    toKm: drivenKm(route, last, borders.toKm ?? route.distanceKm) > NO_PRICES_KM ? last : null,
+  };
+});
+
+/** The edges to tell with this plan. Those of the fuel count only where they
+    are why it stops short, or why there is none. */
+function planEdges(app: PlanInputs, plan: TripPlan | null): PriceEdges {
+  const edges = { ...selectPriceEdges(app) };
+  const { fromKm, toKm } = selectFuelEdges(app);
+  if (toKm != null && plan?.nextFillKm != null) Object.assign(edges, { toKm, toFuel: app.fuel });
+  if (fromKm != null && plan?.diagnostics?.noStationInRange) {
+    Object.assign(edges, { fromKm, fromFuel: app.fuel });
+  }
+  return edges;
+}
+
 /** A plan, or its part up to the last station known */
 export interface TripPlan extends RoutePlan {
-  /** Km the next fill has to come before, somewhere the app has no price for */
+  /** Km the next fill has to come before, somewhere the app has no price for, or with another fuel */
   nextFillKm?: number;
 }
 
@@ -1331,8 +1361,8 @@ const LEAVE_PRICES_WITH = 0.9;
 /**
  * The plan of a trip too long to end on the prices known: up to the last
  * station, passed with a full tank or nearly. It ends on the road at that
- * station's km, not at the station, whose detour would then be free. Null when no country without
- * prices explains it, or when even that station is out of reach.
+ * station's km, not at the station, whose detour would then be free. Null when neither a country
+ * without prices nor a fuel sold no further explains it, or when even that station is out of reach.
  */
 function planToLastPrice(
   app: PlanInputs,
@@ -1340,7 +1370,7 @@ function planToLastPrice(
   solve: (input: OptimizerInput) => RoutePlan,
 ): TripPlan | null {
   const { route } = app.routeState;
-  if (!route || selectPriceEdges(app).toKm == null) return null;
+  if (!route || (selectPriceEdges(app).toKm ?? selectFuelEdges(app).toKm) == null) return null;
   let last = -1;
   input.stations.forEach((s, i) => {
     if (!input.originLegs[i]) return;
@@ -1898,7 +1928,7 @@ export function selectRouteAnalysis(app: AppStore): RouteAnalysis {
 
   return {
     plan,
-    priceEdges: selectPriceEdges(app),
+    priceEdges: planEdges(app, plan),
     planStops,
     fullTankTip: plan?.status === 'direct' ? selectFullTankTip(app) : null,
     names,

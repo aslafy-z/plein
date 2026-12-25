@@ -78,3 +78,27 @@ test('a trip from abroad says where the prices begin', async ({ page }) => {
   await expect(page.getByTestId('plan-infeasible')).toHaveText(/^No prices before KM\s873$/)
   await expect(page.getByTestId('prices-edge')).toHaveCount(0)
 })
+
+test('E85 sold on the first part of the road fills up at its last pump, then SP95', async ({ page }) => {
+  const at = (t: number) => ({ lat: NICE.lat + (NAPLES.lat - NICE.lat) * t, lon: NICE.lng + (NAPLES.lng - NICE.lng) * t })
+  // The later routes win: the same road, with stations all along
+  const all = [0.05, 0.15, 0.25, 0.4, 0.55, 0.7, 0.85, 0.97].map((t, i) => ({
+    id: `0600000${i + 1}`,
+    ville: `Ville ${i + 1}`,
+    adresse: '1 rue du Test',
+    geom: at(t),
+    sp95_prix: '1.80',
+    ...(t < 0.2 ? { e85_prix: '0.80' } : {}),
+  }))
+  await stubs(page, NICE, NAPLES)
+  await page.route('**/proxy/fr/**', (r) => r.fulfill({ json: { total_count: all.length, results: all } }))
+  await page.goto(trip(NICE, NAPLES, 50).replace('f=diesel', 'f=e85').replace('c=6&', 'c=9&'))
+  const edge = /E85: no station after KM\s13\d · Unleaded 95 before ≈\sKM\s\d+0$/
+  if (page.viewportSize()!.width < DESKTOP_MIN_WIDTH) {
+    await expect(page.getByTestId('route-lead-prices-end')).toHaveText(edge)
+  }
+  await openRouteSheet(page)
+  await expect(page.getByTestId('prices-edge')).toHaveText(edge)
+  await expect(page.getByTestId('plan-stop').last()).toContainText('0.80')
+  await expect(page.getByTestId('plan-infeasible')).toHaveCount(0)
+})

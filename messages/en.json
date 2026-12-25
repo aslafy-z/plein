@@ -499,6 +499,9 @@
   "ribbon_prices_from": "No prices before KM {km}",
   "ribbon_prices_to": "No prices after KM {km}",
   "ribbon_prices_to_next_fill": "No prices after KM {km} · next fill before ≈ KM {next}",
+  "ribbon_fuel_from": "{fuel}: no station before KM {km}",
+  "ribbon_fuel_to_next_fill": "{fuel}: no station after KM {km} · next fill before ≈ KM {next}",
+  "ribbon_fuel_to_petrol": "{fuel}: no station after KM {km} · {petrol} before ≈ KM {next}",
   "ribbon_autonomy_limit": "≈ KM {km} · range limit without stopping",
   "ribbon_recommended_stop": "Recommended stop",
   "ribbon_picked_stop": "Chosen stop",
@@ -628,6 +631,43 @@
       "match": {
         "countPlural=one": "Plan computed: {count} fuel stop. No prices after KM {km}, next fill before about KM {next}.",
         "countPlural=other": "Plan computed: {count} fuel stops. No prices after KM {km}, next fill before about KM {next}."
+      }
+    }
+  ],
+  "ribbon_stage_plan_stops_fuel_next_fill": [
+    {
+      "declarations": [
+        "input count",
+        "input fuel",
+        "input km",
+        "input next",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Plan computed: {count} fuel stop. {fuel}: no station after KM {km}, next fill before about KM {next}.",
+        "countPlural=other": "Plan computed: {count} fuel stops. {fuel}: no station after KM {km}, next fill before about KM {next}."
+      }
+    }
+  ],
+  "ribbon_stage_plan_stops_fuel_petrol": [
+    {
+      "declarations": [
+        "input count",
+        "input fuel",
+        "input km",
+        "input next",
+        "input petrol",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Plan computed: {count} fuel stop. {fuel}: no station after KM {km}, {petrol} before about KM {next}.",
+        "countPlural=other": "Plan computed: {count} fuel stops. {fuel}: no station after KM {km}, {petrol} before about KM {next}."
       }
     }
   ],
