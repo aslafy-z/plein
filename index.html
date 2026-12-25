@@ -86,7 +86,8 @@
     <!-- The mark shown while the app loads (#boot below). It needs nothing but
          this page: the colours are copies of those in styles.css, which
          src/accent.test.ts compares. The mark waits 400 ms, so a fast opening
-         never flashes it. -->
+         never flashes it. The installed app shows it at once, right after the
+         same drop on its launch screen. -->
     <style>
       :root {
         --c-bg: #101214;
@@ -139,6 +140,11 @@
       @keyframes boot-in {
         from {
           visibility: hidden;
+        }
+      }
+      @media (display-mode: standalone), (display-mode: fullscreen) {
+        #boot svg {
+          animation: none;
         }
       }
     </style>
