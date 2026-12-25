@@ -74,7 +74,7 @@ import {
   type SearchedPlace,
   type LastTrip,
 } from './persist';
-import { enterChoice, pushSearchIn } from './searchHistory';
+import { enterChoice, pushSearchIn, tripEndHistory } from './searchHistory';
 import {
   CHANGELOG,
   latestChangelogId,
@@ -1780,8 +1780,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
       let unanswered = false;
       // The first row of the list under the field, as Enter takes it. Not for a
       // link: the places of its reader say nothing of what its sender meant.
-      const history = fixAwaited ? [] : searchHistory;
-      const lookUp = async (text: string) => {
+      const formPoints = { fromIsCurrentPosition: fromPosition, fromPoint: from, toPoint: to };
+      const lookUp = async (end: 'from' | 'to', text: string) => {
+        const history = fixAwaited ? [] : tripEndHistory(searchHistory, end, formPoints);
         const hits = await geocode
           .search(text, { abroad: true, near: searchPosRef.current })
           .catch(() => {
@@ -1792,8 +1793,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
         return choice.kind === 'pick' ? choice.place : null;
       };
       const [fromHit, toHit] = await Promise.all([
-        from ? null : lookUp(fromText),
-        to ? null : lookUp(toText),
+        from ? null : lookUp('from', fromText),
+        to ? null : lookUp('to', toText),
       ]);
       if (run !== startRun.current) return;
       if (fromHit) {
