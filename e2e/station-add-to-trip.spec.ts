@@ -49,6 +49,31 @@ test('a station of the map is added from its page, then removed', async ({ page 
   await expect(stop).toHaveCount(0)
 })
 
+test('a stop the plan advises is kept, then released, from its page', async ({ page }) => {
+  // A tank too low to arrive: the plan stops on its own
+  await page.goto(TRIP.replace('tp=100', 'tp=40'))
+  await expect(page.getByTestId('route-start-trip')).toBeVisible({ timeout: 30_000 })
+  await openRouteSheet(page)
+  const stop = page.getByTestId('plan-stop').first()
+  const id = (await stop.getAttribute('data-station-id'))!
+  const change = actions(page).last()
+
+  await stop.getByTestId('stop-station').click()
+  await expect(actions(page)).toHaveText(['Go there', 'Keep this stop'])
+  await expect(change).toHaveAccessibleName(/^Keep this stop: ./)
+  await change.click()
+  await expect.poll(() => stopsInAddress(page)).toBe(id)
+
+  // The sheet of a phone comes back open, as it was
+  await page.locator(`[data-testid="plan-stop"][data-station-id="${id}"]`).getByTestId('stop-station').click()
+  await expect(actions(page)).toHaveText(['Go there', 'Kept'])
+  await expect(change).toHaveAccessibleName(/^Kept: ./)
+  await change.click()
+  await expect(page).toHaveURL(/\/route\/results/)
+  await expect.poll(() => stopsInAddress(page)).toBeNull()
+  await expect(page.locator(`[data-testid="plan-stop"][data-station-id="${id}"]`)).toBeVisible()
+})
+
 test('Back after adding leaves the trip, not to the page of the station', async ({ page }) => {
   await gotoMap(page)
   await openTrip(page)
