@@ -26,7 +26,7 @@ import { m } from '../paraglide/messages.js';
 import type { GeocodeCountry, GeocodeResult } from '../data/types';
 import { countriesLabel, placeSublabel } from '../lib/labels';
 import { byKeyboard, returnFocus, trapTab } from '../lib/focus';
-import { useIsDesktop, useSideways, useVisualViewport } from '../lib/layout';
+import { useIsDesktop, useNarrow, useSideways, useVisualViewport } from '../lib/layout';
 import { SEARCH_KEY } from '../lib/desktopKeys';
 import { useApp, type SearchTarget } from '../state/store';
 import { enterChoice, historyAwayFrom, searchRows } from '../state/searchHistory';
@@ -114,6 +114,7 @@ export default function PlaceField(props: PlaceFieldProps) {
   // field: the search takes the screen, as on a phone held upright
   const sideways = useSideways();
   const desktop = useIsDesktop() && !sideways;
+  const narrow = useNarrow();
   const viewport = useVisualViewport();
   const open = app.searchOpen === props.target;
 
@@ -793,6 +794,9 @@ export default function PlaceField(props: PlaceFieldProps) {
   // ── Phone: a trigger box on the stage, the whole screen once open ──────────
   if (!desktop) {
     // The map's collapsed pill is the caller's own — no trigger to render
+    // On a narrow screen the name takes the place of the cross: a tap opens
+    // the search on an empty field, ready for another place
+    const cross = props.value !== '' && props.onClear && !narrow;
     const trigger = props.onClose ? null : (
       <div
         className="search-box"
@@ -824,7 +828,7 @@ export default function PlaceField(props: PlaceFieldProps) {
             gap: 10,
             flex: 1,
             minWidth: 0,
-            padding: '13px 4px 13px 14px',
+            padding: `13px ${narrow ? 12 : 4}px 13px ${narrow ? 12 : 14}px`,
           }}
         >
           {props.icon}
@@ -843,7 +847,7 @@ export default function PlaceField(props: PlaceFieldProps) {
             {props.value || props.placeholder}
           </span>
         </button>
-        {props.value !== '' && props.onClear ? (
+        {cross ? (
           <button
             onClick={props.onClear}
             aria-label={props.clearAria ?? m.search_clear_aria()}
