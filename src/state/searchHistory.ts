@@ -16,13 +16,15 @@ import type { GeocodeResult } from '../data/types';
 import { haversineKm, type GeoPoint } from '../lib/geo';
 import type { SearchedPlace } from './persist';
 
-/** Places remembered — serves three fields now, still about what a capped
-    panel shows without much scrolling */
+/** Places a field offers, about what a capped panel shows without much
+    scrolling. As many are remembered of each kind, those the map can go to and
+    those abroad, which it leaves out: trips abroad push no place off the map. */
 export const MAX_SEARCH_HISTORY = 8;
 
 /**
  * Remember a picked place. A place already in the history moves back to the
- * top instead of being duplicated, and the oldest entries fall off the end.
+ * top instead of being duplicated, and the oldest entries of its kind fall
+ * off the end.
  * Two towns of one name are two places (`samePlace`).
  */
 export function pushSearchIn(
@@ -30,7 +32,10 @@ export function pushSearchIn(
   place: GeocodeResult,
   at: number,
 ): SearchedPlace[] {
-  return [{ ...place, at }, ...prev.filter((p) => !samePlace(p, place))].slice(0, MAX_SEARCH_HISTORY);
+  const kept = { map: 0, abroad: 0 };
+  return [{ ...place, at }, ...prev.filter((p) => !samePlace(p, place))].filter(
+    (p) => ++kept[p.abroad ? 'abroad' : 'map'] <= MAX_SEARCH_HISTORY,
+  );
 }
 
 /** Under this, two points are one place */
@@ -83,7 +88,8 @@ export function searchRows(
   if (pasted) return [{ place: pasted, fromHistory: false }];
   const recent = [...history]
     .sort((a, b) => b.at - a.at)
-    .filter((p) => nameContains(p.label, query));
+    .filter((p) => nameContains(p.label, query))
+    .slice(0, MAX_SEARCH_HISTORY);
   const asked = placeKey(query);
   const first = suggestions[0];
   const town = first && isTownNamed(first, query) ? first : null;
