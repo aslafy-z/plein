@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { stationCountry, normalizeStationId, priceReportUrl } from './stationIds';
+import { isCorsican, stationCountry, normalizeStationId, priceReportUrl } from './stationIds';
 
 describe('stationCountry', () => {
   it('reads the country off the prefix', () => {
@@ -13,6 +13,16 @@ describe('stationCountry', () => {
     expect(stationCountry('su')).toBeNull();
     expect(stationCountry('r-a62')).toBeNull();
     expect(stationCountry('ad')).toBeNull();
+  });
+});
+
+describe('isCorsican', () => {
+  it('reads the postal code at the head of a French id', () => {
+    expect(isCorsican('fr-20137007')).toBe(true);
+    // Laon, 02000
+    expect(isCorsican('fr-2000005')).toBe(false);
+    expect(isCorsican('fr-31200001')).toBe(false);
+    expect(isCorsican('es-20137007')).toBe(false);
   });
 });
 
