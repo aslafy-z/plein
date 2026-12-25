@@ -172,6 +172,12 @@ export function useSideways(): boolean {
   return useMediaQuery(SIDEWAYS_QUERY);
 }
 
+/** true under 360 px, a small phone or a zoomed page: the two closed fields of
+    a trip share one line there, with no room for more than their names */
+export function useNarrow(): boolean {
+  return useMediaQuery('(max-width: 359.98px)');
+}
+
 /** true when the station page has room beside the list */
 export function useStationBeside(): boolean {
   return useMediaQuery(BESIDE_QUERY);
