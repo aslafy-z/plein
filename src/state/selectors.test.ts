@@ -2232,6 +2232,73 @@ describe('selectRouteAnalysis', () => {
     expect(a.otherCandidates.map((s) => s.id)).toEqual(['town-second', 'town-third'])
   })
 
+  describe('with several stops', () => {
+    const KM = 1000
+    const route: Route = {
+      polyline: Array.from({ length: 201 }, (_, i) => north((KM / 200) * i)),
+      distanceKm: KM,
+      durationMin: 700,
+    }
+    const trip = (stations: RouteStation[], over: Partial<AppStore> = {}) =>
+      routeApp({
+        routeMode: 'price',
+        tank: 45,
+        consumption: 6.5,
+        startTankPct: 40,
+        arrivalTankPct: 10,
+        toPoint: north(KM),
+        routeState: commitCorridor(
+          commitGeometry(beginGeometry(initialRouteState, 'k'), 'k', route, ENDS, TRIP),
+          'k',
+          stations,
+        ),
+        ...over,
+      })
+    // Barcelona to Paris: cheap near the departure, dear after the border
+    const cheap = [1.42, 1.44, 1.45, 1.46, 1.47, 1.48].map((price, i) =>
+      corridorStation(`cheap-${i}`, price, 90 - i * 12),
+    )
+    const dear = [1.8, 1.82, 1.84, 1.86].map((price, i) =>
+      corridorStation(`dear-${i}`, price, 600 - i * 15),
+    )
+
+    it('deals the other stations to the stops, each able to take the place of its own', () => {
+      const base = trip([...cheap, ...dear])
+      const a = selectRouteAnalysis(base)
+      expect(a.planStops.map((p) => p.station.id)).toEqual(['cheap-0', 'dear-0'])
+      expect(a.alternatives.map((s) => s.id)).toEqual(['cheap-2', 'cheap-1', 'dear-2', 'dear-1'])
+
+      for (const s of a.alternatives) {
+        const swapped = selectRouteAnalysis({ ...base, plannedStops: { [s.id]: true } })
+        expect(swapped.planStops.map((p) => p.station.id)).toContain(s.id)
+        expect(swapped.planStops.length).toBeLessThanOrEqual(a.planStops.length)
+      }
+    })
+
+    it('gives the rows of a stop that nothing can replace to the others', () => {
+      // Too far on for the tank of the departure, too far back to arrive
+      const between = corridorStation('between', 1.95, 300)
+      const a = selectRouteAnalysis(trip([...cheap, dear[0], between]))
+      expect(a.planStops.map((p) => p.station.id)).toEqual(['cheap-0', 'dear-0'])
+      expect(a.alternatives.map((s) => s.id)).toEqual(['cheap-4', 'cheap-3', 'cheap-2', 'cheap-1'])
+    })
+
+    it('has a row for every stop of a very long trip', () => {
+      const road = Array.from({ length: 24 }, (_, i) =>
+        corridorStation(`s${i}`, i % 4 === 1 ? 1.6 : 1.7 + i / 1000, 40 * i + 10),
+      )
+      const a = selectRouteAnalysis(trip(road, { tank: 20, startTankPct: 50 }))
+      const kms = a.planStops.map((p) => p.station.kmAlong)
+      expect(kms.length).toBeGreaterThan(4)
+      expect(a.alternatives).toHaveLength(kms.length)
+      for (let k = 0; k < kms.length; k++) {
+        const between = (s: RouteStation) =>
+          s.kmAlong > (kms[k - 1] ?? 0) && s.kmAlong < (kms[k + 1] ?? KM)
+        expect(a.alternatives.some(between)).toBe(true)
+      }
+    })
+  })
+
   it('fills the list from the ranking when the road holds fewer places than rows', () => {
     const wide: RouteStation[] = [
       corridorStation('town-best', 1.6, 2, 0),

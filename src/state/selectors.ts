@@ -35,6 +35,7 @@ import {
   type RouteCandidate,
 } from '../lib/routeCandidates';
 import {
+  FUEL_UNIT_LITRES,
   planRouteOpenFirst,
   smallestStartTankPct,
   type OptimizerInput,
@@ -1706,7 +1707,8 @@ export interface RouteAnalysis {
   quality: PlanQuality | null;
 }
 
-/** Number of alternative stations offered around the plan */
+/** Number of alternative stations offered around the plan, one per stop when
+    it has more stops than that */
 const MAX_ALTERNATIVES = 4;
 
 /**
@@ -1717,23 +1719,105 @@ const MAX_ALTERNATIVES = 4;
  */
 const ALTERNATIVE_SPACING_KM = 5;
 
+/** On another stretch of `ALTERNATIVE_SPACING_KM` than all of these */
+const isApart = (s: RouteStation, from: readonly RouteStation[]) =>
+  from.every((k) => Math.abs(k.kmAlong - s.kmAlong) >= ALTERNATIVE_SPACING_KM);
+
 /**
  * The first `max` of a best-first list, at most one per stretch of
  * `ALTERNATIVE_SPACING_KM` — the best of each place, in ranking order. When
  * the road does not hold `max` distinct places, the leftover slots go back to
  * the ranking alone: a short list is not better than a second pump in town.
+ * `dealt` is listed whatever its rank.
  */
-function spreadAlongRoute(ranked: readonly RouteStation[], max: number): RouteStation[] {
-  const kept: RouteStation[] = [];
+function spreadAlongRoute(
+  ranked: readonly RouteStation[],
+  max: number,
+  dealt: readonly RouteStation[] = [],
+): RouteStation[] {
+  const kept = [...dealt];
   for (const s of ranked) {
     if (kept.length >= max) break;
-    if (kept.every((k) => Math.abs(k.kmAlong - s.kmAlong) >= ALTERNATIVE_SPACING_KM)) kept.push(s);
+    if (isApart(s, kept)) kept.push(s);
   }
   for (const s of ranked) {
     if (kept.length >= max) break;
     if (!kept.includes(s)) kept.push(s);
   }
   return kept;
+}
+
+/**
+ * `max` stations dealt to the stops in turn, in the order of the road: each
+ * time the best one left that can take the place of that stop. A stop that
+ * nothing can replace gives its turn to the next.
+ */
+function dealToStops(
+  ranked: readonly RouteStation[],
+  stops: number,
+  max: number,
+  canReplace: (station: RouteStation, stop: number) => boolean,
+): RouteStation[] {
+  const dealt: RouteStation[] = [];
+  for (let before = -1; before < dealt.length; ) {
+    before = dealt.length;
+    for (let k = 0; k < stops && dealt.length < max; k++) {
+      const best = ranked.find((s) => isApart(s, dealt) && canReplace(s, k));
+      if (best) dealt.push(best);
+    }
+  }
+  return dealt;
+}
+
+/**
+ * Whether a candidate can take the place of a stop of the plan, the others
+ * kept: reached from the stop before it with a full tank, or from the
+ * departure with its level, and from there on to the next stop or the arrival.
+ */
+function stopReplacement(
+  app: PlanInputs,
+  plan: TripPlan,
+  legs: PlanLegs,
+): (station: RouteStation, stop: number) => boolean {
+  const route = app.routeState.route!;
+  const candidates = selectPlanCandidates(app);
+  const indexById = new Map(candidates.map((c, i) => [c.station.id, i] as const));
+  const at = plan.stops.map((s) => indexById.get(s.stationId)!);
+  const kmAt = (i: number | undefined) => (i == null ? null : candidates[i].station.kmAlong);
+  const factor = routeConsumptionFactor(route);
+  const litres = (km: number) => litresForKm(km, app.consumption) * factor;
+  // Less one unit of the grid the plan counts its litres on: what is offered
+  // here must hold there
+  const makes = (leg: TravelLeg | null | undefined, fuel: number, floor = 0) => {
+    if (!leg) return false;
+    const left = fuel - FUEL_UNIT_LITRES;
+    const burnt = litres(leg.distanceKm);
+    return legIsFeasible(left, burnt) && left - burnt >= floor;
+  };
+  // A plan that ends on the last price passes it with a tank nearly full
+  const { toKm } = planEdges(app, plan);
+  const past =
+    plan.nextFillKm != null && toKm != null ? drivenKm(route, toKm, route.distanceKm) : null;
+  const makesEnd = (leg: TravelLeg | null) =>
+    past == null
+      ? makes(leg, app.tank, (app.tank * app.arrivalTankPct) / 100)
+      : makes(
+          leg && { ...leg, distanceKm: Math.max(0, leg.distanceKm - past) },
+          app.tank,
+          app.tank * LEAVE_PRICES_WITH,
+        );
+
+  return (station, stop) => {
+    const i = indexById.get(station.id)!;
+    const [before, after] = [at[stop - 1], at[stop + 1]];
+    if (station.kmAlong <= (kmAt(before) ?? -Infinity)) return false;
+    if (station.kmAlong >= (kmAt(after) ?? Infinity)) return false;
+    const reached =
+      before == null
+        ? makes(legs.origin[i], (app.tank * app.startTankPct) / 100)
+        : makes(legs.between[before][i], app.tank);
+    return reached && (after == null ? makesEnd(legs.destination[i]) : makes(legs.between[i][after], app.tank));
+  };
 }
 
 /**
@@ -1917,9 +2001,12 @@ export function selectRouteAnalysis(app: AppStore): RouteAnalysis {
             (a.station.id < b.station.id ? -1 : 1),
         )
         .map((e) => e.station);
-  const alternatives = spreadAlongRoute(ranked, MAX_ALTERNATIVES).sort(
-    (a, b) => a.kmAlong - b.kmAlong,
-  );
+  const rows = Math.max(MAX_ALTERNATIVES, planStops.length);
+  const dealt =
+    plan && legs && planStops.length > 1
+      ? dealToStops(ranked, planStops.length, rows, stopReplacement(app, plan, legs))
+      : [];
+  const alternatives = spreadAlongRoute(ranked, rows, dealt).sort((a, b) => a.kmAlong - b.kmAlong);
   const offeredIds = new Set(alternatives.map((s) => s.id));
   const otherCandidates = ranked.filter((s) => !offeredIds.has(s.id));
 
