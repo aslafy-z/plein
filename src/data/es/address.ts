@@ -52,17 +52,37 @@ const KIND_TWICE = new RegExp(
 /** « KM 13 KM. 13 » */
 const KM_TWICE = /(\bkm\.?\s*(\d+(?:[.,]\d+)?))[\s,]+km\.?\s*\2(?![.,]?\d)/i;
 
+/** « BULEVAR BULEVAR CIUDAD DE VICAR », whatever the word */
+const WORD_TWICE = /^(\p{L}{4,}) \1(?= )/iu;
+
+/** « KM. KM 107,32 » */
+const KM_WORD_TWICE = /\bkm\.?,? (?=km\.? ?\d)/i;
+
+/** « CARRETERA JACARILLA KM. S/N », « CARRETERA DE LEGANES KM. » */
+const KM_ALONE = /,? km\.?(?= s\/n|,(?! ?\d)|$)/i;
+
+/** « AVENIDA DENIA, 0 »: a street without a number */
+const NUMBER_ZERO = /, 0$/;
+
 /**
- * What the Spanish file says twice, said once: « CARRETERA CARRETERA DE
- * SANTANDER », « CARRETERA CTRA. ARCHENA ». The second kind of road is the one
- * of the name; « CALLE CARRETERA, 4 » is a street called so.
+ * What the Spanish file says twice, said once, and what it fills in for want
+ * of a figure, left out: « CARRETERA CARRETERA DE SANTANDER », « CARRETERA
+ * CTRA. ARCHENA ». The second kind of road is the one of the name; « CALLE
+ * CARRETERA, 4 » is a street called so.
  */
 export function withoutRepeats(address: string): string {
   return address
+    .replace(/\s+/g, ' ')
     .replace(KIND_TWICE, (whole, first: string, second: string, name: string) =>
-      second.toLowerCase() === 'c/' ? `${first} ${name}` : whole.slice(whole.indexOf(second, first.length)),
+      second.toLowerCase() === 'c/' && first.toLowerCase() === 'calle'
+        ? `${first} ${name}`
+        : whole.slice(whole.indexOf(second, first.length)),
     )
-    .replace(KM_TWICE, '$1');
+    .replace(WORD_TWICE, '$1')
+    .replace(KM_WORD_TWICE, '')
+    .replace(KM_ALONE, '')
+    .replace(KM_TWICE, '$1')
+    .replace(NUMBER_ZERO, '');
 }
 
 /** The name a Spanish station goes by: « HVR ENERGY, S.L. » → « HVR Energy » */
