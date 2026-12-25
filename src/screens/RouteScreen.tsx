@@ -24,6 +24,7 @@ import {
 import type { GeocodeResult } from '../data/types';
 import { fmtPrice, durationLabel } from '../lib/format';
 import DottedLine from '../components/DottedLine';
+import Slider from '../components/Slider';
 import { arrivalTimeLabel, countriesLabel, planStopLabel } from '../lib/labels';
 import { useIsDesktop, usePanelInset, useTopInset } from '../lib/layout';
 import { TripFreshness } from '../components/Freshness';
@@ -460,16 +461,14 @@ function TankForm() {
           </span>
           <span style={{ font: mono(700, TYPE.name), color: C.accent }}>{m.unit_percent({ percent: app.startTankPct })}</span>
         </div>
-        <input
-          type="range"
+        <Slider
+          label={m.route_start_tank()}
+          valueText={m.unit_percent({ percent: app.startTankPct })}
           min={10}
           max={100}
           step={5}
           value={app.startTankPct}
-          onChange={(e) => app.setStartTankPct(+e.target.value)}
-          aria-label={m.route_start_tank()}
-          aria-valuetext={m.unit_percent({ percent: app.startTankPct })}
-          style={{ width: '100%', cursor: 'pointer' }}
+          onChange={app.setStartTankPct}
         />
         <div style={{ fontSize: TYPE.fact, color: C.mut, marginTop: 4 }}>
           {m.route_start_tank_hint()}
@@ -496,16 +495,14 @@ function TankForm() {
             {m.unit_percent({ percent: app.arrivalTankPct })}
           </span>
         </div>
-        <input
-          type="range"
+        <Slider
+          label={m.route_arrival_tank()}
+          valueText={m.unit_percent({ percent: app.arrivalTankPct })}
           min={0}
           max={80}
           step={5}
           value={app.arrivalTankPct}
-          onChange={(e) => app.setArrivalTankPct(+e.target.value)}
-          aria-label={m.route_arrival_tank()}
-          aria-valuetext={m.unit_percent({ percent: app.arrivalTankPct })}
-          style={{ width: '100%', cursor: 'pointer' }}
+          onChange={app.setArrivalTankPct}
         />
         <div style={{ fontSize: TYPE.fact, color: C.mut, marginTop: 4 }}>
           {m.route_arrival_tank_hint({
