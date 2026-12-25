@@ -139,7 +139,7 @@ describe('expectedFuels', () => {
     const at = (id: string) => expectedFuels(station({ id }))
     expect(at('fr-1')).toEqual(['diesel', 'e10', 'e85'])
     expect(at('lu-1')).toEqual(['diesel', 'e10'])
-    for (const id of ['es-1', 'ad-1', 'pt-1']) expect(at(id)).toEqual(['diesel'])
+    for (const id of ['es-1', 'ad-1', 'pt-1', 'fr-20137007']) expect(at(id)).toEqual(['diesel'])
     // The demo stations are French ones
     expect(at('su')).toEqual(['diesel', 'e10', 'e85'])
   })
@@ -158,6 +158,31 @@ describe('effectiveFuel', () => {
     const espE10 = station({ id: 'es-2', prices: { e10: { value: 1.55 } } })
     expect(effectiveFuel(espE10, 'unleaded95')).toBeNull()
     expect(effectivePrice(es, 'e10')?.value).toBe(1.6)
+  })
+
+  it('does so in Corsica, on the map and along a trip, and not on the mainland', () => {
+    const sp95 = (id: string, km: number) => ({
+      ...corridorStation(id, 1.8, km),
+      prices: { unleaded95: { value: 1.8 } },
+    })
+    const zoneOf = (id: string) =>
+      selectVisible(
+        app({
+          fuel: 'e10',
+          radius: 5,
+          stations: { status: 'ready', data: [sp95(id, 1)], activeSource: 'fr', refreshing: false },
+        }),
+      ).map((s) => s.id)
+    expect(zoneOf('fr-20137007')).toEqual(['fr-20137007'])
+    expect(zoneOf('fr-2000005')).toEqual([])
+    expect(zoneOf('fr-31200001')).toEqual([])
+
+    const planOf = (id: string) =>
+      selectRouteAnalysis(
+        routeApp({ fuel: 'e10', startTankPct: 20, routeState: readyState([sp95(id, 40)]) }),
+      )
+    expect(planOf('fr-20137007').planStops.map((p) => p.station.id)).toEqual(['fr-20137007'])
+    expect(planOf('fr-31200001').plan?.status).toBe('infeasible')
   })
 })
 
