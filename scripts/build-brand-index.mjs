@@ -13,6 +13,7 @@
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { readFileSync, writeFileSync } from 'node:fs';
+import { oneSpelling } from './brandLabels.mjs';
 import { gouvPosition, linkStations } from './brandLinks.mjs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
@@ -132,16 +133,16 @@ for (const el of data.elements ?? []) {
 
 console.log('fetching the gouv flux …');
 const out = withLinks(
-  {
+  oneSpelling({
     v: 1,
     generatedAt: new Date().toISOString().slice(0, 10),
     source: 'OpenStreetMap (Overpass, amenity=fuel, France)',
     labels,
     pois,
-  },
+  }),
   await fetchGouvStations(),
 );
 writeFileSync(path, JSON.stringify(out));
 console.log(
-  `${pois.length} POIs, ${labels.length} distinct labels, ${out.links.length} links → ${path}`,
+  `${pois.length} POIs, ${out.labels.length} distinct labels, ${out.links.length} links → ${path}`,
 );
