@@ -747,6 +747,7 @@
   "locale_name_pt": "Português",
   "settings_routes_section": "Trajets",
   "settings_maps_site": "Site pour « Y aller »",
+  "settings_maps_app": "App pour « Y aller »",
   "settings_source_down": "Source temps réel indisponible actuellement : les prix affichés peuvent dater.",
   "settings_price_disclaimer": "Prix déclarés par les stations, sans garantie.",
   "settings_discounts_section": "Remises fidélité",

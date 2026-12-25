@@ -753,6 +753,7 @@
   "locale_name_pt": "Português",
   "settings_routes_section": "Viagens",
   "settings_maps_site": "Site para «Ir»",
+  "settings_maps_app": "App para «Ir»",
   "settings_source_down": "A fonte em tempo real está indisponível de momento, por isso os preços apresentados podem estar desatualizados.",
   "settings_price_disclaimer": "Preços declarados pelos postos, sem garantia.",
   "settings_discounts_section": "Descontos de fidelização",

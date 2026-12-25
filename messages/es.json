@@ -753,6 +753,7 @@
   "locale_name_pt": "Portugués",
   "settings_routes_section": "Rutas",
   "settings_maps_site": "Sitio para «Ir»",
+  "settings_maps_app": "App para «Ir»",
   "settings_source_down": "La fuente en tiempo real no está disponible actualmente, así que los precios mostrados pueden estar desactualizados.",
   "settings_price_disclaimer": "Precios declarados por las gasolineras, sin garantía.",
   "settings_discounts_section": "Descuentos de fidelidad",

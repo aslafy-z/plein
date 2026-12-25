@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ACCENT_SWATCH, C, FONT, TYPE, display, kicker, mono } from '../theme';
 import { ALL_FUELS, type DataSourceId, type VehicleId } from '../data/types';
-import { useApp, MAPS_SITE_IDS, mapsSiteLabel, VEHICLE_PRESETS } from '../state/store';
+import { useApp, mapsSiteLabel, VEHICLE_PRESETS } from '../state/store';
 import {
   cacheStats,
   clearStationsCache,
@@ -45,7 +45,8 @@ import { LOCALES, type Locale } from '../lib/locale';
 import Discounts from '../components/Discounts';
 import type { BrandDiscounts } from '../lib/brandDiscounts';
 import { m } from '../paraglide/messages.js';
-import { HAS_NATIVE_MAPS } from '../lib/env';
+import { IS_ANDROID, IS_IOS } from '../lib/env';
+import { mapsSites } from '../lib/mapsHandoff';
 import FoldSection, { FOLD_ROW, RowChevron, RowTitle, useSectionOpen } from '../components/FoldSection';
 import ActionPill, { actionPillInk } from '../components/ActionPill';
 import Chip from '../components/Chip';
@@ -873,8 +874,8 @@ export default function Settings() {
             </div>
           </div>
 
-          {/* Routes — desktop only: on mobile « Go there » opens the native GPS app */}
-          {!HAS_NATIVE_MAPS && (
+          {/* Android has its own list of apps, which « Go there » opens */}
+          {!IS_ANDROID && (
           <div style={{ marginTop: 18 }}>
             <h2 style={SECTION_LABEL}>{m.settings_routes_section()}</h2>
             <div
@@ -886,10 +887,10 @@ export default function Settings() {
               }}
             >
               <div style={{ fontSize: TYPE.text, fontWeight: 700, color: C.ink, marginBottom: 10 }}>
-                {m.settings_maps_site()}
+                {IS_IOS ? m.settings_maps_app() : m.settings_maps_site()}
               </div>
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                {MAPS_SITE_IDS.map((site) => {
+                {mapsSites(IS_IOS).map((site) => {
                   const active = site === mapsSite;
                   return (
                     <Chip

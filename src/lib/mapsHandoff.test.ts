@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Station } from '../data/types'
-import { mapsHandoffUrl, tripHandoffUrl } from './mapsHandoff'
+import { mapsHandoffUrl, mapsSiteInUse, mapsSites, tripHandoffUrl } from './mapsHandoff'
 
 // 65 ROUTE D AGDE: the gouv flux puts it at 43.628, 1.48, some 370 m off
 // the TotalEnergies pumps OSM has at 43.62633, 1.47603
@@ -21,6 +21,24 @@ const feed: Station = {
 }
 const forecourt: Station = { ...feed, lat: 43.62633, lng: 1.47603, positionFromPoi: true }
 const query = encodeURIComponent('TotalEnergies 65 ROUTE D AGDE 31000 Balma')
+
+describe('mapsSiteInUse', () => {
+  it('opens Google Maps in a window and Apple Maps on an iPhone by default', () => {
+    expect(mapsSiteInUse(false)).toBe('google')
+    expect(mapsSiteInUse(true)).toBe('apple')
+  })
+
+  it('takes every choice the platform offers', () => {
+    for (const ios of [false, true]) {
+      for (const site of mapsSites(ios)) expect(mapsSiteInUse(ios, site)).toBe(site)
+    }
+  })
+
+  it('falls back on an iPhone from OpenStreetMap, which has no app there', () => {
+    expect(mapsSites(true)).not.toContain('osm')
+    expect(mapsSiteInUse(true, 'osm')).toBe('apple')
+  })
+})
 
 describe('mapsHandoffUrl', () => {
   it('hands every app the point of a station sitting on its OSM forecourt', () => {

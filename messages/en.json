@@ -747,6 +747,7 @@
   "locale_name_pt": "Portuguese",
   "settings_routes_section": "Routes",
   "settings_maps_site": "Site used by “Go there”",
+  "settings_maps_app": "App used by “Go there”",
   "settings_source_down": "The live source is unavailable right now, so the prices shown may be out of date.",
   "settings_price_disclaimer": "Prices declared by the stations, not guaranteed.",
   "settings_discounts_section": "Loyalty discounts",

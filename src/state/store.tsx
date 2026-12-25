@@ -36,7 +36,7 @@ import {
 } from '../lib/colorScheme';
 import { useDebugMode, withDebugParam } from '../lib/debugMode';
 import { IS_ANDROID, IS_IOS } from '../lib/env';
-import { mapsHandoffUrl, tripHandoffUrl } from '../lib/mapsHandoff';
+import { mapsHandoffUrl, mapsSiteInUse, tripHandoffUrl } from '../lib/mapsHandoff';
 import {
   isOffline,
   useForcedOffline,
@@ -213,9 +213,6 @@ export interface RoutePick {
 }
 
 export type { MapsSiteId, FavoriteStation, SearchedPlace };
-/** Web maps sites offered by « Go there » on desktop, in display order */
-export const MAPS_SITE_IDS: MapsSiteId[] = ['google', 'waze', 'apple', 'osm'];
-
 /** Display name of a maps site — only Apple's differs across locales */
 export function mapsSiteLabel(id: MapsSiteId): string {
   switch (id) {
@@ -806,7 +803,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       ? saved
       : 'auto';
   });
-  const [mapsSite, setMapsSiteState] = useState<MapsSiteId>(persisted.mapsSite ?? 'google');
+  const [mapsSite, setMapsSiteState] = useState(() => mapsSiteInUse(IS_IOS, persisted.mapsSite));
   // Mirror of the Paraglide locale. Message functions read it from the runtime;
   // holding it in state is what re-renders the tree when the language changes.
   const [locale, setLocaleState] = useState<Locale>(() => currentLocale());
@@ -2006,26 +2003,24 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const openInMaps = useCallback(
     (target: Station) => {
       // Android: geo: URI → the native maps-app chooser (Google Maps, Waze,
-      // Organic Maps…). iOS/iPadOS: Apple Maps universal link. Elsewhere:
-      // the web maps site chosen in Settings. Whether the app gets the point
+      // Organic Maps…). iOS/iPadOS: the universal link of the app chosen in
+      // Settings. Elsewhere: the web maps site chosen there. Whether the app gets the point
       // or a name search is `mapsHandoffUrl`'s call, the same for all.
       if (IS_ANDROID) {
         showToast(m.toast_opening_gps_app());
         window.location.href = mapsHandoffUrl('android', target);
         return;
       }
+      showToast(m.toast_opening_maps({ site: mapsSiteLabel(mapsSite) }));
       if (IS_IOS) {
-        showToast(m.toast_opening_maps({ site: m.maps_site_apple() }));
-        window.location.href = mapsHandoffUrl('apple', target);
+        window.location.href = mapsHandoffUrl(mapsSite, target);
         return;
       }
-      const site = MAPS_SITE_IDS.includes(mapsSite) ? mapsSite : MAPS_SITE_IDS[0];
-      showToast(m.toast_opening_maps({ site: mapsSiteLabel(site) }));
       // `granted` only follows a fix that landed during this visit, and
       // `userPos` is that fix; the persisted `lastFix` alone is too old to
       // start a route from
       const from = geoStatus === 'granted' && !fixIsOld ? userPos : null;
-      window.open(mapsHandoffUrl(site, target, from), '_blank', 'noopener');
+      window.open(mapsHandoffUrl(mapsSite, target, from), '_blank', 'noopener');
     },
     [fixIsOld, geoStatus, mapsSite, userPos],
   );
