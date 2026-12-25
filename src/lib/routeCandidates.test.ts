@@ -209,6 +209,26 @@ describe('selectRouteCandidates', () => {
     expect(picked.map((c) => c.station.id)).toEqual(['twin-b'])
   })
 
+  it('keeps the same set when a stop picked is in it, and gives up one station otherwise', () => {
+    const route = northRoute(600)
+    const stations = Array.from({ length: 60 }, (_, i) =>
+      station(`s-${String(i).padStart(2, '0')}`, 5 + i * 9.7, 1.6 + ((i * 7) % 23) / 100),
+    )
+    const idsWith = (...requiredIds: string[]) =>
+      candidatesFor(route, stations, { maxCandidates: 20, firstWindowKm: 150, requiredIds }).map(
+        (c) => c.station.id,
+      )
+    const base = idsWith()
+    expect(base).toHaveLength(20)
+    for (const id of base) expect(idsWith(id)).toEqual(base)
+    for (const { id } of stations.filter((s) => !base.includes(s.id))) {
+      const ids = idsWith(id)
+      expect(ids).toHaveLength(20)
+      expect(ids).toContain(id)
+      expect(ids.filter((x) => !base.includes(x))).toEqual([id])
+    }
+  })
+
   it('never lets user-picked stops overflow the matrix cap', () => {
     // maxCandidates is what ONE matrix call can measure. More pins than that
     // and the provider rejects the request, degrading every leg to an estimate,
