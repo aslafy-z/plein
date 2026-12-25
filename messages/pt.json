@@ -561,6 +561,8 @@
   "ribbon_infeasible_title": "Autonomia insuficiente para esta viagem",
   "ribbon_infeasible_no_station": "Nenhum posto está acessível. Parta com mais combustível.",
   "ribbon_infeasible_leave_with": "Nenhum posto está acessível. Parta com pelo menos {percent} % no depósito.",
+  "ribbon_fuel_not_sold": "Nenhum posto vende {fuel} nesta viagem",
+  "ribbon_leave_with": "Parta com pelo menos {percent} % no depósito.",
   "ribbon_infeasible_gap": "Não é possível encadear os postos encontrados para lá do KM {km} sem tocar na reserva.",
   "ribbon_infeasible_arrival_title": "Impossível chegar com {percent} % do depósito",
   "ribbon_infeasible_arrival": "Os postos encontrados não permitem chegar com {percent} % no depósito. Reduza o depósito à chegada.",

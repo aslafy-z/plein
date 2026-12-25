@@ -1,4 +1,4 @@
-import { test, expect, gotoMap, closeRouteSheet, openRouteSheet, pickRoutePlace, openTripTank } from './fixtures'
+import { test, expect, fuelChip, gotoMap, closeRouteSheet, openRouteSheet, pickRoutePlace, openTripTank } from './fixtures'
 
 // The optimizer itself is unit-tested (src/lib/routeOptimizer.test.ts) and the
 // demo-corridor plans are pinned in src/lib/routeCandidates.test.ts — this
@@ -183,7 +183,19 @@ test.describe('a vehicle that cannot bridge the corridor gaps', () => {
   })
 })
 
-test.describe('a departure tank that reaches no station', () => {
+test('a departure tank that reaches no station says with how much to leave, and the limit once', async ({
+  page,
+}) => {
+  await page.goto('/route/results?a=48.8417,2.3003&al=Paris&d=45.1589,1.5332&dl=Brive&f=e10&t=40&c=8&tp=10')
+  await expect(page.getByText('Not enough range for this trip').first()).toBeVisible({ timeout: 30_000 })
+  await openRouteSheet(page)
+  await expect(page.getByTestId('plan-infeasible')).toContainText(
+    /No station is within reach\. Leave with at least \d+\s% in the tank\./,
+  )
+  await expect(page.getByText(/limit.*KM\s\d+|KM\s\d+.*limit/)).toHaveCount(1)
+})
+
+test.describe('a fuel that no station of the trip sells', () => {
   test.use({
     seed: {
       sourceId: 'demo', onboarded: true, lastFix: TOULOUSE,
@@ -191,12 +203,18 @@ test.describe('a departure tank that reaches no station', () => {
     },
   })
 
-  test('says with how much to leave, and the limit once', async ({ page }) => {
+  test('is said so, with those sold there', async ({ page }) => {
     await computeBordeauxRoute(page)
+    await expect(page.getByText('No station sells LPG on this trip').first()).toBeVisible({
+      timeout: 30_000,
+    })
     await openRouteSheet(page)
-    await expect(page.getByTestId('plan-infeasible')).toContainText(
-      /No station is within reach\. Leave with at least \d+\s% in the tank\./,
-    )
-    await expect(page.getByText(/limit.*KM\s\d+|KM\s\d+.*limit/)).toHaveCount(1)
+    const block = page.getByTestId('plan-infeasible')
+    await expect(block).toContainText(/Leave with at least \d+\s% in the tank\./)
+    await expect(block.getByRole('button')).toHaveText(['Diesel', 'E10', 'Unleaded 98', 'Unleaded 95', 'E85'])
+
+    await block.getByRole('button', { name: 'E10' }).click()
+    await expect(fuelChip(page, 'E10')).toBeVisible()
+    await expect(page.getByText(/No station sells/)).toHaveCount(0)
   })
 })

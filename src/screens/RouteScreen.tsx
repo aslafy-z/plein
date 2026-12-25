@@ -706,7 +706,7 @@ function RouteLead({
               marginTop: 2,
             }}
           >
-            {infeasible ? infeasibleTitle(plan.diagnostics, app.arrivalTankPct, app.routeState.corridorMissing, analysis.blockingStop, analysis.priceEdges) : ((plan.nextFillKm != null && pricesEndLabel(analysis)) || (analysis.fullTankTip && fullTankTipLabel(analysis.fullTankTip)) || m.ribbon_no_stop_needed())}
+            {infeasible ? infeasibleTitle(plan.diagnostics, app.arrivalTankPct, app.routeState.corridorMissing, analysis.blockingStop, analysis.priceEdges, analysis.soldInstead && app.fuel) : ((plan.nextFillKm != null && pricesEndLabel(analysis)) || (analysis.fullTankTip && fullTankTipLabel(analysis.fullTankTip)) || m.ribbon_no_stop_needed())}
           </div>
           <TripFreshness style={{ marginTop: 8 }} />
         </div>
@@ -1004,7 +1004,7 @@ export default function RouteScreen() {
           ? startingLabel
           : phase === 'form'
             ? ''
-            : stageSentence(routeState, selectRouteAnalysis(app), app.arrivalTankPct)}
+            : stageSentence(routeState, selectRouteAnalysis(app), app.arrivalTankPct, app.fuel)}
         {/* An incomplete plan already names the country in its own sentence */}
         {phase === 'ready' &&
           routeState.corridor === 'ready' &&

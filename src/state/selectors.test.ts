@@ -1670,7 +1670,7 @@ describe('a trip in a country without prices', () => {
     const a = tripApp(640, near, { startTankPct: 50, arrivalTankPct: 30 })
     const analysis = selectRouteAnalysis(a)
     expect(analysis.plan?.diagnostics?.arrivalFloorUnmet).toBe(true)
-    expect(stageSentence(a.routeState, analysis, 30)).toBe(m.ribbon_infeasible_arrival_title({ percent: 30 }))
+    expect(stageSentence(a.routeState, analysis, 30, a.fuel)).toBe(m.ribbon_infeasible_arrival_title({ percent: 30 }))
   })
 
   it('says where the prices end, and plans the trip as usual when it is possible', () => {
@@ -1766,7 +1766,7 @@ describe('a trip in a country without prices', () => {
     const told = (over: Partial<AppStore>, kms: number[]) => {
       const a = tripApp(667, rare(over.fuel as 'e85', kms), { consumption: 9, ...over })
       const analysis = selectRouteAnalysis(a)
-      return { analysis, stage: stageSentence(a.routeState, analysis, 10), end: pricesEndLabel(analysis) }
+      return { analysis, stage: stageSentence(a.routeState, analysis, 10, a.fuel), end: pricesEndLabel(analysis) }
     }
 
     it('fills up at its last pump, and goes on with SP95 for E85', () => {
@@ -2239,6 +2239,39 @@ describe('selectRouteAnalysis', () => {
     expect(pct % 5).toBe(0)
     expect(statusAt(pct)).not.toBe('infeasible')
     expect(statusAt(pct - 5)).toBe('infeasible')
+  })
+
+  it('names the fuels sold along a trip where no station has its own', () => {
+    const sold = (id: string, km: number, prices: Station['prices'], outages?: Station['outages']) => ({
+      ...corridorStation(id, 1.7, km),
+      prices,
+      outages,
+    })
+    const road = [
+      sold('a', 40, { diesel: { value: 1.7 } }),
+      sold('b', 90, { unleaded95: { value: 1.8 }, diesel: { value: 1.7 } }),
+    ]
+    const tripOf = (over: Partial<AppStore>, stations = road) => {
+      const a = routeApp({ fuel: 'unleaded98', startTankPct: 10, routeState: readyState(stations), ...over })
+      const analysis = selectRouteAnalysis(a)
+      return { analysis, stage: stageSentence(a.routeState, analysis, 10, a.fuel) }
+    }
+    const { analysis, stage } = tripOf({})
+    expect(analysis.plan?.status).toBe('infeasible')
+    expect(analysis.soldInstead).toEqual(['diesel', 'unleaded95'])
+    expect(analysis.leaveWithPct).toBeGreaterThan(10)
+    expect(stage).toBe(m.ribbon_fuel_not_sold({ fuel: m.fuel_unleaded98() }))
+
+    // A tank that is enough, a station out of it, one that has it out of reach
+    expect(tripOf({ startTankPct: 100 }).analysis.soldInstead).toBeNull()
+    const out = sold('c', 120, {}, { unleaded98: { since: new Date().toISOString() } })
+    expect(tripOf({}, [...road, out]).analysis.soldInstead).toBeNull()
+    const far = sold('d', 200, { unleaded98: { value: 1.9 } })
+    expect(tripOf({}, [...road, far]).analysis.soldInstead).toBeNull()
+    // Nothing known of the road, or nothing sold on it
+    expect(tripOf({}, []).analysis.soldInstead).toBeNull()
+    const missing = readyState(road)
+    expect(tripOf({ routeState: { ...missing, corridorMissing: ['es'] } }).analysis.soldInstead).toBeNull()
   })
 
   it('the range limit shrinks by the motorway factor, matching the optimizer reach', () => {

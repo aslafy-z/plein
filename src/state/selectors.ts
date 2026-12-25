@@ -1369,6 +1369,15 @@ function planEdges(app: PlanInputs, plan: TripPlan | null): PriceEdges {
   return edges;
 }
 
+/** The fuels sold along a trip where no station has its own, not even out of
+    stock. Null when one does, or when the stations are not all known. */
+function fuelsSoldInstead({ fuel, routeState }: PlanInputs): FuelId[] | null {
+  const { stations, corridorMissing } = routeState;
+  if (corridorMissing || stations.some((s) => dealsIn(s, fuel))) return null;
+  const sold = ALL_FUELS.filter((f) => stations.some((s) => s.prices[f] != null));
+  return sold.length ? sold : null;
+}
+
 /** A plan, or its part up to the last station known */
 export interface TripPlan extends RoutePlan {
   /** Km the next fill has to come before, somewhere the app has no price for, or with another fuel */
@@ -1613,6 +1622,9 @@ export interface RouteAnalysis {
   /** The computed plan (null while no corridor ever answered) */
   plan: TripPlan | null;
   priceEdges: PriceEdges;
+  /** The fuels its stations do sell, when there is no plan and none of them
+      sells the one of the trip. Null otherwise. */
+  soldInstead: FuelId[] | null;
   /** Plan stops in driving order, resolved to their stations */
   planStops: PlanStopView[];
   /** For a trip that needs no stop: the one a full tank saves the most at */
@@ -1962,6 +1974,7 @@ export function selectRouteAnalysis(app: AppStore): RouteAnalysis {
   return {
     plan,
     priceEdges: planEdges(app, plan),
+    soldInstead: plan?.status === 'infeasible' ? fuelsSoldInstead(app) : null,
     planStops,
     fullTankTip: plan?.status === 'direct' ? selectFullTankTip(app) : null,
     names,

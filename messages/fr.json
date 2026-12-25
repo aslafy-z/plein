@@ -555,6 +555,8 @@
   "ribbon_infeasible_title": "Autonomie insuffisante pour ce trajet",
   "ribbon_infeasible_no_station": "Aucune station accessible. Partez avec plus de carburant.",
   "ribbon_infeasible_leave_with": "Aucune station accessible. Partez avec au moins {percent} % dans le réservoir.",
+  "ribbon_fuel_not_sold": "{fuel} : aucune station sur ce trajet",
+  "ribbon_leave_with": "Partez avec au moins {percent} % dans le réservoir.",
   "ribbon_infeasible_gap": "Impossible d'enchaîner les stations trouvées au-delà du KM {km} sans entamer la réserve.",
   "ribbon_infeasible_arrival_title": "Impossible d'arriver avec {percent} % de réservoir",
   "ribbon_infeasible_arrival": "Les stations trouvées ne permettent pas d'arriver avec {percent} % dans le réservoir. Baissez le réservoir à l'arrivée.",
