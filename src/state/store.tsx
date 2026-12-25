@@ -112,6 +112,7 @@ import {
   type FavoritePriceEntry,
 } from '../data/favoritePrices';
 import { reversedTrip } from '../lib/reverseTrip';
+import { tripEndsKey } from '../lib/tripStops';
 import {
   MAX_RADIUS_KM,
   effectiveFuel,
@@ -601,9 +602,6 @@ export type StationLookup = { id: string } & (
 
 const Ctx = createContext<AppStore | null>(null);
 
-/** One end of a trip, to about 10 m */
-const endKey = (p: GeoPoint) => `${p.lat.toFixed(4)},${p.lng.toFixed(4)}`;
-
 /** The stops of a link, as the trip holds them */
 const stopsById = (ids: string[]): Record<string, boolean> =>
   Object.fromEntries(ids.map((id) => [id, true]));
@@ -688,8 +686,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [searchOpen, setSearchOpen] = useState<SearchTarget | null>(null);
   const [routeMode, setRouteMode] = useState<RouteMode>(initialRoute.mode ?? 'balanced');
   const [plannedStops, setPlannedStops] = useState(() => stopsById(initialRoute.stops));
-  // The ends those stops belong to, and every station a road between them has had
-  const stopsTrip = useRef({ ends: '', seen: new Set<string>() });
+  // Every station a road between the ends of those stops has had
+  const stopsSeen = useRef(new Set<string>());
   const [detailId, setDetailId] = useState<string | null>(
     persisted.onboarded ? initialNav.detailId : null,
   );
@@ -715,6 +713,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [toIsCurrentPosition, setToIsCurrentPosition] = useState(false);
   const [fromPoint, setFromPoint] = useState<GeoPoint | null>(initialRoute.fromPoint);
   const [toPoint, setToPoint] = useState<GeoPoint | null>(initialRoute.toPoint);
+  const formEnds = tripEndsKey({
+    from: { text: fromText, isCurrentPosition: fromIsCurrentPosition, point: fromPoint },
+    to: { text: toText, isCurrentPosition: toIsCurrentPosition, point: toPoint },
+  });
+  /** The ends the stops were added for, by hand or by a link */
+  const [stopsEnds, setStopsEnds] = useState(formEnds);
   // A ribbon link whose endpoints need no geocoding is ready from the first
   // frame: the screen opens on the awaited-trip skeleton, not on a flash of
   // the setup form, while the auto-started compute runs.
@@ -775,7 +779,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
     if (trip.mode) setRouteMode(trip.mode);
     setDepartAt(trip.departAt);
     setPlannedStops(stopsById(trip.stops));
-    stopsTrip.current = { ends: '', seen: new Set() };
+    setStopsEnds(
+      tripEndsKey({
+        from: { text: ends.fromText, isCurrentPosition: ends.fromIsCurrentPosition, point: ends.fromPoint },
+        to: { text: ends.toText, isCurrentPosition: false, point: ends.toPoint },
+      }),
+    );
+    stopsSeen.current = new Set();
     const untouched = (key: keyof typeof assumptions) => assumptions[key] === loadedWith[key];
     if (trip.fuel && untouched('fuel')) {
       savedFuel.current = trip.fuel;
@@ -1133,12 +1143,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
       avoidMotorway,
       avoidToll,
       departAt: leavesAt,
-      // Those of the trip that stands: another end empties them
-      stops: routeReady ? Object.keys(plannedStops).filter((id) => plannedStops[id]) : [],
+      // Those added between these two ends: another end empties them
+      stops: formEnds === stopsEnds ? Object.keys(plannedStops).filter((id) => plannedStops[id]) : [],
     }),
     [
-      arrivalTankPct, avoidMotorway, avoidToll, consumption, fromIsCurrentPosition, fromPoint, fromText, fuel,
-      leavesAt, plannedStops, routeMode, routeReady, startTankPct, tank, toIsCurrentPosition, toPoint, toText, vehicle,
+      arrivalTankPct, avoidMotorway, avoidToll, consumption, formEnds, fromIsCurrentPosition, fromPoint, fromText,
+      fuel, leavesAt, plannedStops, routeMode, startTankPct, stopsEnds, tank, toIsCurrentPosition, toPoint, toText, vehicle,
     ],
   );
   const routeQuery = useMemo(() => routeUrlQuery(routeView), [routeView]);
@@ -1805,13 +1815,18 @@ export function AppProvider({ children }: { children: ReactNode }) {
       markRoute('route:geocoded');
       setFromPoint(from);
       setToPoint(to);
-      // The stops added stay while only the road changes; those of a link are
-      // part of its trip
-      const ends = `${fromPosition ? 'position' : endKey(from)} ${endKey(to)}`;
-      if (ends !== stopsTrip.current.ends) {
-        if (!fixAwaited) setPlannedStops({});
-        stopsTrip.current = { ends, seen: new Set() };
+      // The stops added stay while the two ends do: as the form names them, or
+      // once their names are looked up
+      const ends = tripEndsKey({
+        from: { text: '', isCurrentPosition: fromPosition, point: from },
+        to: { text: '', isCurrentPosition: false, point: to },
+      });
+      const sameForm = !fromPick && !toPick && formEnds === stopsEnds;
+      if (!sameForm && ends !== stopsEnds) {
+        setPlannedStops({});
+        stopsSeen.current = new Set();
       }
+      setStopsEnds(ends);
       setRouteReady(true);
       // go(), not setScreen: a destination picked inside the phone's
       // full-screen search navigates FROM the open search, and go() stacks
@@ -1829,6 +1844,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       }
     }
   }, [
+    formEnds,
     freshFix,
     fromIsCurrentPosition,
     fromPoint,
@@ -1843,6 +1859,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     searchHistory,
     setSearchOpenNav,
     sourceId,
+    stopsEnds,
     toIsCurrentPosition,
     toPoint,
     toText,
@@ -1984,7 +2001,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const { corridor, corridorMissing, provisional: corridorIsOld, stations: tripStations } = routeState;
   useEffect(() => {
     if (corridor !== 'ready' || corridorIsOld) return;
-    const known = stopsTrip.current.seen;
+    const known = stopsSeen.current;
     for (const s of tripStations) known.add(s.id);
     setPlannedStops((picks) => {
       const gone = Object.keys(picks).filter((id) => {

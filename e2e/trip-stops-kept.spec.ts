@@ -1,4 +1,4 @@
-import { test, expect, expectTrip, openRouteSheet } from './fixtures'
+import { test, expect, expectTrip, openRouteSheet, pickRoutePlace } from './fixtures'
 import type { Page } from '@playwright/test'
 
 // The stops added by hand are in the address of the trip: a page loaded again
@@ -64,6 +64,40 @@ test('a stop added stays when the page is loaded again, one removed does not com
   await openRouteSheet(page)
   await expect(page.getByTestId('plan-direct')).toBeVisible()
   await expect(stops(page)).toHaveCount(0)
+})
+
+test.describe('from « My position »', () => {
+  test.use({ seed: { sourceId: 'demo', onboarded: true, fuel: 'diesel', lastFix: { lat: 43.6047, lng: 1.4442 } } })
+  const FROM_HERE = TRIP.replace('a=43.6047,1.4442&al=Toulouse&', '')
+  const compute = async (page: Page) => {
+    await page.getByRole('button', { name: 'Compare the stations along the route' }).click()
+    await expect(page.getByTestId('route-start-trip')).toBeVisible({ timeout: 30_000 })
+  }
+
+  async function editAndReload(page: Page) {
+    await openTrip(page, FROM_HERE)
+    await addStop(page, 1)
+    await page.getByRole('button', { name: 'Edit', exact: true }).click()
+    await expect(page).toHaveURL(/\/route\?/)
+    await expect.poll(() => stopsInAddress(page)).not.toBeNull()
+    await page.reload()
+  }
+
+  test('a stop stays when the form is loaded again, then computed', async ({ page }) => {
+    await editAndReload(page)
+    const added = stopsInAddress(page)
+    await compute(page)
+    await openRouteSheet(page)
+    await expect(stops(page)).toHaveCount(1)
+    expect(stopsInAddress(page)).toBe(added)
+  })
+
+  test('another destination named after that load empties them', async ({ page }) => {
+    await editAndReload(page)
+    await pickRoutePlace(page, 'to', 'Montpellier', 'Montpellier')
+    await expect(page.getByTestId('route-start-trip')).toBeVisible({ timeout: 30_000 })
+    await expect.poll(() => stopsInAddress(page)).toBeNull()
+  })
 })
 
 test('a station the trip does not have leaves its address', async ({ page }) => {
