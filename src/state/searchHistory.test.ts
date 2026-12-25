@@ -64,6 +64,20 @@ describe('pushSearchIn', () => {
     expect(next[next.length - 1].label).toBe(`p${MAX_SEARCH_HISTORY - 2}`)
   })
 
+  it('keeps the places of the map through as many trips abroad, and offers the latest of both', () => {
+    let history = [searched('Albi', 0)]
+    for (let i = 1; i <= MAX_SEARCH_HISTORY + 1; i++)
+      history = pushSearchIn(history, { ...place(`Abroad ${i}`), abroad: 'IT' }, i)
+    expect(history.filter((p) => !p.abroad).map((p) => p.label)).toEqual(['Albi'])
+    expect(history.filter((p) => p.abroad)).toHaveLength(MAX_SEARCH_HISTORY)
+
+    const offered = labels(searchRows(history, [], ''))
+    expect(offered).toHaveLength(MAX_SEARCH_HISTORY)
+    expect(offered[0]).toBe(`Abroad ${MAX_SEARCH_HISTORY + 1}`)
+    // Older than those, still found by its name
+    expect(labels(searchRows(history, [], 'albi'))).toEqual(['Albi'])
+  })
+
   it('leaves the previous history untouched', () => {
     const prev = [searched('Albi', 1)]
     pushSearchIn(prev, place('Pau'), 2)

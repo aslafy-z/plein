@@ -82,6 +82,20 @@ describe('describeFavorites', () => {
     expect(named('Station · Boulogne-sur-Mer')).toBe(older)
   })
 
+  it('gives a French favorite the brand it was saved without, and the new spelling of its brand', () => {
+    const named = (saved: string, read: string) =>
+      describeFavorites([starred('fr-1', saved, 'Metz', '1 rue Haute')], { 'fr-1': { name: read, init: 'XX', city: 'Metz' } })[0].name
+    expect(named('Station · Metz', 'TotalEnergies · Metz')).toBe('TotalEnergies · Metz')
+    expect(named('Station', 'Garage du Pont · Metz')).toBe('Garage du Pont · Metz')
+    expect(named('AS24 · Metz', 'AS 24 · Metz')).toBe('AS 24 · Metz')
+    expect(named('AS 24 · Metz', 'Station · Metz')).toBe('AS 24 · Metz')
+    // Another brand, or two independents: the index may have the next pump
+    expect(named('Avia · Metz', 'Esso · Metz')).toBe('Avia · Metz')
+    expect(named('Garage du Pont · Metz', 'Garage Martin · Metz')).toBe('Garage du Pont · Metz')
+    // « Station » begins the name of a brand too
+    expect(named('Station U · Metz', 'Station · Metz')).toBe('Station U · Metz')
+  })
+
   it('changes nothing when no address came', () => {
     const prev = [station('a')]
     expect(describeFavorites(prev, { a: {} })).toBe(prev)

@@ -60,7 +60,7 @@ import {
 import { getProviders } from '../data/providers';
 import { fuelLabel } from '../lib/labels';
 import { DESKTOP_QUERY } from '../lib/layout';
-import { brandGroup } from '../lib/brandIcons';
+import { brandGroup, INDEPENDENT_BRAND_ID } from '../lib/brandIcons';
 import { namedAsFavorite } from '../lib/favoriteName';
 import { listedPrice, netStations, withDiscount, type BrandDiscounts } from '../lib/brandDiscounts';
 import {
@@ -283,11 +283,24 @@ export function withPricesRead(
   return { ...Object.fromEntries(kept), ...Object.fromEntries(read) };
 }
 
+/** « Station · Roanne »: what the sources without names call a station whose
+    brand is not known */
+const isBrandless = (name: string) => /^station( ·|$)/i.test(name);
+
+/** Is `read` a better name for the station saved as `saved`: the same one in
+    other capitals, the same brand spelled another way, or a brand where there
+    was none? Never a name that lost its brand, nor another brand. */
+function isBetterName(saved: string, read: string): boolean {
+  if (placeKey(read) === placeKey(saved)) return true;
+  if (isBrandless(read)) return isBrandless(saved);
+  const group = (name: string) => brandGroup(name.split(' · ')[0]);
+  return isBrandless(saved) || (group(read) !== INDEPENDENT_BRAND_ID && group(read) === group(saved));
+}
+
 /** Give the favorites what was read of them with their prices: the address
     they miss, and the name the source writes now. No change when there is
     nothing to give. In Spain and Portugal the brand comes with the station.
-    Elsewhere it can be missing from a read, so a name is only taken when it is
-    the saved one in other capitals. */
+    Elsewhere it can be missing from a read: see `isBetterName`. */
 export function describeFavorites(
   prev: FavoriteStation[],
   read: Record<string, Pick<FavoritePriceEntry, 'address' | 'name' | 'init' | 'city'>>,
@@ -298,7 +311,7 @@ export function describeFavorites(
     if (name === f.name) return addressed;
     const country = stationCountry(f.id);
     const branded = country === 'es' || country === 'pt';
-    return branded || placeKey(name) === placeKey(f.name)
+    return branded || isBetterName(f.name, name)
       ? { ...addressed, name, init, city }
       : addressed;
   });
