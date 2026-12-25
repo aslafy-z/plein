@@ -484,6 +484,7 @@
   "route_settings_link": "Configuració ›",
   "route_compare_cta": "Compara les benzineres de la ruta",
   "route_where_to": "On vas?",
+  "route_where_from": "D'on surts?",
   "route_trip_name": "{from} → {to}",
   "route_resume": "Reprèn",
   "route_resume_forget_aria": "Oblida aquesta ruta",

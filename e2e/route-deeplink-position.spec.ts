@@ -22,6 +22,10 @@ const LINK = '/route/results?d=44.8378,-0.5792&dl=Bordeaux%20centre&f=diesel'
 const formCta = (page: import('@playwright/test').Page) =>
   page.getByRole('button', { name: 'Compare the stations along the route' })
 
+/** The same button without a position to leave from */
+const formAsksDeparture = (page: import('@playwright/test').Page) =>
+  page.getByRole('button', { name: 'Where are you leaving from?' })
+
 const unknownToast = (page: import('@playwright/test').Page) =>
   page.getByText('Position unknown: turn location on or enter a departure')
 
@@ -96,7 +100,7 @@ test.describe('opened by a returning user with no known position', () => {
     await stubRefusedFix(page)
     await page.goto(LINK)
 
-    await expect(formCta(page)).toBeVisible({ timeout: 15_000 })
+    await expect(formAsksDeparture(page)).toBeVisible({ timeout: 15_000 })
     await expect(page.getByText('No fuel stop needed')).toHaveCount(0)
   })
 })
@@ -127,6 +131,6 @@ test.describe('opened before onboarding', () => {
 
     await leaveWelcome(page)
 
-    await expect(formCta(page)).toBeVisible({ timeout: 15_000 })
+    await expect(formAsksDeparture(page)).toBeVisible({ timeout: 15_000 })
   })
 })

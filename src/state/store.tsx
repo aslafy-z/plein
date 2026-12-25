@@ -199,12 +199,18 @@ export type SortMode = 'recommended' | 'price' | 'distance';
 export type SearchTarget = 'area' | 'routeFrom' | 'routeTo';
 
 /**
- * A destination handed to `startRoute` in the same tick it was picked, before
- * React has committed it to the store. A geocoder answer is one, and so is
+ * An end handed to `startRoute` in the same tick it was picked, before React
+ * has committed it to the store. A geocoder answer is one, and so is
  * « my position » — which is a point and a label, and nothing a geocoder ever
  * returned.
  */
-export type RouteDestinationPick = Pick<GeocodeResult, 'label' | 'point'>;
+export type RouteEndPick = Pick<GeocodeResult, 'label' | 'point'>;
+
+/** The end just picked: the other one is in the store */
+export interface RoutePick {
+  from?: RouteEndPick;
+  to?: RouteEndPick;
+}
 
 export type { MapsSiteId, FavoriteStation, SearchedPlace };
 /** Web maps sites offered by « Go there » on desktop, in display order */
@@ -458,10 +464,17 @@ export interface AppStore {
   searchHistory: SearchedPlace[];
   rememberSearchedPlace(place: GeocodeResult): void;
   routeReady: boolean;
-  /** Submit the trip. `toPick` carries a destination picked this same tick
-      (auto-start on pick), before React has committed it to `toText` — a
-      geocoder answer, or « my position » as the place it resolves to. */
-  startRoute(toPick?: RouteDestinationPick): void;
+  /** Submit the trip. `pick` carries an end picked this same tick (auto-start
+      on pick), before React has committed it — a geocoder answer, or « my
+      position » as the place it resolves to. */
+  startRoute(pick?: RoutePick): void;
+  /** The trip is only missing its departure, which its field has to ask for */
+  departureAsked: boolean;
+  askDeparture(): void;
+  /** The browser's question went without an answer for a whole start */
+  positionGivenUp: boolean;
+  /** The field has opened */
+  departureAskSeen(): void;
   /** true from the submit until the trip has both its ends, before navigating */
   geocoding: boolean;
   /** The part of it spent waiting for a fresh position to leave from */
@@ -936,6 +949,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     requestGeolocation,
     declineLocation,
     freshFix,
+    nextFix,
   } = useGeolocation({
     persisted,
     fallback: initialPos,
@@ -1676,8 +1690,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setRouteReady(false);
   }, [chooseFuel, dropStart, vehicle]);
 
+  const [departureAsked, setDepartureAsked] = useState(false);
+  const [positionGivenUp, setPositionGivenUp] = useState(false);
+  const askDeparture = useCallback(() => setDepartureAsked(true), []);
+  const departureAskSeen = useCallback(() => setDepartureAsked(false), []);
+
   const startRoute = useCallback(async (
-    toPick?: RouteDestinationPick,
+    { from: fromPick, to: toPick }: RoutePick = {},
     /** The caller has already waited for a fix (a link's auto-start) */
     fixAwaited = false,
   ) => {
@@ -1695,28 +1714,34 @@ export function AppProvider({ children }: { children: ReactNode }) {
       // « My position » is resolved on every start, never read back from the
       // point the previous trip stored: the flag means wherever the user is
       // NOW, and the last trip's origin would otherwise win for good.
-      let from = routeDeparturePoint({
-        fromIsCurrentPosition, fromPoint, hasKnownPos: geoFixed, userPos,
-      });
+      const fromPosition = fromIsCurrentPosition && !fromPick;
+      let from =
+        fromPick?.point ??
+        routeDeparturePoint({ fromIsCurrentPosition, fromPoint, hasKnownPos: geoFixed, userPos });
       let to = toPick?.point ?? toPoint;
-      let fromLabel = fromIsCurrentPosition ? '' : fromText.trim();
+      let fromLabel = fromPick?.label ?? (fromIsCurrentPosition ? '' : fromText.trim());
       let toLabel = toPick?.label ?? (toIsCurrentPosition ? '' : toText.trim());
       const geocode = getProviders(sourceId).geocode;
-      if (!from && (fromIsCurrentPosition || !fromText.trim())) {
+      if (!from && (fromPosition || !fromText.trim())) {
         // « From wherever I am » needs a place the user has actually been
         // located in. Without a fix `userPos` is the fallback area, and a trip
-        // computed from it would be a trip from Toulouse presented as theirs —
-        // so the tap becomes the ask instead, exactly like the recentre
-        // control's, and the user can also just name a departure.
-        if (!geoFixed) {
-          requestGeolocation();
-          showToast(m.toast_position_unknown());
+        // computed from it would be a trip from Toulouse presented as theirs.
+        // So the start waits for the answer to the browser's question, on the
+        // form, and without a position the departure field opens.
+        if (geoStatus === 'pending' && !positionGivenUp) {
+          setAwaitingFix(true);
+          setSearchOpenNav(null);
+          from = await nextFix();
+          if (run !== startRun.current) return;
+        }
+        if (!from) {
+          setAwaitingFix(false);
+          setPositionGivenUp(true);
+          askDeparture();
           return;
         }
-        from = userPos;
         fromLabel = '';
-      }
-      if (fromIsCurrentPosition && !fixAwaited) {
+      } else if (fromPosition && !fixAwaited) {
         setAwaitingFix(true);
         from = (await freshFix()) ?? from;
       }
@@ -1793,10 +1818,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
     fromPoint,
     fromText,
     geoFixed,
+    geoStatus,
+    askDeparture,
     go,
+    nextFix,
+    positionGivenUp,
     rememberSearchedPlace,
-    requestGeolocation,
     searchHistory,
+    setSearchOpenNav,
     sourceId,
     toIsCurrentPosition,
     toPoint,
@@ -2194,7 +2223,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
       searchHistory,
       rememberSearchedPlace,
       routeReady,
-      startRoute: (toPick?: RouteDestinationPick) => void startRoute(toPick),
+      startRoute: (pick?: RoutePick) => void startRoute(pick),
+      departureAsked,
+      askDeparture,
+      positionGivenUp,
+      departureAskSeen,
       geocoding,
       awaitingFix,
       editRoute,
@@ -2266,7 +2299,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setFrom, useCurrentPositionAsStart, setTo, useCurrentPositionAsDestination, reverseTrip,
       searchPlaces, searchHistory,
       rememberSearchedPlace, routeReady,
-      startRoute, geocoding, awaitingFix, editRoute, lastTrip, resumeLastTrip, forgetLastTrip,
+      startRoute, departureAsked, askDeparture, positionGivenUp, departureAskSeen,
+      geocoding, awaitingFix, editRoute, lastTrip, resumeLastTrip, forgetLastTrip,
       routeMode, routeState, retryRoute, retryCorridor, refreshTripPrices,
       plannedStops, togglePlannedStop, vehicle, setVehicle, tank, setTank,
       consumption, setConsumption,
@@ -2350,6 +2384,20 @@ export function routeDeparturePoint(
  */
 export function routeToLabel(app: Pick<AppStore, 'toText' | 'toIsCurrentPosition'>): string {
   return app.toIsCurrentPosition ? m.route_from_current_position() : app.toText;
+}
+
+/** The app does not know where the user is, and is not about to */
+export function selectPositionOut(
+  app: Pick<AppStore, 'hasKnownPos' | 'geoStatus' | 'positionGivenUp'>,
+): boolean {
+  return !app.hasKnownPos && (app.geoStatus !== 'pending' || app.positionGivenUp);
+}
+
+/** A trip « from my position » without that position */
+export function selectDepartureMissing(
+  app: Pick<AppStore, 'fromIsCurrentPosition' | 'hasKnownPos' | 'geoStatus' | 'positionGivenUp'>,
+): boolean {
+  return app.fromIsCurrentPosition && selectPositionOut(app);
 }
 
 /**
