@@ -49,7 +49,7 @@ import { fuelOutage, isLiveOutage } from '../lib/outages';
 import { distinctNames } from '../lib/stationNames';
 import { isOldPrice, isOutdatedPrice } from '../lib/priceAge';
 import { arrivalClockZone, knownClosed, stationClockZone, stationOpenStatus, type OpenStatus } from '../lib/hours';
-import { stationCountry, type StationCountry } from '../data/stationIds';
+import { isCorsican, stationCountry, type StationCountry } from '../data/stationIds';
 import type { Route } from '../data/types';
 import type { AppStore, RouteMode, SortMode } from './store';
 
@@ -121,26 +121,29 @@ function cached<A extends (string | number)[], T, S extends object = AppStore>(
 
 /**
  * Fuel actually compared and displayed for a station. E10 barely exists in
- * Spain (a handful of stations country-wide) and not at all in Andorra or
- * Portugal — their SP95 (E5) is what an E10 vehicle fills up there, so those
- * stations join the E10 map with their SP95 price. Never the reverse: an
- * SP95-only engine must not be sent to an E10 pump, and French stations list
- * both fuels separately anyway.
+ * Spain (a handful of stations country-wide) and not at all in Andorra,
+ * Portugal or Corsica — their SP95 (E5) is what an E10 vehicle fills up there,
+ * so those stations join the E10 map with their SP95 price. Never the reverse:
+ * an SP95-only engine must not be sent to an E10 pump. Nor on the French
+ * mainland: where a station has SP95 alone, one with E10 is near, and cheaper.
  */
 const SP95_FOR_E10: ReadonlyArray<StationCountry> = ['es', 'ad', 'pt'];
 
+function sellsSp95ForE10(id: string): boolean {
+  const country = stationCountry(id);
+  return (country != null && SP95_FOR_E10.includes(country)) || isCorsican(id);
+}
+
 export function effectiveFuel(s: Pick<Station, 'id' | 'prices'>, fuel: FuelId): FuelId | null {
   if (s.prices[fuel] != null) return fuel;
-  const country = stationCountry(s.id);
-  if (fuel === 'e10' && s.prices.unleaded95 != null && country && SP95_FOR_E10.includes(country)) {
-    return 'unleaded95';
-  }
-  return null;
+  return fuel === 'e10' && s.prices.unleaded95 != null && sellsSp95ForE10(s.id) ? 'unleaded95' : null;
 }
 
 /** The fuels common enough where the station is to say that it has none: no
-    pump of Luxembourg sells E85, hardly one of Spain or Portugal E10 */
+    pump of Luxembourg sells E85, none of Corsica E10, hardly one of Spain or
+    Portugal */
 export function expectedFuels(s: Pick<Station, 'id'>): readonly FuelId[] {
+  if (isCorsican(s.id)) return ['diesel'];
   switch (stationCountry(s.id)) {
     case 'es':
     case 'ad':
