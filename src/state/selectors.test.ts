@@ -205,6 +205,38 @@ describe('selectVisible', () => {
     expect(selectZoneLoading(app({ radius: 12, stations: partial({ refreshing: false }) }))).toBe(false)
   })
 
+  it('is loading while a service is asked of Portuguese stations whose services are on their way', () => {
+    const lisbon = (serviceTags: AppStore['serviceTags'], data: Station[], partial = true) =>
+      app({
+        radius: 5,
+        serviceTags,
+        stations: {
+          status: 'ready',
+          data,
+          activeSource: 'auto',
+          refreshing: partial,
+          partial,
+          area: { center: BASE, radiusKm: 25 },
+        },
+      })
+    const pt = (id: string, km: number, tags: Station['tags'] = []) =>
+      station({ id, ...north(km), prices: { diesel: { value: 1.6 } }, tags })
+    const bare = [pt('pt-1', 1), pt('pt-2', 2)]
+    const washed = [pt('pt-1', 1), pt('pt-2', 2, ['carWash'])]
+    for (const tag of ['carWash', 'shop', 'airPump', 'open24h'] as const) {
+      expect(selectZoneLoading(lisbon({ [tag]: true }, bare))).toBe(true)
+    }
+    // Known with the prices, or no filter: shown at once
+    expect(selectZoneLoading(lisbon({ additives: true }, bare))).toBe(false)
+    expect(selectZoneLoading(lisbon({ carWash: false }, bare))).toBe(false)
+    expect(selectVisible(lisbon({}, bare))).toHaveLength(2)
+    // The other sources give services with the prices
+    expect(selectZoneLoading(lisbon({ carWash: true }, zone))).toBe(false)
+    // Read, or given up on
+    expect(selectVisible(lisbon({ carWash: true }, washed, false)).map((s) => s.id)).toEqual(['pt-2'])
+    expect(selectZoneLoading(lisbon({ carWash: true }, bare, false))).toBe(false)
+  })
+
   it('applies the radius, the fuel and every selected service tag', () => {
     const base = app({ stations: { status: 'ready', data: zone, activeSource: 'demo', refreshing: false } })
     expect(selectVisible(base).map((s) => s.id)).toEqual(['near', 'mid'])

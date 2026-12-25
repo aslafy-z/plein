@@ -12,6 +12,7 @@ import {
   type Station,
 } from '../data/types';
 import { getProviders } from '../data/providers';
+import { HOURS_FILE_TAGS } from '../data/pt/hoursIndex';
 import { brandGroup } from '../lib/brandIcons';
 import {
   CROW_ROAD_FACTOR,
@@ -416,18 +417,36 @@ export function selectNeedsBrands(app: Pick<AppStore, 'brandSel' | 'brandDiscoun
   return app.brandSel.length > 0 || Object.keys(app.brandDiscounts).length > 0;
 }
 
+/** A filter on what the Portuguese stations of the circle get after their prices */
+function awaitsServices(
+  app: Pick<AppStore, 'stations' | 'searchPos' | 'radius' | 'serviceTags'>,
+): boolean {
+  return (
+    HOURS_FILE_TAGS.some((t) => app.serviceTags[t]) &&
+    app.stations.data.some(
+      (s) => stationCountry(s.id) === 'pt' && haversineKm(app.searchPos, s) <= app.radius,
+    )
+  );
+}
+
 /**
  * Does the circle ask for more than a partial answer knows? Past its reach a
- * cheaper station may exist, and its stations may lack their brand: the zone
- * then names none, rather than the wrong one. The pins stay on the map.
+ * cheaper station may exist, and its stations may lack their brand or their
+ * services: the zone then names none, rather than the wrong one. The pins stay
+ * on the map.
  */
 export function selectZoneUnknown(
-  app: Pick<AppStore, 'stations' | 'searchPos' | 'radius' | 'brandSel' | 'brandDiscounts'>,
+  app: Pick<
+    AppStore,
+    'stations' | 'searchPos' | 'radius' | 'brandSel' | 'brandDiscounts' | 'serviceTags'
+  >,
 ): boolean {
   const { partial, area } = app.stations;
   if (!partial || !area) return false;
   return (
-    selectNeedsBrands(app) || haversineKm(area.center, app.searchPos) + app.radius > area.radiusKm
+    selectNeedsBrands(app) ||
+    awaitsServices(app) ||
+    haversineKm(area.center, app.searchPos) + app.radius > area.radiusKm
   );
 }
 
