@@ -29,7 +29,7 @@ import type { Station } from '../data/types';
 import type { GeoPoint } from './geo';
 import type { MapsSiteId } from '../state/persist';
 
-/** Where « Go there » hands off: a desktop maps site, or Android's geo: chooser */
+/** Where « Go there » hands off: a maps site or app, or Android's geo: chooser */
 export type MapsHandoff = MapsSiteId | 'android';
 
 const WEB_SITES: readonly MapsSiteId[] = ['google', 'waze', 'apple', 'osm'];

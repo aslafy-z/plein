@@ -213,8 +213,6 @@ export interface RoutePick {
 }
 
 export type { MapsSiteId, FavoriteStation, SearchedPlace };
-/** Web maps sites offered by « Go there » on desktop, in display order */
-
 /** Display name of a maps site — only Apple's differs across locales */
 export function mapsSiteLabel(id: MapsSiteId): string {
   switch (id) {
