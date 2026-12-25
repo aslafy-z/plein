@@ -1540,14 +1540,14 @@ export interface RouteOption {
 }
 
 /**
- * The strategies side by side, those with the same stops or the same figures
- * on screen as one option. They are compared without the user's picks, which belong to every plan. Empty
- * when there is nothing to choose between: no stop to make, or a single option.
+ * The strategies side by side. One that is no better than another on either
+ * figure on screen joins it: it brings nothing to choose. They are compared
+ * without the user's picks, which belong to every plan. Empty when there is
+ * nothing to choose between: no stop to make, or a single option.
  */
 export const selectRouteOptions = cachedOnPlan((app): RouteOption[] => {
   const detourMinById = selectDetourMinById(app);
   const stationById = new Map(app.routeState.stations.map((s) => [s.id, s] as const));
-  const options: RouteOption[] = [];
   const byStops = new Map<string, RouteOption>();
   for (const mode of ['balanced', 'price', 'detour'] as const) {
     const plan = selectRoutePlanFor(app, mode, 'free');
@@ -1567,12 +1567,19 @@ export const selectRouteOptions = cachedOnPlan((app): RouteOption[] => {
       (sum, s) => sum + (detourMinById[s.stationId] ?? stationById.get(s.stationId)?.detourMin ?? 0),
       0,
     );
-    let option = options.find(
-      (o) => priceCents(o.price) === priceCents(price) && o.detourMin === detourMin,
-    );
-    if (option) option.modes.push(mode);
-    else options.push((option = { modes: [mode], price, detourMin }));
-    byStops.set(key, option);
+    byStops.set(key, { modes: [mode], price, detourMin });
+  }
+  const found = [...byStops.values()];
+  /** The first of two with the same figures stands */
+  const covers = (a: RouteOption, b: RouteOption) => {
+    const dearer = priceCents(a.price) - priceCents(b.price);
+    const longer = a.detourMin - b.detourMin;
+    if (a === b || dearer > 0 || longer > 0) return false;
+    return dearer < 0 || longer < 0 || found.indexOf(a) < found.indexOf(b);
+  };
+  const options = found.filter((o) => !found.some((other) => covers(other, o)));
+  for (const o of found) {
+    if (!options.includes(o)) options.find((kept) => covers(kept, o))?.modes.push(...o.modes);
   }
   return options.length > 1 ? options : [];
 });
