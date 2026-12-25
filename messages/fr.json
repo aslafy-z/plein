@@ -482,6 +482,7 @@
   "route_settings_link": "Réglages ›",
   "route_compare_cta": "Comparer les stations sur le trajet",
   "route_where_to": "Où allez-vous ?",
+  "route_where_from": "D'où partez-vous ?",
   "route_trip_name": "{from} → {to}",
   "route_resume": "Reprendre",
   "route_resume_forget_aria": "Oublier ce trajet",

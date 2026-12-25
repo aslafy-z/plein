@@ -35,6 +35,8 @@ import {
   routeFromLabel,
   routeToLabel,
   selectCanPickCurrentPosition,
+  selectDepartureMissing,
+  selectPositionOut,
   selectRouteAnalysis,
   effectivePrice,
   routeStationTier,
@@ -85,6 +87,10 @@ function RouteFields() {
   // endpoint, and into only one at a time (a trip from here to here is not a
   // trip). The rule is one selector, so the two fields cannot disagree.
   const canPickPosition = selectCanPickCurrentPosition(app);
+
+  // Typing in the field writes the departure before a place is picked: the
+  // point is what says whether the trip has one
+  const startsTrip = hasDestination && app.fromPoint == null && selectPositionOut(app);
 
   const fromIcon = (
     <div
@@ -167,7 +173,15 @@ function RouteFields() {
           onChangeText={(text) =>
             text.trim() ? app.setFrom(text) : app.useCurrentPositionAsStart()
           }
-          onPick={(r: GeocodeResult) => app.setFrom(r.label, r.point)}
+          // The one thing the trip was missing: it starts, as on the pick of a
+          // destination
+          pickNavigates={startsTrip}
+          onPick={(r: GeocodeResult) => {
+            app.setFrom(r.label, r.point);
+            if (startsTrip) app.startRoute({ from: r });
+          }}
+          asked={app.departureAsked}
+          onAsked={app.departureAskSeen}
           onClear={
             app.fromIsCurrentPosition ? undefined : () => app.useCurrentPositionAsStart()
           }
@@ -199,7 +213,7 @@ function RouteFields() {
           pickNavigates
           onPick={(r: GeocodeResult) => {
             app.setTo(r.label, r.point);
-            app.startRoute(r);
+            app.startRoute({ to: r });
           }}
           // Picking the user's position is picking a destination: same intent,
           // same immediate compute. The point goes with the call — the store
@@ -208,7 +222,9 @@ function RouteFields() {
             canPickPosition
               ? () => {
                   app.useCurrentPositionAsDestination();
-                  app.startRoute({ label: m.route_from_current_position(), point: app.userPos });
+                  app.startRoute({
+                    to: { label: m.route_from_current_position(), point: app.userPos },
+                  });
                 }
               : undefined
           }
@@ -899,6 +915,7 @@ export default function RouteScreen() {
   // says a destination is set.
   const hasDestination = app.toText.trim().length > 0 || app.toIsCurrentPosition;
   const canGo = hasDestination && !app.geocoding;
+  const departureMissing = selectDepartureMissing(app);
   const startingLabel = app.awaitingFix ? m.map_locating() : m.route_geocoding_in_progress();
   // Without a destination, a phone's button asks for one: it opens the field.
   // In a window the empty field is right there, and asks by itself.
@@ -921,7 +938,7 @@ export default function RouteScreen() {
   ) : (
     <button
       className="press"
-      onClick={() => app.startRoute()}
+      onClick={() => (departureMissing ? app.askDeparture() : app.startRoute())}
       disabled={!canGo}
       style={ctaStyle(canGo)}
     >
@@ -935,7 +952,7 @@ export default function RouteScreen() {
           ↻
         </span>
       ) : (
-        m.route_compare_cta()
+        departureMissing ? m.route_where_from() : m.route_compare_cta()
       )}
     </button>
   );
