@@ -132,13 +132,13 @@ test.describe('with a full tank', () => {
     },
   })
 
-  test('a stop added without need says there is nothing to buy', async ({ page }) => {
+  test('a stop added without need says what the tank still takes', async ({ page }) => {
     await page.goto('/route/results?d=44.8378,-0.5792&dl=Bordeaux')
     await expect(page.getByTestId('route-start-trip')).toBeVisible({ timeout: 30_000 })
     await openRouteSheet(page)
     await page.getByRole('button', { name: /^Add .+ to the trip$/ }).first().click()
 
-    await expect(page.getByTestId('plan-stop')).toContainText('nothing to buy')
+    await expect(page.getByTestId('plan-stop')).toContainText(/≈ [\d.]+\sL to fill up · [\d.]+\s€/)
     await closeRouteSheet(page)
     await expect(page.getByText('Chosen stop').first()).toBeVisible()
     await expect(page.getByText(/≈ 0\.0\sL/)).toHaveCount(0)

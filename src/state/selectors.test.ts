@@ -1508,6 +1508,77 @@ describe('a trip with a ferry', () => {
   })
 })
 
+describe('a full tank before a border', () => {
+  // Andorra to Toulouse: 185 km, half a tank of 50 L
+  const ANDORRA: Route = {
+    distanceKm: 185,
+    durationMin: 160,
+    polyline: Array.from({ length: 186 }, (_, km) => north(km)),
+  }
+  const cheap = corridorStation('ad', 1.46, 4)
+  const arrival = [corridorStation('fr-near', 1.84, 170), corridorStation('fr-dear', 1.95, 178)]
+  const trip = (stations: RouteStation[], over: Partial<AppStore> = {}, route = ANDORRA) =>
+    selectRouteAnalysis(
+      app({
+        routeState: commitCorridor(
+          commitGeometry(beginGeometry(initialRouteState, 'k'), 'k', route, ENDS, TRIP),
+          'k',
+          stations,
+        ),
+        fromPoint: BASE,
+        toPoint: north(route.distanceKm),
+        tank: 50,
+        consumption: 6.5,
+        startTankPct: 50,
+        arrivalTankPct: 10,
+        ...over,
+      }),
+    )
+
+  it('is told of a trip that needs no stop, at the station that saves the most', () => {
+    const a = trip([cheap, corridorStation('ad-2', 1.6, 6), ...arrival])
+    expect(a.plan?.status).toBe('direct')
+    expect(a.fullTankTip?.station.id).toBe('ad')
+    // 25 L and what the 4 km burnt, 38 c apart
+    expect(a.fullTankTip?.savingCents).toBeGreaterThanOrEqual(950)
+    expect(a.fullTankTip?.savingCents).toBeLessThan(980)
+  })
+
+  it('stays with the stop once it is added, with what the tank takes there', () => {
+    const a = trip([cheap, ...arrival], { plannedStops: { ad: true } })
+    expect(a.fullTankTip).toBeNull()
+    const [view] = a.planStops
+    expect(view.stop.purchasedLitres).toBe(0)
+    expect(view.fill.litres).toBeCloseTo(25.3, 0)
+    expect(view.fill.costCents).toBeCloseTo(view.fill.litres * 146, -1)
+    expect(view.fullTankSavingCents).toBeGreaterThanOrEqual(950)
+  })
+
+  it('counts what is left to fill after what the plan buys', () => {
+    const a = trip([cheap, ...arrival], { startTankPct: 15 })
+    const [view] = a.planStops
+    expect(view.station.id).toBe('ad')
+    expect(view.stop.purchasedLitres).toBeGreaterThan(0)
+    expect(view.fill.litres).toBeCloseTo(50 - view.stop.departureFuelLitres, 5)
+  })
+
+  it('says nothing the other way, nor for a small gap', () => {
+    const back = trip([corridorStation('fr', 1.84, 10), corridorStation('ad', 1.46, 181)])
+    expect(back.fullTankTip).toBeNull()
+    expect(trip([corridorStation('lu', 1.72, 4), corridorStation('fr', 1.8, 170)]).fullTankTip).toBeNull()
+  })
+
+  it('compares with nothing but a price near the arrival, that of no station held back', () => {
+    // The last price is 40 km before the arrival
+    expect(trip([cheap, corridorStation('fr', 1.84, 145)]).fullTankTip).toBeNull()
+    // The cheap one near the arrival is outdated: the other one is compared
+    const old = corridorStation('old', 1.45, 175)
+    old.prices = { diesel: { value: 1.45, updatedAt: '2020-01-01T00:00:00Z' } }
+    expect(trip([cheap, old, ...arrival]).fullTankTip?.station.id).toBe('ad')
+    expect(trip([cheap, old]).fullTankTip).toBeNull()
+  })
+})
+
 describe('a trip in a country without prices', () => {
   const long = (km: number): Route => ({ ...ROUTE, distanceKm: km, durationMin: km / 1.5 })
   /** Stations at these km of a road of `km`, with 50 L and 6 L/100 km */
