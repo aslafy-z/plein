@@ -39,6 +39,7 @@ import {
   selectEffectiveSort,
   selectDepartAt,
   selectRouteAnalysis,
+  selectTripStopAction,
   tripName,
   selectRouteOptions,
   selectVisible,
@@ -2346,6 +2347,32 @@ describe('selectRouteAnalysis', () => {
         expect(planClosing(3, 'aside')).toContain('aside')
         expect(planClosing(3, 'aside')).not.toContain('stop-1')
       })
+    })
+
+    it('says what the page of a station can change of the trip', () => {
+      // More stations than the plan is computed on
+      const road = Array.from({ length: 60 }, (_, i) =>
+        corridorStation(`s-${i}`, 1.6 + ((i * 7) % 23) / 100, 12 + i * 16),
+      )
+      const others = [
+        { ...corridorStation('no-diesel', 1.6, 200), prices: { e10: { value: 1.6 } } },
+        corridorStation('at-the-door', 1.6, 0.5),
+      ]
+      const base = trip([...road, ...others])
+      const candidates = selectPlanCandidates(base).map((c) => c.station.id)
+      const advised = selectRouteAnalysis(base).planStops.map((p) => p.station.id)
+      const thinnedOut = road.find((s) => !candidates.includes(s.id))!
+      const other = candidates.find((id) => !advised.includes(id))!
+      expect(selectTripStopAction(base, advised[0])).toBe('keep')
+      expect(selectTripStopAction(base, other)).toBe('add')
+      expect(selectTripStopAction(base, thinnedOut.id)).toBe('add')
+      expect(selectTripStopAction(base, 'no-diesel')).toBeNull()
+      expect(selectTripStopAction(base, 'at-the-door')).toBeNull()
+
+      const picked = { ...base, plannedStops: { [advised[0]]: true, [thinnedOut.id]: true } }
+      expect(selectTripStopAction(picked, thinnedOut.id)).toBe('remove')
+      // Without the pick the trip stops there all the same
+      expect(selectTripStopAction(picked, advised[0])).toBe('kept')
     })
 
     it('gives the rows of a stop that nothing can replace to the others', () => {

@@ -1,4 +1,4 @@
-import { useEffect, useRef, type CSSProperties } from 'react';
+import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
 import L from 'leaflet';
 import {
   BUTTON_RADIUS,
@@ -10,6 +10,7 @@ import {
   kicker,
   mono,
   priceInk,
+  secondButton,
   stickyBarStyle,
 } from '../theme';
 import {
@@ -23,6 +24,7 @@ import {
   stationName,
   tripName,
   selectRouteAnalysis,
+  selectTripStopAction,
   selectVisibleForFuel,
   effectiveFuel,
   expectedFuels,
@@ -34,6 +36,7 @@ import {
   routeStationTier,
   type AppStore,
   type PriceTier,
+  type TripStopAction,
 } from '../state/store';
 import { routeBusy } from '../state/routePipeline';
 import { priceReportUrl, stationCountry } from '../data/stationIds';
@@ -59,6 +62,7 @@ import BackIcon from '../components/BackIcon';
 import CrossIcon from '../components/CrossIcon';
 import { showToast } from '../lib/toast';
 import ActionPill, { ActionPills, actionPillInk } from '../components/ActionPill';
+import PinIcon from '../components/PinIcon';
 import ExternalIcon from '../components/ExternalIcon';
 
 /** Static mini-map centred on the station (replaces the prototype's photo slot) */
@@ -195,6 +199,39 @@ function openerOf(id: string | null): Element | null {
     (el) => !el.closest('[inert]'),
   );
   return openers.find((el) => el.hasAttribute('data-station-id')) ?? openers[0] ?? null;
+}
+
+const STOP_ACTION_LABEL: Record<TripStopAction, () => string> = {
+  add: m.ribbon_add_stop,
+  keep: m.ribbon_keep_stop,
+  remove: m.ribbon_remove_stop,
+  kept: m.ribbon_kept_stop,
+};
+
+/** A button of the foot of the page */
+interface FootButton {
+  label: string;
+  onClick: () => void;
+  icon?: ReactNode;
+  style?: CSSProperties;
+  ariaLabel?: string;
+}
+
+function keepLook(action: 'keep' | 'kept', station: string): Partial<FootButton> {
+  return action === 'kept'
+    ? {
+        icon: <PinIcon color={C.accent} filled />,
+        style: {
+          background: C.accentSoft,
+          color: C.accent,
+          boxShadow: `inset 0 0 0 1px ${C.accentBorder}`,
+        },
+        ariaLabel: m.ribbon_kept_stop_aria({ station }),
+      }
+    : {
+        icon: <PinIcon color={C.body} filled={false} />,
+        ariaLabel: m.ribbon_keep_stop_aria({ station }),
+      };
 }
 
 export default function StationDetail() {
@@ -358,6 +395,31 @@ export default function StationDetail() {
   const brandMissing = s.brand != null && !s.name.toLowerCase().includes(s.brand.toLowerCase());
   const chip = brandMissing ? s.brand : s.brand == null && s.highway ? m.detail_highway() : null;
   const status = stationOpenStatus(s, new Date(app.hoursAt));
+
+  // Read from the trip on screen, the page can change its stops too
+  const stopAction =
+    isRoute && app.prevScreen === 'route' ? selectTripStopAction(app, s.id) : null;
+  const goThere: FootButton = {
+    label:
+      tripOrigin && driveMin != null
+        ? m.sheet_go_there({ duration: durationLabel(driveMin, estimated) })
+        : m.sheet_go_there_no_eta(),
+    onClick: () => app.openInMaps(s),
+  };
+  const changeStop: FootButton | null = stopAction && {
+    label: STOP_ACTION_LABEL[stopAction](),
+    // Same pin, tone and name as on the card of the stop
+    ...((stopAction === 'keep' || stopAction === 'kept') && keepLook(stopAction, tripName(selectRouteAnalysis(app), s))),
+    onClick: () => {
+      app.togglePlannedStop(s.id);
+      app.back();
+    },
+  };
+  const footButtons = !changeStop
+    ? [goThere]
+    : stopAction === 'add'
+      ? [changeStop, goThere]
+      : [goThere, changeStop];
 
   const onViewOnMap = () => {
     keepFocusRef.current = true;
@@ -816,11 +878,32 @@ export default function StationDetail() {
           bottom edge by margin-top: auto when the fiche is shorter than the
           screen. No NavBar below it, so the bar carries the safe-area inset. */}
       <div style={{ ...stickyBarStyle(), ...(desktop ? null : sheetColumn) }}>
-        <button className="press" onClick={() => app.openInMaps(s)} style={ctaStyle()}>
-          {tripOrigin && driveMin != null
-            ? m.sheet_go_there({ duration: durationLabel(driveMin, estimated) })
-            : m.sheet_go_there_no_eta()}
-        </button>
+        <div data-testid="detail-actions" style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
+          {footButtons.map(({ label, onClick, icon, style, ariaLabel }, i) => (
+            <button
+              key={label}
+              className="press"
+              onClick={onClick}
+              aria-label={ariaLabel}
+              // As wide as its words at least: side by side when both fit
+              style={{
+                ...ctaStyle(),
+                ...(i > 0 ? secondButton : null),
+                width: 'auto',
+                flex: '1 1 auto',
+                padding: 16,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: 8,
+                ...style,
+              }}
+            >
+              {icon}
+              {label}
+            </button>
+          ))}
+        </div>
       </div>
     </>
   );
