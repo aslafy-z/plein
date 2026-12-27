@@ -37,6 +37,7 @@
   "service_wifi": "Wifi",
   "service_repairs": "Taller",
   "service_restaurant": "Restaurant",
+  "service_food": "Restauració",
   "service_ev_charging": "Càrrega elèctrica",
   "service_heating_oil": "Gasoil de calefacció",
   "service_paraffin": "Querosè",
@@ -415,6 +416,7 @@
   "filters_brands_unknown": "La font pública no indica la marca de les benzineres.",
   "filters_services_section": "Serveis",
   "filters_adblue_hint": "L'AdBlue només es publica a Espanya i Andorra. Les benzineres franceses, portugueses i luxemburgueses continuen apareixent.",
+  "filters_french_services_hint": "Lavabos, restauració i pistes per a camions només es publiquen a França. Les altres benzineres continuen apareixent.",
   "filters_adblue_unknown": "AdBlue: no publicat aquí",
   "filters_apply": [
     {

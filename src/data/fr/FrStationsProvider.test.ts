@@ -366,7 +366,15 @@ describe('deriveTags', () => {
     // as it stands, not endorsing it
     expect(deriveTags(["Vente d'additifs carburants"], {})).toEqual([])
     // « Piste poids lourds » correlates with an AdBlue lane but asserts nothing
-    expect(deriveTags(['Piste poids lourds'], {})).toEqual([])
+    expect(deriveTags(['Piste poids lourds'], {})).toEqual(['truckLane'])
+  })
+
+  it('reads the toilets, both kinds of food and the truck lane', () => {
+    expect(deriveTags(['Toilettes publiques'], {})).toEqual(['toilets'])
+    expect(deriveTags(['Restauration à emporter'], {})).toEqual(['food'])
+    expect(deriveTags(['Restauration sur place', 'Restauration à emporter'], {})).toEqual(['food'])
+    // A bar serves drinks, a campervan area is not a truck lane
+    expect(deriveTags(['Bar', 'Aire de camping-cars', 'Boutique alimentaire'], {})).toEqual(['shop'])
   })
 })
 

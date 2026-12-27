@@ -37,6 +37,7 @@
   "service_wifi": "Wi-Fi",
   "service_repairs": "Repairs",
   "service_restaurant": "Restaurant",
+  "service_food": "Food",
   "service_ev_charging": "EV charging",
   "service_heating_oil": "Heating oil",
   "service_paraffin": "Paraffin",
@@ -411,6 +412,7 @@
   "filters_brands_unknown": "The public source does not name the station brands.",
   "filters_services_section": "Services",
   "filters_adblue_hint": "AdBlue is only published in Spain and Andorra. French, Portuguese and Luxembourg stations stay listed.",
+  "filters_french_services_hint": "Toilets, food and truck lanes are only published in France. The other stations stay listed.",
   "filters_adblue_unknown": "AdBlue: not published here",
   "filters_apply": [
     {

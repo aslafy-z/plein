@@ -132,7 +132,7 @@ export const DEMO_STATIONS: Station[] = [
   build({
     id: 'te', name: 'TotalEnergies · Centre', init: 'TE', brand: 'TotalEnergies',
     lat: 43.6001, lng: 1.4386, address: '1 allée Jules-Guesde', city: 'Toulouse', postalCode: '31000',
-    h: 1, services: ['open24h', 'carWash', 'shop', 'airPump', 'additives', 'adBlue'],
+    h: 1, services: ['open24h', 'carWash', 'shop', 'airPump', 'toilets', 'food', 'additives', 'adBlue'],
     prices: { diesel: 1.82, e10: 1.89, e85: 0.89, unleaded95: 1.93, unleaded98: 1.99 },
   }),
   build({
@@ -140,7 +140,7 @@ export const DEMO_STATIONS: Station[] = [
     lat: 43.6241, lng: 1.4886, address: 'Rocade Est', city: 'Toulouse', postalCode: '31500',
     // The only demo station to price its AdBlue — the Spanish and Andorran
     // fluxes do, the French and Portuguese ones never do
-    h: 5, services: ['open24h', 'shop', 'additives', 'adBlue'],
+    h: 5, services: ['open24h', 'shop', 'toilets', 'truckLane', 'additives', 'adBlue'],
     prices: { diesel: 1.80, e10: 1.88, unleaded95: 1.92, unleaded98: 1.98 },
     extraPrices: { adBlue: 0.89 },
   }),

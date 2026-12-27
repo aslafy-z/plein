@@ -17,18 +17,30 @@ export const ALL_FUELS: FuelId[] = ['diesel', 'e10', 'unleaded98', 'unleaded95',
  * Normalized, filterable service tags (raw services kept for the detail
  * screen).
  *
- * `adBlue` is the one tag no source can be assumed to answer: Spain and
- * Andorra publish the product on sale, France and Portugal publish nothing at
- * all. Its absence therefore means « not sold » on one half of the coverage
- * and « never asked » on the other, which is why the filter reads it through
- * `answersAdBlue` (state/store) instead of a bare `tags.includes`.
+ * `adBlue`, `toilets`, `food` and `truckLane` are published by some countries
+ * only: Spain and Andorra for the first, France for the others. Their absence
+ * therefore means « not there » in one country and « never asked » in the
+ * next, which is why the filter reads them through `answersTag`
+ * (state/selectors) instead of a bare `tags.includes`.
  */
-export type ServiceTag = 'open24h' | 'carWash' | 'shop' | 'airPump' | 'additives' | 'adBlue';
+export type ServiceTag =
+  | 'open24h'
+  | 'carWash'
+  | 'shop'
+  | 'airPump'
+  | 'toilets'
+  | 'food'
+  | 'truckLane'
+  | 'additives'
+  | 'adBlue';
 export const SERVICE_TAGS: ServiceTag[] = [
   'open24h',
   'carWash',
   'shop',
   'airPump',
+  'toilets',
+  'food',
+  'truckLane',
   'additives',
   'adBlue',
 ];

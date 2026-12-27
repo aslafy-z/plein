@@ -440,6 +440,10 @@ export function deriveTags(services: string[], rec: Raw): ServiceTag[] {
   if (/avage/i.test(joined)) tags.push('carWash');
   if (/outique/i.test(joined)) tags.push('shop');
   if (/onflage/i.test(joined)) tags.push('airPump');
+  if (/toilettes/i.test(joined)) tags.push('toilets');
+  // « Restauration sur place » and « Restauration à emporter »
+  if (/restauration/i.test(joined)) tags.push('food');
+  if (/poids lourds/i.test(joined)) tags.push('truckLane');
   // « Carburant additivé » and « Vente d'additifs carburants » in the gouv flux
   if (/additiv/i.test(joined)) tags.push('additives');
   return tags;
