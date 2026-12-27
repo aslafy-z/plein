@@ -119,9 +119,9 @@ function reclipRenderer(map: L.Map, layer: L.Path) {
 type LinkView = { center: L.LatLng; zoom: number };
 
 /**
- * View kept across unmounts. Opening a station detail (or another tab)
- * unmounts the whole map; without this, coming back rebuilt it on the
- * default zoom + auto-fit and threw away the user's pan/zoom. Only
+ * View kept across unmounts. Opening another tab unmounts the whole map;
+ * without this, coming back rebuilt it on the default zoom + auto-fit and
+ * threw away the user's pan/zoom. Only
  * restored while the search area is unchanged — searching elsewhere
  * meanwhile means the old view no longer shows the right zone.
  */
@@ -281,7 +281,7 @@ export default function MapCanvas({
         ? savedView
         : null;
     if (saved) {
-      // Back from the detail (or another tab): put the user's view back
+      // Back from another tab: put the user's view back
       // exactly where they left it, auto-fit stays off if they had panned
       map.setView(saved.center, saved.zoom, { animate: false });
       sh.userInteractedRef.current = saved.userInteracted;
@@ -1102,7 +1102,7 @@ export default function MapCanvas({
   // ── Selecting a station (pin tap or sheet-list tap) pans the map onto it ──
   useEffect(() => {
     // Mount run after a restore: the saved view already frames what the user
-    // was looking at when the detail opened — don't recenter on the station
+    // was looking at — don't recenter on the station
     const wasRestore = restoredViewRef.current;
     restoredViewRef.current = false;
     if (!app.focusStationId || wasRestore) return;

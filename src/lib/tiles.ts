@@ -568,7 +568,10 @@ function mountVector(handle: BasemapHandle): void {
       if (tiles?.[0]) vectorTemplate = tiles[0];
     });
     gl.on('data', (e: { dataType?: string; tile?: unknown }) => {
-      if (e.dataType !== 'source' || !e.tile || isForcedOffline()) return;
+      if (e.dataType !== 'source' || !e.tile) return;
+      // Something to see: the ground fades in (styles.css)
+      gl.getContainer().classList.add('drawn');
+      if (isForcedOffline()) return;
       loaded++;
       tilesLoaded++;
       if (!settled) {

@@ -64,9 +64,17 @@ test.describe('the sheet of the map', () => {
     await gotoMap(page)
     await openZoneList(page)
     await page.getByTestId('zone-row').nth(1).click()
-    await expect(page.getByTestId('zone-row')).toHaveCount(0)
+    await expect(page.getByTestId('zone-row').first()).toBeHidden()
+    const fades = await page.evaluateHandle(() => {
+      const seen: string[] = []
+      document.addEventListener('animationstart', (e) => {
+        if (e.target instanceof Element && e.target.closest('[data-stations-status]')) seen.push(e.animationName)
+      })
+      return seen
+    })
     await page.goBack()
     await expect(page.getByTestId('zone-row').first()).toBeVisible()
-    await expect(page.locator('[data-stations-status] .sheet-swap')).toHaveCount(0)
+    await page.waitForTimeout(300)
+    expect(await fades.jsonValue()).toEqual([])
   })
 })

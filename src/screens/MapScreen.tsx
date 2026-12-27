@@ -1,8 +1,7 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { C, chipStyle } from '../theme';
 import { SERVICE_TAGS } from '../data/types';
 import { geoNoticeLabel } from '../lib/labels';
-import { forgetListPlace, listPlace } from '../lib/listPlace';
 import { useIsDesktop, usePanelInset, useSideways, useStationBeside, useTopInset } from '../lib/layout';
 import FuelButton from '../components/FuelButton';
 import { m } from '../paraglide/messages.js';
@@ -56,11 +55,20 @@ export default function MapScreen() {
   const stageRef = useRef<HTMLDivElement>(null);
   const [stageH, setStageH] = useState(0);
   const [sheetInset, setSheetInset] = useState(0);
-  // Open state lives here so the map can dim & close the sheet on tap. It
-  // starts open on the way back from a station picked in the list
-  const [returnPlace] = useState(() => listPlace('zone'));
-  const [sheetOpen, setSheetOpen] = useState(returnPlace != null);
-  useEffect(forgetListPlace, []);
+  // Open state lives here so the map can dim & close the sheet on tap
+  const [sheetOpen, setSheetOpen] = useState(false);
+  // Under a phone's station page the sheet stays as it was. « Show on the
+  // map » moves the search to the station: there the reader wants the map.
+  const { screen, searchPos } = app;
+  const coveredAt = useRef<typeof searchPos | null>(null);
+  useLayoutEffect(() => {
+    if (screen === 'detail') coveredAt.current = searchPos;
+    else {
+      if (coveredAt.current && coveredAt.current !== searchPos) setSheetOpen(false);
+      coveredAt.current = null;
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [screen]);
 
   useLayoutEffect(() => {
     const el = stageRef.current;
@@ -244,7 +252,6 @@ export default function MapScreen() {
             onCollapsedHeight={onCollapsedHeight}
             expanded={sheetOpen}
             onExpandedChange={setSheetOpen}
-            listScrollTop={returnPlace?.scrollTop}
           />
         )}
 

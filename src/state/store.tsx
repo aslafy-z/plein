@@ -2402,6 +2402,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
   return <Ctx.Provider value={store}>{children}</Ctx.Provider>;
 }
 
+/** Shows `children` the app as it was in `app`: a page on its way out keeps
+    what it was showing */
+export function HeldApp({ app, children }: { app: AppStore; children: ReactNode }) {
+  return <Ctx.Provider value={app}>{children}</Ctx.Provider>;
+}
+
 /**
  * Departure shown in the route UI. « My position » is copy, not a value: the
  * store carries a flag and the label is produced here, so translating it can

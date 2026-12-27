@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { m } from './paraglide/messages.js';
 import { useApp, type AppStore, type Screen } from './state/store';
 import { useIsDesktop, useSideways } from './lib/layout';
@@ -9,11 +9,12 @@ import MapScreen from './screens/MapScreen';
 import FavoritesScreen from './screens/FavoritesScreen';
 import RouteScreen from './screens/RouteScreen';
 import Settings from './screens/Settings';
-import StationDetail, { detailName } from './screens/StationDetail';
+import { detailName } from './screens/StationDetail';
 import FiltersSheet from './screens/FiltersSheet';
 import FuelSheet from './screens/FuelSheet';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import NavBar, { stationPageOnRoute } from './components/NavBar';
+import PhoneStationPage from './components/PhoneStationPage';
 import SideNav from './components/SideNav';
 import ShareCard from './components/ShareCard';
 import Toast from './components/Toast';
@@ -80,7 +81,14 @@ export default function App() {
   // A fiche takes the whole phone screen, tab bar included — there is nothing
   // else to look at on 400px. A window keeps the side navigation up: the fiche
   // is one page of the app, not a mode the user has to back out of blind.
-  const showTabBar = !desktop && NAV_SCREENS.includes(screen);
+  // The screen it was opened from stays alive under it, tab bar and all: Back
+  // finds the map as it was, basemap drawn. A page opened by its link has none.
+  const lastScreen = useRef<Screen | null>(null);
+  if (screen !== 'detail') lastScreen.current = screen;
+  const covered = !desktop && screen === 'detail';
+  const under = covered && lastScreen.current === app.prevScreen ? app.prevScreen : null;
+  const main = under ?? screen;
+  const showTabBar = !desktop && NAV_SCREENS.includes(main);
   const showSideNav = desktop && (NAV_SCREENS.includes(screen) || screen === 'detail');
 
   return (
@@ -97,23 +105,25 @@ export default function App() {
           {/* On desktop the fiche and Settings float over the LIVE map, in the
               same slot as the zone panel: MapScreen stays mounted for them and
               decides what the slot shows */}
-          {(screen === 'map' ||
-            (desktop && screen === 'settings') ||
-            (desktop && screen === 'detail' && !detailFromRoute && !detailFromFavs)) && <MapScreen />}
-          {(screen === 'favs' || (desktop && screen === 'detail' && detailFromFavs)) && (
-            <FavoritesScreen />
-          )}
-          {/* One shell for the whole route flow — same component for both
-              screens (and for a fiche read in route context), so handing
-              setup over to the results, opening a stop's fiche and coming
-              back never remounts the map */}
-          {(screen === 'routeSetup' ||
-            screen === 'route' ||
-            (desktop && screen === 'detail' && detailFromRoute)) && <RouteScreen />}
-          {screen === 'settings' && !desktop && <Settings />}
-          {showTabBar && <NavBar />}
+          <div ref={(el) => void (el && (el.inert = covered))} className={covered ? 'screen covered' : 'screen'}>
+            {(main === 'map' ||
+              (desktop && screen === 'settings') ||
+              (desktop && screen === 'detail' && !detailFromRoute && !detailFromFavs)) && <MapScreen />}
+            {(main === 'favs' || (desktop && screen === 'detail' && detailFromFavs)) && (
+              <FavoritesScreen />
+            )}
+            {/* One shell for the whole route flow — same component for both
+                screens (and for a fiche read in route context), so handing
+                setup over to the results, opening a stop's fiche and coming
+                back never remounts the map */}
+            {(main === 'routeSetup' ||
+              main === 'route' ||
+              (desktop && screen === 'detail' && detailFromRoute)) && <RouteScreen />}
+            {main === 'settings' && !desktop && <Settings />}
+            {showTabBar && <NavBar />}
+          </div>
           {/* Last so the phone's full-screen fiche covers the tab bar above */}
-          {screen === 'detail' && !desktop && <StationDetail />}
+          {!desktop && <PhoneStationPage open={covered} over={under != null} />}
         </main>
         {app.mapSheet === 'filters' && <FiltersSheet />}
         {app.mapSheet === 'fuel' && <FuelSheet />}

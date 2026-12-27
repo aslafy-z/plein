@@ -29,6 +29,7 @@ test('the basemap is OpenFreeMap vector tiles, drawn under the Leaflet panes', a
     timeout: 20_000,
   })
   await expect.poll(() => vector.filter((s) => s === 200).length, { timeout: 20_000 }).toBeGreaterThan(0)
+  await expect(page.locator('.leaflet-gl-layer')).toHaveCSS('opacity', '1', { timeout: 20_000 })
   // No raster layer stands next to it: the fallback only mounts on a failure
   expect(await page.locator('img.leaflet-tile').count()).toBe(0)
   await expect(page.locator('.leaflet-control-attribution')).toContainText('OpenStreetMap')
