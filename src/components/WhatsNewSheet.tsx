@@ -1,11 +1,11 @@
 // The What's new log, newest first. No « New » badge: under a « What's new »
 // title it said the same thing twice, and the split below already tells the
-// news from the history. Opened from the map's sparkle (WhatsNewButton) or from
+// news from the history. Opened from the map's gift (WhatsNewButton) or from
 // Settings › What's new — never on its own. Being open is nav state
 // (`whatsNewOpen`, which also says how it opened), so the system Back closes
 // it like the filters.
 //
-// From the sparkle the news leads and the earlier entries wait behind « See
+// From the gift the news leads and the earlier entries wait behind « See
 // earlier changes », unrolled in place; from Settings the whole history is
 // open (`splitChangelog` decides which is which).
 //

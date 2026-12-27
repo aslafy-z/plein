@@ -2,7 +2,7 @@
 //
 // One entry per production release that has something to tell, and only
 // those: a deploy is not an announcement. A performance pass, a refactor or
-// a fix nobody would notice ships silently — no entry, no sparkle. An entry
+// a fix nobody would notice ships silently — no entry, no gift. An entry
 // exists because someone wrote one, in the PR that makes the change (or a
 // later one that groups a few, before the release):
 //
@@ -22,7 +22,7 @@
 // the promotion refuses to run unless it is marked `silent` on purpose.
 //
 // The next time a returning user opens a build carrying a new entry — the
-// reload the update bar offers, or any later cold start — a small sparkle
+// reload the update bar offers, or any later cold start — a small gift
 // wiggles in a corner of the map (`WhatsNewButton`). Nothing more: the app is
 // used behind the wheel, so reading is opt-in. A tap opens the sheet that
 // lists it (`WhatsNewSheet`); Settings › What's new reopens the whole log.
@@ -187,7 +187,7 @@ export function changelogDate(id: string): Date {
 }
 
 /**
- * How the log opens. From the map's sparkle it is `unread`: the news this
+ * How the log opens. From the map's gift it is `unread`: the news this
  * session announced leads, and the earlier entries wait behind « See earlier
  * changes » — someone who just came back wants what changed since, with the
  * history one tap away. From Settings it is `all`: the whole history, open.

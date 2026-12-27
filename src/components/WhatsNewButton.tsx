@@ -3,17 +3,26 @@ import { useApp } from '../state/store';
 import { m } from '../paraglide/messages.js';
 import { BUTTON_RADIUS, C, glassBlur } from '../theme';
 
-export function WhatsNewGlyph({ size }: { size: number }) {
+/** A wrapped gift, on the grid and the stroke of EditIcon */
+export function WhatsNewGlyph({ size, color }: { size: number; color: string }) {
   return (
     // The wiggle rides the glyph, not the button: .press owns the button's
     // transform for its compress-on-press
     <span className="whatsnew-wiggle" style={{ display: 'flex' }}>
       <svg viewBox="0 0 16 16" width={size} height={size} aria-hidden>
         {/* Color via style: a var() token resolves in CSS, not in an attribute */}
-        <path
-          d="M8 1 C8.5 5 11 7.5 15 8 C11 8.5 8.5 11 8 15 C7.5 11 5 8.5 1 8 C5 7.5 7.5 5 8 1 Z"
-          style={{ fill: C.accent }}
-        />
+        <g
+          fill="none"
+          style={{ stroke: color }}
+          strokeWidth={1.5}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <path d="M2 5.4h12v2.8H2z" />
+          <path d="M3.1 8.2v5.6h9.8V8.2" />
+          <path d="M8 5.4v8.4" />
+          <path d="M8 5.4C6.6 5.4 4.6 5 4.6 3.4c0-1 .7-1.6 1.5-1.6C7.4 1.8 8 3.6 8 5.4c0-1.8.6-3.6 1.9-3.6.8 0 1.5.6 1.5 1.6C11.4 5 9.4 5.4 8 5.4" />
+        </g>
       </svg>
     </span>
   );
@@ -38,7 +47,7 @@ export function UnreadDot({ style }: { style: CSSProperties }) {
 
 /**
  * The quiet signal that the What's new log has something unread: a small
- * sparkle that gives a short wiggle every few seconds, and nothing more. It
+ * gift that gives a short wiggle every few seconds, and nothing more. It
  * exists only while there is news. On a phone it is this square button, in the
  * corner of the map's top controls; in a window the side menu holds it
  * (SideNav), with the same glyph and dot.
@@ -66,7 +75,7 @@ export default function WhatsNewButton({ size, style }: { size: number; style?: 
         borderRadius: BUTTON_RADIUS,
         background: C.glassBgSoft,
         ...glassBlur(12),
-        border: `1px solid ${C.accentBorder}`,
+        border: `1px solid ${C.border12}`,
         boxShadow: `inset 0 1px 0 ${C.glassEdge}, 0 6px 18px ${C.shadow45}`,
         display: 'flex',
         alignItems: 'center',
@@ -75,8 +84,9 @@ export default function WhatsNewButton({ size, style }: { size: number; style?: 
         ...style,
       }}
     >
-      <WhatsNewGlyph size={size * 0.46} />
-      <UnreadDot style={{ position: 'absolute', top: size * 0.12, right: size * 0.12 }} />
+      <WhatsNewGlyph size={size / 2} color={C.ink} />
+      {/* On the corner of the button, clear of the bow */}
+      <UnreadDot style={{ position: 'absolute', top: -3, right: -3 }} />
     </button>
   );
 }
