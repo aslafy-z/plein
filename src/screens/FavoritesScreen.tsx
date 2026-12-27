@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import {
   C,
   TYPE,
@@ -27,7 +27,6 @@ import { fmtPrice, distLabel, agoLabel } from '../lib/format';
 import { openStatusShort } from '../lib/labels';
 import { favoriteRows, lowestFavoriteCents, type FavoriteRow } from '../lib/favoriteRows';
 import { SHEET_WIDTH, useIsDesktop, usePanelInset, useSideways } from '../lib/layout';
-import { forgetListPlace, keepListPlace, listPlace } from '../lib/listPlace';
 import PriceNote from '../components/PriceNote';
 import { m } from '../paraglide/messages.js';
 import { DAY_MS } from '../lib/priceAge';
@@ -81,7 +80,6 @@ export default function FavoritesScreen() {
   };
   const open = (row: FavoriteRow) => {
     if (!opens(row)) return locate(row.f);
-    if (scrollRef.current) keepListPlace('favorites', scrollRef.current.scrollTop);
     app.openStation(row.f.id);
   };
   const openLabel = (row: FavoriteRow) =>
@@ -89,20 +87,13 @@ export default function FavoritesScreen() {
       ? m.sheet_open_station_aria({ station: row.name })
       : m.sheet_locate_aria({ station: row.name });
 
-  const scrollRef = useRef<HTMLDivElement>(null);
-  const [startAt] = useState(() => listPlace('favorites')?.scrollTop ?? 0);
-  useLayoutEffect(() => {
-    if (scrollRef.current) scrollRef.current.scrollTop = startAt;
-  }, [startAt]);
-  useEffect(forgetListPlace, []);
-
   const sortChips = <SortChips sort={effectiveFavSort(sort, originKnown)} onSort={setSort} />;
   const lowest = lowestFavoriteCents(favs);
 
   if (desktop) return <FavoritesOnMap {...{ favs, lowest, sortChips, open, openLabel, opens }} />;
 
   return (
-    <div ref={scrollRef} style={{ flex: 1, minHeight: 0, overflow: 'auto' }}>
+    <div style={{ flex: 1, minHeight: 0, overflow: 'auto' }}>
       <div
         style={{
           padding: 'calc(8px + var(--safe-top)) 0 18px',

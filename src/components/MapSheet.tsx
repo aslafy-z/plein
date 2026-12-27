@@ -1,6 +1,5 @@
 import { m } from '../paraglide/messages.js';
 import { useApp, selectZoneHasList, selectZoneRows } from '../state/store';
-import { keepListPlace } from '../lib/listPlace';
 import SheetShell from './SheetShell';
 import ZoneCard from './ZoneCard';
 import ZoneList from './ZoneList';
@@ -24,7 +23,6 @@ export default function MapSheet({
   onCollapsedHeight,
   expanded,
   onExpandedChange,
-  listScrollTop,
 }: {
   /** Height of the map stage the sheet lives in (drives the expanded size) */
   stageH: number;
@@ -33,8 +31,6 @@ export default function MapSheet({
   /** Open state lives in MapScreen (the map overlay needs it too) */
   expanded: boolean;
   onExpandedChange: (open: boolean) => void;
-  /** Where the list starts, on the way back from one of its stations */
-  listScrollTop?: number;
 }) {
   const app = useApp();
   const rowCount = selectZoneRows(app).length;
@@ -56,8 +52,6 @@ export default function MapSheet({
           scrollerRef={scrollerRef}
           gestures={gestures}
           staticBarGestures={staticBarGestures}
-          onRowPick={(scrollTop) => keepListPlace('zone', scrollTop)}
-          initialScrollTop={listScrollTop}
         />
       )}
     />

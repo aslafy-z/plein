@@ -163,6 +163,10 @@ stays the phone's own (the store asks `DESKTOP_QUERY`, the width alone).
   sheets, the content of the station page and Favorites take `SHEET_WIDTH`
   (`layout.ts`): the whole screen, and 600 px at most, centered, from 700 px
   of width. The map and the tab bar keep the whole width.
+- On a phone the station page covers the screen it was opened from, which
+  stays mounted under it, hidden and `inert` (`App.tsx`, `PhoneStationPage`):
+  rebuilding a map on Back shows it without its ground for a moment. A page
+  opened by its link has nothing under it.
 - `PANEL_WIDTH`, `PANEL_GAP` and `CONTENT_MAX_WIDTH` live in `layout.ts`. The
   panel is 400 px wide, 360 under 1280 px of window (`--panel-w`, styles.css).
   It holds the search, the fuel, the radius and the filters over the list.

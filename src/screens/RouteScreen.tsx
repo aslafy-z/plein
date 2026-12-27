@@ -8,7 +8,7 @@
 // route stands (`routeReady` drops the moment an endpoint changes, so picking
 // a new destination over a finished route swaps back to the form, with no
 // silent recompute), the timeline / computing / error states otherwise.
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties, ReactNode, RefObject } from 'react';
 import {
   C,
@@ -55,7 +55,6 @@ import RouteMap from '../components/RouteMap';
 import PlaceField from '../components/PlaceField';
 import ReverseIcon from '../components/ReverseIcon';
 import SheetShell, { type SheetGestures } from '../components/SheetShell';
-import { forgetListPlace, keepListPlace, listPlace } from '../lib/listPlace';
 import StagePanel from '../components/StagePanel';
 import RouteTimeline, {
   RouteAwaited,
@@ -805,39 +804,20 @@ function RouteLead({
   );
 }
 
-/** What the phone's sheet holds, which starts where a station page left it */
+/** What the phone's sheet holds */
 function SheetBody({
   scrollerRef,
   gestures,
-  startAt = 0,
   children,
 }: {
   scrollerRef: RefObject<HTMLDivElement>;
   gestures: SheetGestures;
-  startAt?: number;
   children: ReactNode;
 }) {
-  useLayoutEffect(() => {
-    const scroller = scrollerRef.current;
-    if (!scroller || !startAt) return;
-    // It scrolls once the sheet has given it a height
-    const ro = new ResizeObserver(() => {
-      if (!scroller.clientHeight) return;
-      scroller.scrollTop = startAt;
-      ro.disconnect();
-    });
-    ro.observe(scroller);
-    return () => ro.disconnect();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
   return (
     <div
       ref={scrollerRef}
       {...gestures}
-      onClick={(e) => {
-        const row = e.target instanceof Element && e.target.closest('[data-opens-station]');
-        if (row) keepListPlace('trip', e.currentTarget.scrollTop);
-      }}
       data-testid="route-sheet-body"
       style={{
         flex: 1,
@@ -859,7 +839,7 @@ export default function RouteScreen() {
 
   // Desktop keeps the corridor map mounted under a stop's fiche, which takes
   // its place in the panel like on the map screen (StagePanel). A phone shows
-  // the fiche full screen (App.tsx): this screen is then not mounted at all.
+  // the fiche full screen, over this one (App.tsx).
   const fiche = desktop && app.screen === 'detail';
 
   // Status decides the content, never the layout. `routeReady` drops when an
@@ -883,10 +863,7 @@ export default function RouteScreen() {
   const stageRef = useRef<HTMLDivElement>(null);
   const [stageH, setStageH] = useState(0);
   const [sheetInset, setSheetInset] = useState(0);
-  // Open on the way back from a station picked in the sheet
-  const [returnPlace] = useState(() => listPlace('trip'));
-  const [sheetOpen, setSheetOpen] = useState(returnPlace != null);
-  useEffect(forgetListPlace, []);
+  const [sheetOpen, setSheetOpen] = useState(false);
 
   useLayoutEffect(() => {
     const el = stageRef.current;
@@ -1123,7 +1100,7 @@ export default function RouteScreen() {
               </div>
             )}
             body={(scrollerRef, gestures) => (
-              <SheetBody scrollerRef={scrollerRef} gestures={gestures} startAt={returnPlace?.scrollTop}>
+              <SheetBody scrollerRef={scrollerRef} gestures={gestures}>
                 {content}
               </SheetBody>
             )}

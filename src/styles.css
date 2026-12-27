@@ -730,6 +730,32 @@ button,
   overflow: hidden;
 }
 
+/* ── A phone's station page, and the screen under it ───────────────────
+   The screen keeps its layout, so its map is still drawn when Back shows it
+   again. It leaves the eye, the keyboard and the screen reader once the page
+   has covered it. */
+.screen {
+  display: contents;
+}
+.screen.covered {
+  visibility: hidden;
+  transition: visibility 0s 0.24s;
+}
+.page-in {
+  animation: sheet-up 0.24s var(--ease-snap);
+}
+/* As long as PAGE_OUT_MS (PhoneStationPage.tsx) */
+.page-out {
+  pointer-events: none;
+  animation: page-out 0.18s ease-in forwards;
+}
+@keyframes page-out {
+  to {
+    opacity: 0;
+    transform: translateY(26px);
+  }
+}
+
 /* Clear of a notch on the right of a phone held sideways */
 .leaflet-right {
   margin-right: env(safe-area-inset-right, 0px);
@@ -905,6 +931,14 @@ button,
    lifts it the way it lifted CARTO's dark_all rasters (the same style). */
 .basemap-vector {
   filter: grayscale(0.55) saturate(0.55) brightness(1.5) contrast(0.9);
+}
+/* The ground fades in with its first tile (`drawn`, lib/tiles.ts) */
+.leaflet-gl-layer {
+  opacity: 0;
+  transition: opacity 0.3s ease-out;
+}
+.leaflet-gl-layer.drawn {
+  opacity: 1;
 }
 /* The map is the largest light surface on screen, so it is toned to the same
    paper the shell sits on rather than left at full daylight — a white-hot
@@ -1373,11 +1407,17 @@ button,
   .enter-up,
   .list-enter,
   .sheet-hint,
+  .page-in,
+  .page-out,
   .skeleton-row::after,
   .halo-pulse,
   .spin,
   .whatsnew-wiggle {
     animation: none;
+  }
+  .screen.covered,
+  .leaflet-gl-layer {
+    transition: none;
   }
   /* Feedback stays (the brightness dip), the movement goes */
   .press:not(:disabled):active {
