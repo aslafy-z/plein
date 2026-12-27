@@ -1667,6 +1667,20 @@ describe('a full tank before a border', () => {
     expect(trip([cheap, old, ...arrival]).fullTankTip?.station.id).toBe('ad')
     expect(trip([cheap, old]).fullTankTip).toBeNull()
   })
+
+  it('promises no saving on a price published days ago, at the station or near the arrival', () => {
+    const aged = (id: string, price: number, km: number) => ({
+      ...corridorStation(id, price, km),
+      prices: { diesel: { value: price, updatedAt: new Date(Date.now() - 10 * 86_400_000).toISOString() } },
+    })
+    const agedCheap = aged('ad', 1.46, 4)
+    expect(trip([agedCheap, ...arrival]).fullTankTip).toBeNull()
+    expect(trip([agedCheap, corridorStation('ad-2', 1.5, 6), ...arrival]).fullTankTip?.station.id).toBe('ad-2')
+    expect(trip([cheap, aged('fr-old', 1.84, 170)]).fullTankTip).toBeNull()
+    const [view] = trip([agedCheap, ...arrival], { plannedStops: { ad: true } }).planStops
+    expect(view.station.id).toBe('ad')
+    expect(view.fullTankSavingCents).toBeNull()
+  })
 })
 
 describe('a trip in a country without prices', () => {
