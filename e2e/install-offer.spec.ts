@@ -18,7 +18,7 @@ test('a no to the install dialog puts the offer away for good, except in Setting
   page,
 }) => {
   await gotoMap(page)
-  const install = page.getByRole('button', { name: /^(⤓ )?Install/ })
+  const install = page.getByRole('button', { name: /^Install/ })
   await expect(install).toHaveCount(0)
   await offer(page)
   await install.click()

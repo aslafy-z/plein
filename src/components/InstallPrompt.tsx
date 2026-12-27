@@ -53,9 +53,18 @@ export default function InstallPrompt() {
         aria-label={m.install_dismiss_aria()}
         title={m.install_dismiss_aria()}
         className="reach"
-        style={{ display: 'flex', padding: 3, flexShrink: 0 }}
+        // Its box is taller than the bar's text: the margins keep the bar as is
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          width: 40,
+          height: 40,
+          margin: '-6px -10px -6px -4px',
+          flexShrink: 0,
+        }}
       >
-        <CrossIcon color={C.mut} size={12} />
+        <CrossIcon color={C.body} size={18} />
       </button>
     </div>
   );
