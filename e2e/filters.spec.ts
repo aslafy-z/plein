@@ -132,6 +132,24 @@ test('the AdBlue filter narrows the zone and survives a reload', async ({ page }
   )
 })
 
+test('toilets, food and truck lanes narrow the zone', async ({ page }) => {
+  await filtersChip(page, 0).click()
+  const chip = (name: string) => page.getByRole('button', { name, exact: true })
+
+  // TotalEnergies · Centre and BP · Rocade Est have toilets, the second one a truck lane
+  await chip('Toilets').click()
+  await expect(page.getByText('Show 2 stations')).toBeVisible()
+  await chip('Truck lane').click()
+  await expect(page.getByText('Show 1 station', { exact: true })).toBeVisible()
+  await chip('Truck lane').click()
+  await chip('Food').click()
+  await page.getByText('Show 1 station', { exact: true }).click()
+
+  await openZoneList(page)
+  await expect(page.getByText('TotalEnergies · Centre').first()).toBeVisible()
+  await expect(page.getByText('BP · Rocade Est')).toHaveCount(0)
+})
+
 test('the fiche prices AdBlue where the source declares one', async ({ page }) => {
   // Presence AND price on BP · Rocade Est, the one demo station priced the way
   // the Spanish and Andorran fluxes price theirs…

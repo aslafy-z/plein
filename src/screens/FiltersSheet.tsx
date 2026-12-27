@@ -3,7 +3,8 @@ import { C, TYPE, ctaStyle, display, kicker, mono } from '../theme';
 import { SERVICE_TAGS } from '../data/types';
 import {
   useApp,
-  selectAdBlueAnswerable,
+  selectAnswerableTags,
+  selectFrenchTagGap,
   selectVisible,
   selectZoneBrandCounts,
 } from '../state/store';
@@ -38,14 +39,13 @@ export default function FiltersSheet() {
   const place = usePopoverPlace(POPOVER_WIDTH);
   const nbVisible = selectVisible(app).length;
   const knowsBrands = app.stations.data.some((s) => s.brand != null);
-  // AdBlue is the one service tag a source may simply not publish (France and
-  // Portugal never do). Offer the chip only where the loaded stations can
-  // answer, and never strand a selection made in a zone that could: an active
-  // filter keeps its chip so it stays switchable off.
-  const adBlueAnswerable = selectAdBlueAnswerable(app);
-  const shownTags = SERVICE_TAGS.filter(
-    (t) => t !== 'adBlue' || adBlueAnswerable || app.serviceTags.adBlue,
-  );
+  // Some countries publish nothing on some of the services. Offer a chip only
+  // where the loaded stations can answer, and never strand a selection made in
+  // a zone that could: an active filter keeps its chip so it stays switchable
+  // off.
+  const answerable = selectAnswerableTags(app);
+  const adBlueAnswerable = answerable.has('adBlue');
+  const shownTags = SERVICE_TAGS.filter((t) => answerable.has(t) || app.serviceTags[t]);
   // The brand list is collapsed by default so a brand-rich zone doesn't
   // stretch the sheet — the header always shows what's selected.
   const [brandsOpen, setBrandsOpen] = useState(false);
@@ -364,6 +364,11 @@ export default function FiltersSheet() {
             );
           })}
         </div>
+        {selectFrenchTagGap(app) && (
+          <div style={{ fontSize: TYPE.fact, color: C.mut, marginTop: 8 }}>
+            {m.filters_french_services_hint()}
+          </div>
+        )}
         {/* The AdBlue caveat, only while it is being relied on: unknown
             stations are KEPT under the filter, and the user has to know which
             sources actually answered. When nothing loaded can answer at all,

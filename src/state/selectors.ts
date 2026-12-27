@@ -3,6 +3,7 @@
 import { haversineKm, type GeoPoint } from '../lib/geo';
 import {
   ALL_FUELS,
+  SERVICE_TAGS,
   type FuelId,
   type FuelPrice,
   type NearbyStation,
@@ -362,43 +363,54 @@ const selectEnriched = cached((app: AppStore): NearbyStation[] => {
 });
 
 /**
- * Sources that say whether a station dispenses AdBlue. Spain (`Precio Adblue`)
- * and Andorra (`idProducte` 9) declare the products on sale, so their silence
- * means the pump isn't there. The French flux (a closed 27-value service
- * vocabulary) and the Portuguese one (14 products) never mention AdBlue at
- * all, so theirs means nothing. Demo ids sit outside the country scheme and
- * the fixture speaks the app's own service ids, so the offline dataset answers
- * like a declaring source.
+ * The countries whose source answers a tag the others never publish. Spain
+ * (`Precio Adblue`) and Andorra (`idProducte` 9) declare the products on sale,
+ * so their silence means the pump isn't there, while the French vocabulary of
+ * 27 services and the Portuguese one of 14 products never mention AdBlue.
+ * Toilets, food and truck lanes are in the French vocabulary only. Demo ids
+ * sit outside the country scheme (null) and the fixture speaks the app's own
+ * service ids, so the offline dataset answers everything.
  */
-const ADBLUE_COUNTRIES: ReadonlyArray<StationCountry | null> = ['es', 'ad', null];
+const ANSWERED_BY: Partial<Record<ServiceTag, ReadonlyArray<StationCountry | null>>> = {
+  adBlue: ['es', 'ad', null],
+  toilets: ['fr', null],
+  food: ['fr', null],
+  truckLane: ['fr', null],
+};
 
-/** Can this station's source answer « does it sell AdBlue »? */
-export function answersAdBlue(s: Station): boolean {
-  return ADBLUE_COUNTRIES.includes(stationCountry(s.id));
+const FRENCH_TAGS: readonly ServiceTag[] = ['toilets', 'food', 'truckLane'];
+
+/** Can this station's source answer the tag `t`? */
+export function answersTag(s: Station, t: ServiceTag): boolean {
+  return ANSWERED_BY[t]?.includes(stationCountry(s.id)) ?? true;
 }
 
 /**
- * Does the loaded population contain anything the AdBlue filter could bite on?
- * Gates the chip in the filters, exactly as `capabilities.brands` gates the
- * « Brands » list: offering a filter no loaded station can answer would
- * be a promise the data cannot keep.
+ * The tags at least one loaded station answers. Gates the chips of the
+ * filters, exactly as `capabilities.brands` gates the « Brands » list:
+ * offering a filter no loaded station can answer would be a promise the data
+ * cannot keep.
  */
-export const selectAdBlueAnswerable = cached((app: AppStore): boolean =>
-  app.stations.data.some(answersAdBlue),
+export const selectAnswerableTags = cached(
+  (app: AppStore): ReadonlySet<ServiceTag> =>
+    new Set(SERVICE_TAGS.filter((t) => !ANSWERED_BY[t] || app.stations.data.some((s) => answersTag(s, t)))),
+);
+
+/** Is a station listed under a French-only tag its source does not answer? */
+export const selectFrenchTagGap = cached((app: AppStore): boolean =>
+  FRENCH_TAGS.some((t) => app.serviceTags[t] && selectVisible(app).some((s) => !answersTag(s, t))),
 );
 
 /**
  * Does `s` satisfy the tag `t`?
  *
- * Plain `tags.includes` for every tag but AdBlue: there, a station whose
- * source never publishes the information passes rather than disappearing. The
- * alternative would turn « AdBlue » into « hide France », the app's largest
- * market. The list stays honest because a row and a fiche only show the AdBlue
- * chip where the source actually declared it.
+ * A station whose source never publishes the information passes rather than
+ * disappearing: the alternative would turn « AdBlue » into « hide France »,
+ * the app's largest market. The list stays honest because a row and a fiche
+ * only show the service where the source actually declared it.
  */
 function passesTag(s: Station, t: ServiceTag): boolean {
-  if (t === 'adBlue' && !answersAdBlue(s)) return true;
-  return s.tags.includes(t);
+  return !answersTag(s, t) || s.tags.includes(t);
 }
 
 /** Enriched stations passing the service-tag filter (no radius, brand or fuel) */

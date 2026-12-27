@@ -15,7 +15,7 @@ import { INDEPENDENT_BRAND_ID } from '../lib/brandIcons'
 import { pricesEndLabel, stageSentence } from '../screens/RouteTimeline'
 import { m } from '../paraglide/messages.js'
 import {
-  answersAdBlue,
+  answersTag,
   CROW_ROAD_FACTOR,
   effectiveFuel,
   expectedFuels,
@@ -24,7 +24,8 @@ import {
   priceTier,
   reachFrom,
   roadReachOf,
-  selectAdBlueAnswerable,
+  selectAnswerableTags,
+  selectFrenchTagGap,
   selectRangeLimitKm,
   selectByPrice,
   selectFocusLeftOut,
@@ -314,27 +315,48 @@ describe('selectVisible', () => {
     ).toEqual(['es-1', 'fr-1'])
   })
 
-  it('selectAdBlueAnswerable gates the chip on what is actually loaded', () => {
+  it('selectAnswerableTags gates the AdBlue chip on what is actually loaded', () => {
     const ready = (data: Station[]) =>
       app({ stations: { status: 'ready', data, activeSource: 'auto', refreshing: false } })
-    expect(selectAdBlueAnswerable(ready([]))).toBe(false)
-    expect(
-      selectAdBlueAnswerable(ready([station({ id: 'fr-1' }), station({ id: 'pt-1' })])),
-    ).toBe(false)
-    expect(selectAdBlueAnswerable(ready([station({ id: 'fr-1' }), station({ id: 'es-1' })]))).toBe(
-      true,
-    )
-    expect(selectAdBlueAnswerable(ready([station({ id: 'ad-1' })]))).toBe(true)
+    const sellable = (data: Station[]) => selectAnswerableTags(ready(data)).has('adBlue')
+    expect(sellable([])).toBe(false)
+    expect(sellable([station({ id: 'fr-1' }), station({ id: 'pt-1' })])).toBe(false)
+    expect(sellable([station({ id: 'fr-1' }), station({ id: 'es-1' })])).toBe(true)
+    expect(sellable([station({ id: 'ad-1' })])).toBe(true)
     // Demo ids are outside the country scheme and the fixture does declare it
-    expect(selectAdBlueAnswerable(ready([station({ id: 'su' })]))).toBe(true)
+    expect(sellable([station({ id: 'su' })])).toBe(true)
   })
 
-  it('answersAdBlue reads the country out of the station id', () => {
-    expect(answersAdBlue(station({ id: 'es-1' }))).toBe(true)
-    expect(answersAdBlue(station({ id: 'ad-1' }))).toBe(true)
-    expect(answersAdBlue(station({ id: 'fr-1' }))).toBe(false)
-    expect(answersAdBlue(station({ id: 'pt-1' }))).toBe(false)
-    expect(answersAdBlue(station({ id: 'su' }))).toBe(true)
+  it('answersTag reads the country out of the station id', () => {
+    expect(answersTag(station({ id: 'es-1' }), 'adBlue')).toBe(true)
+    expect(answersTag(station({ id: 'ad-1' }), 'adBlue')).toBe(true)
+    expect(answersTag(station({ id: 'fr-1' }), 'adBlue')).toBe(false)
+    expect(answersTag(station({ id: 'pt-1' }), 'adBlue')).toBe(false)
+    expect(answersTag(station({ id: 'su' }), 'adBlue')).toBe(true)
+  })
+
+  it('filters on toilets, food and truck lanes in France, and keeps the other countries', () => {
+    const data = [
+      station({ id: 'fr-1', ...north(1), prices: diesel(1.7), tags: ['toilets', 'food'] }),
+      station({ id: 'fr-2', ...north(1), prices: diesel(1.7), tags: ['truckLane'] }),
+      station({ id: 'es-1', ...north(1), prices: diesel(1.7) }),
+    ]
+    const zoneOf = (serviceTags: AppStore['serviceTags'], stations: Station[]) =>
+      app({ serviceTags, stations: { status: 'ready', data: stations, activeSource: 'auto', refreshing: false } })
+    const ids = (tags: AppStore['serviceTags']) => selectVisible(zoneOf(tags, data)).map((s) => s.id).sort()
+    expect(ids({ toilets: true })).toEqual(['es-1', 'fr-1'])
+    expect(ids({ truckLane: true })).toEqual(['es-1', 'fr-2'])
+    expect(ids({ food: true, truckLane: true })).toEqual(['es-1'])
+
+    // Offered where a French station is loaded, and nowhere else
+    expect(selectAnswerableTags(zoneOf({}, data)).has('toilets')).toBe(true)
+    expect(selectAnswerableTags(zoneOf({}, [data[2]])).has('toilets')).toBe(false)
+    expect(selectAnswerableTags(zoneOf({}, [data[2]])).has('carWash')).toBe(true)
+
+    // The reader is told only when a station of another country stays listed
+    expect(selectFrenchTagGap(zoneOf({ food: true }, data))).toBe(true)
+    expect(selectFrenchTagGap(zoneOf({ food: true }, data.slice(0, 2)))).toBe(false)
+    expect(selectFrenchTagGap(zoneOf({ carWash: true }, data))).toBe(false)
   })
 
   it('filters brands by group, brandless stations passing as the « independent » group', () => {

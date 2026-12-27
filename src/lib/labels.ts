@@ -77,6 +77,12 @@ export function serviceTagLabel(id: ServiceTag): string {
       return m.service_shop();
     case 'airPump':
       return m.service_air_pump();
+    case 'toilets':
+      return m.service_toilets();
+    case 'food':
+      return m.service_food();
+    case 'truckLane':
+      return m.service_truck_lane();
     case 'additives':
       return m.service_additives();
     case 'adBlue':

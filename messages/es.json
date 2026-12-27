@@ -37,6 +37,7 @@
   "service_wifi": "Wifi",
   "service_repairs": "Taller",
   "service_restaurant": "Restaurante",
+  "service_food": "Restauración",
   "service_ev_charging": "Carga eléctrica",
   "service_heating_oil": "Gasóleo de calefacción",
   "service_paraffin": "Queroseno",
@@ -415,6 +416,7 @@
   "filters_brands_unknown": "La fuente pública no indica la marca de las gasolineras.",
   "filters_services_section": "Servicios",
   "filters_adblue_hint": "El AdBlue solo se publica en España y Andorra. Las gasolineras francesas, portuguesas y luxemburguesas siguen apareciendo.",
+  "filters_french_services_hint": "Aseos, restauración y pistas para camiones solo se publican en Francia. Las demás gasolineras siguen apareciendo.",
   "filters_adblue_unknown": "AdBlue: no publicado aquí",
   "filters_apply": [
     {

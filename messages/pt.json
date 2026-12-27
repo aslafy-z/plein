@@ -37,6 +37,7 @@
   "service_wifi": "Wi-Fi",
   "service_repairs": "Oficina",
   "service_restaurant": "Restaurante",
+  "service_food": "Restauração",
   "service_ev_charging": "Carregamento elétrico",
   "service_heating_oil": "Gasóleo de aquecimento",
   "service_paraffin": "Petróleo de iluminação",
@@ -415,6 +416,7 @@
   "filters_brands_unknown": "A fonte pública não indica as marcas dos postos.",
   "filters_services_section": "Serviços",
   "filters_adblue_hint": "O AdBlue só é publicado em Espanha e Andorra. Os postos franceses, portugueses e luxemburgueses continuam listados.",
+  "filters_french_services_hint": "Casas de banho, restauração e pistas para camiões só são publicadas em França. Os outros postos continuam listados.",
   "filters_adblue_unknown": "AdBlue: não publicado aqui",
   "filters_apply": [
     {
