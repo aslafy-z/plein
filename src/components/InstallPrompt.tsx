@@ -2,8 +2,7 @@ import { useApp } from '../state/store';
 import { askToInstall, dismissInstallBanner, useInstallBanner } from '../state/installOffer';
 import { useIsDesktop } from '../lib/layout';
 import { m } from '../paraglide/messages.js';
-import { C, TYPE } from '../theme';
-import Chip from './Chip';
+import { C, TYPE, chipStyle } from '../theme';
 import CrossIcon from './CrossIcon';
 
 /**
@@ -45,17 +44,27 @@ export default function InstallPrompt() {
       }}
     >
       <span style={{ flex: 1 }}>{m.install_pitch()}</span>
-      <Chip size="small" onClick={() => void askToInstall()}>
+      {/* The one thing the bar asks for: filled, where the cross stays quiet */}
+      <button className="press" onClick={() => void askToInstall()} style={chipStyle('small', true)}>
         {m.install_action()}
-      </Chip>
+      </button>
       <button
         onClick={dismissInstallBanner}
         aria-label={m.install_dismiss_aria()}
         title={m.install_dismiss_aria()}
         className="reach"
-        style={{ display: 'flex', padding: 3, flexShrink: 0 }}
+        // A small drawing in a box easy to hit; the margins keep the bar as is
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          width: 40,
+          height: 40,
+          margin: '-6px -10px -6px -4px',
+          flexShrink: 0,
+        }}
       >
-        <CrossIcon color={C.mut} size={12} />
+        <CrossIcon color={C.mut} size={14} />
       </button>
     </div>
   );
