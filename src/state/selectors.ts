@@ -1980,8 +1980,13 @@ function alternativeScore(
   return effective * app.tank + (VALUE_OF_TIME_CENTS_PER_MIN / 100) * detour.min;
 }
 
-/** The cheapest price near the arrival, that of no station held back. Null
-    without one: past the last price, nothing can be compared. */
+/** Can a saving be told on the price of this station? */
+const savingTellable = (app: { fuel: FuelId; hoursAt: number }, s: Station): boolean =>
+  !isOldPrice(effectivePrice(s, app.fuel), app.fuel, app.hoursAt);
+
+/** The cheapest price near the arrival a saving can be told on, that of no
+    station held back. Null without one: past the last price, nothing can be
+    compared. */
 const selectArrivalPriceMilli = cachedOnPlan((app): number | null => {
   const { route, stations } = app.routeState;
   if (!route) return null;
@@ -1989,7 +1994,7 @@ const selectArrivalPriceMilli = cachedOnPlan((app): number | null => {
   for (const s of stations) {
     if (s.kmAlong < route.distanceKm - ARRIVAL_STRETCH_KM) continue;
     const price = effectivePrice(s, app.fuel);
-    if (!price || heldBackAt(s, app.fuel, app, route.durationMin)) continue;
+    if (!price || !savingTellable(app, s) || heldBackAt(s, app.fuel, app, route.durationMin)) continue;
     const milli = priceMilliPerLitre(price.value);
     if (lowest == null || milli < lowest) lowest = milli;
   }
@@ -2007,7 +2012,8 @@ const selectFullTankTip = cachedOnPlan((app): FullTankTip | null => {
   selectPlanCandidates(app).forEach((c, i) => {
     const there = legs.origin[i];
     const detour = alternativeDetour(legs, i);
-    if (!there || !detour || heldBackAt(c.station, app.fuel, app, there.durationMin)) return;
+    if (!there || !detour || !savingTellable(app, c.station)) return;
+    if (heldBackAt(c.station, app.fuel, app, there.durationMin)) return;
     const burnt = litresForKm(there.distanceKm, app.consumption) * routeConsumptionFactor(route);
     // Out of reach without a stop before it
     if (!legIsFeasible(startLitres, burnt)) return;
@@ -2053,14 +2059,15 @@ export function selectRouteAnalysis(app: AppStore): RouteAnalysis {
       const station = byId.get(stop.stationId);
       if (!station) continue;
       const litres = Math.max(0, app.tank - stop.departureFuelLitres);
-      const heldBack = heldBackAt(station, app.fuel, app, stop.arrivalAtMinute);
+      const tellable =
+        savingTellable(app, station) && !heldBackAt(station, app.fuel, app, stop.arrivalAtMinute);
       planStops.push({
         station,
         stop,
         role: roleOf(station.id),
         fill: { litres, costCents: Math.round((litres * stop.priceMilli) / 10) },
         fullTankSavingCents:
-          arrivalMilli == null || heldBack || stop !== plan.stops[plan.stops.length - 1]
+          arrivalMilli == null || !tellable || stop !== plan.stops[plan.stops.length - 1]
             ? null
             : fullTankSavingCents({ roomLitres: litres, priceMilli: stop.priceMilli, arrivalMilli }),
       });
