@@ -1268,7 +1268,7 @@ button,
   animation: navmark-in 0.3s var(--ease-out);
 }
 
-/* The What's new sparkle (WhatsNewButton): a short wiggle, then a long rest —
+/* The What's new gift (WhatsNewButton): a short wiggle, then a long rest —
    enough to be noticed from the corner of an eye, never a constant twitch
    next to the prices. The rest is part of the cycle so the beat stays even. */
 @keyframes whatsnew-wiggle {

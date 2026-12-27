@@ -3,7 +3,7 @@ import { test, expect, gotoMap, desktopOnly, ZONE_HEADING, leaveWelcome } from '
 // The What's new log (src/lib/changelog.ts). Every other spec seeds it as
 // read; here the mark is dropped, which is what a blob written before the log
 // existed looks like — a returning user.
-const sparkle = (page: import('@playwright/test').Page) =>
+const gift = (page: import('@playwright/test').Page) =>
   page.getByRole('button', { name: "See what's new" })
 const sheet = (page: import('@playwright/test').Page) =>
   page.getByRole('dialog', { name: "What's new" })
@@ -14,18 +14,18 @@ const EARLIER = '“My position” as a destination'
 test.describe('a returning user', () => {
   test.use({ seed: { sourceId: 'demo', onboarded: true, changelogSeen: null } })
 
-  test('gets a quiet sparkle on the map, reads the news through it, and keeps no sparkle', async ({
+  test('gets a quiet gift on the map, reads the news through it, and keeps no gift', async ({
     page,
   }) => {
     await gotoMap(page)
     // Nothing interrupts the map: no dialog until the user asks for one
-    await expect(sparkle(page)).toBeVisible()
+    await expect(gift(page)).toBeVisible()
     await expect(sheet(page)).toHaveCount(0)
 
-    await sparkle(page).click()
+    await gift(page).click()
     await expect(sheet(page)).toBeVisible()
-    // Opening the sheet is reading the news: the sparkle is gone behind it
-    await expect(sparkle(page)).toHaveCount(0)
+    // Opening the sheet is reading the news: the gift is gone behind it
+    await expect(gift(page)).toHaveCount(0)
 
     // The news leads; the history waits one tap away, unrolled in place
     await expect(sheet(page).getByRole('heading', { name: LATEST })).toBeVisible()
@@ -41,7 +41,7 @@ test.describe('a returning user', () => {
 
     await page.reload()
     await expect(page.getByText(ZONE_HEADING)).toBeVisible({ timeout: 15_000 })
-    await expect(sparkle(page)).toHaveCount(0)
+    await expect(gift(page)).toHaveCount(0)
   })
 })
 
@@ -53,14 +53,14 @@ test.describe('a returning user on desktop', () => {
     page,
   }) => {
     await gotoMap(page)
-    await expect(sparkle(page)).toBeVisible()
+    await expect(gift(page)).toBeVisible()
     await page.getByRole('button', { name: "Hide what's new" }).click()
-    await expect(sparkle(page)).toHaveCount(0)
+    await expect(gift(page)).toHaveCount(0)
     await expect(sheet(page)).toHaveCount(0)
 
     await page.reload()
     await expect(page.getByText(ZONE_HEADING)).toBeVisible({ timeout: 15_000 })
-    await expect(sparkle(page)).toHaveCount(0)
+    await expect(gift(page)).toHaveCount(0)
 
     await page.getByText('Settings', { exact: true }).click()
     await page.getByRole('button', { name: /What's new/ }).click()
@@ -72,7 +72,7 @@ test('Settings reopens the log, and Back closes it without leaving the screen', 
   page,
 }) => {
   await gotoMap(page)
-  await expect(sparkle(page)).toHaveCount(0)
+  await expect(gift(page)).toHaveCount(0)
   await page.getByText('Settings', { exact: true }).click()
 
   await page.getByRole('button', { name: /What's new/ }).click()
@@ -107,10 +107,10 @@ test.describe('a newcomer', () => {
     await page.goto('/')
     await leaveWelcome(page)
     await expect(page.getByText(ZONE_HEADING)).toBeVisible({ timeout: 15_000 })
-    await expect(sparkle(page)).toHaveCount(0)
+    await expect(gift(page)).toHaveCount(0)
 
     await page.reload()
     await expect(page.getByText(ZONE_HEADING)).toBeVisible({ timeout: 15_000 })
-    await expect(sparkle(page)).toHaveCount(0)
+    await expect(gift(page)).toHaveCount(0)
   })
 })

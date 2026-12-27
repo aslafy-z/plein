@@ -574,15 +574,15 @@ export interface AppStore {
   // what's new
   /** Changelog entries this user has not been shown yet, newest first —
       empty once seen (and for a newcomer, whom onboarding stamps). Non-empty
-      is what puts the sparkle on the map (WhatsNewButton) */
+      is what puts the gift on the map (WhatsNewButton) */
   whatsNew: ChangelogEntry[];
   /** The What's new sheet and how it opened (lib/changelog `WhatsNewView`:
-      the sparkle leads with the news, Settings opens the whole history), or
+      the gift leads with the news, Settings opens the whole history), or
       null — nav state like the filters, so Back closes it. Opening it counts
       as having seen the news. */
   whatsNewOpen: WhatsNewView | null;
   setWhatsNewOpen(view: WhatsNewView | null): void;
-  /** Puts the sparkle away unread (the desktop rail's ✕): the log counts as
+  /** Puts the gift away unread (the desktop rail's ✕): the log counts as
       seen, and Settings › What's new still has it */
   dismissWhatsNew(): void;
   /** Ids the log had to announce when this session started — the sheet
@@ -1521,7 +1521,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, [popEntry]);
 
   // The What's new sheet works the same way. Opening it IS reading the news,
-  // so it also stamps the log as seen — the map's sparkle goes with it.
+  // so it also stamps the log as seen — the map's gift goes with it.
   const [changelogSeen, setChangelogSeen] = useState<string | undefined>(persisted.changelogSeen);
   const whatsNew = useMemo(() => unseenChangelog(CHANGELOG, changelogSeen), [changelogSeen]);
   const whatsNewFresh = useRef<ReadonlySet<string>>(

@@ -91,7 +91,7 @@ function Notice({
  * leaves the width to the map.
  *
  * Its foot carries what a window has room for at the level of the app: unread
- * What's new (a sparkle on the phone's map), the position notice, the install
+ * What's new (a gift on the phone's map), the position notice, the install
  * offer (a full-width banner on a phone), and the running version. Nothing of
  * this covers the map.
  */
@@ -190,7 +190,7 @@ export default function SideNav() {
           <Notice
             icon={
               <>
-                <WhatsNewGlyph size={17} />
+                <WhatsNewGlyph size={18} color={C.accent} />
                 <UnreadDot style={{ position: 'absolute', top: -3, left: -7 }} />
               </>
             }
