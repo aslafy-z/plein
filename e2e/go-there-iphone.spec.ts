@@ -19,7 +19,7 @@ async function goThere(page: Page): Promise<string> {
   await gotoMap(page)
   await page.getByText(/Upd\. /).first().click()
   const asked = page.waitForRequest(/^https:\/\/(maps\.apple\.com|www\.waze\.com|www\.google\.com)\//)
-  await page.getByRole('button', { name: /^Go there/ }).click()
+  await page.getByTestId('detail-actions').getByRole('button', { name: /^Go there/ }).click()
   return (await asked).url()
 }
 

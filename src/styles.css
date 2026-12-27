@@ -739,20 +739,25 @@ button,
 }
 .screen.covered {
   visibility: hidden;
-  transition: visibility 0s 0.24s;
+  transition: visibility 0s 0.3s;
 }
 .page-in {
-  animation: sheet-up 0.24s var(--ease-snap);
+  animation: page-in 0.3s var(--ease-snap);
 }
 /* As long as PAGE_OUT_MS (PhoneStationPage.tsx) */
 .page-out {
   pointer-events: none;
-  animation: page-out 0.18s ease-in forwards;
+  animation: page-out 0.22s cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+/* Opaque all the way: two screens of text through one another cannot be read */
+@keyframes page-in {
+  from {
+    transform: translateY(100%);
+  }
 }
 @keyframes page-out {
   to {
-    opacity: 0;
-    transform: translateY(26px);
+    transform: translateY(100%);
   }
 }
 

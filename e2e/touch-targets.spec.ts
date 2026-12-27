@@ -153,7 +153,7 @@ test('the station page, the favorites and the search answer around their drawing
   await gotoMap(page)
   await openZoneList(page)
   await page.getByTestId('zone-row').first().click()
-  await page.getByRole('button', { name: /^Add .* favorites$/ }).click()
+  await page.getByRole('button', { name: 'Add to favorites', exact: true }).click()
   await expect.poll(() => smallTargets(page)).toEqual([])
   await page.goto('/favorites')
   await expect(page.getByTestId('favorite-row')).toBeVisible()

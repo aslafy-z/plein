@@ -32,7 +32,7 @@ test.describe('phone', () => {
     const id = await row.getAttribute('data-station-id')
     await row.focus()
     await page.keyboard.press('Enter')
-    await expect(page.getByRole('heading', { level: 1 })).toBeFocused()
+    await expect(page.locator('.page-in').getByRole('heading', { level: 1 })).toBeFocused()
 
     await page.goBack()
     await expect(page.locator(`[data-station-id="${id}"]`)).toBeFocused()

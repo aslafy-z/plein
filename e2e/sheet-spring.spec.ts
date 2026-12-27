@@ -64,7 +64,7 @@ test.describe('the sheet of the map', () => {
     await gotoMap(page)
     await openZoneList(page)
     await page.getByTestId('zone-row').nth(1).click()
-    await expect(page.getByTestId('zone-row')).toHaveCount(0)
+    await expect(page.getByTestId('zone-row').first()).toBeHidden()
     await page.goBack()
     await expect(page.getByTestId('zone-row').first()).toBeVisible()
     await expect(page.locator('[data-stations-status] .sheet-swap')).toHaveCount(0)

@@ -4,11 +4,11 @@ import { prefersReducedMotion } from '../lib/motion';
 import StationDetail from '../screens/StationDetail';
 
 /** As long as `.page-out` in styles.css */
-const PAGE_OUT_MS = 180;
+const PAGE_OUT_MS = 220;
 
 /**
  * A phone's station page, over the whole screen. Closed, it stays the time to
- * fade out, showing the station it showed.
+ * slide away, showing the station it showed.
  */
 export default function PhoneStationPage({
   open,
