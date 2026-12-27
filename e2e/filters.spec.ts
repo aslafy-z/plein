@@ -145,7 +145,7 @@ test('toilets, food and truck lanes narrow the zone', async ({ page }) => {
   await chip('Food').click()
   await page.getByText('Show 1 station', { exact: true }).click()
 
-  await openZoneList(page)
+  // Alone in the zone, it has the card and there is no list
   await expect(page.getByText('TotalEnergies · Centre').first()).toBeVisible()
   await expect(page.getByText('BP · Rocade Est')).toHaveCount(0)
 })
